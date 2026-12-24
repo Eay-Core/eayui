@@ -3,6 +3,7 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{ask, asked, pick, put, set};
 use crate::blocks::sidebar::variants::{mini_metric, pill_btn};
 use eayui_components::{Badge, BadgeTone, Icon, IconKind};
 use eayui_core::{
@@ -90,11 +91,27 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let ir = &self.blocks.ir;
+        // The icon of the open menu closes it, another one opens its own.
+        if let Some(icon) = asked(arena, 29, 4, 6) {
+            let same = pick(arena, 29, 0, 6, 2) == icon && pick(arena, 29, 3, 2, 1) == 1;
+            put(arena, 29, 3, usize::from(!same));
+            if !same {
+                put(arena, 29, 0, icon);
+                put(arena, 29, 1, 0);
+            }
+        }
+        if let Some(style) = asked(arena, 29, 5, 2) {
+            put(arena, 29, 2, style);
+            put(arena, 29, 3, 1);
+        }
+        let icon = pick(arena, 29, 0, 6, 2);
+        let child = pick(arena, 29, 1, 3, 0);
+        let flyout = pick(arena, 29, 2, 2, 1) == 1;
+        let menu_open = pick(arena, 29, 3, 2, 1) == 1;
         let preview_w = self.block_preview_width(arena, 29, max_w);
-        let icon_idx = ir.tm_icon % RAIL_MENUS.len();
+        let icon_idx = icon % RAIL_MENUS.len();
         let spec = &RAIL_MENUS[icon_idx];
-        let child_idx = ir.tm_child % spec.children.len();
+        let child_idx = child % spec.children.len();
         let (child_name, child_desc) = spec.children[child_idx];
 
         let mut rail_kids = vec![
@@ -126,9 +143,7 @@ impl DocsApp {
                 .rounded(t.radius.md)
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
-                .on_click(crate::Msg::from(
-                    crate::block_msg::MiscBlockMsg::IrTmIconBase((i as u64) as usize),
-                ))
+                .on_click(ask(29, 4, i))
                 .child(
                     Icon::new(item.icon)
                         .size(15.5)
@@ -187,24 +202,8 @@ impl DocsApp {
                     .items_center()
                     .gap(4.0)
                     .children([
-                        pill_btn(
-                            arena,
-                            t,
-                            "Tooltip",
-                            !ir.tm_flyout,
-                            crate::Msg::Block(crate::BlockMsg::Misc(
-                                crate::block_msg::MiscBlockMsg::IrTmStyleBase(0),
-                            )),
-                        ),
-                        pill_btn(
-                            arena,
-                            t,
-                            "Flyout Menu",
-                            ir.tm_flyout,
-                            crate::Msg::Block(crate::BlockMsg::Misc(
-                                crate::block_msg::MiscBlockMsg::IrTmStyleBase(1),
-                            )),
-                        ),
+                        pill_btn(arena, t, "Tooltip", !flyout, ask(29, 5, 0)),
+                        pill_btn(arena, t, "Flyout Menu", flyout, ask(29, 5, 1)),
                     ])
                     .build(arena),
             ])
@@ -247,7 +246,7 @@ impl DocsApp {
                             arena,
                             t,
                             "Popover Style",
-                            if ir.tm_flyout { "Flyout Menu" } else { "Tooltip" },
+                            if flyout { "Flyout Menu" } else { "Tooltip" },
                             "Anchored on z_index(20)",
                         ),
                         mini_metric(arena, t, "Chord", spec.shortcut, spec.label),
@@ -272,10 +271,10 @@ impl DocsApp {
             .build(arena);
 
         let pop_t = arena
-            .animate_spring(0x4952_544D_0001, if ir.tm_open { 1.0 } else { 0.0 })
+            .animate_spring(0x4952_544D_0001, if menu_open { 1.0 } else { 0.0 })
             .clamp(0.0, 1.0);
         let raw_y = 52.0 + (icon_idx as f32) * 44.0;
-        let target_y = if ir.tm_flyout {
+        let target_y = if flyout {
             raw_y.min(220.0)
         } else {
             raw_y.min(350.0)
@@ -286,7 +285,7 @@ impl DocsApp {
         if pop_t > 0.01 {
             let pop_x = 58.0 + 8.0 * pop_t;
 
-            let popover = if ir.tm_flyout {
+            let popover = if flyout {
                 let mut f_kids = vec![
                     div()
                         .row()
@@ -312,9 +311,7 @@ impl DocsApp {
                                 .rounded(t.radius.sm)
                                 .hover_bg(c.hover)
                                 .cursor(CursorStyle::Pointer)
-                                .on_click(crate::Msg::from(
-                                    crate::block_msg::MiscBlockMsg::IrTmDismiss,
-                                ))
+                                .on_click(set(29, 3, 0))
                                 .child(
                                     Icon::new(IconKind::Close)
                                         .size(11.0)
@@ -341,9 +338,7 @@ impl DocsApp {
                         .rounded(t.radius.md)
                         .hover_bg(c.hover)
                         .cursor(CursorStyle::Pointer)
-                        .on_click(crate::Msg::from(
-                            crate::block_msg::MiscBlockMsg::IrTmChildBase((ci as u64) as usize),
-                        ))
+                        .on_click(set(29, 1, ci))
                         .children([
                             text_no_wrap(arena, lbl_node),
                             text(arena, c_sub, c.text_muted, 10.5),
@@ -383,9 +378,7 @@ impl DocsApp {
                     .border(1.0, c.border_strong)
                     .shadow_lg()
                     .cursor(CursorStyle::Pointer)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::MiscBlockMsg::IrTmDismiss,
-                    ))
+                    .on_click(set(29, 3, 0))
                     .children([
                         text_medium(arena, spec.label, c.text, 12.0),
                         div()

@@ -1,6 +1,6 @@
 //! Showcase testimonial blocks: grid and spotlight.
 
-use super::{act_tab, sc_pill};
+use super::{act_tab, sc_pill, tab};
 use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize,
@@ -18,7 +18,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 61, max_w);
-        let role = self.blocks.sc.tab(61) % 3;
+        let role = tab(arena, 61) % 3;
 
         const QUOTES: [(&str, &str, &str, usize); 4] = [
             (
@@ -142,7 +142,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 62, max_w);
-        let idx = self.blocks.sc.tab(62) % 3;
+        let idx = tab(arena, 62) % 3;
 
         const CASES: [(&str, &str, &str, &str, &str); 3] = [
             (

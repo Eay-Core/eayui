@@ -52,7 +52,7 @@ fn details(arena: &mut UiArena, cx: &Cx) -> NodeId {
         saved.push(typed(arena, cx, 4 + k as u64, start));
     }
     // Asked for: 0 to 2 save that line, 3 to 5 put the old text back.
-    if let Some(what) = asked(arena, cx, 7, 6) {
+    if let Some(what) = asked(arena, cx.i, 7, 6) {
         let k = what % 3;
         if what < 3 {
             saved[k] = draft[k].trim().to_string();

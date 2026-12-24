@@ -143,7 +143,9 @@ fn fact(arena: &mut UiArena, t: &EayTheme, name: &str, value: &str) -> NodeId {
 fn ticket(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);
     let saved = flag(arena, cx.i, 0, false);
-    let shared = flag(arena, cx.i, 1, false);
+    let shared = pick(arena, cx.i, 1, 2, 0) == 1;
+    let share = set(cx.i, 1, 1);
+    arena.copy_on_action(share.id(), "https://example.com/tickets/4711-2094-5538");
     let back = c.elevated.with_alpha(0.45);
 
     let view = scenery(arena, 6, 130.0, 0.0);
@@ -253,12 +255,12 @@ fn ticket(arena: &mut UiArena, cx: &Cx) -> NodeId {
         .child(title)
         .build(arena);
     let top = row(arena, 12.0, vec![title, done]);
-    let act = |arena: &mut UiArena, on: bool, slot: u64, (was, is): (&str, &str), icon| {
+    let act = |arena: &mut UiArena, on: bool, click, (was, is): (&str, &str), icon| {
         let act = Button::new(if on { is } else { was })
             .leading_icon(if on { IconKind::Check } else { icon })
             .variant(ButtonVariant::Outline)
             .full_width(true)
-            .on_click(toggle(cx.i, slot))
+            .on_click(click)
             .build(arena, t);
         column(arena, 1.0, 0.0, vec![act])
     };
@@ -266,14 +268,14 @@ fn ticket(arena: &mut UiArena, cx: &Cx) -> NodeId {
         act(
             arena,
             saved,
-            0,
+            toggle(cx.i, 0),
             ("Add to calendar", "In your calendar"),
             IconKind::Calendar,
         ),
         act(
             arena,
             shared,
-            1,
+            share,
             ("Send to a friend", "Link copied"),
             IconKind::Share,
         ),

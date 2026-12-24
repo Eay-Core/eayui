@@ -90,7 +90,7 @@ fn play_button(arena: &mut UiArena, cx: &Cx, slot: u64) -> NodeId {
 
 fn playing(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);
-    if let Some(tick) = asked(arena, cx, 6, TICKS) {
+    if let Some(tick) = asked(arena, cx.i, 6, TICKS) {
         arena.set_auto_f32(key(cx.i, 1), tick as f32 * SONG / TICKS as f32);
     }
     let at = clock(arena, cx, 0, SONG);

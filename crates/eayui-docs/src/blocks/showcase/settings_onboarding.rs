@@ -1,6 +1,6 @@
 //! Showcase app blocks: API key settings and onboarding checklist.
 
-use super::{act_toggle, sc_bar_spring, sc_check_item, sc_switch_row};
+use super::{act_toggle, is_on, sc_bar_spring, sc_check_item, sc_switch_row};
 use crate::DocsApp;
 use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, ControlSize, IconKind};
 use eayui_core::{NodeId, UiArena, div, text, text_medium, text_mono, text_semibold};
@@ -16,9 +16,9 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 54, max_w);
-        let revealed = self.blocks.sc.is_on(54, 1);
-        let webhooks_on = self.blocks.sc.is_on(54, 0);
-        let ip_allow = self.blocks.sc.is_on(54, 2);
+        let revealed = is_on(arena, 54, 1);
+        let webhooks_on = is_on(arena, 54, 0);
+        let ip_allow = is_on(arena, 54, 2);
 
         let keys = [
             (
@@ -155,20 +155,15 @@ impl DocsApp {
             "Compile release WASM bundle with wasm-pack",
         ];
 
-        let done_count = (0..5u8).filter(|&b| self.blocks.sc.is_on(55, b)).count();
+        let done_count = (0..5u8).filter(|&b| is_on(arena, 55, b)).count();
         let pct = done_count as f32 / STEPS.len() as f32;
 
         let items: Vec<NodeId> = STEPS
             .iter()
             .enumerate()
             .map(|(i, &lbl)| {
-                sc_check_item(
-                    arena,
-                    t,
-                    lbl,
-                    self.blocks.sc.is_on(55, i as u8),
-                    act_toggle(55, i as u8),
-                )
+                let done = is_on(arena, 55, i as u8);
+                sc_check_item(arena, t, lbl, done, act_toggle(55, i as u8))
             })
             .collect();
 

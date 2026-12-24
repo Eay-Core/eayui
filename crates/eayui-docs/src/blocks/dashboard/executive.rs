@@ -1,10 +1,11 @@
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{flag, pick, set, set_each, toggle};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, AppShell, AvatarStatus, BadgeTone, Button, ButtonVariant,
     Chart, ChartKind, ChartSeries, ColumnAlign, ControlSize, DataTable, IconKind, LayoutGrid,
-    Navbar, Sidebar, SidebarGroup, SidebarItem, StatTile, Status, StatusKind, TableColumn,
-    TableRow, Toast, ToastTone, UserTile, chart_blue_palette, ui,
+    Navbar, Sidebar, SidebarGroup, SidebarItem, SortDirection, StatTile, Status, StatusKind,
+    TableColumn, TableRow, Toast, ToastTone, UserTile, chart_blue_palette, ui,
 };
 use eayui_core::{NodeId, UiArena};
 
@@ -30,36 +31,45 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let b = &self.blocks;
+        let page = pick(arena, 0, 0, 7, 0);
+        let range = pick(arena, 0, 2, 3, 0);
+        let filter = pick(arena, 0, 3, 3, 0);
+        let created = pick(arena, 0, 4, 100, 0);
+        // One bit per row of the table, then the sorted column with its direction.
+        let picked = pick(arena, 0, 5, 256, 0b101);
+        let sort = pick(arena, 0, 6, 8, 0);
+        let sorted_by = |col: usize| set(0, 6, if sort == col * 2 { sort + 1 } else { col * 2 });
+        let table_page = pick(arena, 0, 7, 3, 1).max(1);
+        let month = pick(arena, 0, 8, 8, 5);
         let pal = chart_blue_palette();
         let preview_w = self.block_preview_width(arena, 0, max_w);
         let compact = preview_w < 680.0;
         let show_sidebar = preview_w >= 620.0;
 
-        let collapsed = b.dash_sidebar_collapsed;
+        let collapsed = flag(arena, 0, 1, false);
         let side = ui!(arena, t =>
             Sidebar(
                 [
                     SidebarGroup::new(
                         "",
                         [
-                            SidebarItem::new("Dashboard", b.dash_nav == 0, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksDashNavBase(0)))).icon(IconKind::Grid),
-                            SidebarItem::new("Lifecycle", b.dash_nav == 1, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksDashNavBase(1))))
+                            SidebarItem::new("Dashboard", page == 0, set(0, 0, 0)).icon(IconKind::Grid),
+                            SidebarItem::new("Lifecycle", page == 1, set(0, 0, 1))
                                 .icon(IconKind::ChevronRight),
-                            SidebarItem::new("Analytics", b.dash_nav == 2, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksDashNavBase(2))))
+                            SidebarItem::new("Analytics", page == 2, set(0, 0, 2))
                                 .icon(IconKind::Sparkles),
-                            SidebarItem::new("Projects", b.dash_nav == 3, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksDashNavBase(3))))
+                            SidebarItem::new("Projects", page == 3, set(0, 0, 3))
                                 .icon(IconKind::Folder)
                                 .badge("4"),
-                            SidebarItem::new("Team", b.dash_nav == 4, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksDashNavBase(4)))).icon(IconKind::Plus),
+                            SidebarItem::new("Team", page == 4, set(0, 0, 4)).icon(IconKind::Plus),
                         ],
                     ),
                     SidebarGroup::new(
                         "Documents",
                         [
-                            SidebarItem::new("Data Library", b.dash_nav == 5, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksDashNavBase(5))))
+                            SidebarItem::new("Data Library", page == 5, set(0, 0, 5))
                                 .icon(IconKind::File),
-                            SidebarItem::new("Reports", b.dash_nav == 6, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksDashNavBase(6))))
+                            SidebarItem::new("Reports", page == 6, set(0, 0, 6))
                                 .icon(IconKind::Check),
                         ],
                     ),
@@ -75,23 +85,23 @@ impl DocsApp {
                     variant: ButtonVariant::Primary,
                     size: ControlSize::Sm,
                     full_width: true,
-                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksDashQuickCreate),
+                    on_click: set(0, 4, created + 1),
                 ),
                 footer: UserTile(
                     "nannndev",
                     subtitle: "github.com/Eay-Core/eayui",
                     status: AvatarStatus::Online,
                     compact: collapsed,
-                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksDashNavBase(0)),
+                    on_click: set(0, 0, 0),
                 ),
             )
         );
 
-        let active_title = DASH_NAV_NAMES[b.dash_nav % DASH_NAV_NAMES.len()];
+        let active_title = DASH_NAV_NAMES[page % DASH_NAV_NAMES.len()];
         let nav = ui!(arena, t =>
             Navbar(
                 height: 48.0,
-                on_toggle_sidebar: crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksDashCollapse)),
+                on_toggle_sidebar: toggle(0, 1),
                 left: [Text(active_title, size: t.type_scale.small, weight: SemiBold)],
                 right: [
                     Status("Live 120 FPS", StatusKind::Online),
@@ -99,7 +109,7 @@ impl DocsApp {
                         "+ Quick Create",
                         variant: ButtonVariant::Secondary,
                         size: ControlSize::Sm,
-                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksDashQuickCreate),
+                        on_click: set(0, 4, created + 1),
                     ),
                 ],
             )
@@ -114,7 +124,7 @@ impl DocsApp {
         };
         let content_w = (preview_w - side_w - 48.0).max(260.0);
 
-        let (cats, desktop, mobile): (&[&str], &[f32], &[f32]) = match b.dash_range {
+        let (cats, desktop, mobile): (&[&str], &[f32], &[f32]) = match range {
             1 => (
                 &["Jun 1", "Jun 6", "Jun 12", "Jun 18", "Jun 24", "Jun 30"],
                 &[186.0, 248.0, 224.0, 312.0, 294.0, 368.0],
@@ -148,30 +158,29 @@ impl DocsApp {
             ("WASM integration", "Engine", "In Process", "19", "Grace H."),
             ("Release sign-off", "Narrative", "Done", "25", "Linus T."),
         ];
-        let all_selected = self.preview.table_selected.iter().all(|&s| s);
+        let all_selected = picked == 0xFF;
         let rows: Vec<TableRow<'_>> = dataset
             .iter()
             .enumerate()
-            .filter(|(_, (_, _, st, _, _))| match b.dash_status_filter {
+            .filter(|(_, (_, _, st, _, _))| match filter {
                 1 => *st == "Done",
                 2 => *st == "In Process",
                 _ => true,
             })
             .map(|(i, &(hdr, sec, st, tgt, rev))| {
                 TableRow::new([hdr, sec, st, tgt, rev])
-                    .selected(self.preview.table_selected[i])
-                    .on_click(crate::Msg::Preview(crate::PreviewMsg::TableRow(i)))
+                    .selected(picked & (1 << i) != 0)
+                    .on_click(set(0, 5, picked ^ (1 << i)))
             })
             .collect();
-        let filter = b.dash_status_filter;
 
-        let toast_node = arena.collapsible_box(0xD454_70A5, b.dash_quick_created > 0, |arena| {
+        let toast_node = arena.collapsible_box(0xD454_70A5, created > 0, |arena| {
             ui!(arena, t =>
                 Toast(
                     "Quick Create dispatched",
                     format!(
                         "Draft #{:02} created under {active_title} and synced to workspace.",
-                        b.dash_quick_created.max(1)
+                        created.max(1)
                     ),
                     tone: ToastTone::Success,
                 )
@@ -180,30 +189,30 @@ impl DocsApp {
         let table_raw = ui!(arena, t =>
             DataTable(
                 [
-                    TableColumn::new("Header").sortable(crate::Msg::Preview(crate::PreviewMsg::TableSort(0))),
+                    TableColumn::new("Header").sortable(sorted_by(0)),
                     TableColumn::new("Section")
                         .width(if compact { 76.0 } else { 96.0 })
-                        .sortable(crate::Msg::Preview(crate::PreviewMsg::TableSort(1))),
+                        .sortable(sorted_by(1)),
                     TableColumn::new("Status")
                         .width(88.0)
                         .align(ColumnAlign::Center)
-                        .sortable(crate::Msg::Preview(crate::PreviewMsg::TableSort(2))),
+                        .sortable(sorted_by(2)),
                     TableColumn::new("Target")
                         .width(64.0)
                         .align(ColumnAlign::Right)
-                        .sortable(crate::Msg::Preview(crate::PreviewMsg::TableSort(3))),
+                        .sortable(sorted_by(3)),
                     TableColumn::new("Reviewer").width(if compact { 82.0 } else { 112.0 }),
                 ],
                 rows,
-                sort: (self.preview.table_sort_col, self.preview.table_sort_dir),
-                selectable: (all_selected, crate::Msg::Preview(crate::PreviewMsg::TableToggleAll)),
+                sort: (sort / 2, if sort.is_multiple_of(2) { SortDirection::Asc } else { SortDirection::Desc }),
+                selectable: (all_selected, set(0, 5, if all_selected { 0 } else { 0xFF })),
                 compact: true,
-                pagination: (self.preview.table_page, 4, crate::Msg::Preview(crate::PreviewMsg::TablePagePrev), crate::Msg::Preview(crate::PreviewMsg::TablePageNext)),
+                pagination: (table_page, 4, set(0, 7, table_page - 1), set(0, 7, table_page + 1)),
             )
         );
         let table_anim = AnimatedSwitcher::new(
             0xD454_7AB1,
-            ((b.dash_nav as u64) << 4) | (filter as u64),
+            ((page as u64) << 4) | (filter as u64),
             table_raw,
         )
         .preset(AnimatePreset::Fade)
@@ -263,9 +272,9 @@ impl DocsApp {
                                             for (i, lbl) in ["Last 3 months", "Last 30 days", "Last 7 days"].into_iter().enumerate() {
                                                 Button(
                                                     lbl,
-                                                    variant: if b.dash_range == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
+                                                    variant: if range == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
                                                     size: ControlSize::Sm,
-                                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksDashRangeBase((i as u64) as usize)),
+                                                    on_click: set(0, 2, i),
                                                 )
                                             }
                                         ],
@@ -283,9 +292,9 @@ impl DocsApp {
                             .framed(false)
                             .legend_bottom(true)
                             .size((content_w - 28.0).clamp(240.0, 860.0), 130.0)
-                            .selected(self.preview.chart_selected)
-                            .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::ChartSelect(i)))
-                            .id(5011 + b.dash_range as u64),
+                            .selected(Some(month))
+                            .on_select(set_each(0, 8))
+                            .id(5011 + range as u64),
                         ],
                     ),
                     Row(
@@ -303,7 +312,7 @@ impl DocsApp {
                                     bg: if active { c.elevated } else { c.canvas },
                                     border: (1.0, if active { c.border_strong } else { c.border }),
                                     hover_bg: c.hover,
-                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksDashFilterBase((i as u64) as usize)),
+                                    on_click: set(0, 3, i),
                                     child: Text(
                                         lbl,
                                         color: if active { c.text } else { c.text_muted },

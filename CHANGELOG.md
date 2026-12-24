@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`UiArena::forget_auto_state(keys)`** puts uncontrolled bools, integers, ratios and text fields back to their initial values.
+- **`UiArena::copy_on_action(action, text)`** copies a text when an action runs, for "Copy" buttons without app code.
+- **`AutoSet`** gives the setters that take `|i| message` (tabs, rows, days, swatches) an uncontrolled integer of the arena instead of an app message.
 - **Controls move with the pointer.** The thumb of `Switch`, `Slider`, `RangeSlider` and `SegmentedControl` lifts and grows while held, stretches as it speeds up, and gives a little past the ends. A switch and a segmented control can now be dragged: they take the side or segment they are let go over. Sideways finger movement on them no longer scrolls the page. Reduced motion keeps every size fixed. The motion comes from `rust-glass`.
 - **`DivBuilder::press_effect`**: a pressed surface swells, leans to the pointer and lights up where it is touched. `Button`, `Checkbox`, `RadioGroup`, `Stepper` and `FloatingActionButton` use it.
 - **`FloatingTabBar`**: a floating capsule of tabs whose selection can be picked up and dragged. With `.glass(true)` the held selection is a clear blob.
@@ -32,14 +35,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`/blocks` opens a gallery** with a live miniature of each block, grouped by category, instead of a single sidebar block.
 - **Every block has a sub-category**, shown in the sidebar, on its card and in its breadcrumb. A category page is grouped by them and can be narrowed to one. The sidebar scrolls to the block that is open.
 - **The gallery on `/blocks`** shows large cards, small cards or a plain list. Block pages have a folding "On this page" row where the right sidebar has no room.
-- **The docs navbar has four links with menus.** Hovering, tapping or focusing one grows the header into a panel of pages, and moving to the next link reshapes it.
-- **The code shown for a block or component is the code that draws it.** It is taken from the source when the docs are built, together with its helpers and imports. The hand-written `ui!` and Builder versions, which had drifted apart from the preview, are gone from these tabs.
+- **The docs navbar has four links with menus.** Hovering, tapping or focusing one grows the header into a panel of pages, and moving to the next link reshapes it. The links stay down to 768 px; below that the brand moves to the middle and the header grows into a menu sheet with the same pages, theme and glass.
+- **The code shown for a block or component is the code that draws it.** It is taken from the source when the docs are built, together with its helpers and imports. The hand-written `ui!` and Builder versions, which had drifted apart from the preview, are gone from these tabs. The tab opens with the main function; a button shows its helpers and imports, and the components it is built with link to their pages. The copied code of every block is a whole program: paste it into `src/main.rs` and run it.
 - **The glass mode of the docs starts with the Lens preset**, with stronger refraction and dispersion. Settings saved in a browser are kept.
 - **`BackdropBlurCmd`** has the new fields `glow`, `drops` and `fuse`, and `DrawCmd::BackdropBlur` holds it in a `Box`.
 - **`SystemGlass` behind a whole window on Windows 11** is now this blur too, instead of Mica or acrylic, which Windows draws solid in an inactive window. eayui paints `theme.colors.elevated`, or the node's `bg`, see-through over it.
 - **wgpu 27** replaces wgpu 24. This matters to apps that use wgpu types next to eayui, for example the errors in `EayError`. The minimal web build grows from 9.2 to 10.0 MB.
 
 ### Fixed
+- **Eight buttons in the blocks said "Copied" and copied nothing** (`eayui-docs`); two said so before the first click.
+- **The currency chips of the checkout block chose another currency** (`eayui-docs`): EUR gave JPY. The amount chips now do what they say.
+- **"Reset" on a block page did nothing for most blocks** (`eayui-docs`), because their state lives in the arena.
 - **Turned shapes had stair-stepped edges.** Boxes, borders and images that are rotated, or drawn smaller with `scale`, now have edges as soft as straight ones.
 - **A rounded `clip` did not turn with its node**, so a rotated circle or phone screen was cut to a straight rounded box.
 - **`TestHarness::click` missed controls inside a scaled or turned node.** It clicked where they would be without the transform.

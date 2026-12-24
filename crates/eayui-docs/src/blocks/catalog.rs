@@ -1,6 +1,7 @@
 //! Central `/blocks` catalog registry aggregating entries from every category module
 //! across alphabetical categories (every category shipping >= 2 interactive blocks).
 
+use super::navbar::key;
 use crate::DocsApp;
 use eayui_core::{NodeId, UiArena};
 use std::sync::LazyLock;
@@ -329,6 +330,18 @@ impl DocsApp {
         max_w: f32,
         order: usize,
     ) -> NodeId {
+        if self.blocks.reset.get() == Some(index) {
+            self.blocks.reset.set(None);
+            arena.forget_auto_state(key(index, 0)..key(index + 1, 0));
+            if (100..=169).contains(&index) {
+                // The timelines have keys of their own.
+                arena.forget_auto_state(0x711E_0100..0x711E_2000);
+            }
+        }
+        if index == 19 {
+            // The glass desktop has no storage; its sliders start where this site left them.
+            super::Tune::read(arena);
+        }
         self.render_sidebar_block(arena, index, max_w, order)
             .or_else(|| self.render_showcase_block(arena, index, max_w, order))
             .or_else(|| self.render_devtools_block(arena, index, max_w, order))

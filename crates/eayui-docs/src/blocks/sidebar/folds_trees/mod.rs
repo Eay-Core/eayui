@@ -3,63 +3,11 @@
 //! - `sidebar-nested-tree`        (`Nested File Tree`,   index `64`)
 //! - `sidebar-grouped-menu`       (`Grouped Menu`,       index `65`)
 //! - `sidebar-searchable-tree`    (`Searchable Tree`,    index `66`)
-//!
-//! Dedicated ActionId band: `30_200..30_299`.
 
 mod views_a;
 mod views_b;
 
-use crate::DocsApp;
 use crate::blocks::catalog::{BlockCategory, BlockEntry, STD_FAQ_RESPONSIVE, STD_FAQ_THEME};
-use eayui_core::ActionId;
-
-/// `sidebar-collapsible-groups` (#63): toggle group (`0..3`), expand/collapse all, select item (`0..9`).
-pub const ACT_FT_CG_GROUP_BASE: ActionId = 30_200; // +0..3
-pub const ACT_FT_CG_TOGGLE_ALL: ActionId = 30_205;
-pub const ACT_FT_CG_ITEM_BASE: ActionId = 30_208; // +0..9
-
-/// `sidebar-nested-tree` (#64): toggle folder (`0..4`), select file (`0..7`).
-pub const ACT_FT_NT_DIR_BASE: ActionId = 30_220; // +0..4
-pub const ACT_FT_NT_FILE_BASE: ActionId = 30_226; // +0..7
-
-/// `sidebar-grouped-menu` (#65): select item (`0..6`), pin/unpin star (`0..6`), density toggle.
-pub const ACT_FT_GM_ITEM_BASE: ActionId = 30_240; // +0..6
-pub const ACT_FT_GM_STAR_BASE: ActionId = 30_248; // +0..6
-pub const ACT_FT_GM_COMPACT: ActionId = 30_256;
-
-/// `sidebar-searchable-tree` (#66): filter preset (`0..4`), select symbol (`0..6`).
-pub const ACT_FT_ST_FILTER_BASE: ActionId = 30_260; // +0..4
-pub const ACT_FT_ST_ITEM_BASE: ActionId = 30_266; // +0..6
-
-/// Interactive state for all 4 `Sidebar -> Folds and trees` blocks (`63..=66`).
-#[derive(Debug, Clone)]
-pub(crate) struct FoldsTreesState {
-    pub cg_open_mask: u8,
-    pub cg_active_item: usize,
-    pub nt_dirs_mask: u8,
-    pub nt_active_file: usize,
-    pub gm_active_item: usize,
-    pub gm_starred_mask: u8,
-    pub gm_compact: bool,
-    pub st_filter: usize,
-    pub st_active_symbol: usize,
-}
-
-impl Default for FoldsTreesState {
-    fn default() -> Self {
-        Self {
-            cg_open_mask: 0b0000_0011,
-            cg_active_item: 0,
-            nt_dirs_mask: 0b0000_1111,
-            nt_active_file: 1,
-            gm_active_item: 0,
-            gm_starred_mask: 0b0000_0101,
-            gm_compact: false,
-            st_filter: 0,
-            st_active_symbol: 0,
-        }
-    }
-}
 
 /// Catalog entries for `Sidebar -> Folds and trees` (`63..=66`).
 pub(crate) const ENTRIES: &[BlockEntry] = &[
@@ -112,60 +60,3 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         faqs: &[STD_FAQ_THEME, STD_FAQ_RESPONSIVE],
     },
 ];
-
-impl DocsApp {
-    /// Handles interactive clicks originating from `Sidebar -> Folds and trees` (`63..=66`).
-    pub(crate) fn handle_folds_trees_action(&mut self, action_id: ActionId) -> bool {
-        let ft = &mut self.blocks.ft;
-        match action_id {
-            id if (ACT_FT_CG_GROUP_BASE..ACT_FT_CG_GROUP_BASE + 3).contains(&id) => {
-                let bit = (id - ACT_FT_CG_GROUP_BASE) as u8;
-                ft.cg_open_mask ^= 1u8 << bit;
-                true
-            }
-            ACT_FT_CG_TOGGLE_ALL => {
-                ft.cg_open_mask = if ft.cg_open_mask == 0b0000_0111 {
-                    0
-                } else {
-                    0b0000_0111
-                };
-                true
-            }
-            id if (ACT_FT_CG_ITEM_BASE..ACT_FT_CG_ITEM_BASE + 9).contains(&id) => {
-                ft.cg_active_item = (id - ACT_FT_CG_ITEM_BASE) as usize;
-                true
-            }
-            id if (ACT_FT_NT_DIR_BASE..ACT_FT_NT_DIR_BASE + 4).contains(&id) => {
-                let bit = (id - ACT_FT_NT_DIR_BASE) as u8;
-                ft.nt_dirs_mask ^= 1u8 << bit;
-                true
-            }
-            id if (ACT_FT_NT_FILE_BASE..ACT_FT_NT_FILE_BASE + 7).contains(&id) => {
-                ft.nt_active_file = (id - ACT_FT_NT_FILE_BASE) as usize;
-                true
-            }
-            id if (ACT_FT_GM_ITEM_BASE..ACT_FT_GM_ITEM_BASE + 6).contains(&id) => {
-                ft.gm_active_item = (id - ACT_FT_GM_ITEM_BASE) as usize;
-                true
-            }
-            id if (ACT_FT_GM_STAR_BASE..ACT_FT_GM_STAR_BASE + 6).contains(&id) => {
-                let bit = (id - ACT_FT_GM_STAR_BASE) as u8;
-                ft.gm_starred_mask ^= 1u8 << bit;
-                true
-            }
-            ACT_FT_GM_COMPACT => {
-                ft.gm_compact = !ft.gm_compact;
-                true
-            }
-            id if (ACT_FT_ST_FILTER_BASE..ACT_FT_ST_FILTER_BASE + 4).contains(&id) => {
-                ft.st_filter = (id - ACT_FT_ST_FILTER_BASE) as usize;
-                true
-            }
-            id if (ACT_FT_ST_ITEM_BASE..ACT_FT_ST_ITEM_BASE + 6).contains(&id) => {
-                ft.st_active_symbol = (id - ACT_FT_ST_ITEM_BASE) as usize;
-                true
-            }
-            _ => false,
-        }
-    }
-}

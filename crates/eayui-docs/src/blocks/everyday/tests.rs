@@ -14,8 +14,7 @@ impl EayApp for One {
     }
 
     fn view(&self, arena: &mut UiArena, _: &EayTheme) -> NodeId {
-        let block = self.0.render_everyday_block(arena, self.1, 900.0, 0);
-        block.expect("a block with this index")
+        self.0.render_block_by_index(arena, self.1, 900.0, 0)
     }
 }
 
@@ -521,4 +520,15 @@ fn the_pad_of_a_handheld_moves_and_starts_over() {
     tap(&mut h, "Main key");
     h.advance(0.1);
     assert!(shows(&h, "Steps: 0"));
+}
+
+#[test]
+fn reset_puts_a_block_back() {
+    let mut h = open(383);
+    assert!(h.click("Fold"));
+    h.advance(0.5);
+    assert!(h.find_by_label("Unfold").is_some());
+    h.app_mut().0.blocks.reset_block_view(383);
+    h.render();
+    assert!(h.find_by_label("Unfold").is_none());
 }

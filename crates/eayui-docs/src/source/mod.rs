@@ -3,11 +3,14 @@
 //! and what is on screen cannot drift apart.
 
 mod card;
+mod imports;
 mod parse;
+mod standalone;
 
-use crate::catalog::ComponentId;
-use parse::{Item, covers, head, items, pick_arms};
-use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use crate::catalog::{COMPONENTS, ComponentId};
+use imports::{paths, uses};
+use parse::{Item, covers, items, pick_arms};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{LazyLock, Mutex};
 
 static FILES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/sources.rs"));
@@ -106,27 +109,39 @@ impl Subject {
     }
 }
 
+/// The code of one page.
+#[derive(Debug, Default)]
+pub(crate) struct Listing {
+    /// The function that draws the page, for reading. When it only hands over to another one,
+    /// that one follows.
+    pub main: String,
+    /// The same with every helper and import, for copying.
+    pub full: String,
+    /// The components it is built with, as places in [`COMPONENTS`].
+    pub parts: Vec<usize>,
+}
+
 /// The code that draws block `index`.
-pub(crate) fn block_code(index: usize) -> &'static str {
+pub(crate) fn block_code(index: usize) -> &'static Listing {
     cached(index, || {
         let root = block_root(index)?;
-        Some(listing(Subject::Block(index), root))
+        Some(listings(Subject::Block(index), root))
     })
 }
 
 /// The code that draws the preview of component `id`.
-pub(crate) fn component_code(id: ComponentId) -> &'static str {
+pub(crate) fn component_code(id: ComponentId) -> &'static Listing {
     cached(1 << 20 | id as usize, || {
         let root = component_root(id)?;
-        Some(listing(Subject::Component(id), root))
+        Some(listings(Subject::Component(id), root))
     })
 }
 
-fn cached(key: usize, build: impl FnOnce() -> Option<String>) -> &'static str {
-    static DONE: LazyLock<Mutex<HashMap<usize, &'static str>>> = LazyLock::new(Mutex::default);
+fn cached(key: usize, build: impl FnOnce() -> Option<Listing>) -> &'static Listing {
+    static DONE: LazyLock<Mutex<HashMap<usize, &'static Listing>>> = LazyLock::new(Mutex::default);
     let mut done = DONE.lock().unwrap_or_else(|e| e.into_inner());
     done.entry(key)
-        .or_insert_with(|| Box::leak(build().unwrap_or_default().into_boxed_str()))
+        .or_insert_with(|| Box::leak(Box::new(build().unwrap_or_default())))
 }
 
 fn block_root(index: usize) -> Option<usize> {
@@ -332,14 +347,72 @@ fn enter(module: &str, path: &str, depth: u32) -> Option<String> {
     at
 }
 
-/// `root` first, then everything it needs, then the imports on top.
-fn listing(subject: Subject, root: usize) -> String {
+fn listings(subject: Subject, root: usize) -> Listing {
+    let mut found = gather(subject, root);
+    let mut app = None;
+    if let Subject::Block(index) = subject {
+        let mut own = found.clone();
+        standalone::flatten(&mut own);
+        if !own.iter().any(|(_, text)| standalone::needs_site(text)) {
+            for (_, text) in &mut own {
+                *text = text.replace("DocsApp", "BlockApp");
+            }
+            app = Some(standalone::app(&INDEX.items[root], &own[0].1, index));
+            found = own;
+        }
+    }
+    let full = listing(&found, app.as_deref());
+    // Only what is imported: a block may have an `Item` of its own.
+    let imports = full.split_once("\n\n").map_or("", |(top, _)| top);
+    let words: HashSet<&str> = references(imports).into_iter().map(|r| r.1).collect();
+    let parts = COMPONENTS.iter().enumerate().filter(|(_, doc)| {
+        words.contains(doc.name) && !matches!(subject, Subject::Component(id) if id == doc.id)
+    });
+    Listing {
+        main: main_part(&found),
+        parts: parts.map(|(i, _)| i).collect(),
+        full,
+    }
+}
+
+/// The items of these sources that `text` of item `at` uses.
+fn needs(at: usize, text: &str) -> impl Iterator<Item = usize> {
+    let refs = references(text).into_iter();
+    let refs = refs.filter(|(_, name, _)| !PAGE_ONLY.contains(name));
+    refs.filter_map(move |(module, name, method)| resolve(at, module, name, method))
+}
+
+/// The first item, and while that is too short to say much, the longest function it calls.
+fn main_part(found: &[(usize, String)]) -> String {
+    const ENOUGH: usize = 20;
+    let ix = &*INDEX;
+    let mut parts: Vec<String> = Vec::new();
+    let mut seen = Vec::new();
+    let mut next = found.first();
+    while let Some((at, text)) = next {
+        seen.push(*at);
+        let indent = if ix.items[*at].method { "    " } else { "" };
+        let lines = text.trim_end().lines();
+        let lines: Vec<&str> = lines.map(|l| l.strip_prefix(indent).unwrap_or(l)).collect();
+        parts.push(lines.join("\n"));
+        if parts.iter().map(|p| p.lines().count()).sum::<usize>() >= ENOUGH {
+            break;
+        }
+        let used: Vec<usize> = needs(*at, ix.items[*at].text).collect();
+        next = found
+            .iter()
+            .filter(|(i, _)| ix.items[*i].kind == "fn" && used.contains(i) && !seen.contains(i))
+            .max_by_key(|(_, text)| text.lines().count());
+    }
+    parts.join("\n\n")
+}
+
+/// `root` first, then everything it needs, each with its text for this subject.
+fn gather(subject: Subject, root: usize) -> Vec<(usize, String)> {
     let ix = &*INDEX;
     let mut queue = VecDeque::from([root]);
     let mut seen = HashSet::from([root]);
-    // Free items by the file they are in, in the order they are needed.
-    let mut free: Vec<(usize, Vec<String>)> = Vec::new();
-    let (mut methods, mut files) = (Vec::new(), HashSet::new());
+    let mut found: Vec<(usize, String)> = Vec::new();
     let mut state = None;
     while let Some(at) = queue.pop_front().or_else(|| state.take()) {
         let item = &ix.items[at];
@@ -349,23 +422,17 @@ fn listing(subject: Subject, root: usize) -> String {
             state = Some(at);
             continue;
         }
-        files.insert(item.file);
         let text = if demo {
-            let code: Vec<String> = free.iter().map(|(_, t)| t.join("\n")).collect();
+            let code: Vec<&str> = found.iter().map(|(_, t)| &**t).collect();
             used_fields(item.text, &code.join("\n"))
         } else {
             subject.narrow(item.text)
         };
-        for (module, name, method) in references(&text) {
-            if PAGE_ONLY.contains(&name) {
-                continue;
-            }
-            if let Some(next) = resolve(at, module, name, method)
-                && seen.insert(next)
-            {
-                queue.push_back(next);
-            }
-        }
+        let text = match subject {
+            Subject::Block(index) => standalone::without_page(&text, index),
+            Subject::Component(_) => text,
+        };
+        queue.extend(needs(at, &text).filter(|next| seen.insert(*next)));
         // The methods of a type come with it.
         if !demo && matches!(item.kind, "struct" | "enum") {
             for &i in &ix.by_name[item.name] {
@@ -374,9 +441,21 @@ fn listing(subject: Subject, root: usize) -> String {
                 }
             }
         }
-        let text = text.trim_end().to_string();
+        found.push((at, text.trim_end().to_string()));
+    }
+    found
+}
+
+/// The items file by file, with the imports on top and `app` below.
+fn listing(found: &[(usize, String)], app: Option<&str>) -> String {
+    let ix = &*INDEX;
+    let mut free: Vec<(usize, Vec<&str>)> = Vec::new();
+    let (mut methods, mut files) = (Vec::new(), HashSet::new());
+    for (at, text) in found {
+        let item = &ix.items[*at];
+        files.insert(item.file);
         if item.method {
-            methods.push(text);
+            methods.push(&**text);
         } else {
             match free.iter_mut().find(|(file, _)| *file == item.file) {
                 Some((_, texts)) => texts.push(text),
@@ -384,9 +463,10 @@ fn listing(subject: Subject, root: usize) -> String {
             }
         }
     }
+    let site = if app.is_some() { "BlockApp" } else { "DocsApp" };
     let mut body = String::new();
     if !methods.is_empty() {
-        body = format!("impl DocsApp {{\n{}\n}}\n\n", methods.join("\n\n"));
+        body = format!("impl {site} {{\n{}\n}}\n\n", methods.join("\n\n"));
     }
     let several = free.len() + usize::from(!methods.is_empty()) > 1;
     for (file, texts) in free {
@@ -396,11 +476,15 @@ fn listing(subject: Subject, root: usize) -> String {
         body.push_str(&texts.join("\n\n"));
         body.push_str("\n\n");
     }
-    let uses = uses(&body, &files);
     let mut note = String::from("// The code that draws this preview, helpers included.\n");
-    if !methods.is_empty() {
+    if let Some(app) = app {
+        body.push_str(app);
+        note.push_str("// To run it: `cargo add eayui-core eayui-components`, then make this\n");
+        note.push_str("// `src/main.rs`.\n");
+    } else if !methods.is_empty() {
         note.push_str("// `DocsApp` is this site: put its methods on your own app.\n");
     }
+    let uses = uses(&body, &files, app.is_some());
     format!("{note}{uses}\n{}\n", body.trim_end())
 }
 
@@ -471,98 +555,6 @@ fn passed(before: &str, after: &str) -> bool {
     before.trim_end().ends_with(['(', ','])
         && after.trim_start().starts_with([')', ','])
         && !before.trim_end().ends_with("|,")
-}
-
-/// The `use` lines `body` needs out of those of `files`.
-fn uses(body: &str, files: &HashSet<usize>) -> String {
-    let words: HashSet<&str> = body
-        .split(|c: char| !(c.is_alphanumeric() || c == '_'))
-        .collect();
-    let declared: HashSet<&str> = INDEX
-        .items
-        .iter()
-        .filter(|i| i.kind != "impl" && files.contains(&i.file) && body.contains(head(i.text)))
-        .map(|i| i.name)
-        .collect();
-    let mut groups: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    let mut taken = HashSet::new();
-    for (last, path) in files.iter().flat_map(|&f| &INDEX.imports[f]) {
-        let wanted = words.contains(last.as_str()) && !declared.contains(last.as_str());
-        if !wanted || path.starts_with("super") || !taken.insert(last.clone()) {
-            continue;
-        }
-        let (module, leaf) = path.rsplit_once("::").unwrap_or(("", path));
-        let leaf = if leaf == last {
-            leaf.to_string()
-        } else {
-            format!("{leaf} as {last}")
-        };
-        groups.entry(module.into()).or_default().push(leaf);
-    }
-    let mut out = String::new();
-    for (module, mut names) in groups {
-        names.sort();
-        let [only] = &names[..] else {
-            let one = format!("use {module}::{{{}}};\n", names.join(", "));
-            if one.len() <= 100 {
-                out.push_str(&one);
-                continue;
-            }
-            out.push_str(&format!("use {module}::{{\n"));
-            let mut line = String::from("   ");
-            for name in names {
-                if line.len() + name.len() + 2 > 99 {
-                    out.push_str(&line);
-                    out.push('\n');
-                    line = String::from("   ");
-                }
-                line.push_str(&format!(" {name},"));
-            }
-            out.push_str(&format!("{line}\n}};\n"));
-            continue;
-        };
-        out.push_str(&format!("use {module}::{only};\n"));
-    }
-    out
-}
-
-/// Every path of a `use` item as `(the name it brings in, whole path)`.
-fn paths(text: &str) -> Vec<(String, String)> {
-    let line = text[text.find("use ").map_or(0, |i| i + 4)..].trim_end();
-    let line = line.trim_end_matches(';').replace(" as ", "@");
-    let flat: String = line.split_whitespace().collect();
-    let mut out = Vec::new();
-    expand("", &flat, &mut out);
-    out
-}
-
-fn expand(prefix: &str, tree: &str, out: &mut Vec<(String, String)>) {
-    if let Some((head, rest)) = tree.split_once('{') {
-        let inner = rest.strip_suffix('}').unwrap_or(rest);
-        let (mut depth, mut from) = (0, 0);
-        for (i, c) in inner.char_indices().chain([(inner.len(), ',')]) {
-            match c {
-                '{' => depth += 1,
-                '}' => depth -= 1,
-                ',' if depth == 0 => {
-                    if i > from {
-                        expand(&format!("{prefix}{head}"), &inner[from..i], out);
-                    }
-                    from = i + 1;
-                }
-                _ => {}
-            }
-        }
-        return;
-    }
-    let path = format!("{prefix}{tree}");
-    let (path, alias) = path
-        .split_once('@')
-        .map_or((&*path, None), |(p, a)| (p, Some(a)));
-    let path = path.trim_end_matches("::self").to_string();
-    let last = alias.unwrap_or_else(|| path.rsplit("::").next().unwrap_or(&path));
-    let last = last.to_string();
-    out.push((last, path));
 }
 
 #[cfg(test)]

@@ -2,6 +2,7 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{flag, pick, set, set_each, toggle};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Avatar, AvatarStatus, Badge, BadgeTone, Button, ButtonVariant,
     ColorPicker, ColorSwatch, ControlSize, FormField, IconKind, Kbd, PhoneInput, RadioGroup,
@@ -21,16 +22,24 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let b = &self.blocks;
+        let vsync = flag(arena, 4, 1, true);
+        let vim = flag(arena, 4, 3, false);
+        let alerts = [
+            flag(arena, 4, 7, true),
+            flag(arena, 4, 8, true),
+            flag(arena, 4, 9, false),
+        ];
+        let saves = pick(arena, 4, 5, 1000, 0);
+        let country = pick(arena, 4, 6, 5, 0);
+        let backend = pick(arena, 4, 2, 3, 2);
+        let accent = pick(arena, 4, 4, 4, 0);
         let preview_w = self.block_preview_width(arena, 4, max_w);
         let wide = preview_w >= 640.0;
 
-        let tab = b.settings_tab;
-        let profile_phone = PhoneInput::new("4158890123", b.auth_phone_country)
+        let tab = pick(arena, 4, 0, 4, 0);
+        let profile_phone = PhoneInput::new("4158890123", country)
             .label("On-Call Escalation Phone")
-            .on_toggle_dropdown(crate::Msg::Block(crate::BlockMsg::Explorer(
-                crate::block_msg::ExplorerBlockMsg::BlocksAuthPhoneCountry,
-            )))
+            .on_toggle_dropdown(set(4, 6, (country + 1) % 5))
             .build(arena, t);
         let accent_picker = ColorPicker::new(
             [
@@ -39,12 +48,8 @@ impl DocsApp {
                 ColorSwatch::new("Amber", Rgba::rgba8(245, 158, 11, 255)),
                 ColorSwatch::new("Rose", Rgba::rgba8(244, 63, 94, 255)),
             ],
-            b.settings_accent_idx,
-            |i| {
-                crate::Msg::Block(crate::BlockMsg::Explorer(
-                    crate::block_msg::ExplorerBlockMsg::BlocksSetAccentBase(i),
-                ))
-            },
+            accent,
+            set_each(4, 4),
         )
         .label("Workspace Accent Token")
         .build(arena, t);
@@ -54,11 +59,11 @@ impl DocsApp {
                     [SidebarGroup::new(
                         "Workspace Settings",
                         [
-                            SidebarItem::new("Profile", tab == 0, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksSetTabBase(0)))).icon(IconKind::Star),
-                            SidebarItem::new("GPU & Display", tab == 1, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksSetTabBase(1))))
+                            SidebarItem::new("Profile", tab == 0, set(4, 0, 0)).icon(IconKind::Star),
+                            SidebarItem::new("GPU & Display", tab == 1, set(4, 0, 1))
                                 .icon(IconKind::Settings),
-                            SidebarItem::new("Shortcuts", tab == 2, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksSetTabBase(2)))).icon(IconKind::Command),
-                            SidebarItem::new("Notifications", tab == 3, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksSetTabBase(3)))).icon(IconKind::Info),
+                            SidebarItem::new("Shortcuts", tab == 2, set(4, 0, 2)).icon(IconKind::Command),
+                            SidebarItem::new("Notifications", tab == 3, set(4, 0, 3)).icon(IconKind::Info),
                         ],
                     )],
                     id: 504,
@@ -78,7 +83,7 @@ impl DocsApp {
                                 lbl,
                                 variant: if tab == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
                                 size: ControlSize::Sm,
-                                on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksSetTabBase((i as u64) as usize)),
+                                on_click: set(4, 0, i),
                             )
                         }
                     ],
@@ -125,14 +130,14 @@ impl DocsApp {
                                 size: t.type_scale.caption,
                             ),
                             Switch(
-                                if b.settings_vsync {
+                                if vsync {
                                     "Hardware VSync (120 Hz ProMotion)"
                                 } else {
                                     "Uncapped Low-Latency Present"
                                 },
-                                b.settings_vsync,
+                                vsync,
                                 size: ControlSize::Sm,
-                                on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksSetVsync),
+                                on_click: toggle(4, 1),
                             ),
                             Separator::horizontal(),
                             accent_picker,
@@ -140,11 +145,11 @@ impl DocsApp {
                             Text("Graphics Backend", color: c.text_secondary, size: t.type_scale.small, weight: Medium),
                             RadioGroup(
                                 [
-                                    RadioItem::new("Metal (macOS)", crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksSetBackendBase(0)))),
-                                    RadioItem::new("Vulkan (Linux/Win)", crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksSetBackendBase(1)))),
-                                    RadioItem::new("WebGPU / WebGL2", crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksSetBackendBase(2)))),
+                                    RadioItem::new("Metal (macOS)", set(4, 2, 0)),
+                                    RadioItem::new("Vulkan (Linux/Win)", set(4, 2, 1)),
+                                    RadioItem::new("WebGPU / WebGL2", set(4, 2, 2)),
                                 ],
-                                Some(b.settings_backend),
+                                Some(backend),
                                 orientation: if wide { RadioOrientation::Horizontal } else { RadioOrientation::Vertical },
                                 size: ControlSize::Sm,
                             ),
@@ -153,9 +158,9 @@ impl DocsApp {
                             Text("Keyboard Shortcuts", size: t.type_scale.label, weight: SemiBold),
                             Switch(
                                 "Enable Vim navigation bindings (j/k/g)",
-                                b.settings_vim_mode,
+                                vim,
                                 size: ControlSize::Sm,
-                                on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksSetVim),
+                                on_click: toggle(4, 3),
                             ),
                             for (desc, keys) in [
                                 ("Open Command Palette", &["Cmd", "K"][..]),
@@ -189,10 +194,10 @@ impl DocsApp {
                             {
                                 Switch(
                                     ttl,
-                                    b.settings_alerts[i],
+                                    alerts[i],
                                     description: desc,
                                     size: ControlSize::Sm,
-                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksSetAlertBase((i as u64) as usize)),
+                                    on_click: toggle(4, 7 + i as u64),
                                 )
                             }
                         }
@@ -223,10 +228,10 @@ impl DocsApp {
                                 "Save Preferences",
                                 variant: ButtonVariant::Primary,
                                 size: ControlSize::Sm,
-                                on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksSetSave),
+                                on_click: set(4, 5, saves + 1),
                             ),
-                            if b.settings_saved_count > 0 {
-                                Badge(format!("Saved (rev #{})", b.settings_saved_count), tone: BadgeTone::Success)
+                            if saves > 0 {
+                                Badge(format!("Saved (rev #{})", saves), tone: BadgeTone::Success)
                             }
                         ],
                     ),

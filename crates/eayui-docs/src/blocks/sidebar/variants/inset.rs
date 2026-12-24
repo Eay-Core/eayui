@@ -4,6 +4,7 @@
 use super::{icon_toggle_btn, pill_btn};
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{flag, pick, set, toggle};
 use eayui_components::{
     Badge, BadgeTone, Icon, IconKind, SidebarSide, build_sidebar_resize_handle,
     resolve_sidebar_resize,
@@ -23,11 +24,11 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let sv = &self.blocks.sv;
+
         let preview_w = self.block_preview_width(arena, 24, max_w);
-        let collapsed = sv.in_collapsed || preview_w < 540.0;
-        let active = sv.in_item % 5;
-        let pad_idx = sv.in_pad_idx % 3;
+        let collapsed = flag(arena, 24, 1, false) || preview_w < 540.0;
+        let active = pick(arena, 24, 0, 5, 0) % 5;
+        let pad_idx = pick(arena, 24, 2, 3, 1) % 3;
         let gutter = arena.animate_spring(0x5356_494E_0002, [8.0_f32, 12.0, 18.0][pad_idx]);
 
         const ITEMS: [(IconKind, &str, &str); 5] = [
@@ -125,9 +126,7 @@ impl DocsApp {
                 .rounded(t.radius.md)
                 .hover_bg(c.surface.with_alpha(0.7))
                 .cursor(CursorStyle::Pointer)
-                .on_click(crate::Msg::from(
-                    crate::block_msg::MiscBlockMsg::SvInItemBase((i as u64) as usize),
-                ))
+                .on_click(set(24, 0, i))
                 .children(kids);
             if is_act {
                 row = row.bg(c.surface).border(1.0, c.border);
@@ -160,17 +159,7 @@ impl DocsApp {
         let pad_pills: Vec<NodeId> = ["Compact 8px", "Default 12px", "Spacious 18px"]
             .iter()
             .enumerate()
-            .map(|(i, &lbl)| {
-                pill_btn(
-                    arena,
-                    t,
-                    lbl,
-                    pad_idx == i,
-                    crate::Msg::Block(crate::BlockMsg::Misc(
-                        crate::block_msg::MiscBlockMsg::SvInPadBase((i as u64) as usize),
-                    )),
-                )
-            })
+            .map(|(i, &lbl)| pill_btn(arena, t, lbl, pad_idx == i, set(24, 2, i)))
             .collect();
 
         let (_, act_lbl, act_meta) = ITEMS[active];
@@ -190,14 +179,7 @@ impl DocsApp {
                     .items_center()
                     .gap(8.0)
                     .children([
-                        icon_toggle_btn(
-                            arena,
-                            t,
-                            IconKind::PanelLeft,
-                            crate::Msg::Block(crate::BlockMsg::Misc(
-                                crate::block_msg::MiscBlockMsg::SvInCollapse,
-                            )),
-                        ),
+                        icon_toggle_btn(arena, t, IconKind::PanelLeft, toggle(24, 1)),
                         text_semibold(arena, act_lbl, c.text, 13.5),
                         Badge::new(act_meta)
                             .tone(BadgeTone::Neutral)

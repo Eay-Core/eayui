@@ -11,12 +11,7 @@ pub(crate) mod variants;
 
 use crate::DocsApp;
 use crate::blocks::catalog::BlockEntry;
-use eayui_core::{ActionId, NodeId, UiArena};
-
-pub(crate) use folds_trees::FoldsTreesState;
-pub(crate) use headers_sections::HeadersSectionsState;
-pub(crate) use icon_rails::IconRailsState;
-pub(crate) use variants::SidebarVariantsState;
+use eayui_core::{NodeId, UiArena};
 
 /// Appends all `Sidebar` category entries in canonical subgroup display order.
 pub(crate) fn collect_entries(out: &mut Vec<BlockEntry>) {
@@ -55,13 +50,5 @@ impl DocsApp {
             70 => Some(self.render_block_sidebar_sticky_cta(arena, max_w, order)),
             _ => None,
         }
-    }
-
-    /// Dispatches interactive actions originating from `Sidebar` category blocks.
-    pub(crate) fn handle_sidebar_actions(&mut self, action_id: ActionId) -> bool {
-        self.handle_sidebar_variants_action(action_id)
-            || self.handle_icon_rails_action(action_id)
-            || self.handle_folds_trees_action(action_id)
-            || self.handle_headers_sections_action(action_id)
     }
 }

@@ -114,7 +114,9 @@ const ROLES: [&str; 3] = ["Viewer", "Editor", "Owner"];
 fn invite(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);
     let sent = flag(arena, cx.i, 0, false);
-    let copied = flag(arena, cx.i, 1, false);
+    let copied = pick(arena, cx.i, 1, 2, 0) == 1;
+    let copy = set(cx.i, 1, 1);
+    arena.copy_on_action(copy.id(), "https://example.com/share/autumn-menu");
     let field = TextInput::new("")
         .placeholder("name@example.com")
         .build(arena, t);
@@ -179,7 +181,7 @@ fn invite(arena: &mut UiArena, cx: &Cx) -> NodeId {
             t,
             if copied { "Copied" } else { "Copy link" },
             ButtonVariant::Outline,
-            toggle(cx.i, 1),
+            copy,
         ),
     ];
     kids.push(rule(arena, t));

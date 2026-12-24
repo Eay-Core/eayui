@@ -4,6 +4,7 @@
 use super::{icon_toggle_btn, mini_metric, pill_btn};
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{flag, pick, set, toggle};
 use eayui_components::{
     Badge, BadgeTone, Icon, IconKind, SidebarSide, build_sidebar_resize_handle,
     resolve_sidebar_resize,
@@ -23,11 +24,11 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let sv = &self.blocks.sv;
+
         let preview_w = self.block_preview_width(arena, 23, max_w);
-        let collapsed = sv.fl_collapsed || preview_w < 540.0;
-        let active = sv.fl_item % 6;
-        let elev = sv.fl_elev % 3;
+        let collapsed = flag(arena, 23, 1, false) || preview_w < 540.0;
+        let active = pick(arena, 23, 0, 6, 0) % 6;
+        let elev = pick(arena, 23, 2, 3, 1) % 3;
 
         const ITEMS: [(IconKind, &str, &str, &str); 6] = [
             (
@@ -156,9 +157,7 @@ impl DocsApp {
                 .rounded(t.radius.md)
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
-                .on_click(crate::Msg::from(
-                    crate::block_msg::MiscBlockMsg::SvFlItemBase((i as u64) as usize),
-                ))
+                .on_click(set(23, 0, i))
                 .children(kids);
             if show_labels {
                 row = row.justify_start();
@@ -201,17 +200,7 @@ impl DocsApp {
         let elev_pills: Vec<NodeId> = ["Subtle", "Elevated", "Glass"]
             .iter()
             .enumerate()
-            .map(|(i, &lbl)| {
-                pill_btn(
-                    arena,
-                    t,
-                    lbl,
-                    elev == i,
-                    crate::Msg::Block(crate::BlockMsg::Misc(
-                        crate::block_msg::MiscBlockMsg::SvFlElevBase((i as u64) as usize),
-                    )),
-                )
-            })
+            .map(|(i, &lbl)| pill_btn(arena, t, lbl, elev == i, set(23, 2, i)))
             .collect();
 
         let (_, act_name, act_metric, act_desc) = ITEMS[active];
@@ -230,14 +219,7 @@ impl DocsApp {
                     .items_center()
                     .gap(8.0)
                     .children([
-                        icon_toggle_btn(
-                            arena,
-                            t,
-                            IconKind::PanelLeft,
-                            crate::Msg::Block(crate::BlockMsg::Misc(
-                                crate::block_msg::MiscBlockMsg::SvFlCollapse,
-                            )),
-                        ),
+                        icon_toggle_btn(arena, t, IconKind::PanelLeft, toggle(23, 1)),
                         text_semibold(arena, act_name, c.text, 14.0),
                         Badge::new("Floating")
                             .tone(BadgeTone::Accent)

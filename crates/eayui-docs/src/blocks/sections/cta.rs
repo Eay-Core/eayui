@@ -52,7 +52,7 @@ pub(super) const ENTRIES: &[BlockEntry] = &[
     cta!(274, "cta-two-paths", "Two Paths", "Two Paths CTA", "Cards",
         "Self-serve or talk to sales: pick a path and the footer action follows your choice."),
     cta!(275, "cta-install-command", "Install Command", "Install Command CTA", "Developers and apps",
-        "Terminal card with cargo / git / template tabs and a Copy button that flips to Copied."),
+        "Terminal card with cargo / git / example tabs and a Copy button that flips to Copied."),
     cta!(276, "cta-app-badges", "App Badges", "App Store Badges CTA", "Developers and apps",
         "Store badges for iOS and Android with a scan-to-install QR toggle."),
     cta!(277, "cta-checklist", "Checklist", "Checklist CTA", "Conversion",
@@ -372,13 +372,14 @@ fn install(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
     const TABS: [(&str, &str); 3] = [
         ("cargo", "cargo add eayui"),
         ("git", "git clone https://github.com/eay-core/eayui"),
-        ("template", "cargo generate eay-core/eayui-template"),
+        ("example", "cargo run -p eayui-minimal"),
     ];
     let c = &t.colors;
     let tab = pick(arena, index, 0, TABS.len(), 0);
     // Slot 1 remembers which tab was copied (`tab + 1`), so switching tabs resets the flip.
-    // Demo only: never touches the real clipboard.
     let copied = pick(arena, index, 1, TABS.len() + 1, 0) == tab + 1;
+    let copy_it = set(index, 1, tab + 1);
+    arena.copy_on_action(copy_it.id(), TABS[tab].1);
     let term_bg = Rgba::rgba8(14, 15, 19, 255);
     let tabs: Vec<NodeId> = TABS
         .iter()
@@ -439,7 +440,7 @@ fn install(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
         .rounded(6.0)
         .border(1.0, Rgba::rgba8(255, 255, 255, 30))
         .cursor(CursorStyle::Pointer)
-        .on_click(set(index, 1, tab + 1))
+        .on_click(copy_it)
         .children([ic, l])
         .build(arena);
     let cmd_row = div()

@@ -80,7 +80,7 @@ fn tv(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let mut line = pick(arena, cx.i, 1, SHELVES.len(), 0);
     let mut col = pick(arena, cx.i, 2, 6, 0);
     let mut plays = flag(arena, cx.i, 3, false);
-    if let Some(k) = asked(arena, cx, 0, 6) {
+    if let Some(k) = asked(arena, cx.i, 0, 6) {
         match k {
             OK if !plays => {
                 plays = true;
@@ -377,7 +377,7 @@ fn puzzle(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let kept = arena.auto_int(spots_key, 0, 0, i64::MAX);
     let mut spots = Spots::unpack(kept).unwrap_or_else(|| Spots::start(room));
     let mut steps = arena.auto_int(steps_key, 0, 0, i64::MAX);
-    match asked(arena, cx, 0, 5) {
+    match asked(arena, cx.i, 0, 5) {
         Some(4) => {
             if spots.done(room) {
                 room = (room + 1) % ROOMS.len();

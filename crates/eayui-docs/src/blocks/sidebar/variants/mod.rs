@@ -4,8 +4,6 @@
 //! - [`inset`] — `sidebar-inset` (`Inset Variant`)
 //! - [`offcanvas`] — `sidebar-offcanvas` (`Offcanvas`)
 //! - [`right_side`] — `sidebar-right` (`Right Side`)
-//!
-//! Dedicated ActionId band: `30_000..30_099`.
 
 pub(crate) mod custom_width;
 pub(crate) mod floating;
@@ -13,85 +11,11 @@ pub(crate) mod inset;
 pub(crate) mod offcanvas;
 pub(crate) mod right_side;
 
-use crate::DocsApp;
 use crate::blocks::catalog::{BlockCategory, BlockEntry};
 use eayui_components::{Icon, IconKind};
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap,
-    text_semibold,
+    CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap, text_semibold,
 };
-
-/// `sidebar-custom-width` (`index: 22`): width preset (`0..4`), nav item (`0..10`), collapse toggle.
-pub const ACT_SV_CW_WIDTH_BASE: ActionId = 30_000; // +0..4
-pub const ACT_SV_CW_ITEM_BASE: ActionId = 30_006; // +0..10
-pub const ACT_SV_CW_COLLAPSE: ActionId = 30_018;
-
-/// `sidebar-floating` (`index: 23`): nav item (`0..6`), collapse toggle, elevation preset (`0..3`).
-pub const ACT_SV_FL_ITEM_BASE: ActionId = 30_020; // +0..6
-pub const ACT_SV_FL_COLLAPSE: ActionId = 30_027;
-pub const ACT_SV_FL_ELEV_BASE: ActionId = 30_028; // +0..3
-
-/// `sidebar-inset` (`index: 24`): nav item (`0..5`), collapse toggle, gutter preset (`0..3`).
-pub const ACT_SV_IN_ITEM_BASE: ActionId = 30_032; // +0..5
-pub const ACT_SV_IN_COLLAPSE: ActionId = 30_038;
-pub const ACT_SV_IN_PAD_BASE: ActionId = 30_039; // +0..3
-
-/// `sidebar-offcanvas` (`index: 25`): open/close toggle, Push vs Overlay mode, nav item (`0..5`).
-pub const ACT_SV_OC_TOGGLE: ActionId = 30_044;
-pub const ACT_SV_OC_MODE_BASE: ActionId = 30_045; // +0..2 (Push, Overlay)
-pub const ACT_SV_OC_ITEM_BASE: ActionId = 30_048; // +0..5
-
-/// `sidebar-right` (`index: 26`): open/close toggle, Bordered vs Floating style, panel (`0..5`).
-pub const ACT_SV_RT_TOGGLE: ActionId = 30_054;
-pub const ACT_SV_RT_STYLE_BASE: ActionId = 30_055; // +0..2 (Bordered, Floating)
-pub const ACT_SV_RT_ITEM_BASE: ActionId = 30_058; // +0..5
-
-/// Interactive state for the 5 `Sidebar -> Variants` showcase blocks.
-#[derive(Debug, Clone)]
-pub(crate) struct SidebarVariantsState {
-    /// Custom Width: `0=Narrow (224px)`, `1=Default (256px)`, `2=Wide (304px)`, `3=Roomy (352px)`.
-    pub cw_width_idx: usize,
-    pub cw_item: usize,
-    pub cw_collapsed: bool,
-    /// Floating Variant: active item, icon-rail collapse, elevation (`0=Subtle, 1=Elevated, 2=Glass`).
-    pub fl_item: usize,
-    pub fl_collapsed: bool,
-    pub fl_elev: usize,
-    /// Inset Variant: active item, collapse, outer gutter (`0=8px, 1=12px, 2=18px`).
-    pub in_item: usize,
-    pub in_collapsed: bool,
-    pub in_pad_idx: usize,
-    /// Offcanvas: drawer open, `false=Push` / `true=Overlay Scrim`, active item.
-    pub oc_open: bool,
-    pub oc_overlay: bool,
-    pub oc_item: usize,
-    /// Right Side: right rail open, `false=Bordered` / `true=Floating`, active panel.
-    pub rt_open: bool,
-    pub rt_floating: bool,
-    pub rt_item: usize,
-}
-
-impl Default for SidebarVariantsState {
-    fn default() -> Self {
-        Self {
-            cw_width_idx: 1,
-            cw_item: 0,
-            cw_collapsed: false,
-            fl_item: 0,
-            fl_collapsed: false,
-            fl_elev: 1,
-            in_item: 0,
-            in_collapsed: false,
-            in_pad_idx: 1,
-            oc_open: true,
-            oc_overlay: false,
-            oc_item: 0,
-            rt_open: true,
-            rt_floating: false,
-            rt_item: 0,
-        }
-    }
-}
 
 const SV_FAQ_THEME: (&str, &str) = (
     "How do these sidebar variants adapt to Liquid Glass and NamedTheme presets?",
@@ -201,79 +125,6 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         ],
     },
 ];
-
-impl DocsApp {
-    /// Handles interactive clicks originating from the 5 `Sidebar -> Variants` blocks.
-    pub(crate) fn handle_sidebar_variants_action(&mut self, action_id: ActionId) -> bool {
-        let sv = &mut self.blocks.sv;
-        match action_id {
-            id if (ACT_SV_CW_WIDTH_BASE..ACT_SV_CW_WIDTH_BASE + 4).contains(&id) => {
-                sv.cw_width_idx = (id - ACT_SV_CW_WIDTH_BASE) as usize;
-                sv.cw_collapsed = false;
-                true
-            }
-            id if (ACT_SV_CW_ITEM_BASE..ACT_SV_CW_ITEM_BASE + 10).contains(&id) => {
-                sv.cw_item = (id - ACT_SV_CW_ITEM_BASE) as usize;
-                true
-            }
-            ACT_SV_CW_COLLAPSE => {
-                sv.cw_collapsed = !sv.cw_collapsed;
-                true
-            }
-            id if (ACT_SV_FL_ITEM_BASE..ACT_SV_FL_ITEM_BASE + 6).contains(&id) => {
-                sv.fl_item = (id - ACT_SV_FL_ITEM_BASE) as usize;
-                true
-            }
-            ACT_SV_FL_COLLAPSE => {
-                sv.fl_collapsed = !sv.fl_collapsed;
-                true
-            }
-            id if (ACT_SV_FL_ELEV_BASE..ACT_SV_FL_ELEV_BASE + 3).contains(&id) => {
-                sv.fl_elev = (id - ACT_SV_FL_ELEV_BASE) as usize;
-                true
-            }
-            id if (ACT_SV_IN_ITEM_BASE..ACT_SV_IN_ITEM_BASE + 5).contains(&id) => {
-                sv.in_item = (id - ACT_SV_IN_ITEM_BASE) as usize;
-                true
-            }
-            ACT_SV_IN_COLLAPSE => {
-                sv.in_collapsed = !sv.in_collapsed;
-                true
-            }
-            id if (ACT_SV_IN_PAD_BASE..ACT_SV_IN_PAD_BASE + 3).contains(&id) => {
-                sv.in_pad_idx = (id - ACT_SV_IN_PAD_BASE) as usize;
-                true
-            }
-            ACT_SV_OC_TOGGLE => {
-                sv.oc_open = !sv.oc_open;
-                true
-            }
-            id if (ACT_SV_OC_MODE_BASE..ACT_SV_OC_MODE_BASE + 2).contains(&id) => {
-                sv.oc_overlay = (id - ACT_SV_OC_MODE_BASE) == 1;
-                sv.oc_open = true;
-                true
-            }
-            id if (ACT_SV_OC_ITEM_BASE..ACT_SV_OC_ITEM_BASE + 5).contains(&id) => {
-                sv.oc_item = (id - ACT_SV_OC_ITEM_BASE) as usize;
-                true
-            }
-            ACT_SV_RT_TOGGLE => {
-                sv.rt_open = !sv.rt_open;
-                true
-            }
-            id if (ACT_SV_RT_STYLE_BASE..ACT_SV_RT_STYLE_BASE + 2).contains(&id) => {
-                sv.rt_floating = (id - ACT_SV_RT_STYLE_BASE) == 1;
-                sv.rt_open = true;
-                true
-            }
-            id if (ACT_SV_RT_ITEM_BASE..ACT_SV_RT_ITEM_BASE + 5).contains(&id) => {
-                sv.rt_item = (id - ACT_SV_RT_ITEM_BASE) as usize;
-                true
-            }
-            _ => false,
-        }
-    }
-}
 
 pub(in crate::blocks::sidebar) fn pill_btn(
     arena: &mut UiArena,

@@ -1,6 +1,6 @@
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
-use crate::blocks::state::*;
+use crate::blocks::navbar::{ask, ask_each, asked, flag, list, pick, put, put_list, set, toggle};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, BottomNavItem, BottomNavStyle,
     BottomNavigationBar, Button, ButtonSize, ButtonVariant, DismissAction, DismissDirection,
@@ -10,7 +10,8 @@ use eayui_components::{
 };
 use eayui_core::{NodeId, Rgba, UiArena, div, text, text_medium, text_semibold};
 
-pub(crate) const ONBOARD_SUGGESTIONS: [&str; 4] = ["wasm", "taffy", "sdf", "a11y"];
+/// Two tags to start with, and four to suggest.
+const ONBOARD_TAGS: [&str; 6] = ["rust", "wgpu", "wasm", "taffy", "sdf", "a11y"];
 
 impl DocsApp {
     /// Block 9 (`media-feed-01`): SliverAppBar + MasonryGrid + Stack + Positioned discovery feed.
@@ -21,6 +22,7 @@ impl DocsApp {
         order: usize,
     ) -> NodeId {
         let t = &self.theme;
+        let filter = pick(arena, 9, 0, 4, 0);
         let c = &t.colors;
         let pw = self.block_preview_width(arena, 9, max_w);
         let cols = if pw < 520.0 { 2 } else { 3 };
@@ -32,17 +34,13 @@ impl DocsApp {
             .gap(6.0)
             .children(filters.into_iter().enumerate().map(|(i, lbl)| {
                 Button::new(lbl)
-                    .variant(if self.blocks.media_filter == i {
+                    .variant(if filter == i {
                         ButtonVariant::Primary
                     } else {
                         ButtonVariant::Outline
                     })
                     .size(ButtonSize::Xs)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::ExplorerBlockMsg::BlocksMediaFilterBase(
-                            (i as u64) as usize,
-                        ),
-                    ))
+                    .on_click(set(9, 0, (i as u64) as usize))
                     .build(arena, t)
             }))
             .build(arena);
@@ -58,10 +56,10 @@ impl DocsApp {
 
         let mut items = Vec::new();
         for (idx, (title, cat, cat_id, h, tint)) in cards_spec.into_iter().enumerate() {
-            if self.blocks.media_filter != 0 && self.blocks.media_filter != cat_id {
+            if filter != 0 && filter != cat_id {
                 continue;
             }
-            let saved = self.blocks.media_saved[idx];
+            let saved = flag(arena, 9, 1 + idx as u64, matches!(idx, 0 | 2 | 5));
             let save_t =
                 arena.animate_spring(0xB09_0010 + idx as u64, if saved { 1.0 } else { 0.0 });
             let base = div()
@@ -94,9 +92,7 @@ impl DocsApp {
                     ButtonVariant::Secondary
                 })
                 .size(ButtonSize::Xs)
-                .on_click(crate::Msg::from(
-                    crate::block_msg::ExplorerBlockMsg::BlocksMediaLikeBase((idx as u64) as usize),
-                ))
+                .on_click(toggle(9, 1 + idx as u64))
                 .build(arena, t);
 
             let stacked = Stack::new(base)
@@ -110,12 +106,12 @@ impl DocsApp {
             .spacing(10.0)
             .bordered(false)
             .build(arena, t);
-        let grid = AnimatedSwitcher::new(0xB09_0001, self.blocks.media_filter as u64, grid_raw)
+        let grid = AnimatedSwitcher::new(0xB09_0001, filter as u64, grid_raw)
             .preset(AnimatePreset::Fade)
             .motion(t.motion)
             .build(arena);
 
-        let body = SliverAppBar::new("Discover GPU UI", SCROLL_BLK_MEDIA_FEED, [filter_row, grid])
+        let body = SliverAppBar::new("Discover GPU UI", 9240, [filter_row, grid])
             .subtitle("Scroll down to collapse the sticky header over a balanced MasonryGrid")
             .mode(SliverAppBarMode::Pinned)
             .expanded_height(112.0)
@@ -145,10 +141,19 @@ impl DocsApp {
         order: usize,
     ) -> NodeId {
         let t = &self.theme;
+        if asked(arena, 10, 6, 1).is_some() {
+            for slot in [0, 2, 3, 4, 5] {
+                put(arena, 10, slot, 0);
+            }
+        }
+        let tab = pick(arena, 10, 0, 4, 0);
+        let refresh = pick(arena, 10, 1, 3, 0);
+        // Per message: 0 in the inbox, 1 archived, 2 deleted.
+        let places = [2, 3, 4, 5].map(|slot| pick(arena, 10, slot, 3, 0));
         let c = &t.colors;
         let pw = self.block_preview_width(arena, 10, max_w);
 
-        let refresh_state = match self.blocks.inbox_refresh_stage {
+        let refresh_state = match refresh {
             1 => RefreshState::Refreshing,
             2 => RefreshState::Done,
             _ => RefreshState::Idle,
@@ -174,9 +179,9 @@ impl DocsApp {
         ];
 
         let mut rows = Vec::new();
-        let active_tab = self.blocks.inbox_tab;
+        let active_tab = tab;
         for (idx, (title, preview)) in messages.into_iter().enumerate() {
-            let status = self.blocks.inbox_status[idx];
+            let status = places[idx];
             let visible = match active_tab {
                 1 => status == 1,
                 2 => status == 2,
@@ -215,20 +220,12 @@ impl DocsApp {
                             Button::new("Archive")
                                 .variant(ButtonVariant::Outline)
                                 .size(ButtonSize::Xs)
-                                .on_click(crate::Msg::from(
-                                    crate::block_msg::ExplorerBlockMsg::BlocksInboxArchiveBase(
-                                        (idx as u64) as usize,
-                                    ),
-                                ))
+                                .on_click(set(10, 2 + (idx as u64) as usize as u64, 1))
                                 .build(arena, t),
                             Button::new("Delete")
                                 .variant(ButtonVariant::Ghost)
                                 .size(ButtonSize::Xs)
-                                .on_click(crate::Msg::from(
-                                    crate::block_msg::ExplorerBlockMsg::BlocksInboxDeleteBase(
-                                        (idx as u64) as usize,
-                                    ),
-                                ))
+                                .on_click(set(10, 2 + (idx as u64) as usize as u64, 2))
                                 .build(arena, t),
                         ])
                         .build(arena),
@@ -275,16 +272,14 @@ impl DocsApp {
                         Button::new("Restore Messages")
                             .variant(ButtonVariant::Outline)
                             .size(ButtonSize::Xs)
-                            .on_click(crate::Msg::from(
-                                crate::block_msg::ExplorerBlockMsg::BlocksInboxReset,
-                            ))
+                            .on_click(ask(10, 6, 0))
                             .build(arena, t),
                     ])
                     .build(arena),
             );
         }
 
-        let unread = self.blocks.inbox_status.iter().filter(|&&s| s == 0).count();
+        let unread = places.iter().filter(|&&s| s == 0).count();
         let list_raw = div().col().w_full().gap(8.0).children(rows).build(arena);
         let list_node = AnimatedSwitcher::new(0xB10_0001, active_tab as u64, list_raw)
             .preset(AnimatePreset::SlideUp)
@@ -292,48 +287,22 @@ impl DocsApp {
             .motion(t.motion)
             .build(arena);
         let feed = RefreshIndicator::new(501, refresh_state, list_node)
-            .on_refresh(crate::Msg::Block(crate::BlockMsg::Explorer(
-                crate::block_msg::ExplorerBlockMsg::BlocksInboxRefresh,
-            )))
+            .on_refresh(set(10, 1, (refresh + 1) % 3))
             .label("Synced 100% pure-Rust inbox")
             .height(250.0)
-            .scroll_id(SCROLL_BLK_INBOX)
+            .scroll_id(9241)
             .build(arena, t);
 
-        let mut inbox_tab = BottomNavItem::new(
-            "Inbox",
-            IconKind::File,
-            crate::Msg::Block(crate::BlockMsg::Explorer(
-                crate::block_msg::ExplorerBlockMsg::BlocksInboxTabBase(0),
-            )),
-        );
+        let mut inbox_tab = BottomNavItem::new("Inbox", IconKind::File, set(10, 0, 0));
         if unread > 0 {
             inbox_tab = inbox_tab.badge(unread.to_string());
         }
         let nav = BottomNavigationBar::new(
             [
                 inbox_tab,
-                BottomNavItem::new(
-                    "Archived",
-                    IconKind::Check,
-                    crate::Msg::Block(crate::BlockMsg::Explorer(
-                        crate::block_msg::ExplorerBlockMsg::BlocksInboxTabBase(1),
-                    )),
-                ),
-                BottomNavItem::new(
-                    "Trash",
-                    IconKind::Close,
-                    crate::Msg::Block(crate::BlockMsg::Explorer(
-                        crate::block_msg::ExplorerBlockMsg::BlocksInboxTabBase(2),
-                    )),
-                ),
-                BottomNavItem::new(
-                    "Sync",
-                    IconKind::Sparkles,
-                    crate::Msg::Block(crate::BlockMsg::Explorer(
-                        crate::block_msg::ExplorerBlockMsg::BlocksInboxRefresh,
-                    )),
-                ),
+                BottomNavItem::new("Archived", IconKind::Check, set(10, 0, 1)),
+                BottomNavItem::new("Trash", IconKind::Close, set(10, 0, 2)),
+                BottomNavItem::new("Sync", IconKind::Sparkles, set(10, 1, (refresh + 1) % 3)),
             ],
             active_tab.min(2),
         )
@@ -376,6 +345,22 @@ impl DocsApp {
         order: usize,
     ) -> NodeId {
         let t = &self.theme;
+        if let Some(step) = asked(arena, 11, 2, 3) {
+            put(arena, 11, 0, step);
+            put(arena, 11, 1, 0);
+        }
+        let step = pick(arena, 11, 0, 3, 0);
+        let menu_open = pick(arena, 11, 1, 2, 0) == 1;
+        // The chosen tags, as places in `ONBOARD_TAGS` from 1.
+        let mut chosen = list(arena, 11, 5..11, 6, &[1, 2]);
+        if let Some(i) = asked(arena, 11, 3, 4).filter(|i| !chosen.contains(&(i + 3))) {
+            chosen.push(i + 3);
+        }
+        if let Some(i) = asked(arena, 11, 4, 6).filter(|i| *i < chosen.len()) {
+            chosen.remove(i);
+        }
+        put_list(arena, 11, 5..11, &chosen);
+        let tags: Vec<String> = chosen.iter().map(|i| ONBOARD_TAGS[i - 1].into()).collect();
         let c = &t.colors;
         let pw = self.block_preview_width(arena, 11, max_w);
         let page_w = (pw - 40.0).clamp(280.0, 520.0);
@@ -402,27 +387,15 @@ impl DocsApp {
             ])
             .build(arena);
 
-        let sugs = ONBOARD_SUGGESTIONS.iter().enumerate().map(|(i, &s)| {
-            (
-                s,
-                crate::Msg::Block(crate::BlockMsg::Explorer(
-                    crate::block_msg::ExplorerBlockMsg::BlocksOnboardTagSugBase(
-                        (i as u64) as usize,
-                    ),
-                )),
-            )
-        });
+        let sugs = ONBOARD_TAGS[2..]
+            .iter()
+            .enumerate()
+            .map(|(i, &s)| (s, ask(11, 3, (i as u64) as usize)));
         let tag_field = TagInput::new(
-            &self.blocks.onboard_tags,
+            &tags,
             "",
-            crate::Msg::Block(crate::BlockMsg::Explorer(
-                crate::block_msg::ExplorerBlockMsg::BlocksOnboardFab,
-            )),
-            |i| {
-                crate::Msg::Block(crate::BlockMsg::Explorer(
-                    crate::block_msg::ExplorerBlockMsg::BlocksOnboardTagRmBase(i),
-                ))
-            },
+            set(11, 1, usize::from(!menu_open)),
+            ask_each(11, 4),
         )
         .max_tags(6)
         .suggestions(sugs)
@@ -461,10 +434,7 @@ impl DocsApp {
                     .build(arena, t),
                 text_semibold(
                     arena,
-                    format!(
-                        "Workspace configured with {} tags",
-                        self.blocks.onboard_tags.len()
-                    ),
+                    format!("Workspace configured with {} tags", tags.len()),
                     c.text,
                     t.type_scale.label,
                 ),
@@ -479,62 +449,32 @@ impl DocsApp {
 
         let pager = PageView::new(
             [p1, p2, p3],
-            self.blocks.onboard_step,
-            crate::Msg::Block(crate::BlockMsg::Explorer(
-                crate::block_msg::ExplorerBlockMsg::BlocksOnboardPrev,
-            )),
-            crate::Msg::Block(crate::BlockMsg::Explorer(
-                crate::block_msg::ExplorerBlockMsg::BlocksOnboardNext,
-            )),
+            step,
+            set(11, 0, step.saturating_sub(1)),
+            set(11, 0, step + 1),
         )
         .size(page_w, 196.0)
-        .on_select_page(|i| {
-            crate::Msg::Block(crate::BlockMsg::Explorer(
-                crate::block_msg::ExplorerBlockMsg::BlocksOnboardDotBase(i),
-            ))
-        })
+        .on_select_page(ask_each(11, 2))
         .id(0x4F4E_424F_0001)
         .build(arena, t);
 
-        let fab = FloatingActionButton::new(
-            IconKind::Sparkles,
-            crate::Msg::Block(crate::BlockMsg::Explorer(
-                crate::block_msg::ExplorerBlockMsg::BlocksOnboardFab,
-            )),
-        )
-        .size(FabSize::Extended)
-        .label(if self.blocks.onboard_fab_open {
-            "Close Menu"
-        } else {
-            "Quick Jump"
-        })
-        .speed_dial(
-            self.blocks.onboard_fab_open,
-            [
-                FabDialItem::new(
-                    "Step 1 · Intro",
-                    IconKind::Grid,
-                    crate::Msg::Block(crate::BlockMsg::Explorer(
-                        crate::block_msg::ExplorerBlockMsg::BlocksOnboardDotBase(0),
-                    )),
-                ),
-                FabDialItem::new(
-                    "Step 2 · Tags",
-                    IconKind::Plus,
-                    crate::Msg::Block(crate::BlockMsg::Explorer(
-                        crate::block_msg::ExplorerBlockMsg::BlocksOnboardDotBase(1),
-                    )),
-                ),
-                FabDialItem::new(
-                    "Step 3 · Launch",
-                    IconKind::Check,
-                    crate::Msg::Block(crate::BlockMsg::Explorer(
-                        crate::block_msg::ExplorerBlockMsg::BlocksOnboardDotBase(2),
-                    )),
-                ),
-            ],
-        )
-        .build(arena, t);
+        let fab =
+            FloatingActionButton::new(IconKind::Sparkles, set(11, 1, usize::from(!menu_open)))
+                .size(FabSize::Extended)
+                .label(if menu_open {
+                    "Close Menu"
+                } else {
+                    "Quick Jump"
+                })
+                .speed_dial(
+                    menu_open,
+                    [
+                        FabDialItem::new("Step 1 · Intro", IconKind::Grid, ask(11, 2, 0)),
+                        FabDialItem::new("Step 2 · Tags", IconKind::Plus, ask(11, 2, 1)),
+                        FabDialItem::new("Step 3 · Launch", IconKind::Check, ask(11, 2, 2)),
+                    ],
+                )
+                .build(arena, t);
 
         let body = div()
             .col()

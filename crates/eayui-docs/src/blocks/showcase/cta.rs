@@ -1,7 +1,8 @@
 //! Showcase call-to-action blocks: split and newsletter.
 
-use super::{act_tab, act_toggle, sc_pill};
+use super::{act_tab, act_toggle, is_on, sc_pill, tab};
 use crate::DocsApp;
+use crate::blocks::navbar::{pick, set};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon,
     IconKind,
@@ -19,13 +20,16 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 34, max_w);
-        let target = self.blocks.sc.tab(34) % 3;
-        let copied = self.blocks.sc.is_on(34, 0);
+        let target = tab(arena, 34) % 3;
+        // Which command was copied, from 1.
+        let copied = pick(arena, 34, 1, 4, 0) == target + 1;
+        let copy = set(34, 1, target + 1);
         let cmds = [
             "cargo add eayui-components",
             "cargo build --target wasm32-unknown-unknown --release",
-            "cargo add eayui-components --features glass",
+            "cargo run -p eayui-glass-window",
         ];
+        arena.copy_on_action(copy.id(), cmds[target]);
 
         let pills: Vec<NodeId> = ["Desktop", "WASM", "Liquid Glass"]
             .iter()
@@ -87,10 +91,10 @@ impl DocsApp {
                                 .motion(t.motion)
                                 .build(arena)
                         },
-                        Button::new(if copied { "Command Copied!" } else { "Copy Install Command" })
+                        Button::new(if copied { "Command Copied!" } else { "Copy Command" })
                             .variant(ButtonVariant::Primary)
                             .size(ControlSize::Sm)
-                            .on_click(act_toggle(34, 0))
+                            .on_click(copy)
                             .build(arena, t),
                     ])
                     .build(arena),
@@ -119,8 +123,8 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 35, max_w);
-        let cadence = self.blocks.sc.tab(35) % 2;
-        let subscribed = self.blocks.sc.is_on(35, 1);
+        let cadence = tab(arena, 35) % 2;
+        let subscribed = is_on(arena, 35, 1);
 
         let body = div()
             .col()

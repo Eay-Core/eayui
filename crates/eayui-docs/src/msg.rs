@@ -24,6 +24,8 @@ pub enum Msg {
     MegaLink(usize),
     /// The button in this navbar menu, which opens its page.
     MegaOpen(usize),
+    /// Open or close this part of the menu on narrow viewports.
+    NavSection(usize),
     /// Close the navbar menu.
     MegaClose,
     /// Open the blocks gallery at this category.
@@ -168,7 +170,14 @@ impl DocsApp {
                 }
             }
             Msg::DismissAnnounce => self.nav.announce_dismissed = true,
-            Msg::ToggleNavMenu => self.nav.menu_open = !self.nav.menu_open,
+            Msg::ToggleNavMenu => {
+                self.nav.menu_open = !self.nav.menu_open;
+                self.nav.menu_section = None;
+            }
+            Msg::NavSection(i) => {
+                let open = self.nav.menu_section == Some(i);
+                self.nav.menu_section = (!open).then_some(i);
+            }
             Msg::ToggleGlass => {
                 self.nav.glass = !self.nav.glass;
                 crate::browser_interop::save_pref(
@@ -177,6 +186,7 @@ impl DocsApp {
                 );
             }
             Msg::ToggleGlassPopover => {
+                self.nav.menu_open = false;
                 self.nav.glass_popover_open = !self.nav.glass_popover_open;
                 self.nav.glass_code_copied = false;
                 self.nav.share_url_copied = false;
@@ -197,7 +207,7 @@ impl DocsApp {
             Msg::CopyCode => {
                 self.code_copied = true;
                 if let Route::ComponentDetail(id) = self.route {
-                    crate::copy_to_clipboard(crate::source::component_code(id));
+                    crate::copy_to_clipboard(&crate::source::component_code(id).full);
                 }
             }
             Msg::ClearSidebarSearch => self.sidebar_query.clear(),

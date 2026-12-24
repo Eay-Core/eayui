@@ -3,7 +3,7 @@
 //! - `Banner`: `banner-announcement` (#42), `banner-cookie` (#43)
 //! - `Footer`: `footer-minimal` (#44)
 
-use super::{act_tab, act_toggle, sc_pill, sc_switch_row};
+use super::{act_tab, act_toggle, is_on, sc_pill, sc_switch_row, tab};
 use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon,
@@ -25,8 +25,8 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 40, max_w);
-        let route = self.blocks.sc.tab(40) % 4;
-        let unread = self.blocks.sc.is_on(40, 0);
+        let route = tab(arena, 40) % 4;
+        let unread = is_on(arena, 40, 0);
 
         const ROUTES: [&str; 4] = ["Overview", "Deployments", "Analytics", "Settings"];
         let nav_links: Vec<NodeId> = ROUTES
@@ -201,7 +201,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 41, max_w);
-        let style = self.blocks.sc.tab(41) % 3;
+        let style = tab(arena, 41) % 3;
 
         let links: Vec<NodeId> = ["Features", "Blocks", "Pricing", "Docs"]
             .iter()
@@ -294,8 +294,8 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 42, max_w);
-        let style = self.blocks.sc.tab(42) % 3;
-        let dismissed = self.blocks.sc.is_on(42, 1);
+        let style = tab(arena, 42) % 3;
+        let dismissed = is_on(arena, 42, 1);
 
         let pills: Vec<NodeId> = ["Accent", "Surface", "Liquid Glass"]
             .iter()
@@ -439,9 +439,9 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 43, max_w);
-        let analytics = self.blocks.sc.is_on(43, 0);
-        let marketing = self.blocks.sc.is_on(43, 1);
-        let saved = self.blocks.sc.is_on(43, 2);
+        let analytics = is_on(arena, 43, 0);
+        let marketing = is_on(arena, 43, 1);
+        let saved = is_on(arena, 43, 2);
 
         let body = div()
             .col()

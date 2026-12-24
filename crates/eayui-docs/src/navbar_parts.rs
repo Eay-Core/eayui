@@ -49,8 +49,8 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let icon = Icon::new(IconKind::Search)
-            .size(13.0)
-            .color(c.text_muted)
+            .size(if full { 13.0 } else { 16.0 })
+            .color(if full { c.text_muted } else { c.text_secondary })
             .build(arena, t);
         if !full {
             return self.icon_btn_node(arena, icon, Msg::OpenPalette);
@@ -108,19 +108,6 @@ impl DocsApp {
                 cap,
             ])
             .build(arena)
-    }
-
-    pub(crate) fn icon_btn(
-        &self,
-        arena: &mut UiArena,
-        kind: IconKind,
-        act: impl Into<Action>,
-    ) -> NodeId {
-        let icon = Icon::new(kind)
-            .size(15.0)
-            .color(self.theme.colors.text_secondary)
-            .build(arena, &self.theme);
-        self.icon_btn_node(arena, icon, act)
     }
 
     pub(crate) fn icon_btn_node(

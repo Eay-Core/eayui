@@ -53,7 +53,7 @@ fn stock(arena: &mut UiArena, cx: &Cx) -> NodeId {
     // Slots: 0 the open row plus one, 1 rows so far, 2.. names, 10.. counts, 18.. deleted,
     // 26 the row deleted last plus one, 27 the search, 28 what was asked for.
     let deleted = |k: usize| key(cx.i, 18 + k as u64);
-    match asked(arena, cx, 28, 2 + ROWS) {
+    match asked(arena, cx.i, 28, 2 + ROWS) {
         Some(0) => {
             let rows = pick(arena, cx.i, 1, ROWS + 1, START.len());
             arena.set_auto_int(key(cx.i, 1), rows as i64 + 1);
@@ -238,7 +238,7 @@ fn bulk(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);
     // Slot 0 has one bit for each selected order, 1.. their states, 10 the filter.
     let mut picked = pick(arena, cx.i, 0, 1 << ORDERS.len(), 0);
-    if let Some(to) = asked(arena, cx, 9, STATES.len()) {
+    if let Some(to) = asked(arena, cx.i, 9, STATES.len()) {
         for k in (0..ORDERS.len()).filter(|k| picked & (1 << k) != 0) {
             arena.set_auto_int(key(cx.i, 1 + k as u64), to as i64);
         }

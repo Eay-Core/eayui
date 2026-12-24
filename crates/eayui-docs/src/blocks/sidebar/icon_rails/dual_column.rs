@@ -3,6 +3,7 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{ask, asked, pick, put, set};
 use crate::blocks::sidebar::variants::{icon_toggle_btn, mini_metric};
 use eayui_components::{
     Badge, BadgeTone, Icon, IconKind, SidebarSide, build_sidebar_resize_handle,
@@ -189,13 +190,21 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let ir = &self.blocks.ir;
+        // Another domain opens its own list at the first link.
+        if let Some(domain) = asked(arena, 27, 3, 5) {
+            put(arena, 27, 0, domain);
+            put(arena, 27, 1, 0);
+            put(arena, 27, 2, 1);
+        }
+        let domain_at = pick(arena, 27, 0, 5, 0);
+        let link_at = pick(arena, 27, 1, 5, 0);
+        let list_open = pick(arena, 27, 2, 2, 1) == 1;
         let preview_w = self.block_preview_width(arena, 27, max_w);
-        let dom_idx = ir.dc_domain % DOMAINS.len();
+        let dom_idx = domain_at % DOMAINS.len();
         let domain = &DOMAINS[dom_idx];
-        let item_idx = ir.dc_item % domain.items.len();
+        let item_idx = link_at % domain.items.len();
         let (item_name, item_meta, item_desc) = domain.items[item_idx];
-        let show_sec = ir.dc_secondary_open && preview_w >= 540.0;
+        let show_sec = list_open && preview_w >= 540.0;
 
         // Column 1: Slim 56px primary domain icon rail
         let mut primary_icons = Vec::with_capacity(DOMAINS.len());
@@ -210,9 +219,7 @@ impl DocsApp {
                 .rounded(t.radius.md)
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
-                .on_click(crate::Msg::from(
-                    crate::block_msg::MiscBlockMsg::IrDcDomainBase((i as u64) as usize),
-                ))
+                .on_click(ask(27, 3, i))
                 .child(
                     Icon::new(d.icon)
                         .size(16.0)
@@ -358,9 +365,7 @@ impl DocsApp {
                     .rounded(t.radius.md)
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::MiscBlockMsg::IrDcItemBase((i as u64) as usize),
-                    ))
+                    .on_click(set(27, 1, i))
                     .children([
                         text_no_wrap(arena, name_n),
                         text_mono(arena, meta, c.text_muted, 10.0),
@@ -418,9 +423,7 @@ impl DocsApp {
                             arena,
                             t,
                             IconKind::PanelLeft,
-                            crate::Msg::Block(crate::BlockMsg::Misc(
-                                crate::block_msg::MiscBlockMsg::IrDcToggleSec,
-                            )),
+                            set(27, 2, usize::from(!list_open)),
                         ),
                         text(arena, domain.name, c.text_muted, 12.5),
                         Icon::new(IconKind::ChevronRight)

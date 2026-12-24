@@ -2,6 +2,7 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{flag, pick, set, toggle};
 use crate::previews::{DEMO_PHOTOS, ensure_demo_photos};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, AudioPlayer, Badge, BadgeTone, Button, ButtonVariant,
@@ -22,7 +23,9 @@ impl DocsApp {
         ensure_demo_photos(arena);
         let t = &self.theme;
         let c = &t.colors;
-        let b = &self.blocks;
+        let playing = flag(arena, 15, 0, false);
+        let split = pick(arena, 15, 1, 3, 1);
+        let shape = pick(arena, 15, 2, 3, 0);
         let preview_w = self.block_preview_width(arena, 15, max_w);
         let wide = preview_w >= 760.0;
 
@@ -32,12 +35,11 @@ impl DocsApp {
             (preview_w - 28.0).clamp(280.0, 560.0)
         };
 
-        let smooth_sec =
-            arena.animate_spring(0xB15_0002, if b.studio_playing { 64.0 } else { 42.0 });
+        let smooth_sec = arena.animate_spring(0xB15_0002, if playing { 64.0 } else { 42.0 });
         let video = VideoPlayer::new("eayui Launch Film — Master Cut", 184.0)
             .poster(DEMO_PHOTOS[0].id)
             .size(half_w, 200.0)
-            .playing(b.studio_playing)
+            .playing(playing)
             .current_secs(smooth_sec)
             .resolution_badge("4K · 60fps")
             .chapters([
@@ -45,24 +47,20 @@ impl DocsApp {
                 VideoChapter::new("GPU SDF", 48.0),
                 VideoChapter::new("WASM Parity", 112.0),
             ])
-            .on_toggle_play(crate::Msg::Block(crate::BlockMsg::Explorer(
-                crate::block_msg::ExplorerBlockMsg::BlocksStudioPlay,
-            )))
+            .on_toggle_play(toggle(15, 0))
             .build(arena, t);
 
         let audio = AudioPlayer::new("Master Narration Stem (48kHz)", 184.0)
             .artist("Studio Mix · -14 LUFS")
             .badge("WAV · 24-bit")
-            .playing(b.studio_playing)
+            .playing(playing)
             .current_secs(smooth_sec)
             .width(half_w)
-            .on_toggle_play(crate::Msg::Block(crate::BlockMsg::Explorer(
-                crate::block_msg::ExplorerBlockMsg::BlocksStudioPlay,
-            )))
+            .on_toggle_play(toggle(15, 0))
             .build(arena, t);
 
         let smooth_split = arena
-            .animate_spring(0xB15_0001, b.studio_split)
+            .animate_spring(0xB15_0001, [0.25, 0.5, 0.75][split])
             .clamp(0.05, 0.95);
         let compare = ImageCompare::new(DEMO_PHOTOS[1].id, DEMO_PHOTOS[2].id)
             .size(half_w, 178.0)
@@ -70,7 +68,7 @@ impl DocsApp {
             .labels("RAW LOG", "LUT GRADE")
             .build(arena, t);
 
-        let aspect = match b.studio_aspect % 3 {
+        let aspect = match shape % 3 {
             1 => CropAspect::Square,
             2 => CropAspect::Ratio4x3,
             _ => CropAspect::Ratio16x9,
@@ -81,7 +79,7 @@ impl DocsApp {
             .size(half_w, 178.0)
             .source_px(1920, 1080)
             .build(arena, t);
-        let cropper = AnimatedSwitcher::new(0xB15_0003, (b.studio_aspect % 3) as u64, cropper_raw)
+        let cropper = AnimatedSwitcher::new(0xB15_0003, (shape % 3) as u64, cropper_raw)
             .preset(AnimatePreset::Fade)
             .motion(t.motion)
             .build(arena);
@@ -105,18 +103,18 @@ impl DocsApp {
                         children: [
                             Badge("Post-Production", tone: BadgeTone::Accent),
                             Button(
-                                if b.studio_playing { "Pause Master" } else { "Play Master" },
-                                leading_icon: if b.studio_playing { IconKind::Pause } else { IconKind::Play },
+                                if playing { "Pause Master" } else { "Play Master" },
+                                leading_icon: if playing { IconKind::Pause } else { IconKind::Play },
                                 variant: ButtonVariant::Primary,
                                 size: ControlSize::Sm,
-                                on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksStudioPlay),
+                                on_click: toggle(15, 0),
                             ),
                             for (i, lbl) in ["Split 25%", "Split 50%", "Split 75%"].into_iter().enumerate() {
                                 Button(
                                     lbl,
                                     variant: ButtonVariant::Outline,
                                     size: ControlSize::Sm,
-                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksStudioSplitBase((i as u64) as usize)),
+                                    on_click: set(15, 1, i),
                                 )
                             }
                         ],
@@ -129,9 +127,9 @@ impl DocsApp {
                             for (i, lbl) in ["16:9", "1:1", "4:3"].into_iter().enumerate() {
                                 Button(
                                     lbl,
-                                    variant: if b.studio_aspect % 3 == i { ButtonVariant::Primary } else { ButtonVariant::Ghost },
+                                    variant: if shape % 3 == i { ButtonVariant::Primary } else { ButtonVariant::Ghost },
                                     size: ControlSize::Sm,
-                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksStudioAspectBase((i as u64) as usize)),
+                                    on_click: set(15, 2, i),
                                 )
                             }
                             Status("GPU Render", StatusKind::Online),

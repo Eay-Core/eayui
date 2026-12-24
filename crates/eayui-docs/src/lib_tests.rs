@@ -434,19 +434,19 @@ fn page_messages_stand_for_their_old_ids() {
 fn block_messages_stand_for_their_old_ids() {
     use crate::block_msg::{BlockMsg, ExplorerBlockMsg};
     assert_eq!(
-        BlockMsg::Explorer(ExplorerBlockMsg::BlocksAuthShowPw).action_id(),
-        crate::blocks::state::ACT_BLOCKS_AUTH_SHOW_PW
+        BlockMsg::Explorer(ExplorerBlockMsg::BlocksToggleSidebar).action_id(),
+        crate::blocks::state::ACT_BLOCKS_TOGGLE_SIDEBAR
     );
     assert_eq!(
-        BlockMsg::Explorer(ExplorerBlockMsg::BlocksAuthModeBase(2)).action_id(),
-        crate::blocks::state::ACT_BLOCKS_AUTH_MODE_BASE + 2
+        BlockMsg::Explorer(ExplorerBlockMsg::BlocksFaqBase(2)).action_id(),
+        crate::blocks::state::ACT_BLOCKS_FAQ_BASE + 2
     );
 
     let mut by_msg = DocsApp::new(Route::Blocks);
-    by_msg.apply(crate::Msg::from(ExplorerBlockMsg::BlocksAuthShowPw));
+    by_msg.apply(crate::Msg::from(ExplorerBlockMsg::BlocksToggleSidebar));
     let mut by_id = DocsApp::new(Route::Blocks);
-    by_id.handle_action(crate::blocks::state::ACT_BLOCKS_AUTH_SHOW_PW);
-    assert_eq!(by_msg.blocks.auth_show_pw, by_id.blocks.auth_show_pw);
+    by_id.handle_action(crate::blocks::state::ACT_BLOCKS_TOGGLE_SIDEBAR);
+    assert!(!by_msg.blocks.sidebar_open && !by_id.blocks.sidebar_open);
 }
 
 #[test]

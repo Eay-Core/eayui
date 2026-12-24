@@ -4,6 +4,7 @@
 use super::{icon_toggle_btn, mini_metric, pill_btn};
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{ask, asked, pick, put, set};
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, SidebarSide,
     build_sidebar_resize_handle, resolve_sidebar_resize,
@@ -22,10 +23,17 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let sv = &self.blocks.sv;
+        // Choosing how the drawer opens also opens it.
+        if let Some(mode) = asked(arena, 25, 3, 2) {
+            put(arena, 25, 1, mode);
+            put(arena, 25, 2, 1);
+        }
+        let page = pick(arena, 25, 0, 5, 0);
+        let overlay = pick(arena, 25, 1, 2, 0) == 1;
+        let open = pick(arena, 25, 2, 2, 1) == 1;
         let preview_w = self.block_preview_width(arena, 25, max_w);
-        let active = sv.oc_item % 5;
-        let overlay_mode = sv.oc_overlay || preview_w < 560.0;
+        let active = page % 5;
+        let overlay_mode = overlay || preview_w < 560.0;
 
         const ITEMS: [(IconKind, &str, &str); 5] = [
             (
@@ -65,89 +73,83 @@ impl DocsApp {
             None,
         );
 
-        let build_rail =
-            |arena: &mut UiArena, w: f32, opacity: f32, floating: bool, show_handle: bool| {
-                let mut kids = vec![
-                    div()
-                        .row()
-                        .w_full()
-                        .items_center()
-                        .justify_between()
-                        .px(8.0)
-                        .pb(10.0)
-                        .children([
-                            text_semibold(arena, "DataForge", c.text, 13.0),
-                            icon_toggle_btn(
-                                arena,
-                                t,
-                                IconKind::Close,
-                                crate::Msg::Block(crate::BlockMsg::Misc(
-                                    crate::block_msg::MiscBlockMsg::SvOcToggle,
-                                )),
-                            ),
-                        ])
-                        .build(arena),
-                ];
-                for (i, &(ic, lbl, _)) in ITEMS.iter().enumerate() {
-                    let is_act = i == active;
-                    let txt = if is_act {
-                        text_medium(arena, lbl, c.text, 12.0)
-                    } else {
-                        text(arena, lbl, c.text_secondary, 12.0)
-                    };
-                    let mut row = div()
-                        .row()
-                        .w_full()
-                        .items_center()
-                        .gap(8.0)
-                        .px(9.0)
-                        .py(7.0)
-                        .rounded(t.radius.md)
-                        .hover_bg(c.hover)
-                        .cursor(CursorStyle::Pointer)
-                        .on_click(crate::Msg::from(
-                            crate::block_msg::MiscBlockMsg::SvOcItemBase((i as u64) as usize),
-                        ))
-                        .children([
-                            Icon::new(ic)
-                                .size(13.5)
-                                .color(if is_act { c.accent } else { c.text_muted })
-                                .build(arena, t),
-                            text_no_wrap(arena, txt),
-                        ]);
-                    if is_act {
-                        row = row.bg(c.elevated).border(1.0, c.border);
-                    }
-                    kids.push(row.build(arena));
-                }
-                if show_handle {
-                    kids.push(build_sidebar_resize_handle(
-                        arena,
-                        t,
-                        SidebarSide::Left,
-                        eayui_core::Action::from_id(rs.action),
-                        rs.dragging,
-                    ));
-                }
-                let mut panel = div()
-                    .col()
-                    .w(w)
-                    .min_w(w)
-                    .max_w(w)
-                    .shrink_0()
-                    .h_full()
-                    .clip()
-                    .opacity(opacity)
-                    .p(12.0)
-                    .gap(3.0)
-                    .bg(c.surface);
-                panel = if floating {
-                    panel.border_sides(BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border_strong))
+        let build_rail = |arena: &mut UiArena,
+                          w: f32,
+                          opacity: f32,
+                          floating: bool,
+                          show_handle: bool| {
+            let mut kids = vec![
+                div()
+                    .row()
+                    .w_full()
+                    .items_center()
+                    .justify_between()
+                    .px(8.0)
+                    .pb(10.0)
+                    .children([
+                        text_semibold(arena, "DataForge", c.text, 13.0),
+                        icon_toggle_btn(arena, t, IconKind::Close, set(25, 2, usize::from(!open))),
+                    ])
+                    .build(arena),
+            ];
+            for (i, &(ic, lbl, _)) in ITEMS.iter().enumerate() {
+                let is_act = i == active;
+                let txt = if is_act {
+                    text_medium(arena, lbl, c.text, 12.0)
                 } else {
-                    panel.border_sides(BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border))
+                    text(arena, lbl, c.text_secondary, 12.0)
                 };
-                panel.children(kids).build(arena)
+                let mut row = div()
+                    .row()
+                    .w_full()
+                    .items_center()
+                    .gap(8.0)
+                    .px(9.0)
+                    .py(7.0)
+                    .rounded(t.radius.md)
+                    .hover_bg(c.hover)
+                    .cursor(CursorStyle::Pointer)
+                    .on_click(set(25, 0, i))
+                    .children([
+                        Icon::new(ic)
+                            .size(13.5)
+                            .color(if is_act { c.accent } else { c.text_muted })
+                            .build(arena, t),
+                        text_no_wrap(arena, txt),
+                    ]);
+                if is_act {
+                    row = row.bg(c.elevated).border(1.0, c.border);
+                }
+                kids.push(row.build(arena));
+            }
+            if show_handle {
+                kids.push(build_sidebar_resize_handle(
+                    arena,
+                    t,
+                    SidebarSide::Left,
+                    eayui_core::Action::from_id(rs.action),
+                    rs.dragging,
+                ));
+            }
+            let mut panel = div()
+                .col()
+                .w(w)
+                .min_w(w)
+                .max_w(w)
+                .shrink_0()
+                .h_full()
+                .clip()
+                .opacity(opacity)
+                .p(12.0)
+                .gap(3.0)
+                .bg(c.surface);
+            panel = if floating {
+                panel.border_sides(BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border_strong))
+            } else {
+                panel.border_sides(BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border))
             };
+            panel.children(kids).build(arena)
+        };
 
         let (_, act_name, act_desc) = ITEMS[active];
         let main_hdr = div()
@@ -170,22 +172,16 @@ impl DocsApp {
                             arena,
                             t,
                             IconKind::PanelLeft,
-                            crate::Msg::Block(crate::BlockMsg::Misc(
-                                crate::block_msg::MiscBlockMsg::SvOcToggle,
-                            )),
+                            set(25, 2, usize::from(!open)),
                         ),
                         text_semibold(arena, act_name, c.text, 13.5),
-                        Badge::new(if sv.oc_open {
-                            "Visible"
-                        } else {
-                            "+244px Reclaimed"
-                        })
-                        .tone(if sv.oc_open {
-                            BadgeTone::Neutral
-                        } else {
-                            BadgeTone::Success
-                        })
-                        .build(arena, t),
+                        Badge::new(if open { "Visible" } else { "+244px Reclaimed" })
+                            .tone(if open {
+                                BadgeTone::Neutral
+                            } else {
+                                BadgeTone::Success
+                            })
+                            .build(arena, t),
                     ])
                     .build(arena),
                 div()
@@ -193,24 +189,8 @@ impl DocsApp {
                     .items_center()
                     .gap(4.0)
                     .children([
-                        pill_btn(
-                            arena,
-                            t,
-                            "Push",
-                            !sv.oc_overlay,
-                            crate::Msg::Block(crate::BlockMsg::Misc(
-                                crate::block_msg::MiscBlockMsg::SvOcModeBase(0),
-                            )),
-                        ),
-                        pill_btn(
-                            arena,
-                            t,
-                            "Overlay",
-                            sv.oc_overlay,
-                            crate::Msg::Block(crate::BlockMsg::Misc(
-                                crate::block_msg::MiscBlockMsg::SvOcModeBase(1),
-                            )),
-                        ),
+                        pill_btn(arena, t, "Push", !overlay, ask(25, 3, 0)),
+                        pill_btn(arena, t, "Overlay", overlay, ask(25, 3, 1)),
                     ])
                     .build(arena),
             ])
@@ -234,7 +214,7 @@ impl DocsApp {
                             arena,
                             t,
                             "Rail Width",
-                            if sv.oc_open { "244 px" } else { "0 px" },
+                            if open { "244 px" } else { "0 px" },
                             if overlay_mode {
                                 "Overlay scrim"
                             } else {
@@ -245,11 +225,7 @@ impl DocsApp {
                             arena,
                             t,
                             "Workspace Span",
-                            if sv.oc_open && !overlay_mode {
-                                "74%"
-                            } else {
-                                "100%"
-                            },
+                            if open && !overlay_mode { "74%" } else { "100%" },
                             "Full-bleed canvas",
                         ),
                         mini_metric(arena, t, "Transition", "Spring", "Zero layout jitter"),
@@ -260,7 +236,7 @@ impl DocsApp {
                     .wrap()
                     .items_center()
                     .gap(8.0)
-                    .children([Button::new(if sv.oc_open {
+                    .children([Button::new(if open {
                         "Hide Offcanvas Sidebar"
                     } else {
                         "Reveal Offcanvas Sidebar"
@@ -268,7 +244,7 @@ impl DocsApp {
                     .leading_icon(IconKind::PanelLeft)
                     .variant(ButtonVariant::Primary)
                     .size(ControlSize::Sm)
-                    .on_click(crate::Msg::from(crate::block_msg::MiscBlockMsg::SvOcToggle))
+                    .on_click(set(25, 2, usize::from(!open)))
                     .build(arena, t)])
                     .build(arena),
             ])
@@ -282,7 +258,7 @@ impl DocsApp {
             .build(arena);
 
         let open_t = arena
-            .animate_spring(0x5356_4F43_0001, if sv.oc_open { 1.0 } else { 0.0 })
+            .animate_spring(0x5356_4F43_0001, if open { 1.0 } else { 0.0 })
             .clamp(0.0, 1.0);
         let smooth_w = if rs.dragging {
             rs.width
@@ -306,7 +282,7 @@ impl DocsApp {
                     .z_index(10)
                     .bg(c.canvas.with_alpha(0.68 * open_t))
                     .cursor(CursorStyle::Pointer)
-                    .on_click(crate::Msg::from(crate::block_msg::MiscBlockMsg::SvOcToggle))
+                    .on_click(set(25, 2, usize::from(!open)))
                     .build(arena);
                 let slide_x = -smooth_w * (1.0 - open_t);
                 let drawer = div()
@@ -337,7 +313,7 @@ impl DocsApp {
                     rail_w,
                     open_t,
                     false,
-                    sv.oc_open && open_t > 0.85,
+                    open && open_t > 0.85,
                 ));
             }
             cols.push(main_col);

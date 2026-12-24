@@ -36,8 +36,18 @@ fn developer(arena: &mut UiArena, t: &EayTheme, index: usize, narrow: bool) -> V
     ];
     let c = &t.colors;
     let tab = pick(arena, index, 0, TABS.len(), 0);
-    // Slot 1 holds `tab + 1` once that tab's snippet was "copied" (state only, no clipboard).
+    // Slot 1 holds `tab + 1` once that tab's snippet was copied.
     let copied = pick(arena, index, 1, TABS.len() + 1, 0) == tab + 1;
+
+    // What to paste: without the prompt and the lines the commands print.
+    let snippet: Vec<&str> = TABS[tab]
+        .1
+        .iter()
+        .filter(|l| !l.starts_with('✓'))
+        .map(|l| l.trim_start_matches("$ "))
+        .collect();
+    let copy_it = set(index, 1, tab + 1);
+    arena.copy_on_action(copy_it.id(), snippet.join("\n"));
 
     let tabs: Vec<NodeId> = TABS
         .iter()
@@ -83,7 +93,7 @@ fn developer(arena: &mut UiArena, t: &EayTheme, index: usize, narrow: bool) -> V
         .rounded(t.radius.sm)
         .hover_bg(c.hover)
         .cursor(CursorStyle::Pointer)
-        .on_click(set(index, 1, tab + 1))
+        .on_click(copy_it)
         .children([copy_icon, copy_l])
         .build(arena);
     let head = div()

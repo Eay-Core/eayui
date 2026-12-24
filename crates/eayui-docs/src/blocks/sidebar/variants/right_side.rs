@@ -4,6 +4,7 @@
 use super::{icon_toggle_btn, mini_metric, pill_btn};
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{ask, asked, pick, put, set};
 use eayui_components::{
     Badge, BadgeTone, Icon, IconKind, SidebarSide, build_sidebar_resize_handle,
     resolve_sidebar_resize,
@@ -23,9 +24,16 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let sv = &self.blocks.sv;
+        // Choosing how the panel looks also opens it.
+        if let Some(style) = asked(arena, 26, 3, 2) {
+            put(arena, 26, 1, style);
+            put(arena, 26, 2, 1);
+        }
+        let panel = pick(arena, 26, 0, 5, 0);
+        let floating = pick(arena, 26, 1, 2, 0) == 1;
+        let open = pick(arena, 26, 2, 2, 1) == 1;
         let preview_w = self.block_preview_width(arena, 26, max_w);
-        let active = sv.rt_item % 5;
+        let active = panel % 5;
 
         const PANELS: [(IconKind, &str, &str, &str); 5] = [
             (
@@ -89,31 +97,13 @@ impl DocsApp {
                     .items_center()
                     .gap(6.0)
                     .children([
-                        pill_btn(
-                            arena,
-                            t,
-                            "Bordered",
-                            !sv.rt_floating,
-                            crate::Msg::Block(crate::BlockMsg::Misc(
-                                crate::block_msg::MiscBlockMsg::SvRtStyleBase(0),
-                            )),
-                        ),
-                        pill_btn(
-                            arena,
-                            t,
-                            "Floating",
-                            sv.rt_floating,
-                            crate::Msg::Block(crate::BlockMsg::Misc(
-                                crate::block_msg::MiscBlockMsg::SvRtStyleBase(1),
-                            )),
-                        ),
+                        pill_btn(arena, t, "Bordered", !floating, ask(26, 3, 0)),
+                        pill_btn(arena, t, "Floating", floating, ask(26, 3, 1)),
                         icon_toggle_btn(
                             arena,
                             t,
                             IconKind::PanelRight,
-                            crate::Msg::Block(crate::BlockMsg::Misc(
-                                crate::block_msg::MiscBlockMsg::SvRtToggle,
-                            )),
+                            set(26, 2, usize::from(!open)),
                         ),
                     ])
                     .build(arena),
@@ -160,16 +150,8 @@ impl DocsApp {
                             arena,
                             t,
                             "Dock Style",
-                            if sv.rt_floating {
-                                "Floating"
-                            } else {
-                                "Bordered"
-                            },
-                            if sv.rt_open {
-                                "248 px open"
-                            } else {
-                                "Collapsed"
-                            },
+                            if floating { "Floating" } else { "Bordered" },
+                            if open { "248 px open" } else { "Collapsed" },
                         ),
                     ])
                     .build(arena),
@@ -192,7 +174,7 @@ impl DocsApp {
             SidebarSide::Right,
             None,
         );
-        let is_open = sv.rt_open && preview_w >= 540.0;
+        let is_open = open && preview_w >= 540.0;
         let open_t = arena
             .animate_spring(0x5356_5254_0001, if is_open { 1.0 } else { 0.0 })
             .clamp(0.0, 1.0);
@@ -237,9 +219,7 @@ impl DocsApp {
                     .rounded(t.radius.md)
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::MiscBlockMsg::SvRtItemBase((i as u64) as usize),
-                    ))
+                    .on_click(set(26, 0, i))
                     .children([
                         div()
                             .row()
@@ -270,7 +250,7 @@ impl DocsApp {
                 ));
             }
 
-            let right_rail = if sv.rt_floating {
+            let right_rail = if floating {
                 div()
                     .col()
                     .w(right_w)

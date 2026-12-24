@@ -13,7 +13,6 @@ pub(crate) mod everyday;
 pub(crate) mod explorer;
 pub(crate) mod finance_ops;
 mod handlers;
-mod legacy_handlers;
 pub(crate) mod liquid_glass;
 pub(crate) mod media_studio;
 pub(crate) mod mobile_views;
@@ -165,3 +164,6 @@ impl DocsApp {
             .build(arena)
     }
 }
+
+#[cfg(test)]
+mod app_tests;

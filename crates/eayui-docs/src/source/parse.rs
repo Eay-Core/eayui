@@ -107,11 +107,11 @@ fn chunks(src: &'static str, indent: usize) -> Vec<&'static str> {
         let closes = first.ends_with([';', '}']) || first.ends_with("};") || first.ends_with(");");
         let whole = open
             && if edge {
-                closes
+                closes && !unfinished
             } else {
                 !nested && !unfinished && body.ends_with(';')
             };
-        nested |= first.ends_with(['{', '(', '[']);
+        nested |= !quoted && !unfinished && first.ends_with(['{', '(', '[']);
         if whole && let Some(from) = start.take() {
             out.push(&src[from..end]);
             open = false;
@@ -161,6 +161,12 @@ fn arm(body: &str, indent: usize, hit: &dyn Fn(&str) -> bool) -> Option<String> 
             Some(arm) if !starts => arm.push(line),
             _ if starts => arms.push(vec![line]),
             _ => {}
+        }
+    }
+    // A comment at the end is about the next arm.
+    for arm in &mut arms {
+        while arm.last().is_some_and(|l| l.trim_start().starts_with("//")) {
+            arm.pop();
         }
     }
     let of = |arm: &[&str]| {

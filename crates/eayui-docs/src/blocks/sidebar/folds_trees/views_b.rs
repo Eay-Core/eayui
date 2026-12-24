@@ -2,6 +2,7 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{flag, pick, set, toggle};
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, SidebarSide,
     build_sidebar_resize_handle, resolve_sidebar_resize,
@@ -21,10 +22,12 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let ft = &self.blocks.ft;
+        let current = pick(arena, 65, 0, 6, 0);
+        let stars = pick(arena, 65, 1, 64, 0b101) as u8;
+        let compact = flag(arena, 65, 2, false);
         let preview_w = self.block_preview_width(arena, 65, max_w);
         let compact_vp = preview_w < 540.0;
-        let row_py = arena.animate_spring(0x7106_5001, if ft.gm_compact { 4.5 } else { 8.0 });
+        let row_py = arena.animate_spring(0x7106_5001, if compact { 4.5 } else { 8.0 });
         let max_rail = (preview_w - 220.0).clamp(210.0, 340.0);
         let resize = resolve_sidebar_resize(
             arena,
@@ -55,19 +58,17 @@ impl DocsApp {
                 .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border))
                 .children([
                     text_semibold(arena, "Grouped Menu", c.text, 13.0),
-                    Button::new(if ft.gm_compact { "Compact" } else { "Cozy" })
+                    Button::new(if compact { "Compact" } else { "Cozy" })
                         .variant(ButtonVariant::Outline)
                         .size(ControlSize::Sm)
-                        .on_click(crate::Msg::from(
-                            crate::block_msg::MiscBlockMsg::FtGmCompact,
-                        ))
+                        .on_click(toggle(65, 2))
                         .build(arena, t),
                 ])
                 .build(arena),
         ];
 
         let favs: Vec<usize> = (0..ITEMS.len())
-            .filter(|&i| (ft.gm_starred_mask & (1u8 << i)) != 0)
+            .filter(|&i| (stars & (1u8 << i)) != 0)
             .collect();
         rail_kids.push(text_semibold(arena, "FAVORITES", c.text_muted, 10.0));
         if favs.is_empty() {
@@ -80,7 +81,7 @@ impl DocsApp {
         } else {
             for idx in favs {
                 let (name, _, ic) = ITEMS[idx];
-                let active = ft.gm_active_item == idx;
+                let active = current == idx;
                 let lbl = text_medium(
                     arena,
                     name,
@@ -103,9 +104,7 @@ impl DocsApp {
                         })
                         .hover_bg(c.hover)
                         .cursor(CursorStyle::Pointer)
-                        .on_click(crate::Msg::from(
-                            crate::block_msg::MiscBlockMsg::FtGmItemBase((idx as u64) as usize),
-                        ))
+                        .on_click(set(65, 0, idx))
                         .children([
                             Icon::new(ic).size(13.0).color(c.accent).build(arena, t),
                             text_no_wrap(arena, lbl),
@@ -128,8 +127,8 @@ impl DocsApp {
                 if grp != section {
                     continue;
                 }
-                let active = ft.gm_active_item == idx;
-                let starred = (ft.gm_starred_mask & (1u8 << idx)) != 0;
+                let active = current == idx;
+                let starred = (stars & (1u8 << idx)) != 0;
                 let lbl = text_medium(
                     arena,
                     name,
@@ -142,9 +141,7 @@ impl DocsApp {
                     .rounded(4.0)
                     .hover_bg(c.elevated)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::MiscBlockMsg::FtGmStarBase((idx as u64) as usize),
-                    ))
+                    .on_click(set(65, 1, usize::from(stars ^ (1 << idx))))
                     .child(
                         Icon::new(IconKind::Star)
                             .size(12.0)
@@ -168,9 +165,7 @@ impl DocsApp {
                         })
                         .hover_bg(c.hover)
                         .cursor(CursorStyle::Pointer)
-                        .on_click(crate::Msg::from(
-                            crate::block_msg::MiscBlockMsg::FtGmItemBase((idx as u64) as usize),
-                        ))
+                        .on_click(set(65, 0, idx))
                         .children([
                             div()
                                 .row()
@@ -191,7 +186,7 @@ impl DocsApp {
             }
         }
 
-        let (sel_name, sel_grp, _) = ITEMS[ft.gm_active_item.min(ITEMS.len() - 1)];
+        let (sel_name, sel_grp, _) = ITEMS[current.min(ITEMS.len() - 1)];
         let mut sidebar_b = div()
             .col()
             .w(if compact_vp {
@@ -235,7 +230,7 @@ impl DocsApp {
                     .items_center()
                     .children([
                         text_semibold(arena, format!("{sel_grp} · {sel_name}"), c.text, 16.0),
-                        Badge::new(format!("{} pinned", ft.gm_starred_mask.count_ones()))
+                        Badge::new(format!("{} pinned", stars.count_ones()))
                             .tone(BadgeTone::Accent)
                             .build(arena, t),
                     ])
@@ -282,7 +277,8 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let ft = &self.blocks.ft;
+        let filter = pick(arena, 66, 0, 4, 0);
+        let current = pick(arena, 66, 1, 6, 0);
         let preview_w = self.block_preview_width(arena, 66, max_w);
         let compact = preview_w < 540.0;
 
@@ -329,7 +325,7 @@ impl DocsApp {
             .iter()
             .enumerate()
             .map(|(i, &lbl)| {
-                let active = ft.st_filter == i;
+                let active = filter == i;
                 let txt = text_medium(arena, lbl, if active { c.text } else { c.text_muted }, 11.0);
                 div()
                     .row()
@@ -340,9 +336,7 @@ impl DocsApp {
                     .border(1.0, if active { c.border_strong } else { c.border })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::MiscBlockMsg::FtStFilterBase((i as u64) as usize),
-                    ))
+                    .on_click(set(66, 0, i))
                     .child(text_no_wrap(arena, txt))
                     .build(arena)
             })
@@ -351,7 +345,7 @@ impl DocsApp {
         let matched: Vec<_> = SYMBOLS
             .iter()
             .enumerate()
-            .filter(|(_, s)| ft.st_filter == 0 || s.2 == ft.st_filter)
+            .filter(|(_, s)| filter == 0 || s.2 == filter)
             .collect();
 
         let mut tree_kids: Vec<NodeId> = vec![
@@ -390,7 +384,7 @@ impl DocsApp {
                         .build(arena),
                 );
             }
-            let active = ft.st_active_symbol == idx;
+            let active = current == idx;
             let lbl = text_mono(
                 arena,
                 sym.0,
@@ -414,9 +408,7 @@ impl DocsApp {
                     })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::MiscBlockMsg::FtStItemBase((idx as u64) as usize),
-                    ))
+                    .on_click(set(66, 1, idx))
                     .children([
                         Icon::new(IconKind::Braces)
                             .size(12.0)
@@ -428,7 +420,7 @@ impl DocsApp {
             );
         }
 
-        let cur = SYMBOLS[ft.st_active_symbol.min(SYMBOLS.len() - 1)];
+        let cur = SYMBOLS[current.min(SYMBOLS.len() - 1)];
         let max_rail = (preview_w - 220.0).clamp(220.0, 350.0);
         let resize = resolve_sidebar_resize(
             arena,

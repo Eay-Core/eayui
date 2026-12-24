@@ -1,9 +1,10 @@
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{ask, asked, flag, key, pick, put, set, toggle};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Avatar, AvatarStatus, Badge, BadgeTone, Button, ButtonVariant,
     Checkbox, CheckboxState, ControlSize, FormField, InputOtp, PasswordInput, PhoneInput, QrCode,
-    Separator, Status, StatusKind, TextInput, Toast, ToastTone, ui,
+    Separator, Status, StatusKind, TextInput, Toast, ToastTone, generate_strong_password, ui,
 };
 use eayui_core::{NodeId, UiArena};
 
@@ -18,11 +19,32 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let b = &self.blocks;
+        // Another way to sign in starts without the message of the last one.
+        if let Some(mode) = asked(arena, 2, 5, 3) {
+            put(arena, 2, 0, mode);
+            put(arena, 2, 4, 0);
+        }
+        let password = key(2, 6);
+        if asked(arena, 2, 7, 1).is_some() {
+            arena.forget_auto_state(password..password + 1);
+            arena.auto_field(password, &generate_strong_password(), None);
+            put(arena, 2, 2, 1);
+        }
+        let (password_text, _) = arena.auto_field(password, "Wgpu#120fps!Rust", None);
+        let revealed = pick(arena, 2, 2, 2, 0) == 1;
+        let country = pick(arena, 2, 3, 5, 0);
+        let done = pick(arena, 2, 4, 5, 0);
+        let message = match done {
+            0 => None,
+            2 => Some("Account provisioned — verification email dispatched to ada@eay.core."),
+            3 => Some("2FA code 482-910 verified. Hardware session active for 30 days."),
+            4 => Some("Connected with GitHub OAuth (@eay-core)."),
+            _ => Some("Signed in as ada@eay.core via WebGPU Hardware Session."),
+        };
         let preview_w = self.block_preview_width(arena, 2, max_w);
         let split = preview_w >= 720.0;
 
-        let mode = b.auth_mode;
+        let mode = pick(arena, 2, 0, 3, 0);
         let (title, subtitle, submit_lbl) = match mode {
             1 => (
                 "Create your EAY account",
@@ -40,27 +62,22 @@ impl DocsApp {
                 "Sign In to Workspace",
             ),
         };
-        let remember = if b.auth_remember {
+        let remember = if flag(arena, 2, 1, true) {
             CheckboxState::Checked
         } else {
             CheckboxState::Unchecked
         };
 
-        let pw_field = PasswordInput::new(b.auth_pw.as_str())
+        let pw_field = PasswordInput::new(password_text.as_str())
             .label("Password")
-            .revealed(b.auth_show_pw)
-            .on_toggle_reveal(crate::Msg::Block(crate::BlockMsg::Explorer(
-                crate::block_msg::ExplorerBlockMsg::BlocksAuthShowPw,
-            )))
-            .on_generate(crate::Msg::Block(crate::BlockMsg::Explorer(
-                crate::block_msg::ExplorerBlockMsg::BlocksAuthGenPw,
-            )))
+            .field_id(password)
+            .revealed(revealed)
+            .on_toggle_reveal(set(2, 2, usize::from(!revealed)))
+            .on_generate(ask(2, 7, 0))
             .build(arena, t);
-        let phone_field = PhoneInput::new("81234567890", b.auth_phone_country)
+        let phone_field = PhoneInput::new("81234567890", country)
             .label("Recovery Phone")
-            .on_toggle_dropdown(crate::Msg::Block(crate::BlockMsg::Explorer(
-                crate::block_msg::ExplorerBlockMsg::BlocksAuthPhoneCountry,
-            )))
+            .on_toggle_dropdown(set(2, 3, (country + 1) % 5))
             .build(arena, t);
         let qr_2fa = QrCode::new("otpauth://totp/eayui:ada@eay.core?secret=JBSWY3DPEHPK3PXP")
             .size(116.0)
@@ -117,8 +134,8 @@ impl DocsApp {
             .distance(8.0)
             .motion(t.motion)
             .build(arena);
-        let auth_toast = arena.collapsible_box(0xA074_5002, b.auth_submitted.is_some(), |arena| {
-            let msg = b.auth_submitted.unwrap_or("Verified");
+        let auth_toast = arena.collapsible_box(0xA074_5002, message.is_some(), |arena| {
+            let msg = message.unwrap_or("Verified");
             ui!(arena, t => Toast("Authentication", msg, tone: ToastTone::Success))
         });
 
@@ -143,7 +160,7 @@ impl DocsApp {
                                     lbl,
                                     variant: if mode == i { ButtonVariant::Primary } else { ButtonVariant::Ghost },
                                     size: ControlSize::Sm,
-                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksAuthModeBase((i as u64) as usize)),
+                                    on_click: ask(2, 5, i),
                                 )
                             }
                         ],
@@ -153,15 +170,15 @@ impl DocsApp {
                         remember,
                         label: "Trust this device for 30 days",
                         size: ControlSize::Sm,
-                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksAuthRemember),
+                        on_click: toggle(2, 1),
                     ),
-                    Button(submit_lbl, variant: ButtonVariant::Primary, full_width: true, on_click: crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksAuthSubmit))),
+                    Button(submit_lbl, variant: ButtonVariant::Primary, full_width: true, on_click: set(2, 4, mode + 1)),
                     Separator::horizontal(),
                     Button(
                         "Continue with GitHub",
                         variant: ButtonVariant::Outline,
                         full_width: true,
-                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksAuthOauth),
+                        on_click: set(2, 4, 4),
                     ),
                     if let Some(tn) = auth_toast { tn }
                 ],

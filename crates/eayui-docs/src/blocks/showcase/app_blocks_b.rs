@@ -4,7 +4,7 @@
 //! - `LiquidGlass`: `glass-control-center` (#58)
 //! - `EmptyState`:  `empty-project` (#59), `empty-search` (#60)
 
-use super::{act_tab, act_toggle, sc_pill};
+use super::{act_tab, act_toggle, is_on, sc_pill, tab};
 use crate::DocsApp;
 use crate::blocks::liquid_glass::desktop::dusk_wallpaper;
 use eayui_components::{
@@ -26,7 +26,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 56, max_w);
-        let day = self.blocks.sc.tab(56) % 5;
+        let day = tab(arena, 56) % 5;
 
         const DAYS: [(&str, &str); 5] = [
             ("Mon 14", "3 events"),
@@ -137,7 +137,7 @@ impl DocsApp {
         let event_rows: Vec<NodeId> = events
             .iter()
             .map(|&(time, title, loc, bit)| {
-                let attending = self.blocks.sc.is_on(56, bit);
+                let attending = is_on(arena, 56, bit);
                 div()
                     .row()
                     .wrap()
@@ -245,8 +245,8 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 57, max_w);
-        let thread = self.blocks.sc.tab(57) % 3;
-        let resolved = self.blocks.sc.is_on(57, thread as u8);
+        let thread = tab(arena, 57) % 3;
+        let resolved = is_on(arena, 57, thread as u8);
 
         const THREADS: [(&str, &str, &str, &str); 3] = [
             (
@@ -274,7 +274,7 @@ impl DocsApp {
             .enumerate()
             .map(|(i, &(sender, subj, _, _))| {
                 let active = thread == i;
-                let done = self.blocks.sc.is_on(57, i as u8);
+                let done = is_on(arena, 57, i as u8);
                 div()
                     .col()
                     .w_full()
@@ -432,7 +432,7 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let preview_w = self.block_preview_width(arena, 58, max_w);
-        let light = self.blocks.sc.tab(58) % 2 == 1;
+        let light = tab(arena, 58) % 2 == 1;
         let glass = LiquidGlass::REGULAR.dark(!light);
         let fg = if light {
             Rgba::hex(0x11131A)
@@ -457,7 +457,7 @@ impl DocsApp {
         let tiles: Vec<NodeId> = TILES
             .iter()
             .map(|&(name, sub, icon, bit)| {
-                let on = self.blocks.sc.is_on(58, bit);
+                let on = is_on(arena, 58, bit);
                 let on_t =
                     arena.animate_spring(0xA58_0000 + bit as u64, if on { 1.0 } else { 0.0 });
                 div()

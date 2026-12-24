@@ -1,6 +1,6 @@
 //! Showcase empty-state blocks: new project and no search results.
 
-use super::{act_tab, act_toggle, sc_pill};
+use super::{act_tab, act_toggle, is_on, sc_pill, tab};
 use crate::DocsApp;
 use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind};
 use eayui_core::{NodeId, UiArena, div, text, text_semibold};
@@ -16,8 +16,8 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 59, max_w);
-        let template = self.blocks.sc.tab(59) % 3;
-        let created = self.blocks.sc.is_on(59, 1);
+        let template = tab(arena, 59) % 3;
+        let created = is_on(arena, 59, 1);
 
         let pills: Vec<NodeId> = ["SaaS Dashboard", "Desktop IDE", "Liquid Glass App"]
             .iter()
@@ -96,7 +96,8 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 60, max_w);
-        let reset = self.blocks.sc.is_on(60, 1);
+        let reset = is_on(arena, 60, 1);
+        let query = tab(arena, 60);
 
         let body = div()
             .col()
@@ -130,9 +131,9 @@ impl DocsApp {
                     .wrap()
                     .gap(6.0)
                     .children([
-                        sc_pill(arena, t, "sidebar", self.blocks.sc.tab(60) == 0, act_tab(60, 0)),
-                        sc_pill(arena, t, "liquid-glass", self.blocks.sc.tab(60) == 1, act_tab(60, 1)),
-                        sc_pill(arena, t, "dashboard", self.blocks.sc.tab(60) == 2, act_tab(60, 2)),
+                        sc_pill(arena, t, "sidebar", query == 0, act_tab(60, 0)),
+                        sc_pill(arena, t, "liquid-glass", query == 1, act_tab(60, 1)),
+                        sc_pill(arena, t, "dashboard", query == 2, act_tab(60, 2)),
                     ])
                     .build(arena),
                 Button::new(if reset { "Restore Sample Query" } else { "Reset All Filters" })

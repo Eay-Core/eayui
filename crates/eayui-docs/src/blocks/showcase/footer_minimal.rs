@@ -1,6 +1,6 @@
 //! Showcase minimal footer block.
 
-use super::{act_tab, sc_pill};
+use super::{act_tab, sc_pill, tab};
 use crate::DocsApp;
 use eayui_components::{Badge, BadgeTone};
 use eayui_core::{BorderSides, NodeId, UiArena, div, text, text_medium, text_semibold};
@@ -16,7 +16,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 44, max_w);
-        let locale = self.blocks.sc.tab(44) % 3;
+        let locale = tab(arena, 44) % 3;
 
         let links: Vec<NodeId> = [
             "Docs",

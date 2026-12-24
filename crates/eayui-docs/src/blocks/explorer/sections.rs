@@ -27,7 +27,7 @@ pub(crate) fn install_copy_payload(block_idx: usize, tab: usize) -> String {
             entry.slug,
             entry.widgets.join(", ")
         ),
-        _ => block_code(block_idx).to_string(),
+        _ => block_code(block_idx).full.clone(),
     }
 }
 

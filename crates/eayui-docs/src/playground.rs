@@ -195,7 +195,7 @@ impl DocsApp {
         }
         theme_lines.push_str("\n    .build()?;");
 
-        let body = crate::source::component_code(id);
+        let body = &crate::source::component_code(id).full;
 
         format!(
             "// The settings above: size = {size_expr}, {state_comment}\n// Theme to pass in (use eayui_core::{{ColorRole, EayTheme, RadiusScale}};):\n{theme_lines}\n\n{body}"
@@ -555,7 +555,10 @@ impl DocsApp {
             .child(framed_preview)
             .build(arena);
 
-        let snippet = self.playground_rust_snippet(id);
+        let snippet = crate::source::Listing {
+            full: self.playground_rust_snippet(id),
+            ..Default::default()
+        };
         let code_hdr = text_semibold(arena, "Code", c.text, t.type_scale.small);
         let code_block = self.render_source_card(
             arena,

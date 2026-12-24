@@ -3,66 +3,11 @@
 //! - `sidebar-search-header`      (`Search Header`,          index `68`)
 //! - `sidebar-section-badges`     (`Section Badges`,         index `69`)
 //! - `sidebar-sticky-cta`         (`Header & Promo Footer`,  index `70`)
-//!
-//! Dedicated ActionId band: `30_300..30_399`.
 
 mod views_a;
 mod views_b;
 
-use crate::DocsApp;
 use crate::blocks::catalog::{BlockCategory, BlockEntry, STD_FAQ_RESPONSIVE, STD_FAQ_THEME};
-use eayui_core::ActionId;
-
-/// `sidebar-workspace-switcher` (#67): toggle menu, pick org (`0..3`), pick route (`0..4`).
-pub const ACT_HS_WS_TOGGLE: ActionId = 30_300;
-pub const ACT_HS_WS_ORG_BASE: ActionId = 30_302; // +0..3
-pub const ACT_HS_WS_ITEM_BASE: ActionId = 30_306; // +0..4
-
-/// `sidebar-search-header` (#68): scope tab (`0..3`), select item (`0..5`).
-pub const ACT_HS_SH_SCOPE_BASE: ActionId = 30_320; // +0..3
-pub const ACT_HS_SH_ITEM_BASE: ActionId = 30_324; // +0..5
-
-/// `sidebar-section-badges` (#69): select & read item (`0..5`), mark all read, restore unread.
-pub const ACT_HS_SB_ITEM_BASE: ActionId = 30_340; // +0..5
-pub const ACT_HS_SB_MARK_ALL: ActionId = 30_348;
-pub const ACT_HS_SB_RESTORE: ActionId = 30_349;
-
-/// `sidebar-sticky-cta` (#70): select route (`0..5`), dismiss/restore promo card, upgrade click.
-pub const ACT_HS_SC_ITEM_BASE: ActionId = 30_360; // +0..5
-pub const ACT_HS_SC_DISMISS_CTA: ActionId = 30_368;
-pub const ACT_HS_SC_UPGRADE: ActionId = 30_369;
-
-/// Interactive state for all 4 `Sidebar -> Headers and sections` blocks (`67..=70`).
-#[derive(Debug, Clone)]
-pub(crate) struct HeadersSectionsState {
-    pub ws_menu_open: bool,
-    pub ws_org: usize,
-    pub ws_item: usize,
-    pub sh_scope: usize,
-    pub sh_item: usize,
-    pub sb_active: usize,
-    pub sb_counts: [u8; 5],
-    pub sc_item: usize,
-    pub sc_promo_visible: bool,
-    pub sc_upgraded: bool,
-}
-
-impl Default for HeadersSectionsState {
-    fn default() -> Self {
-        Self {
-            ws_menu_open: false,
-            ws_org: 0,
-            ws_item: 0,
-            sh_scope: 0,
-            sh_item: 0,
-            sb_active: 0,
-            sb_counts: [12, 4, 3, 7, 2],
-            sc_item: 0,
-            sc_promo_visible: true,
-            sc_upgraded: false,
-        }
-    }
-}
 
 /// Catalog entries for `Sidebar -> Headers and sections` (`67..=70`).
 pub(crate) const ENTRIES: &[BlockEntry] = &[
@@ -115,62 +60,3 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[
         faqs: &[STD_FAQ_THEME, STD_FAQ_RESPONSIVE],
     },
 ];
-
-impl DocsApp {
-    /// Handles interactive clicks originating from `Sidebar -> Headers and sections` (`67..=70`).
-    pub(crate) fn handle_headers_sections_action(&mut self, action_id: ActionId) -> bool {
-        let hs = &mut self.blocks.hs;
-        match action_id {
-            ACT_HS_WS_TOGGLE => {
-                hs.ws_menu_open = !hs.ws_menu_open;
-                true
-            }
-            id if (ACT_HS_WS_ORG_BASE..ACT_HS_WS_ORG_BASE + 3).contains(&id) => {
-                hs.ws_org = (id - ACT_HS_WS_ORG_BASE) as usize;
-                hs.ws_item = 0;
-                hs.ws_menu_open = false;
-                true
-            }
-            id if (ACT_HS_WS_ITEM_BASE..ACT_HS_WS_ITEM_BASE + 4).contains(&id) => {
-                hs.ws_item = (id - ACT_HS_WS_ITEM_BASE) as usize;
-                hs.ws_menu_open = false;
-                true
-            }
-            id if (ACT_HS_SH_SCOPE_BASE..ACT_HS_SH_SCOPE_BASE + 3).contains(&id) => {
-                hs.sh_scope = (id - ACT_HS_SH_SCOPE_BASE) as usize;
-                true
-            }
-            id if (ACT_HS_SH_ITEM_BASE..ACT_HS_SH_ITEM_BASE + 5).contains(&id) => {
-                hs.sh_item = (id - ACT_HS_SH_ITEM_BASE) as usize;
-                true
-            }
-            id if (ACT_HS_SB_ITEM_BASE..ACT_HS_SB_ITEM_BASE + 5).contains(&id) => {
-                let idx = (id - ACT_HS_SB_ITEM_BASE) as usize;
-                hs.sb_active = idx;
-                hs.sb_counts[idx] = 0;
-                true
-            }
-            ACT_HS_SB_MARK_ALL => {
-                hs.sb_counts = [0; 5];
-                true
-            }
-            ACT_HS_SB_RESTORE => {
-                hs.sb_counts = [12, 4, 3, 7, 2];
-                true
-            }
-            id if (ACT_HS_SC_ITEM_BASE..ACT_HS_SC_ITEM_BASE + 5).contains(&id) => {
-                hs.sc_item = (id - ACT_HS_SC_ITEM_BASE) as usize;
-                true
-            }
-            ACT_HS_SC_DISMISS_CTA => {
-                hs.sc_promo_visible = !hs.sc_promo_visible;
-                true
-            }
-            ACT_HS_SC_UPGRADE => {
-                hs.sc_upgraded = !hs.sc_upgraded;
-                true
-            }
-            _ => false,
-        }
-    }
-}

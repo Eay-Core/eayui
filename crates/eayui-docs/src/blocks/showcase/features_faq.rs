@@ -3,7 +3,7 @@
 //! - `FAQ`:          `faq-accordion` (#38), `faq-two-col` (#39)
 //! - `Testimonials`: `testimonials-grid` (#61), `testimonials-spotlight` (#62)
 
-use super::{act_tab, act_toggle, sc_pill};
+use super::{act_tab, act_toggle, is_on, sc_pill, tab};
 use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon,
@@ -22,7 +22,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 36, max_w);
-        let focus = self.blocks.sc.tab(36) % 4;
+        let focus = tab(arena, 36) % 4;
 
         let tiles: [(IconKind, &str, &str, &str, f32); 4] = [
             (
@@ -150,7 +150,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 37, max_w);
-        let active = self.blocks.sc.tab(37) % 3;
+        let active = tab(arena, 37) % 3;
 
         const SPECS: [(IconKind, &str, &str, &str); 3] = [
             (
@@ -288,7 +288,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 38, max_w);
-        let cat = self.blocks.sc.tab(38) % 3;
+        let cat = tab(arena, 38) % 3;
 
         const SETS: [[(&str, &str); 3]; 3] = [
             [
@@ -343,7 +343,7 @@ impl DocsApp {
 
         let mut rows = Vec::with_capacity(3);
         for (i, &(q, a)) in SETS[cat].iter().enumerate() {
-            let open = self.blocks.sc.is_on(38, i as u8);
+            let open = is_on(arena, 38, i as u8);
             let mut kids = vec![
                 div()
                     .row()
@@ -441,7 +441,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 39, max_w);
-        let pinged = self.blocks.sc.is_on(39, 4);
+        let pinged = is_on(arena, 39, 4);
 
         let left = div()
             .col()
@@ -482,7 +482,7 @@ impl DocsApp {
         ];
         let mut right_rows = Vec::with_capacity(3);
         for (i, &(q, a)) in qa.iter().enumerate() {
-            let open = self.blocks.sc.is_on(39, i as u8);
+            let open = is_on(arena, 39, i as u8);
             let mut kids = vec![
                 div()
                     .row()

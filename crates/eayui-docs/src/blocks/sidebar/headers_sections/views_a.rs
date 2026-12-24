@@ -2,6 +2,7 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{ask, asked, pick, put, set};
 use eayui_components::{
     Badge, BadgeTone, Icon, IconKind, SidebarSide, build_sidebar_resize_handle,
     resolve_sidebar_resize,
@@ -21,7 +22,19 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let hs = &self.blocks.hs;
+        // Another workspace starts at its first page, and both choices close the menu.
+        if let Some(org) = asked(arena, 67, 3, 3) {
+            put(arena, 67, 0, org);
+            put(arena, 67, 1, 0);
+            put(arena, 67, 2, 0);
+        }
+        if let Some(page) = asked(arena, 67, 4, 4) {
+            put(arena, 67, 1, page);
+            put(arena, 67, 2, 0);
+        }
+        let org = pick(arena, 67, 0, 3, 0);
+        let page = pick(arena, 67, 1, 4, 0);
+        let menu_open = pick(arena, 67, 2, 2, 0) == 1;
         let preview_w = self.block_preview_width(arena, 67, max_w);
         let compact = preview_w < 540.0;
 
@@ -54,7 +67,7 @@ impl DocsApp {
             ),
         ];
 
-        let (init, org_name, plan, env, routes) = ORGS[hs.ws_org.min(2)];
+        let (init, org_name, plan, env, routes) = ORGS[org.min(2)];
         let trigger = div()
             .row()
             .w_full()
@@ -67,7 +80,7 @@ impl DocsApp {
             .border(1.0, c.border_strong)
             .hover_bg(c.hover)
             .cursor(CursorStyle::Pointer)
-            .on_click(crate::Msg::from(crate::block_msg::MiscBlockMsg::HsWsToggle))
+            .on_click(set(67, 2, usize::from(!menu_open)))
             .children([
                 div()
                     .row()
@@ -95,7 +108,7 @@ impl DocsApp {
                             .build(arena),
                     ])
                     .build(arena),
-                Icon::new(if hs.ws_menu_open {
+                Icon::new(if menu_open {
                     IconKind::ChevronUp
                 } else {
                     IconKind::ChevronDown
@@ -110,7 +123,7 @@ impl DocsApp {
             .iter()
             .enumerate()
             .map(|(i, &r)| {
-                let active = hs.ws_item == i;
+                let active = page == i;
                 let lbl = text_medium(arena, r, if active { c.text } else { c.text_muted }, 12.0);
                 div()
                     .row()
@@ -127,9 +140,7 @@ impl DocsApp {
                     })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::MiscBlockMsg::HsWsItemBase((i as u64) as usize),
-                    ))
+                    .on_click(ask(67, 4, i))
                     .children([
                         Icon::new(IconKind::Folder)
                             .size(13.0)
@@ -190,7 +201,7 @@ impl DocsApp {
             .children(ws_kids)
             .build(arena);
 
-        let active_route = routes[hs.ws_item.min(routes.len() - 1)];
+        let active_route = routes[page.min(routes.len() - 1)];
         let canvas = div()
             .col()
             .grow(1.0)
@@ -226,7 +237,7 @@ impl DocsApp {
             .build(arena);
 
         let drop_t = arena
-            .animate_spring(0x4853_5753_0001, if hs.ws_menu_open { 1.0 } else { 0.0 })
+            .animate_spring(0x4853_5753_0001, if menu_open { 1.0 } else { 0.0 })
             .clamp(0.0, 1.0);
         let mut layers = vec![base];
         if drop_t > 0.01 {
@@ -234,7 +245,7 @@ impl DocsApp {
                 .iter()
                 .enumerate()
                 .map(|(i, &(oi, oname, oplan, _, _))| {
-                    let sel = hs.ws_org == i;
+                    let sel = org == i;
                     div()
                         .row()
                         .w_full()
@@ -250,9 +261,7 @@ impl DocsApp {
                         })
                         .hover_bg(c.hover)
                         .cursor(CursorStyle::Pointer)
-                        .on_click(crate::Msg::from(
-                            crate::block_msg::MiscBlockMsg::HsWsOrgBase((i as u64) as usize),
-                        ))
+                        .on_click(ask(67, 3, i))
                         .children([
                             div()
                                 .row()
@@ -274,7 +283,7 @@ impl DocsApp {
                     .inset_all(0.0)
                     .z_index(10)
                     .bg(c.canvas.with_alpha(0.25 * drop_t))
-                    .on_click(crate::Msg::from(crate::block_msg::MiscBlockMsg::HsWsToggle))
+                    .on_click(set(67, 2, usize::from(!menu_open)))
                     .build(arena),
             );
             let drop_y = 52.0 + 8.0 * drop_t;
@@ -331,7 +340,8 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let hs = &self.blocks.hs;
+        let scope = pick(arena, 68, 0, 3, 0);
+        let current = pick(arena, 68, 1, 5, 0);
         let preview_w = self.block_preview_width(arena, 68, max_w);
         let compact = preview_w < 540.0;
 
@@ -382,7 +392,7 @@ impl DocsApp {
             .iter()
             .enumerate()
             .map(|(i, &lbl)| {
-                let active = hs.sh_scope == i;
+                let active = scope == i;
                 let txt = text_medium(arena, lbl, if active { c.text } else { c.text_muted }, 11.0);
                 div()
                     .row()
@@ -395,9 +405,7 @@ impl DocsApp {
                     .border(1.0, if active { c.border_strong } else { c.border })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::MiscBlockMsg::HsShScopeBase((i as u64) as usize),
-                    ))
+                    .on_click(set(68, 0, i))
                     .child(text_no_wrap(arena, txt))
                     .build(arena)
             })
@@ -406,13 +414,13 @@ impl DocsApp {
         let rows: Vec<NodeId> = ITEMS
             .iter()
             .enumerate()
-            .filter(|(_, item)| match hs.sh_scope {
+            .filter(|(_, item)| match scope {
                 1 => item.2,
                 2 => item.3,
                 _ => true,
             })
             .map(|(i, &(name, ic, _, starred))| {
-                let active = hs.sh_item == i;
+                let active = current == i;
                 let lbl = text_medium(
                     arena,
                     name,
@@ -434,9 +442,7 @@ impl DocsApp {
                     })
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::MiscBlockMsg::HsShItemBase((i as u64) as usize),
-                    ))
+                    .on_click(set(68, 1, i))
                     .children([
                         div()
                             .row()
@@ -487,8 +493,8 @@ impl DocsApp {
             ])
             .build(arena);
 
-        let cur = ITEMS[hs.sh_item.min(ITEMS.len() - 1)];
-        let scope_name = ["All Views", "Recent Views", "Starred Views"][hs.sh_scope.min(2)];
+        let cur = ITEMS[current.min(ITEMS.len() - 1)];
+        let scope_name = ["All Views", "Recent Views", "Starred Views"][scope.min(2)];
         let canvas = div()
             .col()
             .grow(1.0)

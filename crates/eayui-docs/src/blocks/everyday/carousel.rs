@@ -218,7 +218,7 @@ pub(super) fn clock(arena: &mut UiArena, cx: &Cx, slot: u64, length: f32) -> f32
 fn stories(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let t = cx.t;
     let white = Rgba::hex(0xFFFFFF);
-    if let Some(k) = asked(arena, cx, 6, STORIES.len()) {
+    if let Some(k) = asked(arena, cx.i, 6, STORIES.len()) {
         arena.set_auto_f32(key(cx.i, 1), k as f32 * STAY);
     }
     let length = STAY * STORIES.len() as f32;

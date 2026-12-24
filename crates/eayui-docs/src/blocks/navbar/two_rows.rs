@@ -315,9 +315,10 @@ fn stacked(arena: &mut UiArena, t: &EayTheme, index: usize, compact: bool) -> Ve
 }
 
 fn promo(arena: &mut UiArena, t: &EayTheme, index: usize, compact: bool) -> Vec<NodeId> {
+    const CODE: &str = "FIRSTLIGHT";
     let c = &t.colors;
     let dismissed = flag(arena, index, 1, false);
-    let copied = flag(arena, index, 2, false);
+    let copied = pick(arena, index, 2, 2, 0) == 1;
     let active = pick(arena, index, 0, 4, 0);
     let mut kids = Vec::with_capacity(3);
 
@@ -342,7 +343,9 @@ fn promo(arena: &mut UiArena, t: &EayTheme, index: usize, compact: bool) -> Vec<
             .build(arena, t);
         let msg = text_medium(arena, "20% off your first order with", c.on_accent, 12.5);
         let msg = text_no_wrap(arena, msg);
-        let code = text_mono(arena, "FIRSTLIGHT", c.on_accent, 11.5);
+        let copy_it = set(index, 2, 1);
+        arena.copy_on_action(copy_it.id(), CODE);
+        let code = text_mono(arena, CODE, c.on_accent, 11.5);
         let code = div()
             .row()
             .px(8.0)
@@ -351,7 +354,6 @@ fn promo(arena: &mut UiArena, t: &EayTheme, index: usize, compact: bool) -> Vec<
             .border(1.0, c.on_accent.with_alpha(0.5))
             .child(code)
             .build(arena);
-        // Demo only: flips an auto-state flag, never writes the system clipboard.
         let copy_icon = Icon::new(if copied {
             IconKind::Check
         } else {
@@ -375,7 +377,7 @@ fn promo(arena: &mut UiArena, t: &EayTheme, index: usize, compact: bool) -> Vec<
             .rounded(4.0)
             .bg(c.on_accent.with_alpha(0.15))
             .cursor(CursorStyle::Pointer)
-            .on_click(toggle(index, 2))
+            .on_click(copy_it)
             .children([copy_icon, copy_lbl])
             .build(arena);
         let mut mid = vec![gift];

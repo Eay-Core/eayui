@@ -2,6 +2,7 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{pick, set};
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, SidebarSide,
     build_sidebar_resize_handle, resolve_sidebar_resize,
@@ -21,7 +22,8 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let ft = &self.blocks.ft;
+        let groups_open = pick(arena, 63, 0, 8, 0b011) as u8;
+        let current = pick(arena, 63, 1, 9, 0);
         let preview_w = self.block_preview_width(arena, 63, max_w);
         let compact = preview_w < 540.0;
 
@@ -55,7 +57,7 @@ impl DocsApp {
 
         let mut active_title = "Overview";
         let mut active_group = "Workspace";
-        let all_open = ft.cg_open_mask == 0b0000_0111;
+        let all_open = groups_open == 0b0000_0111;
 
         let mut rail_kids: Vec<NodeId> = vec![
             div()
@@ -74,16 +76,14 @@ impl DocsApp {
                     })
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Sm)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::MiscBlockMsg::FtCgToggleAll,
-                    ))
+                    .on_click(set(63, 0, if all_open { 0 } else { 0b111 }))
                     .build(arena, t),
                 ])
                 .build(arena),
         ];
 
         for (g_idx, &(g_name, items)) in GROUPS.iter().enumerate() {
-            let is_open = (ft.cg_open_mask & (1u8 << g_idx)) != 0;
+            let is_open = (groups_open & (1u8 << g_idx)) != 0;
             let count_lbl = text_mono(arena, format!("{}", items.len()), c.text_muted, 10.0);
             let hdr = div()
                 .row()
@@ -95,9 +95,7 @@ impl DocsApp {
                 .rounded(t.radius.sm)
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
-                .on_click(crate::Msg::from(
-                    crate::block_msg::MiscBlockMsg::FtCgGroupBase((g_idx as u64) as usize),
-                ))
+                .on_click(set(63, 0, usize::from(groups_open ^ (1 << g_idx))))
                 .children([
                     div()
                         .row()
@@ -121,7 +119,7 @@ impl DocsApp {
             rail_kids.push(hdr);
 
             for &(name, _, item_id) in items {
-                if ft.cg_active_item == item_id {
+                if current == item_id {
                     active_title = name;
                     active_group = g_name;
                 }
@@ -131,7 +129,7 @@ impl DocsApp {
                     let g_rows: Vec<NodeId> = items
                         .iter()
                         .map(|&(name, ic, item_id)| {
-                            let active = ft.cg_active_item == item_id;
+                            let active = current == item_id;
                             let lbl = text_medium(
                                 arena,
                                 name,
@@ -154,11 +152,7 @@ impl DocsApp {
                                 })
                                 .hover_bg(c.hover)
                                 .cursor(CursorStyle::Pointer)
-                                .on_click(crate::Msg::from(
-                                    crate::block_msg::MiscBlockMsg::FtCgItemBase(
-                                        (item_id as u64) as usize,
-                                    ),
-                                ))
+                                .on_click(set(63, 1, (item_id as u64) as usize))
                                 .children([
                                     Icon::new(ic)
                                         .size(13.0)
@@ -176,7 +170,7 @@ impl DocsApp {
             }
         }
 
-        let open_count = ft.cg_open_mask.count_ones();
+        let open_count = groups_open.count_ones();
         let cg_rs = resolve_sidebar_resize(
             arena,
             0x4654_4347_512E,
@@ -276,11 +270,12 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let ft = &self.blocks.ft;
+        let dirs_open = pick(arena, 64, 0, 16, 0b1111) as u8;
+        let file = pick(arena, 64, 1, 7, 1);
         let preview_w = self.block_preview_width(arena, 64, max_w);
         let compact = preview_w < 540.0;
 
-        let dir_open = |bit: u8| (ft.nt_dirs_mask & (1u8 << bit)) != 0;
+        let dir_open = |bit: u8| (dirs_open & (1u8 << bit)) != 0;
 
         const FILES: [(&str, &str, &str); 7] = [
             (
@@ -334,9 +329,7 @@ impl DocsApp {
                 .rounded(t.radius.sm)
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
-                .on_click(crate::Msg::from(
-                    crate::block_msg::MiscBlockMsg::FtNtDirBase((bit as u64) as usize),
-                ))
+                .on_click(set(64, 0, usize::from(dirs_open ^ (1 << bit))))
                 .children([
                     Icon::new(if open {
                         IconKind::ChevronDown
@@ -360,7 +353,7 @@ impl DocsApp {
         };
 
         let make_file = |arena: &mut UiArena, label: &str, depth: usize, idx: usize| -> NodeId {
-            let active = ft.nt_active_file == idx;
+            let active = file == idx;
             let lbl = text_mono(
                 arena,
                 label,
@@ -383,9 +376,7 @@ impl DocsApp {
                 })
                 .hover_bg(c.hover)
                 .cursor(CursorStyle::Pointer)
-                .on_click(crate::Msg::from(
-                    crate::block_msg::MiscBlockMsg::FtNtFileBase((idx as u64) as usize),
-                ))
+                .on_click(set(64, 1, idx))
                 .children([
                     Icon::new(IconKind::FileText)
                         .size(12.0)
@@ -477,7 +468,7 @@ impl DocsApp {
             ));
         }
 
-        let (sel_path, sel_loc, sel_desc) = FILES[ft.nt_active_file.min(FILES.len() - 1)];
+        let (sel_path, sel_loc, sel_desc) = FILES[file.min(FILES.len() - 1)];
         let sidebar = div()
             .col()
             .w(if compact {

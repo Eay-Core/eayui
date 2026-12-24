@@ -47,7 +47,7 @@ mod todo;
 mod wearables;
 mod web3;
 
-use super::navbar::{flag, group, key, pick, set, spread, stage, toggle};
+use super::navbar::{asked, flag, group, key, pick, set, spread, stage, toggle};
 use crate::DocsApp;
 use crate::blocks::catalog::{BlockCategory, BlockEntry, STD_FAQ_RESPONSIVE, STD_FAQ_THEME};
 use eayui_components::{
@@ -378,13 +378,6 @@ fn choice(
         .accessible(Accessible::new(AccessRole::Button, label).selected(on))
         .children(kids)
         .build(arena)
-}
-
-/// What a click asked for, once: the action is `set(slot, wanted + 1)`, with `wanted` below `n`.
-fn asked(arena: &mut UiArena, cx: &Cx, slot: u64, n: usize) -> Option<usize> {
-    let wanted = pick(arena, cx.i, slot, n + 1, 0).checked_sub(1)?;
-    arena.set_auto_int(key(cx.i, slot), 0);
-    Some(wanted)
 }
 
 /// What is typed in the field of `slot`, which starts as `start`.

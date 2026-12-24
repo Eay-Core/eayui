@@ -3,6 +3,7 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{ask, asked, pick, put, set};
 use eayui_components::{
     Icon, IconKind, Separator, SidebarSide, build_sidebar_resize_handle, resolve_sidebar_resize,
 };
@@ -130,12 +131,19 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let sv = &self.blocks.sv;
+        // Choosing a width also opens a collapsed sidebar.
+        if let Some(width) = asked(arena, 22, 3, 4) {
+            put(arena, 22, 0, width);
+            put(arena, 22, 2, 0);
+        }
+        let width_at = pick(arena, 22, 0, 4, 1);
+        let page = pick(arena, 22, 1, 10, 0);
+        let collapsed = pick(arena, 22, 2, 2, 0) == 1;
         let preview_w = self.block_preview_width(arena, 22, max_w);
         let compact = preview_w < 640.0;
-        let preset_idx = sv.cw_width_idx % CW_PRESETS.len();
+        let preset_idx = width_at % CW_PRESETS.len();
         let preset = &CW_PRESETS[preset_idx];
-        let active_item = sv.cw_item % CW_NAV.len();
+        let active_item = page % CW_NAV.len();
         let (_, _, active_title, active_desc) = CW_NAV[active_item];
 
         let pref_w = if compact {
@@ -153,7 +161,7 @@ impl DocsApp {
             None,
         );
         let open_t = arena
-            .animate_spring(0x5356_4357_0002, if sv.cw_collapsed { 0.0 } else { 1.0 })
+            .animate_spring(0x5356_4357_0002, if collapsed { 0.0 } else { 1.0 })
             .clamp(0.0, 1.0);
         let smooth_w = if rs.dragging {
             rs.width
@@ -235,9 +243,7 @@ impl DocsApp {
                         .rounded(t.radius.md)
                         .hover_bg(c.elevated)
                         .cursor(CursorStyle::Pointer)
-                        .on_click(crate::Msg::from(
-                            crate::block_msg::MiscBlockMsg::SvCwItemBase((i as u64) as usize),
-                        ))
+                        .on_click(set(22, 1, i))
                         .children([
                             Icon::new(ic)
                                 .size(13.5)
@@ -304,7 +310,7 @@ impl DocsApp {
                     .build(arena),
                 footer,
             ];
-            if !sv.cw_collapsed && open_t > 0.85 {
+            if !collapsed && open_t > 0.85 {
                 rail_kids.push(build_sidebar_resize_handle(
                     arena,
                     t,
@@ -341,9 +347,7 @@ impl DocsApp {
             .rounded(t.radius.sm)
             .hover_bg(c.elevated)
             .cursor(CursorStyle::Pointer)
-            .on_click(crate::Msg::from(
-                crate::block_msg::MiscBlockMsg::SvCwCollapse,
-            ))
+            .on_click(set(22, 2, usize::from(!collapsed)))
             .child(
                 Icon::new(IconKind::PanelLeft)
                     .size(14.0)
@@ -355,7 +359,7 @@ impl DocsApp {
             .iter()
             .enumerate()
             .map(|(i, p)| {
-                let act = i == preset_idx && !sv.cw_collapsed;
+                let act = i == preset_idx && !collapsed;
                 let lbl = text_medium(arena, p.name, if act { c.text } else { c.text_muted }, 12.0);
                 let mut btn = div()
                     .row()
@@ -365,9 +369,7 @@ impl DocsApp {
                     .rounded(t.radius.sm)
                     .hover_bg(c.elevated)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::MiscBlockMsg::SvCwWidthBase((i as u64) as usize),
-                    ))
+                    .on_click(ask(22, 3, i))
                     .child(text_no_wrap(arena, lbl));
                 if act {
                     btn = btn.bg(c.elevated).border(1.0, c.border);
@@ -438,9 +440,7 @@ impl DocsApp {
                 .py(9.5)
                 .hover_bg(c.elevated)
                 .cursor(CursorStyle::Pointer)
-                .on_click(crate::Msg::from(
-                    crate::block_msg::MiscBlockMsg::SvCwWidthBase((i as u64) as usize),
-                ))
+                .on_click(ask(22, 3, i))
                 .children([text_no_wrap(arena, l_node), text_no_wrap(arena, r_node)]);
             if is_cur {
                 row = row.bg(c.elevated.with_alpha(0.75));
@@ -490,7 +490,7 @@ impl DocsApp {
             ])
             .build(arena);
 
-        let status_line = if sv.cw_collapsed {
+        let status_line = if collapsed {
             "Rail collapsed: 0 px — click the panel icon or any width preset to restore."
                 .to_string()
         } else {

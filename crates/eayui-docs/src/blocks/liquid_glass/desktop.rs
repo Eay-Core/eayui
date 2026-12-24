@@ -328,7 +328,7 @@ impl DocsApp {
         let preview_w = self.block_preview_width(arena, INDEX, max_w);
         let h = 700.0;
 
-        let tune = Tune::read(arena);
+        let tune = Tune::from_panel(arena, Tune::default());
         let scene = arena.with_viewport_width(preview_w, |arena| {
             let first = arena.nodes.len();
             let compact = arena.is_compact();

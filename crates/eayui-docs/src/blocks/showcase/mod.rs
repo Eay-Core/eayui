@@ -1,8 +1,5 @@
 //! Modular showcase blocks of the `/blocks` categories (`indices 30..=62`).
-//!
-//! Dedicated ActionId bands:
-//! - `31_000..33_047` — `ACT_SC_TAB_BASE` (`block_idx * 16 + option`)
-//! - `33_100..35_147` — `ACT_SC_TOGGLE_BASE` (`block_idx * 16 + bit`)
+//! Their state lives in the arena.
 
 mod about_hero;
 mod app_blocks_a;
@@ -22,85 +19,33 @@ mod testimonials;
 use crate::DocsApp;
 use crate::blocks::catalog::BlockEntry;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{flag, pick, set, toggle};
 use eayui_components::{Checkbox, Switch};
 use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap,
+    Action, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap,
     text_semibold,
 };
 
-/// Base `ActionId` for showcase block tab / preset selectors (`31_000 + slot * 16 + opt`).
-pub const ACT_SC_TAB_BASE: ActionId = 31_000;
-/// Base `ActionId` for showcase block boolean toggle bits (`33_100 + slot * 16 + bit`).
-pub const ACT_SC_TOGGLE_BASE: ActionId = 33_100;
-
-/// Compact interactive state shared across all showcase category blocks (`indices 30..=93`).
-#[derive(Debug, Clone)]
-pub(crate) struct ShowcaseState {
-    tabs: [usize; 64],
-    toggles: [u16; 64],
+/// The selected tab or filter of `block`.
+fn tab(arena: &mut UiArena, block: usize) -> usize {
+    pick(arena, block, 0, 16, 0)
 }
 
-impl Default for ShowcaseState {
-    fn default() -> Self {
-        let mut toggles = [0u16; 64];
-        // Pre-open first FAQ / checklist / toggle bits for crisp initial presentation.
-        toggles.fill(0b0000_0001);
-        // Onboarding checklist (#55 -> slot 25): first 2 steps checked by default.
-        toggles[55 - 30] = 0b0000_0011;
-        // Glass Control Center (#58 -> slot 28): Wi-Fi & Bluetooth enabled by default.
-        toggles[58 - 30] = 0b0000_0011;
-        // Banner Cookie (#43 -> slot 13): Essential + Analytics enabled.
-        toggles[43 - 30] = 0b0000_0001;
-        Self {
-            tabs: [0; 64],
-            toggles,
-        }
-    }
+/// Whether switch `bit` of `block` is on. The first one starts on, so nothing opens empty.
+fn is_on(arena: &mut UiArena, block: usize, bit: u8) -> bool {
+    // The onboarding checklist and the control center start with two.
+    let first = bit == 0 || (bit == 1 && matches!(block, 55 | 58));
+    flag(arena, block, 1 + u64::from(bit), first)
 }
 
-impl ShowcaseState {
-    #[inline]
-    pub(super) fn slot(block_idx: usize) -> usize {
-        block_idx.saturating_sub(30).min(63)
-    }
-
-    /// Returns the active tab/filter index for `block_idx`.
-    #[inline]
-    pub(super) fn tab(&self, block_idx: usize) -> usize {
-        self.tabs[Self::slot(block_idx)]
-    }
-
-    /// Returns `true` if toggle `bit` (`0..16`) is enabled for `block_idx`.
-    #[inline]
-    pub(super) fn is_on(&self, block_idx: usize, bit: u8) -> bool {
-        (self.toggles[Self::slot(block_idx)] & (1u16 << (bit & 15))) != 0
-    }
-
-    /// Resets interactive tab and toggle state for showcase `block_idx` back to defaults.
-    pub(crate) fn reset_slot(&mut self, block_idx: usize) {
-        let s = Self::slot(block_idx);
-        let def = Self::default();
-        self.tabs[s] = def.tabs[s];
-        self.toggles[s] = def.toggles[s];
-    }
+/// Click action selecting tab `opt` of `block`.
+const fn act_tab(block: usize, opt: usize) -> Action {
+    set(block, 0, opt)
 }
 
-/// Computes the deterministic `ActionId` for selecting option `opt` (`0..16`) on `block_idx`.
-#[inline]
-pub(super) const fn act_tab(block_idx: usize, opt: usize) -> crate::Msg {
-    let slot = block_idx.saturating_sub(30);
-    crate::Msg::Block(crate::BlockMsg::Misc(
-        crate::block_msg::MiscBlockMsg::ScTabBase(slot * 16 + (opt & 15)),
-    ))
-}
-
-/// Computes the deterministic `Msg` for toggling `bit` (`0..16`) on `block_idx`.
-#[inline]
-pub(super) const fn act_toggle(block_idx: usize, bit: u8) -> crate::Msg {
-    let slot = block_idx.saturating_sub(30);
-    crate::Msg::Block(crate::BlockMsg::Misc(
-        crate::block_msg::MiscBlockMsg::ScToggleBase(slot * 16 + (bit as usize & 15)),
-    ))
+/// Click action flipping switch `bit` of `block`.
+const fn act_toggle(block: usize, bit: u8) -> Action {
+    toggle(block, 1 + bit as u64)
 }
 
 /// Appends all 33 showcase catalog entries (`indices 30..=62`) into `out`.
@@ -110,25 +55,6 @@ pub(crate) fn collect_entries(out: &mut Vec<BlockEntry>) {
 }
 
 impl DocsApp {
-    /// Handles tab & toggle interactions originating from any showcase block (`30..=62`).
-    pub(crate) fn handle_showcase_actions(&mut self, action_id: ActionId) -> bool {
-        if (ACT_SC_TAB_BASE..ACT_SC_TAB_BASE + 64 * 16).contains(&action_id) {
-            let off = (action_id - ACT_SC_TAB_BASE) as usize;
-            let slot = off / 16;
-            let opt = off % 16;
-            self.blocks.sc.tabs[slot] = opt;
-            return true;
-        }
-        if (ACT_SC_TOGGLE_BASE..ACT_SC_TOGGLE_BASE + 64 * 16).contains(&action_id) {
-            let off = (action_id - ACT_SC_TOGGLE_BASE) as usize;
-            let slot = off / 16;
-            let bit = (off % 16) as u8;
-            self.blocks.sc.toggles[slot] ^= 1u16 << bit;
-            return true;
-        }
-        false
-    }
-
     /// Dispatches rendering for showcase blocks (`30..=62`).
     pub(crate) fn render_showcase_block(
         &self,
@@ -203,12 +129,12 @@ pub(super) fn sc_pill(
     t: &EayTheme,
     label: &str,
     active: bool,
-    action: crate::Msg,
+    action: Action,
 ) -> NodeId {
     let c = &t.colors;
     let sp = arena
         .animate_spring(
-            0x5343_5049_0000_0000 ^ eayui_core::message_id(&action),
+            0x5343_5049_0000_0000 ^ action.id(),
             if active { 1.0 } else { 0.0 },
         )
         .clamp(0.0, 1.0);
@@ -268,7 +194,7 @@ pub(super) fn sc_switch_row(
     title: &str,
     desc: &str,
     on: bool,
-    action: crate::Msg,
+    action: Action,
 ) -> NodeId {
     Switch::new(title, on)
         .description(desc)
@@ -283,7 +209,7 @@ pub(super) fn sc_check_item(
     t: &EayTheme,
     label: &str,
     checked: bool,
-    action: crate::Msg,
+    action: Action,
 ) -> NodeId {
     Checkbox::from_bool(checked)
         .label(label)

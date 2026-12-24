@@ -5,7 +5,7 @@
 //! - `Settings`:       `settings-api-keys` (#54)
 //! - `Onboarding`:     `onboarding-checklist` (#55)
 
-use super::{act_tab, act_toggle, sc_metric, sc_pill, sc_switch_row};
+use super::{act_tab, act_toggle, is_on, sc_metric, sc_pill, sc_switch_row, tab};
 use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon,
@@ -24,9 +24,9 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 51, max_w);
-        let model = self.blocks.sc.tab(51) % 3;
-        let streaming = self.blocks.sc.is_on(51, 0);
-        let ran = self.blocks.sc.is_on(51, 1);
+        let model = tab(arena, 51) % 3;
+        let streaming = is_on(arena, 51, 0);
+        let ran = is_on(arena, 51, 1);
 
         let models = [
             (
@@ -176,8 +176,8 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 52, max_w);
-        let method = self.blocks.sc.tab(52) % 2;
-        let sent = self.blocks.sc.is_on(52, 1);
+        let method = tab(arena, 52) % 2;
+        let sent = is_on(arena, 52, 1);
 
         let card = div()
             .col()
@@ -333,7 +333,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 53, max_w);
-        let region = self.blocks.sc.tab(53) % 3;
+        let region = tab(arena, 53) % 3;
 
         let region_stats = [
             ("us-east-1", "11.4 ms", "99.99%", "42.8k req/s"),

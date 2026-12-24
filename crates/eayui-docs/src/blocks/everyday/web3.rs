@@ -77,7 +77,7 @@ const COINS: [Coin; 4] = [
         days: [33.0, 34.0, 33.5, 35.0, 34.0, 34.5, 35.5, 35.0, 36.0, 36.2],
     },
 ];
-const ADDRESS: &str = "0x71c4…9e2b";
+const ADDRESS: &str = "0x71c4000000000000000000000000000000009e2b";
 
 /// Euro with thousands marked.
 fn euro(x: f64) -> String {
@@ -109,7 +109,9 @@ fn wallet(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);
     let now = pick(arena, cx.i, 0, COINS.len(), 0);
     let hidden = flag(arena, cx.i, 1, false);
-    let copied = flag(arena, cx.i, 2, false);
+    let copied = pick(arena, cx.i, 2, 2, 0) == 1;
+    let copy_it = set(cx.i, 2, 1);
+    arena.copy_on_action(copy_it.id(), ADDRESS);
     let hide = |s: String| {
         if hidden {
             "••••".to_string()
@@ -149,7 +151,8 @@ fn wallet(arena: &mut UiArena, cx: &Cx) -> NodeId {
         .size(ButtonSize::IconSm)
         .on_click(toggle(cx.i, 1))
         .build(arena, t);
-    let copy = Button::new(if copied { "Copied" } else { ADDRESS })
+    let short = format!("{}…{}", &ADDRESS[..6], &ADDRESS[ADDRESS.len() - 4..]);
+    let copy = Button::new(if copied { "Copied" } else { short.as_str() })
         .a11y_label("Copy address")
         .leading_icon(if copied {
             IconKind::Check
@@ -158,7 +161,7 @@ fn wallet(arena: &mut UiArena, cx: &Cx) -> NodeId {
         })
         .variant(ButtonVariant::Outline)
         .size(ButtonSize::Sm)
-        .on_click(toggle(cx.i, 2))
+        .on_click(copy_it)
         .build(arena, t);
     let acts = group(arena, 8.0, vec![copy, eye]);
     let top = if cx.narrow() {
@@ -247,7 +250,7 @@ fn swap(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);
     let mut from = pick(arena, cx.i, 0, COINS.len(), 1);
     let mut to = pick(arena, cx.i, 1, COINS.len(), 2);
-    let mut turn = asked(arena, cx, 2, 1).is_some();
+    let mut turn = asked(arena, cx.i, 2, 1).is_some();
     // The same coin on both sides also means the other way round.
     let last = pick(arena, cx.i, 9, 16, from * 4 + to);
     if from == to {
@@ -275,7 +278,7 @@ fn swap(arena: &mut UiArena, cx: &Cx) -> NodeId {
     if at >= 2.0 && !signs {
         let sub = format!("{} {} arrived in your wallet.", amount(get), b.name);
         // Slot 8 puts the clock back to its start.
-        if asked(arena, cx, 8, 1).is_some() {
+        if asked(arena, cx.i, 8, 1).is_some() {
             arena.set_auto_f32(key(cx.i, 6), 0.0);
         } else {
             return finished(

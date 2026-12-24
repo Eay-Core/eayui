@@ -127,3 +127,47 @@ fn the_keyboard_opens_a_menu_and_goes_into_it() {
     settle(&mut h);
     assert_eq!(panel(&h), 0.0);
 }
+
+#[test]
+fn narrow_viewports_have_a_sheet_with_every_menu() {
+    let mut h = TestHarness::with_size(DocsApp::new(Route::Docs), 390.0, 844.0);
+    h.advance(0.5);
+    let shows = |h: &TestHarness<DocsApp>, s: &str| h.texts().iter().any(|t| t == s);
+    assert!(h.arena().tracked_bounds(TRIGGER).is_none());
+    // The page behind has some of the same words, but not as buttons.
+    let tap = |h: &mut TestHarness<DocsApp>, label: &str| {
+        let id = h.find_by_role_and_label(AccessRole::Button, label).unwrap();
+        let b = h.node_bounds(id).unwrap();
+        h.touch_tap(b.x + b.width * 0.5, b.y + b.height * 0.5);
+        settle(h);
+    };
+    tap(&mut h, "Menu");
+    assert!(shows(&h, "Components") && shows(&h, "Liquid glass"));
+    assert!(!shows(&h, "Charts"));
+    tap(&mut h, "Components");
+    assert!(shows(&h, "Charts"));
+    // One part at a time.
+    tap(&mut h, "Design");
+    assert!(shows(&h, "Motion") && !shows(&h, "Charts"));
+    let id = h
+        .find_by_role_and_label(AccessRole::Link, "Motion")
+        .unwrap();
+    let b = h.node_bounds(id).unwrap();
+    h.touch_tap(b.x + b.width * 0.5, b.y + b.height * 0.5);
+    settle(&mut h);
+    assert_eq!(
+        (h.app().route, h.app().mega.get().sheet),
+        (Route::Motion, 0.0)
+    );
+}
+
+#[test]
+fn medium_viewports_keep_the_links() {
+    let mut h = TestHarness::with_size(DocsApp::new(Route::Docs), 768.0, 900.0);
+    h.advance(0.5);
+    let last = h.arena().tracked_bounds(TRIGGER + 3).unwrap();
+    assert!(last.x + last.width < 560.0, "{last:?}");
+    hover(&mut h, 1);
+    settle(&mut h);
+    assert!(panel(&h) > 200.0);
+}

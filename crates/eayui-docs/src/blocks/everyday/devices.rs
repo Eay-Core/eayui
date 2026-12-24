@@ -280,7 +280,7 @@ fn every_screen(arena: &mut UiArena, cx: &Cx) -> NodeId {
         ("Good night", 0),
     ];
     let metal = pick(arena, cx.i, 1, FINISHES.len(), 1);
-    if let Some(k) = asked(arena, cx, 2, SCENES.len()) {
+    if let Some(k) = asked(arena, cx.i, 2, SCENES.len()) {
         arena.set_auto_int(key(cx.i, 10), SCENES[k].1);
     }
     let lit = arena.auto_int(key(cx.i, 10), super::device_screens::START, 0, 63);

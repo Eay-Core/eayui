@@ -2,17 +2,18 @@
 //! another link reshapes the panel instead of closing it.
 
 use crate::blocks::Tune;
-use crate::navbar::HEADER_H;
+use crate::navbar::{HEADER_H, WIDE_W};
 use crate::{DocsApp, Msg, Nav};
 use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind, LiquidGlass};
 use eayui_core::{
     AccessRole, Accessible, Action, BorderSides, CursorStyle, Easing, NodeId, UiArena, div, text,
     text_medium, text_no_wrap, text_semibold,
 };
-use menus::{COUNT, menu, menu_of};
+use menus::{COUNT, Menu, menu, menu_of};
 use winit::keyboard::NamedKey;
 
 mod menus;
+mod sheet;
 
 const KEY: u64 = 0x4D45_4741_0000_0000;
 const HEIGHT: u64 = KEY + 1;
@@ -47,12 +48,14 @@ pub(crate) struct Mega {
     height: f32,
     /// `0` closed, `1` open.
     pub(crate) t: f32,
+    /// The same for the sheet that narrow viewports have instead.
+    pub(crate) sheet: f32,
 }
 
 impl Mega {
     /// Whether a menu is on screen, also while it closes.
     pub(crate) fn drawn(&self) -> bool {
-        self.open.is_some() || self.t > 0.0
+        self.open.is_some() || self.t > 0.0 || self.sheet > 0.0
     }
 }
 
@@ -134,6 +137,7 @@ impl DocsApp {
         if m.t < 0.002 && m.open.is_none() {
             m.t = 0.0;
         }
+        m.sheet = self.sheet_update(arena);
         self.mega.set(m);
     }
 
@@ -187,7 +191,7 @@ impl DocsApp {
     /// The panel under the header, while a menu is open or closing.
     pub(crate) fn render_mega_panel(&self, arena: &mut UiArena) -> Option<NodeId> {
         let m = self.mega.get();
-        if !m.drawn() {
+        if m.open.is_none() && m.t <= 0.0 {
             return None;
         }
         // Glass has a rim, so there the header and its menu are one sheet behind the links.
@@ -291,9 +295,38 @@ impl DocsApp {
             .children(words)
             .build(arena);
 
+        let rows = self.render_mega_rows(arena, menu, 2);
+        let grid = div()
+            .col()
+            .grow(1.0)
+            .min_w(0.0)
+            .gap(6.0)
+            .children(rows)
+            .build(arena);
+        // Little room: the pages matter more than the words.
+        let kids = if arena.viewport_width < WIDE_W {
+            vec![grid]
+        } else {
+            vec![words, grid]
+        };
+        div()
+            .row()
+            .w_full()
+            .max_w(1040.0)
+            .gap(40.0)
+            .px(t.space.xl)
+            .pt(20.0)
+            .pb(32.0)
+            .children(kids)
+            .build(arena)
+    }
+
+    /// The pages of `menu`, `columns` to a row, and its chips.
+    fn render_mega_rows(&self, arena: &mut UiArena, menu: Menu, columns: usize) -> Vec<NodeId> {
+        let (t, c) = (&self.theme, &self.theme.colors);
         let tile = c.canvas.with_alpha(if self.nav.glass { 0.45 } else { 1.0 });
         let mut rows = Vec::new();
-        for pair in menu.entries.chunks(2) {
+        for pair in menu.entries.chunks(columns) {
             let tiles: Vec<NodeId> = pair
                 .iter()
                 .map(|&(icon, title, about, msg)| {
@@ -371,23 +404,7 @@ impl DocsApp {
                 .build(arena);
             rows.push(row);
         }
-        let grid = div()
-            .col()
-            .grow(1.0)
-            .min_w(0.0)
-            .gap(6.0)
-            .children(rows)
-            .build(arena);
-        div()
-            .row()
-            .w_full()
-            .max_w(1040.0)
-            .gap(40.0)
-            .px(t.space.xl)
-            .pt(20.0)
-            .pb(32.0)
-            .children([words, grid])
-            .build(arena)
+        rows
     }
 
     /// The page behind the button of menu `i`.

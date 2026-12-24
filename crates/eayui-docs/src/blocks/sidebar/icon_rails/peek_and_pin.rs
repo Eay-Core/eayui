@@ -3,6 +3,7 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{ask, asked, pick, put, set};
 use crate::blocks::sidebar::variants::{icon_toggle_btn, mini_metric, pill_btn};
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, SidebarSide,
@@ -62,14 +63,23 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let ir = &self.blocks.ir;
+        // A choice in the peeked rail closes it again.
+        if let Some(page) = asked(arena, 28, 2, 6) {
+            put(arena, 28, 1, page);
+            if pick(arena, 28, 0, 3, 1) == 1 {
+                put(arena, 28, 0, 0);
+            }
+        }
+        // 0 is collapsed, 1 peeking, 2 pinned.
+        let rail = pick(arena, 28, 0, 3, 1);
+        let page = pick(arena, 28, 1, 6, 0);
         let preview_w = self.block_preview_width(arena, 28, max_w);
-        let active = ir.pp_item % NAV_ITEMS.len();
+        let active = page % NAV_ITEMS.len();
         // On narrow viewports, treat Pinned as Peek overlay so workspace remains readable.
-        let mode = if ir.pp_mode == 2 && preview_w < 540.0 {
+        let mode = if rail == 2 && preview_w < 540.0 {
             1
         } else {
-            ir.pp_mode % 3
+            rail % 3
         };
         let is_peeking = mode == 1;
         let is_pinned = mode == 2;
@@ -109,9 +119,7 @@ impl DocsApp {
                             } else {
                                 IconKind::Pin
                             },
-                            crate::Msg::Block(crate::BlockMsg::Misc(
-                                crate::block_msg::MiscBlockMsg::IrPpTogglePin,
-                            )),
+                            set(28, 0, if rail == 2 { 0 } else { 2 }),
                         ),
                     ])
                     .build(arena)
@@ -132,9 +140,7 @@ impl DocsApp {
                             .rounded(t.radius.md)
                             .hover_bg(c.hover)
                             .cursor(CursorStyle::Pointer)
-                            .on_click(crate::Msg::from(
-                                crate::block_msg::MiscBlockMsg::IrPpTogglePeek,
-                            ))
+                            .on_click(set(28, 0, usize::from(rail != 1)))
                             .child(
                                 Icon::new(IconKind::Compass)
                                     .size(16.0)
@@ -186,9 +192,7 @@ impl DocsApp {
                     .rounded(t.radius.md)
                     .hover_bg(c.hover)
                     .cursor(CursorStyle::Pointer)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::MiscBlockMsg::IrPpItemBase((i as u64) as usize),
-                    ))
+                    .on_click(ask(28, 2, i))
                     .children(inner);
                 if expanded {
                     row = row.justify_start();
@@ -249,17 +253,7 @@ impl DocsApp {
         let mode_pills: Vec<NodeId> = ["Collapsed", "Peek", "Pinned"]
             .iter()
             .enumerate()
-            .map(|(i, &lbl)| {
-                pill_btn(
-                    arena,
-                    t,
-                    lbl,
-                    mode == i,
-                    crate::Msg::Block(crate::BlockMsg::Misc(
-                        crate::block_msg::MiscBlockMsg::IrPpModeBase((i as u64) as usize),
-                    )),
-                )
-            })
+            .map(|(i, &lbl)| pill_btn(arena, t, lbl, mode == i, set(28, 0, i)))
             .collect();
 
         let main_hdr = div()
@@ -353,9 +347,7 @@ impl DocsApp {
                         .leading_icon(IconKind::PanelLeft)
                         .variant(ButtonVariant::Outline)
                         .size(ControlSize::Sm)
-                        .on_click(crate::Msg::from(
-                            crate::block_msg::MiscBlockMsg::IrPpTogglePeek,
-                        ))
+                        .on_click(set(28, 0, usize::from(rail != 1)))
                         .build(arena, t),
                         Button::new(if is_pinned { "Unpin Rail" } else { "Pin Open" })
                             .leading_icon(if is_pinned {
@@ -365,9 +357,7 @@ impl DocsApp {
                             })
                             .variant(ButtonVariant::Primary)
                             .size(ControlSize::Sm)
-                            .on_click(crate::Msg::from(
-                                crate::block_msg::MiscBlockMsg::IrPpTogglePin,
-                            ))
+                            .on_click(set(28, 0, if rail == 2 { 0 } else { 2 }))
                             .build(arena, t),
                     ])
                     .build(arena),
@@ -400,9 +390,7 @@ impl DocsApp {
                 .z_index(10)
                 .bg(c.canvas.with_alpha(0.55 * peek_t))
                 .cursor(CursorStyle::Pointer)
-                .on_click(crate::Msg::from(
-                    crate::block_msg::MiscBlockMsg::IrPpTogglePeek,
-                ))
+                .on_click(set(28, 0, usize::from(rail != 1)))
                 .build(arena);
             let slide_x = -232.0 * (1.0 - peek_t);
             let peek_panel = div()

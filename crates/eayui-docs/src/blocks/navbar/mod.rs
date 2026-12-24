@@ -89,6 +89,66 @@ pub(super) const fn toggle(index: usize, slot: u64) -> eayui_core::Action {
     eayui_core::Action::from_id(auto_toggle_action(key(index, slot)))
 }
 
+/// Click action for a choice that changes more than one value: [`asked`] reads it.
+#[must_use]
+pub(super) const fn ask(index: usize, slot: u64, v: usize) -> eayui_core::Action {
+    set(index, slot, v + 1)
+}
+
+/// [`set`] for the setters of components that count their rows, days or tabs themselves.
+pub(super) fn set_each(index: usize, slot: u64) -> impl Fn(usize) -> eayui_core::AutoSet {
+    move |value| {
+        let key = key(index, slot);
+        eayui_core::AutoSet { key, value }
+    }
+}
+
+/// [`ask`] for the same setters.
+pub(super) fn ask_each(index: usize, slot: u64) -> impl Fn(usize) -> eayui_core::AutoSet {
+    let set = set_each(index, slot);
+    move |i| set(i + 1)
+}
+
+/// What a click asked for with [`ask`] (below `n`), once.
+pub(super) fn asked(arena: &mut UiArena, index: usize, slot: u64, n: usize) -> Option<usize> {
+    let wanted = pick(arena, index, slot, n + 1, 0).checked_sub(1)?;
+    put(arena, index, slot, 0);
+    Some(wanted)
+}
+
+/// Sets integer `slot` to `v` now.
+pub(super) fn put(arena: &mut UiArena, index: usize, slot: u64, v: usize) {
+    arena.set_auto_int(key(index, slot), v as i64);
+}
+
+/// A short list in `slots`, of numbers from 1 to `max`; it starts as `init`.
+pub(super) fn list(
+    arena: &mut UiArena,
+    index: usize,
+    slots: std::ops::Range<u64>,
+    max: usize,
+    init: &[usize],
+) -> Vec<usize> {
+    let init = init.iter().copied().chain(std::iter::repeat(0));
+    let all: Vec<_> = slots
+        .zip(init)
+        .map(|(slot, first)| pick(arena, index, slot, max + 1, first))
+        .collect();
+    all.into_iter().take_while(|v| *v > 0).collect()
+}
+
+/// Replaces the [`list`] in `slots`.
+pub(super) fn put_list(
+    arena: &mut UiArena,
+    index: usize,
+    slots: std::ops::Range<u64>,
+    items: &[usize],
+) {
+    for (i, slot) in slots.enumerate() {
+        put(arena, index, slot, items.get(i).copied().unwrap_or(0));
+    }
+}
+
 /// Accent tile + wordmark.
 pub(super) fn brand(arena: &mut UiArena, t: &EayTheme, name: &str, icon: IconKind) -> NodeId {
     let c = &t.colors;

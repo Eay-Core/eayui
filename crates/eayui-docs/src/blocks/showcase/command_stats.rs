@@ -2,7 +2,7 @@
 //! - `CommandMenu`: `command-launcher` (#45), `command-search` (#46)
 //! - `Stats`:       `stats-kpi-grid` (#47), `stats-funnel` (#48)
 
-use super::{act_tab, act_toggle, sc_bar_spring, sc_metric, sc_pill};
+use super::{act_tab, act_toggle, is_on, sc_bar_spring, sc_metric, sc_pill, tab};
 use crate::DocsApp;
 use eayui_components::{AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Icon, IconKind};
 use eayui_core::{
@@ -20,7 +20,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 45, max_w);
-        let group = self.blocks.sc.tab(45) % 3;
+        let group = tab(arena, 45) % 3;
 
         const ITEMS: [(&str, &str, &str, usize, IconKind); 6] = [
             ("Create New Project", "Workspace", "⌘N", 1, IconKind::Rocket),
@@ -60,7 +60,7 @@ impl DocsApp {
             .enumerate()
             .filter(|(_, item)| group == 0 || item.3 == group)
             .map(|(idx, &(title, cat, kbd, _, icon))| {
-                let pinned = self.blocks.sc.is_on(45, idx as u8);
+                let pinned = is_on(arena, 45, idx as u8);
                 let kbd_lbl = text_mono(arena, kbd, c.text_muted, 10.5);
                 div()
                     .row()
@@ -190,8 +190,8 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 46, max_w);
-        let scope = self.blocks.sc.tab(46) % 3;
-        let selected = if self.blocks.sc.is_on(46, 1) { 1 } else { 0 };
+        let scope = tab(arena, 46) % 3;
+        let selected = if is_on(arena, 46, 1) { 1 } else { 0 };
 
         const RESULTS: [(&str, &str, &str, usize); 4] = [
             (
@@ -380,7 +380,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 47, max_w);
-        let range = self.blocks.sc.tab(47) % 3;
+        let range = tab(arena, 47) % 3;
 
         let sets = [
             [
@@ -486,7 +486,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 48, max_w);
-        let channel = self.blocks.sc.tab(48) % 2;
+        let channel = tab(arena, 48) % 2;
 
         let stages: [(&str, &str, f32); 4] = if channel == 0 {
             [

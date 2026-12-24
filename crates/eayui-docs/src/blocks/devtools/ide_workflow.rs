@@ -2,6 +2,7 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{flag, pick, set, toggle};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ChainOfThought,
     ChainStep, CodeEditor, ControlSize, FlowEdge, FlowEdgeAnim, FlowEdgeCurve, FlowEditor,
@@ -57,25 +58,27 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let b = &self.blocks;
+        let runs = pick(arena, 13, 1, 1000, 1);
+        // What was copied last: 1 to 3 is a file, 4 the response.
+        let copied = pick(arena, 13, 2, 5, 0);
         let preview_w = self.block_preview_width(arena, 13, max_w);
         let wide = preview_w >= 760.0;
 
-        let tab = b.ide_tab % 3;
+        let tab = pick(arena, 13, 0, 3, 0) % 3;
         let (filename, lang, src) = match tab {
             1 => ("quad.wgsl", "wgsl", IDE_WGSL_SRC),
             2 => ("response.json", "json", IDE_JSON_PAYLOAD),
             _ => ("main.rs", "rust", IDE_RUST_SRC),
         };
 
+        arena.copy_on_action(set(13, 2, tab + 1).id(), src);
+        arena.copy_on_action(set(13, 2, 4).id(), IDE_JSON_PAYLOAD);
         let editor_raw = CodeEditor::new(src)
             .filename(filename)
             .language(lang)
             .cursor(3, 12)
-            .copied(b.ide_copied)
-            .on_copy(crate::Msg::from(
-                crate::block_msg::ExplorerBlockMsg::BlocksIdeCopy,
-            ))
+            .copied(copied == tab + 1)
+            .on_copy(set(13, 2, tab + 1))
             .build(arena, t);
         let editor = AnimatedSwitcher::new(0xB13_0001, tab as u64, editor_raw)
             .preset(AnimatePreset::Fade)
@@ -84,7 +87,7 @@ impl DocsApp {
 
         let run_msg = format!(
             "PASS #{}: 198 component tests · 0 clippy warnings · 0.42ms/frame",
-            b.ide_runs
+            runs
         );
         let term = Terminal::new(
             "cargo xtask check",
@@ -99,10 +102,8 @@ impl DocsApp {
 
         let json_inspector = JsonViewer::new(IDE_JSON_PAYLOAD)
             .title("api_response.json")
-            .copied(b.ide_copied)
-            .on_copy(crate::Msg::from(
-                crate::block_msg::ExplorerBlockMsg::BlocksIdeCopy,
-            ))
+            .copied(copied == 4)
+            .on_copy(set(13, 2, 4))
             .build(arena, t);
 
         let left_col = ui!(arena, t =>
@@ -144,7 +145,7 @@ impl DocsApp {
                                     lbl,
                                     variant: if tab == i { ButtonVariant::Primary } else { ButtonVariant::Ghost },
                                     size: ControlSize::Sm,
-                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksIdeTabBase((i as u64) as usize)),
+                                    on_click: set(13, 0, i),
                                 )
                             }
                         ],
@@ -159,7 +160,7 @@ impl DocsApp {
                                 leading_icon: IconKind::Play,
                                 variant: ButtonVariant::Primary,
                                 size: ControlSize::Sm,
-                                on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksIdeRun),
+                                on_click: set(13, 1, runs + 1),
                             ),
                         ],
                     ),
@@ -209,10 +210,12 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let b = &self.blocks;
+        const ZOOM: [f32; 6] = [0.7, 0.85, 1.0, 1.15, 1.3, 1.4];
+        let zoom = pick(arena, 14, 2, ZOOM.len(), 2);
+        let trace_open = flag(arena, 14, 1, true);
         let preview_w = self.block_preview_width(arena, 14, max_w);
         let wide = preview_w >= 780.0;
-        let sel = b.wf_selected_node.min(3);
+        let sel = pick(arena, 14, 0, 4, 1);
 
         let nodes = [
             FlowNode::new("n0", "PR Webhook", "Trigger", 24.0, 44.0)
@@ -254,7 +257,7 @@ impl DocsApp {
         } else {
             (preview_w - 28.0).clamp(280.0, 660.0)
         };
-        let smooth_zoom = arena.animate_spring(0xB14_0001, b.wf_zoom);
+        let smooth_zoom = arena.animate_spring(0xB14_0001, ZOOM[zoom]);
         let flow = FlowEditor::new(&nodes, &edges)
             .selected(Some(sel))
             .zoom(smooth_zoom)
@@ -262,22 +265,13 @@ impl DocsApp {
             .edge_curve(FlowEdgeCurve::Soft)
             .edge_anim(FlowEdgeAnim::Flow)
             .snap_to_grid(true)
-            .on_zoom(
-                crate::Msg::Block(crate::BlockMsg::Explorer(
-                    crate::block_msg::ExplorerBlockMsg::BlocksWfZoomOut,
-                )),
-                crate::Msg::Block(crate::BlockMsg::Explorer(
-                    crate::block_msg::ExplorerBlockMsg::BlocksWfZoomIn,
-                )),
-            )
+            .on_zoom(set(14, 2, zoom.saturating_sub(1)), set(14, 2, zoom + 1))
             .build(arena, t);
 
         let trace = ChainOfThought::new("Executed pipeline in 3 steps")
             .id(0x424C_4B57_4601)
-            .open(b.wf_trace_open)
-            .on_toggle(crate::Msg::from(
-                crate::block_msg::ExplorerBlockMsg::BlocksWfTraceToggle,
-            ))
+            .open(trace_open)
+            .on_toggle(toggle(14, 1))
             .step(ChainStep::new("Parsed pull request diff (4 files)").badge("github.com"))
             .step(ChainStep::new("Verified cargo clippy + 198 unit tests").badge("0 warnings"))
             .step(ChainStep::new("Built release eayui_docs.wasm bundle").badge("612 KB"))
@@ -316,7 +310,7 @@ impl DocsApp {
                                     lbl,
                                     variant: if sel == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
                                     size: ControlSize::Sm,
-                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksWfNodeBase((i as u64) as usize)),
+                                    on_click: set(14, 0, i),
                                 )
                             }
                         ],

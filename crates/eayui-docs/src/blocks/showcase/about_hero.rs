@@ -3,8 +3,9 @@
 //! - `Hero`:  `hero-centered` (#32), `hero-split` (#33)
 //! - `CTA`:   `cta-split` (#34), `cta-newsletter` (#35)
 
-use super::{act_tab, act_toggle, sc_metric, sc_pill};
+use super::{act_tab, act_toggle, is_on, sc_metric, sc_pill, tab};
 use crate::DocsApp;
+use crate::blocks::navbar::{pick, set};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize, IconKind,
 };
@@ -21,7 +22,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 30, max_w);
-        let accent_marker = self.blocks.sc.is_on(30, 0);
+        let accent_marker = is_on(arena, 30, 0);
 
         let accent_t = arena.animate_spring(0xA30_0001, if accent_marker { 1.0 } else { 0.0 });
         let highlight_bg = c.elevated.lerp(c.accent.with_alpha(0.22), accent_t);
@@ -145,7 +146,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 31, max_w);
-        let dept = self.blocks.sc.tab(31) % 3;
+        let dept = tab(arena, 31) % 3;
 
         const MEMBERS: [(&str, &str, &str, usize, &str); 6] = [
             (
@@ -294,7 +295,9 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 32, max_w);
-        let copied = self.blocks.sc.is_on(32, 0);
+        let copied = pick(arena, 32, 1, 2, 0) == 1;
+        let copy = set(32, 1, 1);
+        arena.copy_on_action(copy.id(), "cargo add eayui-components");
 
         let body = div()
             .col()
@@ -339,7 +342,7 @@ impl DocsApp {
                             .border(1.0, c.border_strong)
                             .hover_bg(c.elevated)
                             .cursor(CursorStyle::Pointer)
-                            .on_click(act_toggle(32, 0))
+                            .on_click(copy)
                             .children([
                                 text_mono(arena, "$ cargo add eayui-components", c.text, 12.0),
                                 Badge::new(if copied { "Copied" } else { "Copy" })
@@ -386,7 +389,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 33, max_w);
-        let tab = self.blocks.sc.tab(33) % 3;
+        let tab = tab(arena, 33) % 3;
 
         let left = div()
             .col()

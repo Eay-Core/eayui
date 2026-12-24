@@ -123,7 +123,7 @@ fn everything(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);
     const IDEAS: [&str; 3] = ["night lamp", "repair", "glaze"];
     typed(arena, cx, 0, "lamp");
-    if let Some(k) = asked(arena, cx, 2, IDEAS.len()) {
+    if let Some(k) = asked(arena, cx.i, 2, IDEAS.len()) {
         arena.set_auto_field_text(key(cx.i, 0), IDEAS[k]);
         arena.set_auto_int(key(cx.i, 1), 0);
     }
@@ -249,7 +249,7 @@ const PRICES: (f32, f32) = (40.0, 180.0);
 fn filters(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);
     let price_key = key(cx.i, 2);
-    if asked(arena, cx, 3, 1).is_some() {
+    if asked(arena, cx.i, 3, 1).is_some() {
         arena.set_auto_int(key(cx.i, 0), 0);
         arena.set_auto_int(key(cx.i, 1), 0);
         arena.set_auto_ratio(price_key, 1.0);

@@ -3,21 +3,22 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{ask_each, asked, pick, put, set};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonSize, ButtonVariant, CodeDiff,
-    IconKind, JsonNode, JsonTree,
+    CodeDiffMode, IconKind, JsonNode, JsonTree, format_unified_patch,
 };
 use eayui_core::{NodeId, UiArena, div, text, text_medium, text_mono, text_no_wrap, text_semibold};
 
 /// File entry in the `review-01` pull request diff list.
-pub(crate) struct PrFile {
+struct PrFile {
     pub path: &'static str,
     pub before: &'static str,
     pub after: &'static str,
 }
 
 /// Three realistic pull-request files inspected in `review-01`.
-pub(crate) const PR_FILES: [PrFile; 3] = [
+const PR_FILES: [PrFile; 3] = [
     PrFile {
         path: "crates/eayui-core/src/glass_shader.wgsl",
         before: "let blur_r = uniform.blur * 1.0;\nlet rim = smoothstep(0.85, 1.0, edge);\nreturn mix(bg_sample, tint, 0.22);",
@@ -36,7 +37,7 @@ pub(crate) const PR_FILES: [PrFile; 3] = [
 ];
 
 /// Builds the PR verification & AST check manifest for `file_idx`.
-pub(crate) fn review_manifest_node(file_idx: usize, approval_state: u8) -> JsonNode {
+fn review_manifest_node(file_idx: usize, approval_state: usize) -> JsonNode {
     let file = &PR_FILES[file_idx % PR_FILES.len()];
     let status = match approval_state {
         1 => "approved",
@@ -81,16 +82,23 @@ impl DocsApp {
         const INDEX: usize = 21;
         let t = &self.theme;
         let c = &t.colors;
-        let b = &self.blocks;
+        // Which folds of the checks are open, one bit for each.
+        let folds = pick(arena, INDEX, 3, 65_536, 0xFFFF);
+        if let Some(fold) = asked(arena, INDEX, 4, 16) {
+            put(arena, INDEX, 3, folds ^ (1 << fold));
+        }
+        let folds = pick(arena, INDEX, 3, 65_536, 0xFFFF);
+        let approval = pick(arena, INDEX, 1, 3, 0);
+        let split = pick(arena, INDEX, 2, 2, 1);
         let preview_w = self.block_preview_width(arena, INDEX, max_w);
 
         let preview = arena.with_viewport_width(preview_w, |arena| {
             let compact = arena.viewport_width < 820.0;
-            let file_idx = b.rev_file % PR_FILES.len();
+            let file_idx = pick(arena, INDEX, 0, PR_FILES.len(), 0);
             let file = &PR_FILES[file_idx];
 
             // Top PR status & approval bar
-            let (status_lbl, status_tone) = match b.rev_approval {
+            let (status_lbl, status_tone) = match approval {
                 1 => ("Approved", BadgeTone::Success),
                 2 => ("Changes Requested", BadgeTone::Warning),
                 _ => ("Review Pending", BadgeTone::Accent),
@@ -116,17 +124,15 @@ impl DocsApp {
                 .shrink_0()
                 .children([
                     Button::new("Request Changes")
-                        .variant(if b.rev_approval == 2 {
+                        .variant(if approval == 2 {
                             ButtonVariant::Secondary
                         } else {
                             ButtonVariant::Outline
                         })
                         .size(ButtonSize::Sm)
-                        .on_click(crate::Msg::from(
-                            crate::block_msg::ExplorerBlockMsg::BlocksRevRequestChanges,
-                        ))
+                        .on_click(set(INDEX, 1, if approval == 2 { 0 } else { 2 }))
                         .build(arena, t),
-                    Button::new(if b.rev_approval == 1 {
+                    Button::new(if approval == 1 {
                         "Approved"
                     } else {
                         "Approve PR"
@@ -134,9 +140,7 @@ impl DocsApp {
                     .leading_icon(IconKind::Check)
                     .variant(ButtonVariant::Primary)
                     .size(ButtonSize::Sm)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::ExplorerBlockMsg::BlocksRevApprove,
-                    ))
+                    .on_click(set(INDEX, 1, if approval == 1 { 0 } else { 1 }))
                     .build(arena, t),
                 ])
                 .build(arena);
@@ -179,11 +183,7 @@ impl DocsApp {
                         .bg(c.surface.lerp(c.elevated, act_t))
                         .border(1.0, c.border.lerp(c.accent.with_alpha(0.6), act_t))
                         .hover_bg(c.hover)
-                        .on_click(crate::Msg::from(
-                            crate::block_msg::ExplorerBlockMsg::BlocksRevFileBase(
-                                (i as u64) as usize,
-                            ),
-                        ))
+                        .on_click(set(INDEX, 0, i))
                         .child(text_no_wrap(arena, lbl))
                         .build(arena)
                 })
@@ -209,70 +209,43 @@ impl DocsApp {
                 .build(arena);
 
             // Main diff + JSON AST inspector split
+            let copy_patch = set(INDEX, 5, file_idx + 1);
+            let patch = format_unified_patch(file.path, file.before, file.after);
+            arena.copy_on_action(copy_patch.id(), patch);
+            let patch_copied = pick(arena, INDEX, 5, 4, 0) == file_idx + 1;
             let diff_raw = CodeDiff::new(file.before, file.after)
                 .file_path(file.path)
                 .mode(if compact {
-                    eayui_components::CodeDiffMode::Unified
+                    CodeDiffMode::Unified
                 } else {
-                    b.rev_diff_mode
+                    [CodeDiffMode::Unified, CodeDiffMode::Split][split]
                 })
-                .on_mode_actions(
-                    crate::Msg::Block(crate::BlockMsg::Explorer(
-                        crate::block_msg::ExplorerBlockMsg::BlocksRevDiffUnified,
-                    )),
-                    crate::Msg::Block(crate::BlockMsg::Explorer(
-                        crate::block_msg::ExplorerBlockMsg::BlocksRevDiffSplit,
-                    )),
-                )
-                .on_copy_patch(
-                    crate::Msg::Block(crate::BlockMsg::Explorer(
-                        crate::block_msg::ExplorerBlockMsg::BlocksRevCopyPatch,
-                    )),
-                    b.rev_copied_patch,
-                )
+                .on_mode_actions(set(INDEX, 2, 0), set(INDEX, 2, 1))
+                .on_copy_patch(copy_patch, patch_copied)
                 .build(arena, t);
-            let diff = AnimatedSwitcher::new(
-                0xB21_0100,
-                (file_idx * 4 + b.rev_diff_mode as usize) as u64,
-                diff_raw,
-            )
-            .preset(AnimatePreset::SlideUp)
-            .distance(8.0)
-            .motion(t.motion)
-            .build(arena);
+            let diff = AnimatedSwitcher::new(0xB21_0100, (file_idx * 4 + split) as u64, diff_raw)
+                .preset(AnimatePreset::SlideUp)
+                .distance(8.0)
+                .motion(t.motion)
+                .build(arena);
 
-            let manifest = review_manifest_node(file_idx, b.rev_approval);
+            let manifest = review_manifest_node(file_idx, approval);
+            let shown = file_idx * 3 + approval + 1;
+            let copy_json = set(INDEX, 6, shown);
+            arena.copy_on_action(copy_json.id(), manifest.to_pretty_json());
+            let json_copied = pick(arena, INDEX, 6, 10, 0) == shown;
             let tree_raw = JsonTree::new(&manifest)
                 .title("ast_checks.json")
-                .expanded_mask(b.rev_json_mask)
-                .on_toggle(|i| {
-                    crate::Msg::Block(crate::BlockMsg::Explorer(
-                        crate::block_msg::ExplorerBlockMsg::BlocksRevJsonToggleBase(i),
-                    ))
-                })
-                .on_expand_collapse(
-                    crate::Msg::Block(crate::BlockMsg::Explorer(
-                        crate::block_msg::ExplorerBlockMsg::BlocksRevJsonExpand,
-                    )),
-                    crate::Msg::Block(crate::BlockMsg::Explorer(
-                        crate::block_msg::ExplorerBlockMsg::BlocksRevJsonCollapse,
-                    )),
-                )
-                .on_copy_json(
-                    crate::Msg::Block(crate::BlockMsg::Explorer(
-                        crate::block_msg::ExplorerBlockMsg::BlocksRevCopyJson,
-                    )),
-                    b.rev_copied_json,
-                )
+                .expanded_mask(folds as u64)
+                .on_toggle(ask_each(INDEX, 4))
+                .on_expand_collapse(set(INDEX, 3, 0xFFFF), set(INDEX, 3, 1))
+                .on_copy_json(copy_json, json_copied)
                 .build(arena, t);
-            let tree = AnimatedSwitcher::new(
-                0xB21_0101,
-                (file_idx * 4 + b.rev_approval as usize) as u64,
-                tree_raw,
-            )
-            .preset(AnimatePreset::Fade)
-            .motion(t.motion)
-            .build(arena);
+            let tree =
+                AnimatedSwitcher::new(0xB21_0101, (file_idx * 4 + approval) as u64, tree_raw)
+                    .preset(AnimatePreset::Fade)
+                    .motion(t.motion)
+                    .build(arena);
 
             let workspace = if compact {
                 div()

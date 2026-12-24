@@ -2,10 +2,11 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{ask, ask_each, asked, key, pick, put, set, set_each};
 use eayui_components::{
-    AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize,
-    CsvViewer, CurrencyInput, GanttBoard, GanttTask, GanttTaskTone, IconKind, PhoneInput, QrCode,
-    Separator, SignaturePad, Spreadsheet, Status, StatusKind, Toast, ToastTone,
+    AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, CURRENCIES,
+    ControlSize, CsvViewer, CurrencyInput, GanttBoard, GanttTask, GanttTaskTone, IconKind,
+    PhoneInput, QrCode, Separator, SignaturePad, Spreadsheet, Status, StatusKind, Toast, ToastTone,
     sample_signature_strokes, ui,
 };
 use eayui_core::{NodeId, UiArena};
@@ -26,46 +27,56 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let b = &self.blocks;
+        // Any change after signing off needs a new settlement.
+        let amount_field = key(16, 3);
+        if let Some(currency) = asked(arena, 16, 4, CURRENCIES.len()) {
+            put(arena, 16, 0, currency);
+            put(arena, 16, 2, 0);
+        }
+        // The chips under the amount: +100, +1,000, x2 and Clear.
+        if let Some(chip) = asked(arena, 16, 5, 4) {
+            let (amount, _) = arena.auto_field(amount_field, "199.00", None);
+            let amount: f64 = amount.replace(',', "").parse().unwrap_or(0.0);
+            let amount = [amount + 100.0, amount + 1000.0, amount * 2.0, 0.0][chip];
+            arena.forget_auto_state(amount_field..amount_field + 1);
+            arena.auto_field(amount_field, &format!("{amount:.2}"), None);
+            put(arena, 16, 2, 0);
+        }
+        if asked(arena, 16, 6, 1).is_some() {
+            put(arena, 16, 1, 0);
+            put(arena, 16, 2, 0);
+        }
+        let currency = pick(arena, 16, 0, CURRENCIES.len(), 0);
+        let signed = pick(arena, 16, 1, 2, 1) == 1;
+        let settled = pick(arena, 16, 2, 2, 0) == 1;
+        let country = pick(arena, 16, 7, 5, 0);
+        let (amount, _) = arena.auto_field(amount_field, "199.00", None);
         let preview_w = self.block_preview_width(arena, 16, max_w);
         let wide = preview_w >= 740.0;
 
-        let ccy_codes = ["USD", "EUR", "JPY", "IDR"];
-        let ccy_code = ccy_codes[b.chk_ccy_idx % ccy_codes.len()];
+        let ccy_code = CURRENCIES[currency].code;
 
-        let curr_input = CurrencyInput::new(b.chk_amount.as_str(), b.chk_ccy_idx)
+        let curr_input = CurrencyInput::new(amount.as_str(), currency)
             .label("Invoice Settlement Amount")
-            .on_currency(|i| {
-                crate::Msg::Block(crate::BlockMsg::Explorer(
-                    crate::block_msg::ExplorerBlockMsg::BlocksChkCcyBase(i),
-                ))
-            })
-            .on_quick(|i| {
-                crate::Msg::Block(crate::BlockMsg::Explorer(
-                    crate::block_msg::ExplorerBlockMsg::BlocksChkQuickBase(i),
-                ))
-            })
+            .field_id(amount_field)
+            .on_currency(ask_each(16, 4))
+            .on_quick(ask_each(16, 5))
             .build(arena, t);
 
-        let phone_input = PhoneInput::new("81299004411", b.auth_phone_country)
+        let phone_input = PhoneInput::new("81299004411", country)
             .label("Billing SMS Confirmation")
-            .on_toggle_dropdown(crate::Msg::Block(crate::BlockMsg::Explorer(
-                crate::block_msg::ExplorerBlockMsg::BlocksAuthPhoneCountry,
-            )))
+            .on_toggle_dropdown(set(16, 7, (country + 1) % 5))
             .build(arena, t);
 
-        let qr_payload = format!(
-            "eaypay://inv/2026-0842?amount={}&ccy={ccy_code}",
-            b.chk_amount
-        );
+        let qr_payload = format!("eaypay://inv/2026-0842?amount={}&ccy={ccy_code}", amount);
         let qr_raw = QrCode::new(qr_payload.as_str())
             .size(136.0)
             .rounded_modules(true)
             .label("Instant Pay QR")
-            .caption(format!("{ccy_code} {} · Zero-fee", b.chk_amount))
+            .caption(format!("{ccy_code} {} · Zero-fee", amount))
             .build(arena, t);
-        let qr_key = ((b.chk_ccy_idx as u64) << 16)
-            ^ b.chk_amount
+        let qr_key = ((currency as u64) << 16)
+            ^ amount
                 .bytes()
                 .fold(0u64, |a, x| a.wrapping_mul(31).wrapping_add(x as u64));
         let qr = AnimatedSwitcher::new(0xB16_0001, qr_key, qr_raw)
@@ -73,7 +84,7 @@ impl DocsApp {
             .motion(t.motion)
             .build(arena);
 
-        let strokes = if b.chk_signed {
+        let strokes = if signed {
             sample_signature_strokes()
         } else {
             Vec::new()
@@ -85,20 +96,10 @@ impl DocsApp {
         };
         let sig = SignaturePad::new(&strokes)
             .size(sig_w, 150.0)
-            .on_actions(
-                crate::Msg::Block(crate::BlockMsg::Explorer(
-                    crate::block_msg::ExplorerBlockMsg::BlocksChkSignClear,
-                )),
-                crate::Msg::Block(crate::BlockMsg::Explorer(
-                    crate::block_msg::ExplorerBlockMsg::BlocksChkSignClear,
-                )),
-                crate::Msg::Block(crate::BlockMsg::Explorer(
-                    crate::block_msg::ExplorerBlockMsg::BlocksChkSignSample,
-                )),
-            )
+            .on_actions(ask(16, 6, 0), ask(16, 6, 0), set(16, 1, 1))
             .build(arena, t);
 
-        let toast_box = arena.collapsible_box(0xB16_0002, b.chk_submitted, |arena| {
+        let toast_box = arena.collapsible_box(0xB16_0002, settled, |arena| {
             Toast::new(
                 "Settlement Confirmed",
                 "Digital signature attached and payment receipt dispatched.",
@@ -131,17 +132,17 @@ impl DocsApp {
                         children: [
                             Text("Status", color: c.text_muted, size: t.type_scale.caption),
                             Status(
-                                if b.chk_signed { "Signature Verified" } else { "Signature Required" },
-                                if b.chk_signed { StatusKind::Online } else { StatusKind::Offline },
+                                if signed { "Signature Verified" } else { "Signature Required" },
+                                if signed { StatusKind::Online } else { StatusKind::Offline },
                             ),
                         ],
                     ),
                     Button(
-                        if b.chk_submitted { "Invoice Settled & Signed" } else { "Authorize & Settle Invoice" },
+                        if settled { "Invoice Settled & Signed" } else { "Authorize & Settle Invoice" },
                         leading_icon: IconKind::Check,
                         variant: ButtonVariant::Primary,
                         full_width: true,
-                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksChkSubmit),
+                        on_click: set(16, 2, usize::from(signed)),
                     ),
                     if let Some(tb) = toast_box { tb }
                 ],
@@ -235,9 +236,15 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let b = &self.blocks;
+        let cell = pick(arena, 17, 1, 16, 5);
+        let task = pick(arena, 17, 2, 5, 1);
+        // How far each task is, in percent; "Advance" starts a finished one again.
+        let done = [100, 72, 45, 20, 0];
+        let done: [usize; 5] = std::array::from_fn(|i| pick(arena, 17, 3 + i as u64, 101, done[i]));
+        let next = if done[task] > 90 { 15 } else { done[task] + 15 };
+        let advance = set(17, 3 + task as u64, next);
         let preview_w = self.block_preview_width(arena, 17, max_w);
-        let view = b.ops_view % 3;
+        let view = pick(arena, 17, 0, 3, 0) % 3;
 
         let rows: Vec<Vec<String>> = vec![
             vec![
@@ -266,12 +273,8 @@ impl DocsApp {
             ],
         ];
         let sheet = Spreadsheet::new(&rows)
-            .active_cell(b.ops_cell_row, b.ops_cell_col)
-            .on_cell_click(|i| {
-                crate::Msg::Block(crate::BlockMsg::Explorer(
-                    crate::block_msg::ExplorerBlockMsg::BlocksOpsCellBase(i),
-                ))
-            })
+            .active_cell(cell / 4, cell % 4)
+            .on_cell_click(set_each(17, 1))
             .build(arena, t);
 
         let csv = CsvViewer::new(OPS_CSV)
@@ -280,16 +283,16 @@ impl DocsApp {
 
         let p = [
             arena
-                .animate_spring(0xB17_0010, b.ops_gantt_progress[0])
+                .animate_spring(0xB17_0010, done[0] as f32 / 100.0)
                 .clamp(0.0, 1.0),
             arena
-                .animate_spring(0xB17_0011, b.ops_gantt_progress[1])
+                .animate_spring(0xB17_0011, done[1] as f32 / 100.0)
                 .clamp(0.0, 1.0),
             arena
-                .animate_spring(0xB17_0012, b.ops_gantt_progress[2])
+                .animate_spring(0xB17_0012, done[2] as f32 / 100.0)
                 .clamp(0.0, 1.0),
             arena
-                .animate_spring(0xB17_0013, b.ops_gantt_progress[3])
+                .animate_spring(0xB17_0013, done[3] as f32 / 100.0)
                 .clamp(0.0, 1.0),
         ];
         let tasks = [
@@ -315,15 +318,9 @@ impl DocsApp {
         let gantt = GanttBoard::new("eayui v0.15 Release Timeline", &tasks)
             .total_days(20)
             .today_day(9.5)
-            .selected(Some(b.ops_gantt_sel.min(4)))
-            .on_select(|i| {
-                crate::Msg::Block(crate::BlockMsg::Explorer(
-                    crate::block_msg::ExplorerBlockMsg::BlocksOpsGanttSelBase(i),
-                ))
-            })
-            .on_advance_progress(crate::Msg::Block(crate::BlockMsg::Explorer(
-                crate::block_msg::ExplorerBlockMsg::BlocksOpsGanttAdvance,
-            )))
+            .selected(Some(task.min(4)))
+            .on_select(set_each(17, 2))
+            .on_advance_progress(advance)
             .build(arena, t);
 
         let top_bar = ui!(arena, t =>
@@ -349,7 +346,7 @@ impl DocsApp {
                                     lbl,
                                     variant: if view == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
                                     size: ControlSize::Sm,
-                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksOpsViewBase((i as u64) as usize)),
+                                    on_click: set(17, 0, i),
                                 )
                             }
                         ],
@@ -359,7 +356,7 @@ impl DocsApp {
                         leading_icon: IconKind::Zap,
                         variant: ButtonVariant::Outline,
                         size: ControlSize::Sm,
-                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksOpsGanttAdvance),
+                        on_click: advance,
                     ),
                 ],
             )

@@ -2,7 +2,7 @@
 //! - `Pricing`: `pricing-comparison` (#49)
 //! - `Billing`: `billing-usage` (#50)
 
-use super::{act_toggle, sc_bar_spring, sc_pill};
+use super::{act_toggle, is_on, sc_bar_spring, sc_pill};
 use crate::DocsApp;
 use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, ControlSize};
 use eayui_core::{BorderSides, NodeId, UiArena, div, text, text_medium, text_mono, text_semibold};
@@ -18,7 +18,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 49, max_w);
-        let annual = self.blocks.sc.is_on(49, 0);
+        let annual = is_on(arena, 49, 0);
 
         let rows: Vec<NodeId> = [
             (
@@ -195,7 +195,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 50, max_w);
-        let auto_topup = self.blocks.sc.is_on(50, 0);
+        let auto_topup = is_on(arena, 50, 0);
 
         let meters: Vec<NodeId> = [
             (
