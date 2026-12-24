@@ -442,11 +442,15 @@ fn transparent_hero(
                                 children: [
                                     for (i, l) in links.iter().enumerate() {
                                         let on = i == active;
-                                        let lbl = if on { ui!(arena, t =>
-                                            Text(*l, color: WHITE, size: 13.0, weight: Medium)
-                                        ) } else { ui!(arena, t =>
-                                            Text(*l, color: WHITE.with_alpha(0.7), size: 13.0)
-                                        ) };
+                                        let lbl = if on {
+                                            ui!(arena, t =>
+                                                Text(*l, color: WHITE, size: 13.0, weight: Medium)
+                                            )
+                                        } else {
+                                            ui!(arena, t =>
+                                                Text(*l, color: WHITE.with_alpha(0.7), size: 13.0)
+                                            )
+                                        };
                                         Row(
                                             px: 10.0,
                                             py: 6.0,

@@ -10,8 +10,10 @@ const APP: [&str; 6] = ["EayApp", "EayTheme", "NodeId", "UiArena", "div", "run_a
 /// The `use` lines `body` needs out of those of `files`. With `alone` it is a whole program,
 /// which has nothing of this site.
 pub(super) fn uses(body: &str, files: &HashSet<usize>, alone: bool) -> String {
-    let words: HashSet<&str> = body
-        .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+    // A name in a comment is no use of it.
+    let code = body.lines().filter(|l| !l.trim_start().starts_with("//"));
+    let words: HashSet<&str> = code
+        .flat_map(|l| l.split(|c: char| !(c.is_alphanumeric() || c == '_')))
         .collect();
     let declared: HashSet<&str> = INDEX
         .items

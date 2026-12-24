@@ -4,9 +4,9 @@ use eayui_components::{
     CurrencyInput, EmojiCategory, EmojiPicker, EmojiTone, FlowEdge, FlowEdgeAnim, FlowEdgeCurve,
     FlowEditor, FlowNode, FlowNodeTone, FlowNodeVariant, GanttBoard, GanttTask, GanttTaskTone,
     GanttZoom, MentionCandidate, MentionInput, PasswordInput, PhoneInput, RichBlock, RichBlockKind,
-    RichTextEditor, SignaturePad, Spreadsheet, sample_signature_strokes,
+    RichTextEditor, SignaturePad, Spreadsheet, sample_signature_strokes, ui,
 };
-use eayui_core::{NodeId, UiArena, div};
+use eayui_core::{NodeId, UiArena};
 
 impl DocsApp {
     /// Renders secondary "Examples & Variants" cards for all 10 Spatial Tools & Authoring Inputs.
@@ -44,13 +44,17 @@ impl DocsApp {
                         .curve(FlowEdgeCurve::Smooth)
                         .anim(FlowEdgeAnim::Dash),
                 ];
-                let soft = FlowEditor::new(&nodes, &edges)
-                    .size(640.0, 260.0)
-                    .show_grid(false)
-                    .selected(Some(1))
-                    .edge_curve(FlowEdgeCurve::Soft)
-                    .edge_anim(FlowEdgeAnim::Flow)
-                    .build(arena, t);
+                let soft = ui!(arena, t =>
+                    FlowEditor(
+                        &nodes,
+                        &edges,
+                        size: (640.0, 260.0),
+                        show_grid: false,
+                        selected: Some(1),
+                        edge_curve: FlowEdgeCurve::Soft,
+                        edge_anim: FlowEdgeAnim::Flow,
+                    )
+                );
                 let kinds = [
                     (FlowNodeVariant::Card, "Card", FlowNodeTone::Accent),
                     (FlowNodeVariant::Compact, "Compact", FlowNodeTone::Neutral),
@@ -80,18 +84,26 @@ impl DocsApp {
                         .label("optional")
                         .curve(FlowEdgeCurve::Step),
                 ];
-                let variants = FlowEditor::new(&gallery, &links)
-                    .size(640.0, 280.0)
-                    .edge_curve(FlowEdgeCurve::Orthogonal)
-                    .edge_anim(FlowEdgeAnim::None)
-                    .build(arena, t);
-                let straight = FlowEditor::new(&nodes, &edges)
-                    .size(640.0, 240.0)
-                    .node_variant(FlowNodeVariant::Compact)
-                    .edge_curve(FlowEdgeCurve::Straight)
-                    .edge_anim(FlowEdgeAnim::None)
-                    .show_grid(false)
-                    .build(arena, t);
+                let variants = ui!(arena, t =>
+                    FlowEditor(
+                        &gallery,
+                        &links,
+                        size: (640.0, 280.0),
+                        edge_curve: FlowEdgeCurve::Orthogonal,
+                        edge_anim: FlowEdgeAnim::None,
+                    )
+                );
+                let straight = ui!(arena, t =>
+                    FlowEditor(
+                        &nodes,
+                        &edges,
+                        size: (640.0, 240.0),
+                        node_variant: FlowNodeVariant::Compact,
+                        edge_curve: FlowEdgeCurve::Straight,
+                        edge_anim: FlowEdgeAnim::None,
+                        show_grid: false,
+                    )
+                );
                 vec![
                     self.example_frame(
                         arena,
@@ -125,12 +137,16 @@ impl DocsApp {
                         .milestone(true)
                         .tone(GanttTaskTone::Warning),
                 ];
-                let sprint = GanttBoard::new("Compact Sprint Overview", &tasks)
-                    .total_days(14)
-                    .today_day(4.0)
-                    .zoom(GanttZoom::Sprint)
-                    .scroll_x_id(0x6A47_0002)
-                    .build(arena, t);
+                let sprint = ui!(arena, t =>
+                    GanttBoard(
+                        "Compact Sprint Overview",
+                        &tasks,
+                        total_days: 14,
+                        today_day: 4.0,
+                        zoom: GanttZoom::Sprint,
+                        scroll_x_id: 0x6A47_0002,
+                    )
+                );
                 vec![self.example_frame(
                     arena,
                     "Sprint Zoom Mode",
@@ -155,10 +171,9 @@ impl DocsApp {
                         "=MAX(D2:D3)".into(),
                     ],
                 ];
-                let mini = Spreadsheet::new(&mini_rows)
-                    .active_cell(3, 3)
-                    .scroll_x_id(0x5350_0002)
-                    .build(arena, t);
+                let mini = ui!(arena, t =>
+                    Spreadsheet(&mini_rows, active_cell: (3, 3), scroll_x_id: 0x5350_0002)
+                );
                 vec![self.example_frame(
                     arena,
                     "KPI Delta Sheet",
@@ -167,11 +182,14 @@ impl DocsApp {
                 )]
             }
             ComponentId::SignaturePad => {
-                let empty_pad = SignaturePad::new(&[]).size(480.0, 150.0).build(arena, t);
-                let sample = SignaturePad::new(&sample_signature_strokes())
-                    .size(480.0, 150.0)
-                    .active_color(1)
-                    .build(arena, t);
+                let empty_pad = ui!(arena, t => SignaturePad(&[], size: (480.0, 150.0)));
+                let sample = ui!(arena, t =>
+                    SignaturePad(
+                        &sample_signature_strokes(),
+                        size: (480.0, 150.0),
+                        active_color: 1,
+                    )
+                );
                 vec![
                     self.example_frame(
                         arena,
@@ -200,7 +218,7 @@ impl DocsApp {
                     )
                     .checked(true),
                 ];
-                let card = RichTextEditor::new(&blocks).active_block(1).build(arena, t);
+                let card = ui!(arena, t => RichTextEditor(&blocks, active_block: 1));
                 vec![self.example_frame(
                     arena,
                     "Checklist & Bullet Spec",
@@ -209,24 +227,22 @@ impl DocsApp {
                 )]
             }
             ComponentId::PasswordInput => {
-                let weak = div()
-                    .w(380.0)
-                    .child(
-                        PasswordInput::new("abc12")
-                            .label("Weak Example")
-                            .revealed(true)
-                            .build(arena, t),
+                let weak = ui!(arena, t =>
+                    Container(
+                        w: 380.0,
+                        child: PasswordInput("abc12", label: "Weak Example", revealed: true),
                     )
-                    .build(arena);
-                let strong = div()
-                    .w(380.0)
-                    .child(
-                        PasswordInput::new("K9#vR2!mQ8xL$p4Z")
-                            .label("Strong Generated Key")
-                            .revealed(true)
-                            .build(arena, t),
+                );
+                let strong = ui!(arena, t =>
+                    Container(
+                        w: 380.0,
+                        child: PasswordInput(
+                            "K9#vR2!mQ8xL$p4Z",
+                            label: "Strong Generated Key",
+                            revealed: true,
+                        ),
                     )
-                    .build(arena);
+                );
                 vec![
                     self.example_frame(
                         arena,
@@ -243,22 +259,18 @@ impl DocsApp {
                 ]
             }
             ComponentId::PhoneInput => {
-                let us = div()
-                    .w(380.0)
-                    .child(
-                        PhoneInput::new("4155550192", 1)
-                            .label("US Format (+1)")
-                            .build(arena, t),
+                let us = ui!(arena, t =>
+                    Container(
+                        w: 380.0,
+                        child: PhoneInput("4155550192", 1, label: "US Format (+1)"),
                     )
-                    .build(arena);
-                let sg = div()
-                    .w(380.0)
-                    .child(
-                        PhoneInput::new("91234567", 2)
-                            .label("Singapore Format (+65)")
-                            .build(arena, t),
+                );
+                let sg = ui!(arena, t =>
+                    Container(
+                        w: 380.0,
+                        child: PhoneInput("91234567", 2, label: "Singapore Format (+65)"),
                     )
-                    .build(arena);
+                );
                 vec![
                     self.example_frame(
                         arena,
@@ -275,22 +287,18 @@ impl DocsApp {
                 ]
             }
             ComponentId::CurrencyInput => {
-                let usd = div()
-                    .w(400.0)
-                    .child(
-                        CurrencyInput::new("12450.75", 0)
-                            .label("USD Invoice")
-                            .build(arena, t),
+                let usd = ui!(arena, t =>
+                    Container(
+                        w: 400.0,
+                        child: CurrencyInput("12450.75", 0, label: "USD Invoice"),
                     )
-                    .build(arena);
-                let jpy = div()
-                    .w(400.0)
-                    .child(
-                        CurrencyInput::new("850000", 3)
-                            .label("JPY Settlement")
-                            .build(arena, t),
+                );
+                let jpy = ui!(arena, t =>
+                    Container(
+                        w: 400.0,
+                        child: CurrencyInput("850000", 3, label: "JPY Settlement"),
                     )
-                    .build(arena);
+                );
                 vec![
                     self.example_frame(
                         arena,
@@ -312,14 +320,12 @@ impl DocsApp {
                     "gpu-core",
                     "Shader engineering",
                 )];
-                let pop = div()
-                    .w(440.0)
-                    .child(
-                        MentionInput::new("Deploying update to #gpu", &cands)
-                            .focused(false)
-                            .build(arena, t),
+                let pop = ui!(arena, t =>
+                    Container(
+                        w: 440.0,
+                        child: MentionInput("Deploying update to #gpu", &cands, focused: false),
                     )
-                    .build(arena);
+                );
                 vec![self.example_frame(
                     arena,
                     "Active `#channel` Suggestion Popup",
@@ -328,11 +334,14 @@ impl DocsApp {
                 )]
             }
             ComponentId::EmojiPicker => {
-                let ocean = EmojiPicker::new("")
-                    .category(EmojiCategory::Arrows)
-                    .tone(EmojiTone::Ocean)
-                    .selected(Some(18))
-                    .build(arena, t);
+                let ocean = ui!(arena, t =>
+                    EmojiPicker(
+                        "",
+                        category: EmojiCategory::Arrows,
+                        tone: EmojiTone::Ocean,
+                        selected: Some(18),
+                    )
+                );
                 vec![self.example_frame(
                     arena,
                     "Ocean Tone · Arrows Category",

@@ -7,9 +7,9 @@ use eayui_components::{
     CodeDiff, CodeDiffMode, FilterBar, FilterChip, FilterPreset, IconKind, JsonNode, JsonTree,
     NavIndicator, NavLink, NavLinks, QueryBuilder, QueryCombinator, QueryOperator, QueryRule,
     RotaryKnob, RotaryKnobSize, RotaryKnobTone, ShortcutInput, Sparkline, SparklineTone,
-    SparklineVariant, SpotlightTour, TourStep, TransferItem, TransferList,
+    SparklineVariant, SpotlightTour, TourStep, TransferItem, TransferList, ui,
 };
-use eayui_core::{NodeId, UiArena, div};
+use eayui_core::{NodeId, UiArena};
 
 impl DocsApp {
     pub(super) fn examples_rich_widgets(
@@ -29,22 +29,28 @@ impl DocsApp {
                     TransferItem::new("Font Atlas Cache").selected(true),
                     TransferItem::new("SVG Rasterizer").meta("optional"),
                 ];
-                let ex1 = TransferList::new(&locked)
-                    .titles("Optional Modules", "Enabled Modules")
-                    .width(540.0)
-                    .pane_height(150.0)
-                    .build(arena, t);
+                let ex1 = ui!(arena, t =>
+                    TransferList(
+                        &locked,
+                        titles: ("Optional Modules", "Enabled Modules"),
+                        width: 540.0,
+                        pane_height: 150.0,
+                    )
+                );
                 let empty_target = [
                     TransferItem::new("us-east-1"),
                     TransferItem::new("eu-central-1"),
                     TransferItem::new("ap-southeast-1"),
                 ];
-                let ex2 = TransferList::new(&empty_target)
-                    .titles("Available Regions", "Replica Targets")
-                    .empty_labels("All regions active", "Select regions to replicate")
-                    .width(540.0)
-                    .pane_height(130.0)
-                    .build(arena, t);
+                let ex2 = ui!(arena, t =>
+                    TransferList(
+                        &empty_target,
+                        titles: ("Available Regions", "Replica Targets"),
+                        empty_labels: ("All regions active", "Select regions to replicate"),
+                        width: 540.0,
+                        pane_height: 130.0,
+                    )
+                );
                 vec![
                     self.example_frame(
                         arena,
@@ -65,21 +71,22 @@ impl DocsApp {
                     FilterChip::new("severity", "is", "critical"),
                     FilterChip::new("service", "contains", "billing").active(false),
                 ];
-                let ex1 = FilterBar::new(&compact_chips)
-                    .show_add_button(false)
-                    .result_count(7)
-                    .width(520.0)
-                    .build(arena, t);
+                let ex1 = ui!(arena, t =>
+                    FilterBar(
+                        &compact_chips,
+                        show_add_button: false,
+                        result_count: 7,
+                        width: 520.0,
+                    )
+                );
                 let empty_presets = [
                     FilterPreset::new("Last 24h", false),
                     FilterPreset::new("Assigned to me", false),
                     FilterPreset::new("Open PRs", false),
                 ];
-                let ex2 = FilterBar::new(&[])
-                    .presets(&empty_presets)
-                    .result_count(1_240)
-                    .width(520.0)
-                    .build(arena, t);
+                let ex2 = ui!(arena, t =>
+                    FilterBar(&[], presets: &empty_presets, result_count: 1_240, width: 520.0)
+                );
                 vec![
                     self.example_frame(
                         arena,
@@ -100,20 +107,28 @@ impl DocsApp {
                     QueryRule::new("tier", QueryOperator::Equals, "enterprise"),
                     QueryRule::new("arr", QueryOperator::GreaterThan, "50000"),
                 ];
-                let ex1 = QueryBuilder::new(QueryCombinator::Any, &any_rules)
-                    .title("High-Value OR Segment")
-                    .match_count(38)
-                    .width(560.0)
-                    .build(arena, t);
+                let ex1 = ui!(arena, t =>
+                    QueryBuilder(
+                        QueryCombinator::Any,
+                        &any_rules,
+                        title: "High-Value OR Segment",
+                        match_count: 38,
+                        width: 560.0,
+                    )
+                );
                 let muted_rules = [
                     QueryRule::new("status", QueryOperator::NotEquals, "paused"),
                     QueryRule::new("region", QueryOperator::Contains, "ap").enabled(false),
                 ];
-                let ex2 = QueryBuilder::new(QueryCombinator::All, &muted_rules)
-                    .title("Compact Filter (SQL Hidden)")
-                    .show_sql_preview(false)
-                    .width(560.0)
-                    .build(arena, t);
+                let ex2 = ui!(arena, t =>
+                    QueryBuilder(
+                        QueryCombinator::All,
+                        &muted_rules,
+                        title: "Compact Filter (SQL Hidden)",
+                        show_sql_preview: false,
+                        width: 560.0,
+                    )
+                );
                 vec![
                     self.example_frame(
                         arena,
@@ -130,56 +145,31 @@ impl DocsApp {
                 ]
             }
             ComponentId::RotaryKnob => {
-                let sizes = div()
-                    .row()
-                    .items_end()
-                    .gap(t.space.xl)
-                    .children([
-                        RotaryKnob::new(35.0)
-                            .label("Small")
-                            .unit("%")
-                            .size(RotaryKnobSize::Sm)
-                            .build(arena, t),
-                        RotaryKnob::new(62.0)
-                            .label("Medium")
-                            .unit("%")
-                            .size(RotaryKnobSize::Md)
-                            .build(arena, t),
-                        RotaryKnob::new(88.0)
-                            .label("Large")
-                            .unit("%")
-                            .size(RotaryKnobSize::Lg)
-                            .build(arena, t),
-                    ])
-                    .build(arena);
+                let sizes = ui!(arena, t =>
+                    Row(
+                        items_end,
+                        gap: t.space.xl,
+                        children: [
+                            RotaryKnob(35.0, label: "Small", unit: "%", size: RotaryKnobSize::Sm),
+                            RotaryKnob(62.0, label: "Medium", unit: "%", size: RotaryKnobSize::Md),
+                            RotaryKnob(88.0, label: "Large", unit: "%", size: RotaryKnobSize::Lg),
+                        ],
+                    )
+                );
 
-                let tones = div()
-                    .row()
-                    .items_center()
-                    .gap(t.space.lg)
-                    .children([
-                        RotaryKnob::new(76.0)
-                            .label("Accent")
-                            .tone(RotaryKnobTone::Accent)
-                            .build(arena, t),
-                        RotaryKnob::new(92.0)
-                            .label("Success")
-                            .tone(RotaryKnobTone::Success)
-                            .build(arena, t),
-                        RotaryKnob::new(58.0)
-                            .label("Warning")
-                            .tone(RotaryKnobTone::Warning)
-                            .build(arena, t),
-                        RotaryKnob::new(94.0)
-                            .label("Danger")
-                            .tone(RotaryKnobTone::Danger)
-                            .build(arena, t),
-                        RotaryKnob::new(40.0)
-                            .label("Disabled")
-                            .disabled(true)
-                            .build(arena, t),
-                    ])
-                    .build(arena);
+                let tones = ui!(arena, t =>
+                    Row(
+                        items_center,
+                        gap: t.space.lg,
+                        children: [
+                            RotaryKnob(76.0, label: "Accent", tone: RotaryKnobTone::Accent),
+                            RotaryKnob(92.0, label: "Success", tone: RotaryKnobTone::Success),
+                            RotaryKnob(58.0, label: "Warning", tone: RotaryKnobTone::Warning),
+                            RotaryKnob(94.0, label: "Danger", tone: RotaryKnobTone::Danger),
+                            RotaryKnob(40.0, label: "Disabled", disabled: true),
+                        ],
+                    )
+                );
 
                 vec![
                     self.example_frame(
@@ -201,40 +191,44 @@ impl DocsApp {
                 let down = [42.0, 39.0, 41.0, 33.0, 29.0, 31.0, 24.0, 19.0];
                 let bars = [8.0, 15.0, 12.0, 24.0, 19.0, 28.0, 22.0, 31.0, 26.0, 35.0];
 
-                let row = div()
-                    .row()
-                    .wrap()
-                    .items_center()
-                    .justify_center()
-                    .gap(t.space.lg)
-                    .children([
-                        Sparkline::new(&up)
-                            .variant(SparklineVariant::Area)
-                            .tone(SparklineTone::Success)
-                            .size(160.0, 46.0)
-                            .label("MRR")
-                            .value_text("$48.2k")
-                            .delta_text("+18.4%")
-                            .build(arena, t),
-                        Sparkline::new(&down)
-                            .variant(SparklineVariant::Line)
-                            .tone(SparklineTone::Danger)
-                            .size(160.0, 46.0)
-                            .label("Error Rate")
-                            .value_text("0.19%")
-                            .delta_text("-54.7%")
-                            .show_baseline(true)
-                            .build(arena, t),
-                        Sparkline::new(&bars)
-                            .variant(SparklineVariant::Bars)
-                            .tone(SparklineTone::Accent)
-                            .size(160.0, 46.0)
-                            .label("Deploys")
-                            .value_text("35")
-                            .delta_text("+9 today")
-                            .build(arena, t),
-                    ])
-                    .build(arena);
+                let row = ui!(arena, t =>
+                    Row(
+                        wrap,
+                        items_center,
+                        justify_center,
+                        gap: t.space.lg,
+                        children: [
+                            Sparkline(
+                                &up,
+                                variant: SparklineVariant::Area,
+                                tone: SparklineTone::Success,
+                                size: (160.0, 46.0),
+                                label: "MRR",
+                                value_text: "$48.2k",
+                                delta_text: "+18.4%",
+                            ),
+                            Sparkline(
+                                &down,
+                                variant: SparklineVariant::Line,
+                                tone: SparklineTone::Danger,
+                                size: (160.0, 46.0),
+                                label: "Error Rate",
+                                value_text: "0.19%",
+                                delta_text: "-54.7%",
+                                show_baseline: true,
+                            ),
+                            Sparkline(
+                                &bars,
+                                variant: SparklineVariant::Bars,
+                                tone: SparklineTone::Accent,
+                                size: (160.0, 46.0),
+                                label: "Deploys",
+                                value_text: "35",
+                                delta_text: "+9 today",
+                            ),
+                        ],
+                    )
+                );
 
                 vec![self.example_frame(
                     arena,
@@ -244,27 +238,31 @@ impl DocsApp {
                 )]
             }
             ComponentId::ShortcutInput => {
-                let states = div()
-                    .col()
-                    .gap(t.space.md)
-                    .children([
-                        ShortcutInput::new(&[])
-                            .label("Unassigned Command")
-                            .placeholder("Click to bind a shortcut")
-                            .width(340.0)
-                            .build(arena, t),
-                        ShortcutInput::new(&["⌘", "K"])
-                            .label("Conflict Detection")
-                            .conflict(Some("Already assigned to Command Palette"))
-                            .width(340.0)
-                            .build(arena, t),
-                        ShortcutInput::new(&["Ctrl", "S"])
-                            .label("System Shortcut (Locked)")
-                            .disabled(true)
-                            .width(340.0)
-                            .build(arena, t),
-                    ])
-                    .build(arena);
+                let states = ui!(arena, t =>
+                    Column(
+                        gap: t.space.md,
+                        children: [
+                            ShortcutInput(
+                                &[],
+                                label: "Unassigned Command",
+                                placeholder: "Click to bind a shortcut",
+                                width: 340.0,
+                            ),
+                            ShortcutInput(
+                                &["⌘", "K"],
+                                label: "Conflict Detection",
+                                conflict: Some("Already assigned to Command Palette"),
+                                width: 340.0,
+                            ),
+                            ShortcutInput(
+                                &["Ctrl", "S"],
+                                label: "System Shortcut (Locked)",
+                                disabled: true,
+                                width: 340.0,
+                            ),
+                        ],
+                    )
+                );
 
                 vec![self.example_frame(
                     arena,
@@ -283,15 +281,10 @@ impl DocsApp {
                     .badge("Tip"),
                     TourStep::new("Step Two", "Second step body."),
                 ];
-                let compact = SpotlightTour::new(&steps)
-                    .current(0)
-                    .show_progress_bar(false)
-                    .width(360.0)
-                    .build(arena, t);
-                let done = SpotlightTour::new(&steps)
-                    .completed(true)
-                    .width(360.0)
-                    .build(arena, t);
+                let compact = ui!(arena, t =>
+                    SpotlightTour(&steps, current: 0, show_progress_bar: false, width: 360.0)
+                );
+                let done = ui!(arena, t => SpotlightTour(&steps, completed: true, width: 360.0));
                 vec![
                     self.example_frame(
                         arena,
@@ -308,18 +301,23 @@ impl DocsApp {
                 ]
             }
             ComponentId::CodeDiff => {
-                let unified = CodeDiff::new("fn fps() -> u32 { 60 }", "fn fps() -> u32 { 120 }")
-                    .file_path("src/clock.rs")
-                    .mode(CodeDiffMode::Unified)
-                    .build(arena, t);
-                let split = CodeDiff::new(
-                    "let radius = 8.0;\nlet blur = 0.0;",
-                    "let radius = 16.0;\nlet blur = 14.0;",
-                )
-                .file_path("src/glass.rs")
-                .mode(CodeDiffMode::Split)
-                .show_line_numbers(false)
-                .build(arena, t);
+                let unified = ui!(arena, t =>
+                    CodeDiff(
+                        "fn fps() -> u32 { 60 }",
+                        "fn fps() -> u32 { 120 }",
+                        file_path: "src/clock.rs",
+                        mode: CodeDiffMode::Unified,
+                    )
+                );
+                let split = ui!(arena, t =>
+                    CodeDiff(
+                        "let radius = 8.0;\nlet blur = 0.0;",
+                        "let radius = 16.0;\nlet blur = 14.0;",
+                        file_path: "src/glass.rs",
+                        mode: CodeDiffMode::Split,
+                        show_line_numbers: false,
+                    )
+                );
                 vec![
                     self.example_frame(
                         arena,
@@ -342,14 +340,12 @@ impl DocsApp {
                     ("coverage", JsonNode::Num(94.6)),
                     ("artifact", JsonNode::Null),
                 ]);
-                let open = JsonTree::new(&payload)
-                    .title("ci_summary.json")
-                    .expanded_mask(u64::MAX)
-                    .build(arena, t);
-                let folded = JsonTree::new(&payload)
-                    .title("ci_summary.json (folded)")
-                    .expanded_mask(0)
-                    .build(arena, t);
+                let open = ui!(arena, t =>
+                    JsonTree(&payload, title: "ci_summary.json", expanded_mask: u64::MAX)
+                );
+                let folded = ui!(arena, t =>
+                    JsonTree(&payload, title: "ci_summary.json (folded)", expanded_mask: 0)
+                );
                 vec![
                     self.example_frame(
                         arena,
@@ -366,22 +362,24 @@ impl DocsApp {
                 ]
             }
             ComponentId::NavLinks => {
-                let pill = NavLinks::new(
-                    0x4E4C_0E01,
-                    [
-                        NavLink::new("Inbox").icon(IconKind::Inbox).count(12),
-                        NavLink::new("Mentions").icon(IconKind::AtSign).count(3),
-                        NavLink::new("Archive").icon(IconKind::Folder),
-                    ],
-                )
-                .indicator(NavIndicator::Pill)
-                .build(arena, t);
-                let tabs = NavLinks::new(
-                    0x4E4C_0E02,
-                    ["Overview", "Deployments", "Logs", "Settings"].map(NavLink::new),
-                )
-                .indicator(NavIndicator::Tab)
-                .build(arena, t);
+                let pill = ui!(arena, t =>
+                    NavLinks(
+                        0x4E4C_0E01,
+                        [
+                            NavLink::new("Inbox").icon(IconKind::Inbox).count(12),
+                            NavLink::new("Mentions").icon(IconKind::AtSign).count(3),
+                            NavLink::new("Archive").icon(IconKind::Folder),
+                        ],
+                        indicator: NavIndicator::Pill,
+                    )
+                );
+                let tabs = ui!(arena, t =>
+                    NavLinks(
+                        0x4E4C_0E02,
+                        ["Overview", "Deployments", "Logs", "Settings"].map(NavLink::new),
+                        indicator: NavIndicator::Tab,
+                    )
+                );
                 vec![
                     self.example_frame(
                         arena,

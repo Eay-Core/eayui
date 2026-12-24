@@ -109,11 +109,13 @@ impl DocsApp {
                             ),
                             for (i, &(ic, lbl, _)) in ITEMS.iter().enumerate() {
                                 let is_act = i == active;
-                                let txt = if is_act { ui!(arena, t =>
-                                    Text(lbl, color: c.text, size: 12.0, weight: Medium)
-                                ) } else { ui!(arena, t =>
-                                    Text(lbl, color: c.text_secondary, size: 12.0)
-                                ) };
+                                let txt = if is_act {
+                                    ui!(arena, t =>
+                                        Text(lbl, color: c.text, size: 12.0, weight: Medium)
+                                    )
+                                } else {
+                                    ui!(arena, t => Text(lbl, color: c.text_secondary, size: 12.0))
+                                };
                                 Row(
                                     w_full,
                                     items_center,

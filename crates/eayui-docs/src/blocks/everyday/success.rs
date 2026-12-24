@@ -352,7 +352,8 @@ fn ticket(arena: &mut UiArena, cx: &Cx) -> NodeId {
                                                     (1.0 + f32::from(d % 4), true),
                                                     (1.0 + f32::from(d % 3), false),
                                                 ]
-                                            }) {
+                                            })
+                                        {
                                             let color =
                                                 c.text.with_alpha(if ink { 1.0 } else { 0.0 });
                                             Container(w: w, h: 46.0, bg: color)

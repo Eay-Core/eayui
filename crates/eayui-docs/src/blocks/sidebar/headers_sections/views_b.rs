@@ -439,7 +439,8 @@ impl DocsApp {
                                                     ],
                                                 )
                                             )
-                                        }) {
+                                        })
+                                    {
                                         card
                                     }
                                     if !promo {

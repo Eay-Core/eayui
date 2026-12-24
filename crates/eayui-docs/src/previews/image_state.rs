@@ -5,11 +5,9 @@ use super::image_textures::{DEMO_PHOTOS, LQIP_PHOTO_ID, ensure_demo_photos};
 use crate::DocsApp;
 use eayui_components::{
     Button, ButtonVariant, ControlSize, Image, ImageCachePolicy, ImageCacheStatus, ImageError,
-    ImageLightbox, ImageLoadProgress, ImageLoadingPreset, ImagePhase, ImageShape, clamp_zoom,
+    ImageLightbox, ImageLoadProgress, ImageLoadingPreset, ImagePhase, ImageShape, clamp_zoom, ui,
 };
-use eayui_core::{
-    ActionId, EayTheme, ImageFit, NodeId, UiArena, div, text, text_medium, text_mono,
-};
+use eayui_core::{ActionId, EayTheme, ImageFit, NodeId, UiArena};
 
 mod parts;
 #[allow(unused_imports)]
@@ -188,27 +186,6 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
     };
 
     let progress = ImageLoadProgress::new(u64::from(st.loading_pct) * 4_200, Some(420_000));
-    let hero = Image::new(photo.id)
-        .size(w, h)
-        .fit(st.fit)
-        .shape(st.shape)
-        .phase(st.phase)
-        .loading_preset(st.active_loading_preset())
-        .loading_progress(progress)
-        .error(st.active_error())
-        .bordered(st.bordered)
-        .alt("Failed to load texture")
-        .badge(photo.badge)
-        .caption(format!("{} · {}", photo.title, photo.meta))
-        .caption_overlay(st.caption_overlay)
-        .zoomable(true)
-        .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
-            crate::ImgMsg::LightboxOpen(st.photo_idx % DEMO_PHOTOS.len()),
-        )))
-        .on_retry(crate::Msg::Demo(crate::DemoMsg::Img(
-            crate::demo_msg::ImgMsg::Phase(0),
-        )))
-        .build(arena, t);
 
     let fit_btns: Vec<NodeId> = [
         (ImageFit::Cover, "Cover"),
@@ -218,15 +195,14 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
     .into_iter()
     .enumerate()
     .map(|(i, (f, lbl))| {
-        Button::new(lbl)
-            .variant(if st.fit == f {
-                ButtonVariant::Primary
-            } else {
-                ButtonVariant::Outline
-            })
-            .size(ControlSize::Sm)
-            .on_click(crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::Fit(i))))
-            .build(arena, t)
+        ui!(arena, t =>
+            Button(
+                lbl,
+                variant: if st.fit == f { ButtonVariant::Primary } else { ButtonVariant::Outline },
+                size: ControlSize::Sm,
+                on_click: crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::Fit(i))),
+            )
+        )
     })
     .collect();
 
@@ -238,19 +214,14 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
     ]
     .into_iter()
     .enumerate()
-    .map(|(i, (sh, lbl))| {
-        Button::new(lbl)
-            .variant(if st.shape == sh {
-                ButtonVariant::Primary
-            } else {
-                ButtonVariant::Outline
-            })
-            .size(ControlSize::Sm)
-            .on_click(crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::Shape(
-                i,
-            ))))
-            .build(arena, t)
-    })
+    .map(|(i, (sh, lbl))| ui!(arena, t =>
+        Button(
+            lbl,
+            variant: if st.shape == sh { ButtonVariant::Primary } else { ButtonVariant::Outline },
+            size: ControlSize::Sm,
+            on_click: crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::Shape(i))),
+        )
+    ))
     .collect();
 
     let phase_btns: Vec<NodeId> = [
@@ -261,200 +232,198 @@ pub fn build_image_preview(arena: &mut UiArena, t: &EayTheme, st: &ImageDemoStat
     ]
     .into_iter()
     .enumerate()
-    .map(|(i, (ph, lbl))| {
-        Button::new(lbl)
-            .variant(if st.phase == ph {
-                ButtonVariant::Primary
-            } else {
-                ButtonVariant::Outline
-            })
-            .size(ControlSize::Sm)
-            .on_click(crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::Phase(
-                i,
-            ))))
-            .build(arena, t)
-    })
+    .map(|(i, (ph, lbl))| ui!(arena, t =>
+        Button(
+            lbl,
+            variant: if st.phase == ph { ButtonVariant::Primary } else { ButtonVariant::Outline },
+            size: ControlSize::Sm,
+            on_click: crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::Phase(i))),
+        )
+    ))
     .collect();
 
-    let cap_btn = Button::new(if st.caption_overlay {
-        "Caption: Scrim"
-    } else {
-        "Caption: Below"
-    })
-    .variant(ButtonVariant::Secondary)
-    .size(ControlSize::Sm)
-    .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
-        crate::ImgMsg::ToggleCaptionMode,
-    )))
-    .build(arena, t);
-    let border_btn = Button::new(if st.bordered {
-        "Border: On"
-    } else {
-        "Border: Off"
-    })
-    .variant(ButtonVariant::Ghost)
-    .size(ControlSize::Sm)
-    .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
-        crate::ImgMsg::ToggleBorder,
-    )))
-    .build(arena, t);
-    let lightbox_btn = Button::new("Open Lightbox")
-        .variant(ButtonVariant::Outline)
-        .size(ControlSize::Sm)
-        .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
-            crate::ImgMsg::LightboxOpen(st.photo_idx % DEMO_PHOTOS.len()),
-        )))
-        .build(arena, t);
-
-    let thumbs: Vec<NodeId> = DEMO_PHOTOS
-        .iter()
-        .enumerate()
-        .map(|(i, p)| {
-            let active = i == st.photo_idx % DEMO_PHOTOS.len();
-            let th = Image::new(p.id)
-                .size(58.0, 38.0)
-                .fit(ImageFit::Cover)
-                .bordered(false)
-                .on_click(crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::Photo(
-                    i,
-                ))))
-                .build(arena, t);
-            div()
-                .row()
-                .p(2.0)
-                .rounded(t.radius.md)
-                .border(
-                    if active { 1.5 } else { 1.0 },
-                    if active { c.accent } else { c.border },
-                )
-                .child(th)
-                .build(arena)
-        })
-        .collect();
-
-    let row_fit = div()
-        .row()
-        .wrap()
-        .items_center()
-        .justify_center()
-        .gap(6.0)
-        .children(
-            std::iter::once(text_mono(arena, "Fit", c.text_muted, 11.0))
-                .chain(fit_btns)
-                .chain(std::iter::once(text_mono(
-                    arena,
-                    "Shape",
-                    c.text_muted,
-                    11.0,
-                )))
-                .chain(shape_btns),
+    let cap_btn = ui!(arena, t =>
+        Button(
+            if st.caption_overlay { "Caption: Scrim" } else { "Caption: Below" },
+            variant: ButtonVariant::Secondary,
+            size: ControlSize::Sm,
+            on_click: crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::ToggleCaptionMode)),
         )
-        .build(arena);
-
-    let row_phase = div()
-        .row()
-        .wrap()
-        .items_center()
-        .justify_center()
-        .gap(6.0)
-        .children(
-            std::iter::once(text_mono(arena, "Phase", c.text_muted, 11.0))
-                .chain(phase_btns)
-                .chain([cap_btn, border_btn, lightbox_btn]),
+    );
+    let border_btn = ui!(arena, t =>
+        Button(
+            if st.bordered { "Border: On" } else { "Border: Off" },
+            variant: ButtonVariant::Ghost,
+            size: ControlSize::Sm,
+            on_click: crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::ToggleBorder)),
         )
-        .build(arena);
+    );
+    let lightbox_btn = ui!(arena, t =>
+        Button(
+            "Open Lightbox",
+            variant: ButtonVariant::Outline,
+            size: ControlSize::Sm,
+            on_click: crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::LightboxOpen(
+                st.photo_idx % DEMO_PHOTOS.len(),
+            ))),
+        )
+    );
 
-    let mut kids = vec![
-        text_medium(arena, photo.filename, c.text_secondary, 11.5),
-        hero,
-        div()
-            .row()
-            .items_center()
-            .justify_center()
-            .gap(8.0)
-            .children(thumbs)
-            .build(arena),
-        row_fit,
-        row_phase,
-    ];
-
-    // Context-sensitive quick switcher when previewing Loading or Error phases
-    if st.phase == ImagePhase::Loading {
-        let lp_btns: Vec<NodeId> = ["Skeleton", "Spinner", "Progress Ring", "LQIP"]
-            .into_iter()
-            .enumerate()
-            .map(|(i, lbl)| {
-                Button::new(lbl)
-                    .variant(if st.loading_preset_idx == i {
-                        ButtonVariant::Primary
-                    } else {
-                        ButtonVariant::Outline
-                    })
-                    .size(ControlSize::Sm)
-                    .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
-                        crate::ImgMsg::LoadingPreset(i),
-                    )))
-                    .build(arena, t)
-            })
-            .collect();
-        kids.push(
-            div()
-                .row()
-                .wrap()
-                .items_center()
-                .justify_center()
-                .gap(6.0)
-                .children(
-                    std::iter::once(text_mono(arena, "Loader", c.text_muted, 11.0)).chain(lp_btns),
-                )
-                .build(arena),
-        );
-    } else if st.phase == ImagePhase::Error {
-        let ek_btns: Vec<NodeId> = ["HTTP 404", "HTTP 504", "Decode", "Offline"]
-            .into_iter()
-            .enumerate()
-            .map(|(i, lbl)| {
-                Button::new(lbl)
-                    .variant(if st.error_kind_idx == i {
-                        ButtonVariant::Primary
-                    } else {
-                        ButtonVariant::Outline
-                    })
-                    .size(ControlSize::Sm)
-                    .on_click(crate::Msg::Demo(crate::DemoMsg::Img(
-                        crate::ImgMsg::ErrorKind(i),
-                    )))
-                    .build(arena, t)
-            })
-            .collect();
-        kids.push(
-            div()
-                .row()
-                .wrap()
-                .items_center()
-                .justify_center()
-                .gap(6.0)
-                .children(
-                    std::iter::once(text_mono(arena, "Error", c.text_muted, 11.0)).chain(ek_btns),
-                )
-                .build(arena),
-        );
-    }
-
-    kids.push(text(
-        arena,
-        "Click the hero image to launch GPU ImageLightbox, or scroll down for Network, CachedNetwork, Asset, Memory, File, and Custom Builders.",
-        c.text_muted,
-        11.0,
-    ));
-
-    div()
-        .col()
-        .w_full()
-        .items_center()
-        .gap(12.0)
-        .children(kids)
-        .build(arena)
+    ui!(arena, t =>
+        Column(
+            w_full,
+            items_center,
+            gap: 12.0,
+            children: [
+                Text(photo.filename, color: c.text_secondary, size: 11.5, weight: Medium),
+                Image(
+                    photo.id,
+                    size: (w, h),
+                    fit: st.fit,
+                    shape: st.shape,
+                    phase: st.phase,
+                    loading_preset: st.active_loading_preset(),
+                    loading_progress: progress,
+                    error: st.active_error(),
+                    bordered: st.bordered,
+                    alt: "Failed to load texture",
+                    badge: photo.badge,
+                    caption: format!("{} · {}", photo.title, photo.meta),
+                    caption_overlay: st.caption_overlay,
+                    zoomable: true,
+                    on_click: crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::LightboxOpen(
+                        st.photo_idx % DEMO_PHOTOS.len(),
+                    ))),
+                    on_retry: crate::Msg::Demo(crate::DemoMsg::Img(crate::demo_msg::ImgMsg::Phase(0))),
+                ),
+                Row(
+                    items_center,
+                    justify_center,
+                    gap: 8.0,
+                    children: [
+                        for (i, p) in DEMO_PHOTOS.iter().enumerate() {
+                            let active = i == st.photo_idx % DEMO_PHOTOS.len();
+                            Row(
+                                p: 2.0,
+                                rounded: t.radius.md,
+                                border: (
+                                    if active { 1.5 } else { 1.0 },
+                                    if active { c.accent } else { c.border },
+                                ),
+                                child: Image(
+                                    p.id,
+                                    size: (58.0, 38.0),
+                                    fit: ImageFit::Cover,
+                                    bordered: false,
+                                    on_click: crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::Photo(
+                                        i,
+                                    ))),
+                                ),
+                            )
+                        }
+                    ],
+                ),
+                Row(
+                    wrap,
+                    items_center,
+                    justify_center,
+                    gap: 6.0,
+                    children: [
+                        ..std::iter::once(ui!(arena, t =>
+                            Text("Fit", color: c.text_muted, size: 11.0, family: Mono)
+                        ))
+                            .chain(fit_btns)
+                            .chain(std::iter::once(ui!(arena, t =>
+                                Text("Shape", color: c.text_muted, size: 11.0, family: Mono)
+                            )))
+                            .chain(shape_btns),
+                    ],
+                ),
+                Row(
+                    wrap,
+                    items_center,
+                    justify_center,
+                    gap: 6.0,
+                    children: [
+                        ..std::iter::once(ui!(arena, t =>
+                            Text("Phase", color: c.text_muted, size: 11.0, family: Mono)
+                        )).chain(phase_btns).chain([
+                            cap_btn,
+                            border_btn,
+                            lightbox_btn,
+                        ]),
+                    ],
+                ),
+                // Context-sensitive quick switcher when previewing Loading or Error phases
+                if st.phase == ImagePhase::Loading {
+                    let lp_btns: Vec<NodeId> = ["Skeleton", "Spinner", "Progress Ring", "LQIP"]
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, lbl)| ui!(arena, t =>
+                            Button(
+                                lbl,
+                                variant: if st.loading_preset_idx == i {
+                                    ButtonVariant::Primary
+                                } else {
+                                    ButtonVariant::Outline
+                                },
+                                size: ControlSize::Sm,
+                                on_click: crate::Msg::Demo(crate::DemoMsg::Img(
+                                    crate::ImgMsg::LoadingPreset(i),
+                                )),
+                            )
+                        ))
+                        .collect();
+                    Row(
+                        wrap,
+                        items_center,
+                        justify_center,
+                        gap: 6.0,
+                        children: [
+                            ..std::iter::once(ui!(arena, t =>
+                                Text("Loader", color: c.text_muted, size: 11.0, family: Mono)
+                            )).chain(lp_btns),
+                        ],
+                    )
+                } else if st.phase == ImagePhase::Error {
+                    let ek_btns: Vec<NodeId> = ["HTTP 404", "HTTP 504", "Decode", "Offline"]
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, lbl)| ui!(arena, t =>
+                            Button(
+                                lbl,
+                                variant: if st.error_kind_idx == i {
+                                    ButtonVariant::Primary
+                                } else {
+                                    ButtonVariant::Outline
+                                },
+                                size: ControlSize::Sm,
+                                on_click: crate::Msg::Demo(crate::DemoMsg::Img(crate::ImgMsg::ErrorKind(
+                                    i,
+                                ))),
+                            )
+                        ))
+                        .collect();
+                    Row(
+                        wrap,
+                        items_center,
+                        justify_center,
+                        gap: 6.0,
+                        children: [
+                            ..std::iter::once(ui!(arena, t =>
+                                Text("Error", color: c.text_muted, size: 11.0, family: Mono)
+                            )).chain(ek_btns),
+                        ],
+                    )
+                }
+                Text(
+                    "Click the hero image to launch GPU ImageLightbox, or scroll down for Network, CachedNetwork, Asset, Memory, File, and Custom Builders.",
+                    color: c.text_muted,
+                    size: 11.0,
+                ),
+            ],
+        )
+    )
 }
 
 fn evaluate_cached_request(st: &mut ImageDemoState, idx: usize) {

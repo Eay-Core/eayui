@@ -149,7 +149,8 @@ impl DocsApp {
                                     ),
                                     for (i, lbl) in ["Split 25%", "Split 50%", "Split 75%"]
                                         .into_iter()
-                                        .enumerate() {
+                                        .enumerate()
+                                    {
                                         Button(
                                             lbl,
                                             variant: ButtonVariant::Outline,

@@ -12,9 +12,9 @@ use crate::previews::{
 };
 use crate::{DocsApp, FocusedField};
 use eayui_components::{
-    Button, ButtonVariant, Combobox, ComboboxDirection, ComboboxOption, ControlSize, IconKind,
+    Button, ButtonVariant, Combobox, ComboboxDirection, ComboboxOption, ControlSize, IconKind, ui,
 };
-use eayui_core::{NodeId, UiArena, div, text, text_mono};
+use eayui_core::{NodeId, UiArena};
 
 impl DocsApp {
     pub(super) fn examples_combobox_extra(&self, arena: &mut UiArena) -> Vec<NodeId> {
@@ -60,11 +60,16 @@ impl DocsApp {
         );
 
         // 8. Disabled
-        let dis_cb = Combobox::new(Self::framework_options(COMBO_SLOT_INVALID), Some(0), "")
-            .placeholder("Select a framework")
-            .disabled(true)
-            .width(280.0)
-            .build(arena, t);
+        let dis_cb = ui!(arena, t =>
+            Combobox(
+                Self::framework_options(COMBO_SLOT_INVALID),
+                Some(0),
+                "",
+                placeholder: "Select a framework",
+                disabled: true,
+                width: 280.0,
+            )
+        );
         let sec_disabled = self.combobox_section(
             arena,
             ANCHOR_COMBO_DISABLED,
@@ -75,61 +80,55 @@ impl DocsApp {
 
         // 9. Auto Highlight
         let hi_inst = &fd.combos[COMBO_SLOT_AUTOHI as usize];
-        let hi_cb = Combobox::new(
-            Self::framework_options(COMBO_SLOT_AUTOHI),
-            hi_inst.selected,
-            hi_inst.query.as_str(),
-        )
-        .placeholder("Type to filter (auto-highlights #1)")
-        .auto_highlight(true)
-        .show_clear(true)
-        .open(hi_inst.open)
-        .focused(self.focused_field == Some(FocusedField::Combobox(COMBO_SLOT_AUTOHI)))
-        .highlighted(hi_inst.highlighted)
-        .width(300.0)
-        .on_toggle(combo_msg_toggle(COMBO_SLOT_AUTOHI))
-        .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
-            COMBO_SLOT_AUTOHI,
-        )))
-        .on_input_click(combo_msg_focus(COMBO_SLOT_AUTOHI))
-        .on_clear(combo_msg_clear(COMBO_SLOT_AUTOHI))
-        .on_dismiss(combo_msg_dismiss(COMBO_SLOT_AUTOHI))
-        .build(arena, t);
         let presets = ["All", "\"N\"", "\"Kit\"", "\"Ast\""];
-        let preset_btns: Vec<NodeId> = presets
-            .iter()
-            .enumerate()
-            .map(|(i, lbl)| {
-                Button::new(*lbl)
-                    .variant(ButtonVariant::Outline)
-                    .size(ControlSize::Sm)
-                    .on_click(crate::Msg::Demo(crate::DemoMsg::Combo(
-                        crate::ComboMsg::AutohiPreset(i),
-                    )))
-                    .build(arena, t)
-            })
-            .collect();
-        let hi_presets_row = div()
-            .row()
-            .items_center()
-            .gap(6.0)
-            .children(preset_btns)
-            .build(arena);
-        let hi_body = div()
-            .col()
-            .items_center()
-            .gap(t.space.sm)
-            .children([
-                hi_presets_row,
-                hi_cb,
-                text(
-                    arena,
-                    "Click a quick filter or type — the top match highlights automatically and accepts Enter.",
-                    c.text_muted,
-                    t.type_scale.caption,
-                ),
-            ])
-            .build(arena);
+        let hi_body = ui!(arena, t =>
+            Column(
+                items_center,
+                gap: t.space.sm,
+                children: [
+                    Row(
+                        items_center,
+                        gap: 6.0,
+                        children: [
+                            for (i, lbl) in presets.iter().enumerate() {
+                                Button(
+                                    *lbl,
+                                    variant: ButtonVariant::Outline,
+                                    size: ControlSize::Sm,
+                                    on_click: crate::Msg::Demo(crate::DemoMsg::Combo(
+                                        crate::ComboMsg::AutohiPreset(i),
+                                    )),
+                                )
+                            }
+                        ],
+                    ),
+                    Combobox(
+                        Self::framework_options(COMBO_SLOT_AUTOHI),
+                        hi_inst.selected,
+                        hi_inst.query.as_str(),
+                        placeholder: "Type to filter (auto-highlights #1)",
+                        auto_highlight: true,
+                        show_clear: true,
+                        open: hi_inst.open,
+                        focused: self.focused_field == Some(FocusedField::Combobox(COMBO_SLOT_AUTOHI)),
+                        highlighted: hi_inst.highlighted,
+                        width: 300.0,
+                        on_toggle: combo_msg_toggle(COMBO_SLOT_AUTOHI),
+                        field_id: crate::fields_bridge::fid(crate::FocusedField::Combobox(
+                            COMBO_SLOT_AUTOHI,
+                        )),
+                        on_input_click: combo_msg_focus(COMBO_SLOT_AUTOHI),
+                        on_clear: combo_msg_clear(COMBO_SLOT_AUTOHI),
+                        on_dismiss: combo_msg_dismiss(COMBO_SLOT_AUTOHI),
+                    ),
+                    Text(
+                        "Click a quick filter or type — the top match highlights automatically and accepts Enter.",
+                        color: c.text_muted,
+                        size: t.type_scale.caption,
+                    ),
+                ],
+            )
+        );
         let sec_auto_hi = self.combobox_section(
             arena,
             ANCHOR_COMBO_AUTO_HI,
@@ -155,21 +154,24 @@ impl DocsApp {
                 ComboboxOption::new(*lbl, combo_msg_opt(COMBO_SLOT_POPUP, i)).badge(*code)
             })
             .collect();
-        let pop_cb = Combobox::new(pop_opts, pop_inst.selected, pop_inst.query.as_str())
-            .popup(true)
-            .trigger_label("Select country")
-            .placeholder("Search country...")
-            .open(pop_inst.open)
-            .focused(self.focused_field == Some(FocusedField::Combobox(COMBO_SLOT_POPUP)))
-            .highlighted(pop_inst.highlighted)
-            .width(260.0)
-            .on_toggle(combo_msg_toggle(COMBO_SLOT_POPUP))
-            .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
-                COMBO_SLOT_POPUP,
-            )))
-            .on_input_click(combo_msg_focus(COMBO_SLOT_POPUP))
-            .on_dismiss(combo_msg_dismiss(COMBO_SLOT_POPUP))
-            .build(arena, t);
+        let pop_cb = ui!(arena, t =>
+            Combobox(
+                pop_opts,
+                pop_inst.selected,
+                pop_inst.query.as_str(),
+                popup: true,
+                trigger_label: "Select country",
+                placeholder: "Search country...",
+                open: pop_inst.open,
+                focused: self.focused_field == Some(FocusedField::Combobox(COMBO_SLOT_POPUP)),
+                highlighted: pop_inst.highlighted,
+                width: 260.0,
+                on_toggle: combo_msg_toggle(COMBO_SLOT_POPUP),
+                field_id: crate::fields_bridge::fid(crate::FocusedField::Combobox(COMBO_SLOT_POPUP)),
+                on_input_click: combo_msg_focus(COMBO_SLOT_POPUP),
+                on_dismiss: combo_msg_dismiss(COMBO_SLOT_POPUP),
+            )
+        );
         let sec_popup = self.combobox_section(
             arena,
             ANCHOR_COMBO_POPUP,
@@ -192,34 +194,42 @@ impl DocsApp {
             .enumerate()
             .map(|(i, lbl)| ComboboxOption::new(*lbl, combo_msg_opt(COMBO_SLOT_INPUT_GROUP, i)))
             .collect();
-        let ig_icon_cb = Combobox::new(ig_opts, ig_inst.selected, ig_inst.query.as_str())
-            .leading_icon(IconKind::Clock)
-            .placeholder("Select a timezone")
-            .show_clear(true)
-            .open(ig_inst.open)
-            .focused(self.focused_field == Some(FocusedField::Combobox(COMBO_SLOT_INPUT_GROUP)))
-            .highlighted(ig_inst.highlighted)
-            .width(290.0)
-            .on_toggle(combo_msg_toggle(COMBO_SLOT_INPUT_GROUP))
-            .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
-                COMBO_SLOT_INPUT_GROUP,
-            )))
-            .on_input_click(combo_msg_focus(COMBO_SLOT_INPUT_GROUP))
-            .on_clear(combo_msg_clear(COMBO_SLOT_INPUT_GROUP))
-            .on_dismiss(combo_msg_dismiss(COMBO_SLOT_INPUT_GROUP))
-            .build(arena, t);
-        let ig_addon_cb =
-            Combobox::new(Self::framework_options(COMBO_SLOT_INPUT_GROUP), Some(0), "")
-                .leading_addon("pkg")
-                .placeholder("Framework")
-                .width(240.0)
-                .build(arena, t);
-        let ig_body = div()
-            .col()
-            .items_center()
-            .gap(t.space.sm)
-            .children([ig_icon_cb, ig_addon_cb])
-            .build(arena);
+        let ig_body = ui!(arena, t =>
+            Column(
+                items_center,
+                gap: t.space.sm,
+                children: [
+                    Combobox(
+                        ig_opts,
+                        ig_inst.selected,
+                        ig_inst.query.as_str(),
+                        leading_icon: IconKind::Clock,
+                        placeholder: "Select a timezone",
+                        show_clear: true,
+                        open: ig_inst.open,
+                        focused: self.focused_field
+                            == Some(FocusedField::Combobox(COMBO_SLOT_INPUT_GROUP)),
+                        highlighted: ig_inst.highlighted,
+                        width: 290.0,
+                        on_toggle: combo_msg_toggle(COMBO_SLOT_INPUT_GROUP),
+                        field_id: crate::fields_bridge::fid(crate::FocusedField::Combobox(
+                            COMBO_SLOT_INPUT_GROUP,
+                        )),
+                        on_input_click: combo_msg_focus(COMBO_SLOT_INPUT_GROUP),
+                        on_clear: combo_msg_clear(COMBO_SLOT_INPUT_GROUP),
+                        on_dismiss: combo_msg_dismiss(COMBO_SLOT_INPUT_GROUP),
+                    ),
+                    Combobox(
+                        Self::framework_options(COMBO_SLOT_INPUT_GROUP),
+                        Some(0),
+                        "",
+                        leading_addon: "pkg",
+                        placeholder: "Framework",
+                        width: 240.0,
+                    ),
+                ],
+            )
+        );
         let sec_ig = self.combobox_section(
             arena,
             ANCHOR_COMBO_INPUT_GRP,
@@ -230,39 +240,38 @@ impl DocsApp {
 
         // 12. RTL
         let rtl_inst = &fd.combos[COMBO_SLOT_RTL as usize];
-        let rtl_cb = Combobox::new(
-            Self::framework_options(COMBO_SLOT_RTL),
-            rtl_inst.selected,
-            rtl_inst.query.as_str(),
-        )
-        .placeholder("اختر إطار العمل...")
-        .empty_message("لا توجد نتائج.")
-        .show_clear(true)
-        .direction(ComboboxDirection::Rtl)
-        .open(rtl_inst.open)
-        .focused(self.focused_field == Some(FocusedField::Combobox(COMBO_SLOT_RTL)))
-        .highlighted(rtl_inst.highlighted)
-        .width(290.0)
-        .on_toggle(combo_msg_toggle(COMBO_SLOT_RTL))
-        .field_id(crate::fields_bridge::fid(crate::FocusedField::Combobox(
-            COMBO_SLOT_RTL,
-        )))
-        .on_input_click(combo_msg_focus(COMBO_SLOT_RTL))
-        .on_clear(combo_msg_clear(COMBO_SLOT_RTL))
-        .on_dismiss(combo_msg_dismiss(COMBO_SLOT_RTL))
-        .build(arena, t);
-        let rtl_caption = text_mono(
-            arena,
-            "ComboboxDirection::Rtl mirrors trigger controls, item alignment, and check indicators.",
-            c.text_muted,
-            11.0,
+        let rtl_body = ui!(arena, t =>
+            Column(
+                items_end,
+                gap: t.space.sm,
+                children: [
+                    Combobox(
+                        Self::framework_options(COMBO_SLOT_RTL),
+                        rtl_inst.selected,
+                        rtl_inst.query.as_str(),
+                        placeholder: "اختر إطار العمل...",
+                        empty_message: "لا توجد نتائج.",
+                        show_clear: true,
+                        direction: ComboboxDirection::Rtl,
+                        open: rtl_inst.open,
+                        focused: self.focused_field == Some(FocusedField::Combobox(COMBO_SLOT_RTL)),
+                        highlighted: rtl_inst.highlighted,
+                        width: 290.0,
+                        on_toggle: combo_msg_toggle(COMBO_SLOT_RTL),
+                        field_id: crate::fields_bridge::fid(crate::FocusedField::Combobox(COMBO_SLOT_RTL)),
+                        on_input_click: combo_msg_focus(COMBO_SLOT_RTL),
+                        on_clear: combo_msg_clear(COMBO_SLOT_RTL),
+                        on_dismiss: combo_msg_dismiss(COMBO_SLOT_RTL),
+                    ),
+                    Text(
+                        "ComboboxDirection::Rtl mirrors trigger controls, item alignment, and check indicators.",
+                        color: c.text_muted,
+                        size: 11.0,
+                        family: Mono,
+                    ),
+                ],
+            )
         );
-        let rtl_body = div()
-            .col()
-            .items_end()
-            .gap(t.space.sm)
-            .children([rtl_cb, rtl_caption])
-            .build(arena);
         let sec_rtl = self.combobox_section(
             arena,
             ANCHOR_COMBO_RTL,

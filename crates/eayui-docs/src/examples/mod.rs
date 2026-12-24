@@ -75,16 +75,14 @@ mod workspace_more;
 use crate::DocsApp;
 use crate::catalog::ComponentId;
 use eayui_components::Separator;
-use eayui_core::{NodeId, UiArena, div, text, text_medium, text_semibold};
+use eayui_components::ui;
+use eayui_core::{NodeId, UiArena};
 
 impl DocsApp {
     /// Builds the scrollable "Examples & Variants" showcase section for `id`.
     pub(crate) fn render_component_examples(&self, arena: &mut UiArena, id: ComponentId) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-
-        let hdr = text_semibold(arena, "Examples & Variants", c.text, t.type_scale.heading);
-        let sep = Separator::horizontal().build(arena, t);
 
         let cards = match id {
             ComponentId::Button => self.examples_button(arena),
@@ -271,17 +269,22 @@ impl DocsApp {
             | ComponentId::Confetti => self.examples_motion_fx(arena, id),
         };
 
-        let mut children = Vec::with_capacity(cards.len() + 2);
-        children.push(hdr);
-        children.push(sep);
-        children.extend(cards);
-
-        div()
-            .col()
-            .w_full()
-            .gap(t.space.md)
-            .children(children)
-            .build(arena)
+        ui!(arena, t =>
+            Column(
+                w_full,
+                gap: t.space.md,
+                children: [
+                    Text(
+                        "Examples & Variants",
+                        color: c.text,
+                        size: t.type_scale.heading,
+                        weight: SemiBold,
+                    ),
+                    Separator::horizontal(),
+                    ..cards,
+                ],
+            )
+        )
     }
 
     pub(super) fn example_frame(
@@ -293,27 +296,26 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let stage = div()
-            .row()
-            .w_full()
-            .items_center()
-            .justify_center()
-            .p(t.space.lg)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.md)
-            .child(body)
-            .build(arena);
 
-        div()
-            .col()
-            .w_full()
-            .gap(t.space.xs)
-            .children([
-                text_medium(arena, title, c.text, t.type_scale.small),
-                text(arena, desc, c.text_muted, t.type_scale.caption),
-                stage,
-            ])
-            .build(arena)
+        ui!(arena, t =>
+            Column(
+                w_full,
+                gap: t.space.xs,
+                children: [
+                    Text(title, color: c.text, size: t.type_scale.small, weight: Medium),
+                    Text(desc, color: c.text_muted, size: t.type_scale.caption),
+                    Row(
+                        w_full,
+                        items_center,
+                        justify_center,
+                        p: t.space.lg,
+                        bg: c.canvas,
+                        border: (1.0, c.border),
+                        rounded: t.radius.md,
+                        child: body,
+                    ),
+                ],
+            )
+        )
     }
 }

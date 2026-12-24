@@ -326,9 +326,9 @@ fn scroll_spy(arena: &mut UiArena, t: &EayTheme, index: usize) -> Vec<NodeId> {
             children: [
                 for (i, s) in SECTIONS.iter().enumerate() {
                     let on = i == cur;
-                    let lbl = if on { ui!(arena, t =>
-                        Text(*s, color: c.text, size: 13.0, weight: Medium)
-                    ) } else { ui!(arena, t => Text(*s, color: c.text_muted, size: 13.0)) };
+                    let lbl = if on {
+                        ui!(arena, t => Text(*s, color: c.text, size: 13.0, weight: Medium))
+                    } else { ui!(arena, t => Text(*s, color: c.text_muted, size: 13.0)) };
                     Row(
                         items_center,
                         gap: 6.0,

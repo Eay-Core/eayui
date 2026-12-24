@@ -215,7 +215,8 @@ impl DocsApp {
                                         children: [
                                             for (i, lbl) in ["Last 3 months", "Last 30 days", "Last 7 days"]
                                                 .into_iter()
-                                                .enumerate() {
+                                                .enumerate()
+                                            {
                                                 Button(
                                                     lbl,
                                                     variant: if range == i {
@@ -253,7 +254,8 @@ impl DocsApp {
                         children: [
                             for (i, lbl) in ["All Sections", "Done", "In Process"]
                                 .into_iter()
-                                .enumerate() {
+                                .enumerate()
+                            {
                                 let active = filter == i;
                                 Row(
                                     items_center,

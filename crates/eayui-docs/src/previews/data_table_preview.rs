@@ -1,8 +1,9 @@
+use eayui_components::ui;
 use eayui_components::{
     Avatar, Badge, BadgeTone, Button, ButtonVariant, ColumnAlign, ControlSize, DataTable, Icon,
     IconKind, ProgressBar, TableCell, TableColumn, TableRow,
 };
-use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_medium, text_mono, text_no_wrap};
+use eayui_core::{EayTheme, NodeId, UiArena};
 
 use super::actions::*;
 use super::state::PreviewState;
@@ -139,87 +140,82 @@ pub(super) fn build_data_table_preview(
         filter_labels[state.table_filter_idx]
     };
 
-    let filter_btns: Vec<NodeId> = filter_labels
-        .iter()
-        .enumerate()
-        .map(|(idx, lbl)| {
-            Button::new(*lbl)
-                .variant(if state.table_filter_idx == idx {
-                    ButtonVariant::Primary
-                } else {
-                    ButtonVariant::Ghost
-                })
-                .size(ControlSize::Sm)
-                .on_click(crate::Msg::Preview(crate::PreviewMsg::TableFilter(idx)))
-                .build(arena, theme)
-        })
-        .collect();
-    let filter_row = div()
-        .row()
-        .items_center()
-        .gap(4.0)
-        .children(filter_btns)
-        .build(arena);
-    let cols_dropdown = build_columns_dropdown(arena, theme, state);
-
     let mode_lbl = match state.table_sticky_mode {
         1 => "Sticky",
         2 => "Scroll",
         _ => "Paged",
     };
-    let mode_btn = Button::new(mode_lbl)
-        .variant(if state.table_sticky_mode == 0 {
-            ButtonVariant::Outline
-        } else {
-            ButtonVariant::Secondary
-        })
-        .size(ControlSize::Sm)
-        .on_click(crate::Msg::Preview(crate::PreviewMsg::TableStickyMode))
-        .build(arena, theme);
-    let compact_btn = Button::new(if state.table_compact {
-        "Compact"
-    } else {
-        "Default"
-    })
-    .variant(ButtonVariant::Outline)
-    .size(ControlSize::Sm)
-    .on_click(crate::Msg::Preview(crate::PreviewMsg::TableCompact))
-    .build(arena, theme);
-    let reset_btn = Button::new("Reset")
-        .variant(ButtonVariant::Ghost)
-        .size(ControlSize::Sm)
-        .on_click(crate::Msg::Preview(crate::PreviewMsg::TableReset))
-        .build(arena, theme);
-    let right_controls = div()
-        .row()
-        .wrap()
-        .items_center()
-        .gap(4.0)
-        .children([cols_dropdown, mode_btn, compact_btn, reset_btn])
-        .build(arena);
-
-    let toolbar_row = div()
-        .row()
-        .wrap()
-        .w_full()
-        .items_center()
-        .justify_between()
-        .gap(theme.space.sm)
-        .children([filter_row, right_controls])
-        .build(arena);
-    let drag_hint = text(
-        arena,
-        "Rich object cells via TableCell::node  •  Drag header edges to resize columns  •  Drag 6-dot rail or headers to reorder",
-        c.text_muted,
-        theme.type_scale.caption,
+    let toolbar = ui!(arena, theme =>
+        Column(
+            w_full,
+            gap: 6.0,
+            z_index: if state.table_cols_menu_open { 45 } else { 1 },
+            children: [
+                Row(
+                    wrap,
+                    w_full,
+                    items_center,
+                    justify_between,
+                    gap: theme.space.sm,
+                    children: [
+                        Row(
+                            items_center,
+                            gap: 4.0,
+                            children: [
+                                for (idx, lbl) in filter_labels.iter().enumerate() {
+                                    Button(
+                                        *lbl,
+                                        variant: if state.table_filter_idx == idx {
+                                            ButtonVariant::Primary
+                                        } else {
+                                            ButtonVariant::Ghost
+                                        },
+                                        size: ControlSize::Sm,
+                                        on_click: crate::Msg::Preview(crate::PreviewMsg::TableFilter(idx)),
+                                    )
+                                }
+                            ],
+                        ),
+                        Row(
+                            wrap,
+                            items_center,
+                            gap: 4.0,
+                            children: [
+                                build_columns_dropdown(arena, theme, state),
+                                Button(
+                                    mode_lbl,
+                                    variant: if state.table_sticky_mode == 0 {
+                                        ButtonVariant::Outline
+                                    } else {
+                                        ButtonVariant::Secondary
+                                    },
+                                    size: ControlSize::Sm,
+                                    on_click: crate::Msg::Preview(crate::PreviewMsg::TableStickyMode),
+                                ),
+                                Button(
+                                    if state.table_compact { "Compact" } else { "Default" },
+                                    variant: ButtonVariant::Outline,
+                                    size: ControlSize::Sm,
+                                    on_click: crate::Msg::Preview(crate::PreviewMsg::TableCompact),
+                                ),
+                                Button(
+                                    "Reset",
+                                    variant: ButtonVariant::Ghost,
+                                    size: ControlSize::Sm,
+                                    on_click: crate::Msg::Preview(crate::PreviewMsg::TableReset),
+                                ),
+                            ],
+                        ),
+                    ],
+                ),
+                Text(
+                    "Rich object cells via TableCell::node  •  Drag header edges to resize columns  •  Drag 6-dot rail or headers to reorder",
+                    color: c.text_muted,
+                    size: theme.type_scale.caption,
+                ),
+            ],
+        )
     );
-    let toolbar = div()
-        .col()
-        .w_full()
-        .gap(6.0)
-        .z_index(if state.table_cols_menu_open { 45 } else { 1 })
-        .children([toolbar_row, drag_hint])
-        .build(arena);
 
     let columns: Vec<TableColumn<'_>> = state
         .table_col_order
@@ -310,121 +306,117 @@ pub(super) fn build_data_table_preview(
 
     if let Some(row_id) = state.table_active_action_row {
         let rec = &ORDERS[row_id];
-        let av = Avatar::new(rec.name)
-            .size(ControlSize::Md)
-            .build(arena, theme);
-        let title_row = div()
-            .row()
-            .items_center()
-            .gap(8.0)
-            .children([
-                text_medium(arena, rec.name, c.text, theme.type_scale.small),
-                Badge::new(rec.id)
-                    .tone(BadgeTone::Accent)
-                    .build(arena, theme),
-                Badge::new(rec.status)
-                    .tone(status_tone(rec.status))
-                    .build(arena, theme),
-            ])
-            .build(arena);
-        let meta = text(
-            arena,
-            format!(
-                "{}  •  {}  •  {} ({})  •  {}",
-                rec.role, rec.email, rec.plan, rec.method, rec.amount
-            ),
-            c.text_muted,
-            theme.type_scale.caption,
+        let inspector = ui!(arena, theme =>
+            Column(
+                w_full,
+                gap: 6.0,
+                px: theme.space.md,
+                py: 10.0,
+                bg: c.elevated,
+                border: (1.0, c.border_strong),
+                rounded: theme.radius.md,
+                children: [
+                    Row(
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: theme.space.sm,
+                        children: [
+                            Row(
+                                items_center,
+                                gap: 10.0,
+                                children: [
+                                    Avatar(rec.name, size: ControlSize::Md),
+                                    Column(
+                                        gap: 2.0,
+                                        children: [
+                                            Row(
+                                                items_center,
+                                                gap: 8.0,
+                                                children: [
+                                                    Text(
+                                                        rec.name,
+                                                        color: c.text,
+                                                        size: theme.type_scale.small,
+                                                        weight: Medium,
+                                                    ),
+                                                    Badge(rec.id, tone: BadgeTone::Accent),
+                                                    Badge(
+                                                        rec.status,
+                                                        tone: status_tone(rec.status),
+                                                    ),
+                                                ],
+                                            ),
+                                            Text(
+                                                format!(
+                                                    "{}  •  {}  •  {} ({})  •  {}",
+                                                    rec.role,
+                                                    rec.email,
+                                                    rec.plan,
+                                                    rec.method,
+                                                    rec.amount
+                                                ),
+                                                color: c.text_muted,
+                                                size: theme.type_scale.caption,
+                                            ),
+                                        ],
+                                    ),
+                                ],
+                            ),
+                            Row(
+                                shrink_0,
+                                items_center,
+                                gap: 4.0,
+                                children: [
+                                    Button(
+                                        "Copy ID",
+                                        leading_icon: IconKind::Copy,
+                                        variant: ButtonVariant::Secondary,
+                                        size: ControlSize::Sm,
+                                        on_click: crate::Msg::Preview(
+                                            crate::PreviewMsg::TableRowActionCopy,
+                                        ),
+                                    ),
+                                    Button(
+                                        "Invoice Ledger",
+                                        variant: ButtonVariant::Outline,
+                                        size: ControlSize::Sm,
+                                        on_click: crate::Msg::Preview(
+                                            crate::PreviewMsg::TableRowActionView,
+                                        ),
+                                    ),
+                                    Button(
+                                        "Dismiss",
+                                        variant: ButtonVariant::Ghost,
+                                        size: ControlSize::Sm,
+                                        on_click: crate::Msg::Preview(
+                                            crate::PreviewMsg::TableRowActionClose,
+                                        ),
+                                    ),
+                                ],
+                            ),
+                        ],
+                    ),
+                    if !state.table_last_action_msg.is_empty() {
+                        Row(
+                            items_center,
+                            gap: 6.0,
+                            children: [
+                                Icon(IconKind::Check, size: 12.0, color: c.success),
+                                Text(
+                                    state.table_last_action_msg.as_str(),
+                                    color: c.success,
+                                    size: theme.type_scale.caption,
+                                ),
+                            ],
+                        )
+                    }
+                ],
+            )
         );
-        let left_info = div()
-            .row()
-            .items_center()
-            .gap(10.0)
-            .children([
-                av,
-                div()
-                    .col()
-                    .gap(2.0)
-                    .children([title_row, meta])
-                    .build(arena),
-            ])
-            .build(arena);
-
-        let btns = div()
-            .row()
-            .shrink_0()
-            .items_center()
-            .gap(4.0)
-            .children([
-                Button::new("Copy ID")
-                    .leading_icon(IconKind::Copy)
-                    .variant(ButtonVariant::Secondary)
-                    .size(ControlSize::Sm)
-                    .on_click(crate::Msg::Preview(crate::PreviewMsg::TableRowActionCopy))
-                    .build(arena, theme),
-                Button::new("Invoice Ledger")
-                    .variant(ButtonVariant::Outline)
-                    .size(ControlSize::Sm)
-                    .on_click(crate::Msg::Preview(crate::PreviewMsg::TableRowActionView))
-                    .build(arena, theme),
-                Button::new("Dismiss")
-                    .variant(ButtonVariant::Ghost)
-                    .size(ControlSize::Sm)
-                    .on_click(crate::Msg::Preview(crate::PreviewMsg::TableRowActionClose))
-                    .build(arena, theme),
-            ])
-            .build(arena);
-
-        let top_bar = div()
-            .row()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .gap(theme.space.sm)
-            .children([left_info, btns])
-            .build(arena);
-        let mut bar_children = vec![top_bar];
-        if !state.table_last_action_msg.is_empty() {
-            let ok = Icon::new(IconKind::Check)
-                .size(12.0)
-                .color(c.success)
-                .build(arena, theme);
-            let msg = text(
-                arena,
-                state.table_last_action_msg.as_str(),
-                c.success,
-                theme.type_scale.caption,
-            );
-            bar_children.push(
-                div()
-                    .row()
-                    .items_center()
-                    .gap(6.0)
-                    .children([ok, msg])
-                    .build(arena),
-            );
-        }
-        let inspector = div()
-            .col()
-            .w_full()
-            .gap(6.0)
-            .px(theme.space.md)
-            .py(10.0)
-            .bg(c.elevated)
-            .border(1.0, c.border_strong)
-            .rounded(theme.radius.md)
-            .children(bar_children)
-            .build(arena);
         dt = dt.footer_extra(inspector);
     }
 
     let _ = stage_w;
-    let table_node = dt.build(arena, theme);
-    div()
-        .col()
-        .w_full()
-        .max_w(820.0)
-        .min_w(0.0)
-        .child(table_node)
-        .build(arena)
+    ui!(arena, theme => Column(w_full, max_w: 820.0, min_w: 0.0, child: dt))
 }

@@ -3,9 +3,9 @@ use crate::{DocsApp, FocusedField};
 use eayui_components::{
     Badge, BadgeTone, BottomNavItem, BottomNavStyle, BottomNavigationBar, ExpansionTile, FabSize,
     FabTone, FloatingActionButton, IconKind, NavRailDestination, NavigationRail, TagInput,
-    add_unique_tag,
+    add_unique_tag, ui,
 };
-use eayui_core::{ActionId, NodeId, UiArena, div, text};
+use eayui_core::{ActionId, NodeId, UiArena};
 
 impl DocsApp {
     pub(crate) fn handle_app_chrome_actions(&mut self, action_id: ActionId) -> bool {
@@ -92,48 +92,40 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let ac = &self.preview.app_chrome;
-
-        let b1 = text(
-            arena,
-            "Borderless inset tile ideal for nested sidebar or settings groups.",
-            c.text_secondary,
-            t.type_scale.small,
+        let borderless = ui!(arena, t =>
+            ExpansionTile(
+                91,
+                "Borderless Disclosure Row",
+                ac.exp_open[0],
+                crate::Msg::Demo(crate::DemoMsg::Ac(crate::demo_msg::AcMsg::ExpToggle(0))),
+                Text(
+                    "Borderless inset tile ideal for nested sidebar or settings groups.",
+                    color: c.text_secondary,
+                    size: t.type_scale.small,
+                ),
+                subtitle: "Minimal chrome without outer card border",
+                bordered: false,
+                width: 420.0,
+            )
         );
-        let borderless = ExpansionTile::new(
-            91,
-            "Borderless Disclosure Row",
-            ac.exp_open[0],
-            crate::Msg::Demo(crate::DemoMsg::Ac(crate::demo_msg::AcMsg::ExpToggle(0))),
-            b1,
-        )
-        .subtitle("Minimal chrome without outer card border")
-        .bordered(false)
-        .width(420.0)
-        .build(arena, t);
-
-        let b2 = div()
-            .row()
-            .gap(8.0)
-            .children([
-                Badge::new("Zero Alloc")
-                    .tone(BadgeTone::Success)
-                    .build(arena, t),
-                Badge::new("WGSL SDF")
-                    .tone(BadgeTone::Accent)
-                    .build(arena, t),
-            ])
-            .build(arena);
-        let badged = ExpansionTile::new(
-            92,
-            "Status & Leading Icon",
-            true,
-            crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::ExpToggle(1))),
-            b2,
-        )
-        .leading_icon(IconKind::Check)
-        .badge("Verified", BadgeTone::Success)
-        .width(420.0)
-        .build(arena, t);
+        let badged = ui!(arena, t =>
+            ExpansionTile(
+                92,
+                "Status & Leading Icon",
+                true,
+                crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::ExpToggle(1))),
+                Row(
+                    gap: 8.0,
+                    children: [
+                        Badge("Zero Alloc", tone: BadgeTone::Success),
+                        Badge("WGSL SDF", tone: BadgeTone::Accent),
+                    ],
+                ),
+                leading_icon: IconKind::Check,
+                badge: ("Verified", BadgeTone::Success),
+                width: 420.0,
+            )
+        );
 
         vec![
             self.example_frame(
@@ -176,16 +168,24 @@ impl DocsApp {
             ]
         };
 
-        let floating = BottomNavigationBar::new(mk_items(), active)
-            .style(BottomNavStyle::FloatingPill)
-            .width(340.0)
-            .build(arena, t);
+        let floating = ui!(arena, t =>
+            BottomNavigationBar(
+                mk_items(),
+                active,
+                style: BottomNavStyle::FloatingPill,
+                width: 340.0,
+            )
+        );
 
-        let shifting = BottomNavigationBar::new(mk_items(), active)
-            .style(BottomNavStyle::Shifting)
-            .show_labels(false)
-            .width(340.0)
-            .build(arena, t);
+        let shifting = ui!(arena, t =>
+            BottomNavigationBar(
+                mk_items(),
+                active,
+                style: BottomNavStyle::Shifting,
+                show_labels: false,
+                width: 340.0,
+            )
+        );
 
         vec![
             self.example_frame(
@@ -205,68 +205,63 @@ impl DocsApp {
 
     pub(super) fn examples_floating_action_button(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
-        let sizes = div()
-            .row()
-            .wrap()
-            .items_center()
-            .gap(14.0)
-            .children([
-                FloatingActionButton::new(
-                    IconKind::Plus,
-                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
-                )
-                .size(FabSize::Small)
-                .build(arena, t),
-                FloatingActionButton::new(
-                    IconKind::Plus,
-                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
-                )
-                .size(FabSize::Regular)
-                .build(arena, t),
-                FloatingActionButton::new(
-                    IconKind::Sparkles,
-                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
-                )
-                .size(FabSize::Large)
-                .build(arena, t),
-                FloatingActionButton::extended(
-                    IconKind::Plus,
-                    "Compose",
-                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
-                )
-                .build(arena, t),
-            ])
-            .build(arena);
+        let sizes = ui!(arena, t =>
+            Row(
+                wrap,
+                items_center,
+                gap: 14.0,
+                children: [
+                    FloatingActionButton(
+                        IconKind::Plus,
+                        crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
+                        size: FabSize::Small,
+                    ),
+                    FloatingActionButton(
+                        IconKind::Plus,
+                        crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
+                        size: FabSize::Regular,
+                    ),
+                    FloatingActionButton(
+                        IconKind::Sparkles,
+                        crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
+                        size: FabSize::Large,
+                    ),
+                    FloatingActionButton::extended(
+                        IconKind::Plus,
+                        "Compose",
+                        crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
+                    ),
+                ],
+            )
+        );
 
-        let tones = div()
-            .row()
-            .wrap()
-            .items_center()
-            .gap(14.0)
-            .children([
-                FloatingActionButton::extended(
-                    IconKind::Sparkles,
-                    "Accent",
-                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
-                )
-                .tone(FabTone::Accent)
-                .build(arena, t),
-                FloatingActionButton::extended(
-                    IconKind::Settings,
-                    "Surface",
-                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
-                )
-                .tone(FabTone::Surface)
-                .build(arena, t),
-                FloatingActionButton::extended(
-                    IconKind::Close,
-                    "Delete",
-                    crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
-                )
-                .tone(FabTone::Danger)
-                .build(arena, t),
-            ])
-            .build(arena);
+        let tones = ui!(arena, t =>
+            Row(
+                wrap,
+                items_center,
+                gap: 14.0,
+                children: [
+                    FloatingActionButton::extended(
+                        IconKind::Sparkles,
+                        "Accent",
+                        crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
+                    )
+                    .tone(FabTone::Accent),
+                    FloatingActionButton::extended(
+                        IconKind::Settings,
+                        "Surface",
+                        crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
+                    )
+                    .tone(FabTone::Surface),
+                    FloatingActionButton::extended(
+                        IconKind::Close,
+                        "Delete",
+                        crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::FabClick)),
+                    )
+                    .tone(FabTone::Danger),
+                ],
+            )
+        );
 
         vec![
             self.example_frame(
@@ -309,22 +304,21 @@ impl DocsApp {
             ]
         };
 
-        let compact = NavigationRail::new(mk_dests(), sel)
-            .id(0x4E52_0002)
-            .extended(false)
-            .height(210.0)
-            .build(arena, t);
-        let extended = NavigationRail::new(mk_dests(), sel)
-            .id(0x4E52_0003)
-            .extended(true)
-            .height(210.0)
-            .build(arena, t);
-
-        let side_by_side = div()
-            .row()
-            .gap(20.0)
-            .children([compact, extended])
-            .build(arena);
+        let side_by_side = ui!(arena, t =>
+            Row(
+                gap: 20.0,
+                children: [
+                    NavigationRail(
+                        mk_dests(),
+                        sel,
+                        id: 0x4E52_0002,
+                        extended: false,
+                        height: 210.0,
+                    ),
+                    NavigationRail(mk_dests(), sel, id: 0x4E52_0003, extended: true, height: 210.0),
+                ],
+            )
+        );
         vec![self.example_frame(
             arena,
             "Compact vs Extended Rail",
@@ -340,16 +334,17 @@ impl DocsApp {
             "gpu".to_string(),
             "accessibility".to_string(),
         ];
-        let focused_demo = TagInput::new(
-            &static_tags,
-            "keyboard",
-            crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::TagFocus)),
-            |i| crate::Msg::Demo(crate::DemoMsg::Ac(crate::demo_msg::AcMsg::TagRemove(i))),
-        )
-        .focused(true)
-        .max_tags(5)
-        .width(420.0)
-        .build(arena, t);
+        let focused_demo = ui!(arena, t =>
+            TagInput(
+                &static_tags,
+                "keyboard",
+                crate::Msg::Demo(crate::DemoMsg::Ac(crate::AcMsg::TagFocus)),
+                |i| crate::Msg::Demo(crate::DemoMsg::Ac(crate::demo_msg::AcMsg::TagRemove(i))),
+                focused: true,
+                max_tags: 5,
+                width: 420.0,
+            )
+        );
 
         vec![self.example_frame(
             arena,

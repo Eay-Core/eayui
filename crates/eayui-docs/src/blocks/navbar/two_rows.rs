@@ -6,7 +6,7 @@ use super::{
 };
 use crate::DocsApp;
 use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind, NavIndicator, ui};
-use eayui_core::{CursorStyle, EayTheme, NodeId, UiArena, text_no_wrap};
+use eayui_core::{CursorStyle, EayTheme, FontWeight, NodeId, UiArena};
 
 /// Renders Two-rows navbar `index` at preview width `w`.
 pub(super) fn render(app: &DocsApp, arena: &mut UiArena, index: usize, w: f32) -> NodeId {
@@ -498,7 +498,8 @@ fn promo(arena: &mut UiArena, t: &EayTheme, index: usize, compact: bool) -> Vec<
             children: [
                 for (i, l) in ["New in", "Women", "Men", "Home"][..if compact { 2 } else { 4 }]
                     .iter()
-                    .enumerate() {
+                    .enumerate()
+                {
                     link(arena, t, l, i == active, set(index, 0, i))
                 }
             ],
@@ -575,9 +576,8 @@ fn sub_nav(arena: &mut UiArena, t: &EayTheme, index: usize, compact: bool) -> Ve
                     children: [
                         for (i, p) in SECTIONS[sec].1.iter().enumerate() {
                             let on = i == page;
-                            let lbl = if on { ui!(arena, t =>
-                                Text(*p, color: c.accent, size: 12.5, weight: Medium)
-                            ) } else { ui!(arena, t => Text(*p, color: c.text_muted, size: 12.5)) };
+                            let color = if on { c.accent } else { c.text_muted };
+                            let weight = if on { FontWeight::Medium } else { FontWeight::Regular };
                             Row(
                                 shrink_0,
                                 px: 8.0,
@@ -587,7 +587,7 @@ fn sub_nav(arena: &mut UiArena, t: &EayTheme, index: usize, compact: bool) -> Ve
                                 hover_bg: c.hover,
                                 cursor: CursorStyle::Pointer,
                                 on_click: set(index, 1, i),
-                                child: text_no_wrap(arena, lbl),
+                                child: Text(*p, color: color, size: 12.5, weight: weight, no_wrap),
                             )
                         }
                     ],

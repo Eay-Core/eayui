@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **`ui!` takes props that depend on a condition**: `Row(px: 8.0, if on { bg: c.surface, shadow_sm }, child: label)`.
 - **`ui!` takes `..nodes` in `children`**, adding every node of a list in place; bare flags on components after a named prop; `let` in the branches of a single-widget `if` or `match`; and `ui!(arena => ..)` without a theme for trees of plain boxes and texts.
-- **67 more components work directly in `ui!`**, among them `ListView`, `Stack`, `Wrap`, `GridView`, `KanbanBoard`, `BottomNavigationBar`, `DateRangePicker` and the parts of `Item`, `Popover`, `Tabs` and `Questionnaire`. They needed a call to `build` before.
+- **68 more components work directly in `ui!`**, among them `DecoratedBox`, `ListView`, `Stack`, `Wrap`, `GridView`, `KanbanBoard`, `BottomNavigationBar`, `DateRangePicker` and the parts of `Item`, `Popover`, `Tabs` and `Questionnaire`. They needed a call to `build` before.
 - **`UiArena::forget_auto_state(keys)`** puts uncontrolled bools, integers, ratios and text fields back to their initial values.
 - **`UiArena::copy_on_action(action, text)`** copies a text when an action runs, for "Copy" buttons without app code.
 - **`AutoSet`** gives the setters that take `|i| message` (tabs, rows, days, swatches) an uncontrolled integer of the arena instead of an app message.
@@ -39,7 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Every block has a sub-category**, shown in the sidebar, on its card and in its breadcrumb. A category page is grouped by them and can be narrowed to one. The sidebar scrolls to the block that is open.
 - **The gallery on `/blocks`** shows large cards, small cards or a plain list. Block pages have a folding "On this page" row where the right sidebar has no room.
 - **The docs navbar has four links with menus.** Hovering, tapping or focusing one grows the header into a panel of pages, and moving to the next link reshapes it. The links stay down to 768 px; below that the brand moves to the middle and the header grows into a menu sheet with the same pages, theme and glass.
-- **Every block is written with `ui!`** (`eayui-docs`), so its Code tab shows one widget tree instead of chains of builders. The blocks look the same as before.
+- **Every block and component preview is written with `ui!`** (`eayui-docs`), so its Code tab shows one widget tree instead of chains of builders. They look the same as before.
+- **The Code tab is easier to read.** Indents take half the room, and a long line that wraps keeps its indent. Copied code is still indented by four spaces.
 - **The code shown for a block or component is the code that draws it.** It is taken from the source when the docs are built, together with its helpers and imports. The hand-written `ui!` and Builder versions, which had drifted apart from the preview, are gone from these tabs. The tab opens with the main function; a button shows its helpers and imports, and the components it is built with link to their pages. The copied code of every block is a whole program: paste it into `src/main.rs` and run it.
 - **The glass mode of the docs starts with the Lens preset**, with stronger refraction and dispersion. Settings saved in a browser are kept.
 - **`BackdropBlurCmd`** has the new fields `glow`, `drops` and `fuse`, and `DrawCmd::BackdropBlur` holds it in a `Box`.

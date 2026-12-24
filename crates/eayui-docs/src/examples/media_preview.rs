@@ -7,9 +7,9 @@ use crate::previews::{DEMO_PHOTOS, SAMPLE_CSV_SEMI, ensure_demo_photos, sample_d
 use eayui_components::{
     AudioPlayer, AudioPlayerStyle, AudioPlayerVariant, CropAspect, CsvViewer, DocumentViewer,
     FilePreview, ImageCompare, ImageCompareOrientation, ImageCropper, JsonViewer, QrCode,
-    QrCodeStyle, Terminal, TerminalLine, TerminalTone, VideoPlayer,
+    QrCodeStyle, Terminal, TerminalLine, TerminalTone, VideoPlayer, ui,
 };
-use eayui_core::{NodeId, Rgba, UiArena, div};
+use eayui_core::{NodeId, Rgba, UiArena};
 
 impl DocsApp {
     pub(super) fn examples_media_preview(
@@ -23,29 +23,33 @@ impl DocsApp {
 
         match id {
             ComponentId::AudioPlayer => {
-                let voice_note = AudioPlayer::new("Voice Note", 42.0)
-                    .variant(AudioPlayerVariant::Compact)
-                    .playing(mp.audio_compact_playing)
-                    .current_secs(16.0)
-                    .speed(mp.audio_speed)
-                    .width(340.0)
-                    .on_toggle_play(crate::Msg::Demo(crate::DemoMsg::Mp(
-                        crate::MpMsg::AudioCompactPlay,
-                    )))
-                    .on_cycle_speed(crate::Msg::Demo(crate::DemoMsg::Mp(
-                        crate::MpMsg::AudioSpeed,
-                    )))
-                    .build(arena, t);
-                let custom_wave = AudioPlayer::new("Podcast Ep. 14 — Rust GPU UI", 1840.0)
-                    .artist("Systems Engineering Weekly")
-                    .badge("OPUS · 128kbps")
-                    .current_secs(612.0)
-                    .width(420.0)
-                    .style(AudioPlayerStyle {
-                        wave_active: Some(Rgba::rgba8(16, 185, 129, 255)),
-                        ..Default::default()
-                    })
-                    .build(arena, t);
+                let voice_note = ui!(arena, t =>
+                    AudioPlayer(
+                        "Voice Note",
+                        42.0,
+                        variant: AudioPlayerVariant::Compact,
+                        playing: mp.audio_compact_playing,
+                        current_secs: 16.0,
+                        speed: mp.audio_speed,
+                        width: 340.0,
+                        on_toggle_play: crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::AudioCompactPlay)),
+                        on_cycle_speed: crate::Msg::Demo(crate::DemoMsg::Mp(crate::MpMsg::AudioSpeed)),
+                    )
+                );
+                let custom_wave = ui!(arena, t =>
+                    AudioPlayer(
+                        "Podcast Ep. 14 — Rust GPU UI",
+                        1840.0,
+                        artist: "Systems Engineering Weekly",
+                        badge: "OPUS · 128kbps",
+                        current_secs: 612.0,
+                        width: 420.0,
+                        style: AudioPlayerStyle {
+                            wave_active: Some(Rgba::rgba8(16, 185, 129, 255)),
+                            ..Default::default()
+                        },
+                    )
+                );
                 vec![
                     self.example_frame(
                         arena,
@@ -62,12 +66,16 @@ impl DocsApp {
                 ]
             }
             ComponentId::VideoPlayer => {
-                let minimal = VideoPlayer::new("Shader Profiling Clip", 95.0)
-                    .poster(DEMO_PHOTOS[3].id)
-                    .size(400.0, 210.0)
-                    .resolution_badge("720p")
-                    .current_secs(32.0)
-                    .build(arena, t);
+                let minimal = ui!(arena, t =>
+                    VideoPlayer(
+                        "Shader Profiling Clip",
+                        95.0,
+                        poster: DEMO_PHOTOS[3].id,
+                        size: (400.0, 210.0),
+                        resolution_badge: "720p",
+                        current_secs: 32.0,
+                    )
+                );
                 vec![self.example_frame(
                     arena,
                     "Compact Clip Without Chapters",
@@ -76,12 +84,16 @@ impl DocsApp {
                 )]
             }
             ComponentId::ImageCompare => {
-                let vert = ImageCompare::new(DEMO_PHOTOS[1].id, DEMO_PHOTOS[3].id)
-                    .size(380.0, 220.0)
-                    .orientation(ImageCompareOrientation::Vertical)
-                    .split(0.45)
-                    .labels("TOP PASS", "FINAL COMPOSITE")
-                    .build(arena, t);
+                let vert = ui!(arena, t =>
+                    ImageCompare(
+                        DEMO_PHOTOS[1].id,
+                        DEMO_PHOTOS[3].id,
+                        size: (380.0, 220.0),
+                        orientation: ImageCompareOrientation::Vertical,
+                        split: 0.45,
+                        labels: ("TOP PASS", "FINAL COMPOSITE"),
+                    )
+                );
                 vec![self.example_frame(
                     arena,
                     "Vertical Split Comparator",
@@ -90,11 +102,14 @@ impl DocsApp {
                 )]
             }
             ComponentId::FilePreview => {
-                let code_card = FilePreview::new("shader.wgsl")
-                    .size_label("4.1 KB")
-                    .mime_type("text/wgsl")
-                    .text_content("@fragment\nfn fs_main(in: VertexOut) -> @location(0) vec4<f32> {\n    return textureSampleLevel(t_img, s_img, in.uv, 0.0);\n}")
-                    .build(arena, t);
+                let code_card = ui!(arena, t =>
+                    FilePreview(
+                        "shader.wgsl",
+                        size_label: "4.1 KB",
+                        mime_type: "text/wgsl",
+                        text_content: "@fragment\nfn fs_main(in: VertexOut) -> @location(0) vec4<f32> {\n    return textureSampleLevel(t_img, s_img, in.uv, 0.0);\n}",
+                    )
+                );
                 vec![self.example_frame(
                     arena,
                     "Source Code Auto-Detection",
@@ -103,10 +118,13 @@ impl DocsApp {
                 )]
             }
             ComponentId::CsvViewer => {
-                let semi = CsvViewer::new(SAMPLE_CSV_SEMI)
-                    .filename("europe_export.csv")
-                    .show_row_numbers(false)
-                    .build(arena, t);
+                let semi = ui!(arena, t =>
+                    CsvViewer(
+                        SAMPLE_CSV_SEMI,
+                        filename: "europe_export.csv",
+                        show_row_numbers: false,
+                    )
+                );
                 vec![self.example_frame(
                     arena,
                     "Auto Semicolon Detection & Clean Mode",
@@ -115,21 +133,23 @@ impl DocsApp {
                 )]
             }
             ComponentId::JsonViewer => {
-                let nested_auto = JsonViewer::new(
-                    r#"{"deployment":{"id":"dpl_9Kx4","status":"ready","regions":["sin1","hnd1","sfo1"]},"limits":{"max_fps":120,"vram_mb":512,"fallback":null}}"#,
-                )
-                .title("deploy_config.json")
-                .collapsed_paths(["$.limits".to_string()])
-                .build(arena, t);
-                let compact = JsonViewer::new(
-                    r#"{"status":200,"ok":true,"latency_ms":1.4,"region":"asia-east1","error":null}"#,
-                )
-                .title("healthcheck.json")
-                .show_line_numbers(false)
-                .build(arena, t);
-                let parse_err = JsonViewer::new(r#"{"status": 200, "broken": [1, 2, }"#)
-                    .title("malformed.json")
-                    .build(arena, t);
+                let nested_auto = ui!(arena, t =>
+                    JsonViewer(
+                        r#"{"deployment":{"id":"dpl_9Kx4","status":"ready","regions":["sin1","hnd1","sfo1"]},"limits":{"max_fps":120,"vram_mb":512,"fallback":null}}"#,
+                        title: "deploy_config.json",
+                        collapsed_paths: ["$.limits".to_string()],
+                    )
+                );
+                let compact = ui!(arena, t =>
+                    JsonViewer(
+                        r#"{"status":200,"ok":true,"latency_ms":1.4,"region":"asia-east1","error":null}"#,
+                        title: "healthcheck.json",
+                        show_line_numbers: false,
+                    )
+                );
+                let parse_err = ui!(arena, t =>
+                    JsonViewer(r#"{"status": 200, "broken": [1, 2, }"#, title: "malformed.json")
+                );
                 vec![
                     self.example_frame(
                         arena,
@@ -152,11 +172,15 @@ impl DocsApp {
                 ]
             }
             ComponentId::DocumentViewer => {
-                let single = DocumentViewer::new("release-notes.pdf", sample_doc_pages())
-                    .current_page(1)
-                    .show_thumbnails(false)
-                    .zoom(0.85)
-                    .build(arena, t);
+                let single = ui!(arena, t =>
+                    DocumentViewer(
+                        "release-notes.pdf",
+                        sample_doc_pages(),
+                        current_page: 1,
+                        show_thumbnails: false,
+                        zoom: 0.85,
+                    )
+                );
                 vec![self.example_frame(
                     arena,
                     "Distraction-Free Reading Mode",
@@ -165,23 +189,27 @@ impl DocsApp {
                 )]
             }
             ComponentId::Terminal => {
-                let build_log = Terminal::new(
-                    "CI Build Output",
-                    [
-                        TerminalLine::command("cargo xtask check --full"),
-                        TerminalLine::toned("   Compiling eayui-core v0.14.0", TerminalTone::Muted),
-                        TerminalLine::toned(
-                            "   Compiling eayui-components v0.14.0",
-                            TerminalTone::Muted,
-                        ),
-                        TerminalLine::toned(
-                            "PASS: 184 unit tests · 0 clippy warnings · <= 600 LOC",
-                            TerminalTone::Success,
-                        ),
-                    ],
-                )
-                .cwd("/ci/runner")
-                .build(arena, t);
+                let build_log = ui!(arena, t =>
+                    Terminal(
+                        "CI Build Output",
+                        [
+                            TerminalLine::command("cargo xtask check --full"),
+                            TerminalLine::toned(
+                                "   Compiling eayui-core v0.14.0",
+                                TerminalTone::Muted,
+                            ),
+                            TerminalLine::toned(
+                                "   Compiling eayui-components v0.14.0",
+                                TerminalTone::Muted,
+                            ),
+                            TerminalLine::toned(
+                                "PASS: 184 unit tests · 0 clippy warnings · <= 600 LOC",
+                                TerminalTone::Success,
+                            ),
+                        ],
+                        cwd: "/ci/runner",
+                    )
+                );
                 vec![self.example_frame(
                     arena,
                     "Read-Only CI Build Log",
@@ -190,38 +218,42 @@ impl DocsApp {
                 )]
             }
             ComponentId::QrCode => {
-                let row = div()
-                    .row()
-                    .wrap()
-                    .justify_center()
-                    .gap(18.0)
-                    .children([
-                        QrCode::new("https://eayui.dev")
-                            .size(144.0)
-                            .label("Classic Square")
-                            .caption("Version 1 · 21x21")
-                            .build(arena, t),
-                        QrCode::new("https://eayui.dev/docs")
-                            .size(144.0)
-                            .rounded_modules(true)
-                            .label("Emerald Rounded")
-                            .caption("Custom fg tint")
-                            .style(QrCodeStyle {
-                                fg: Some(Rgba::rgba8(6, 95, 70, 255)),
-                                ..Default::default()
-                            })
-                            .build(arena, t),
-                        QrCode::new("otpauth://totp/eayui?secret=KZXW6YTBOI")
-                            .size(144.0)
-                            .label("Cobalt 2FA")
-                            .caption("Version 2 · 25x25")
-                            .style(QrCodeStyle {
-                                fg: Some(Rgba::rgba8(29, 78, 216, 255)),
-                                ..Default::default()
-                            })
-                            .build(arena, t),
-                    ])
-                    .build(arena);
+                let row = ui!(arena, t =>
+                    Row(
+                        wrap,
+                        justify_center,
+                        gap: 18.0,
+                        children: [
+                            QrCode(
+                                "https://eayui.dev",
+                                size: 144.0,
+                                label: "Classic Square",
+                                caption: "Version 1 · 21x21",
+                            ),
+                            QrCode(
+                                "https://eayui.dev/docs",
+                                size: 144.0,
+                                rounded_modules: true,
+                                label: "Emerald Rounded",
+                                caption: "Custom fg tint",
+                                style: QrCodeStyle {
+                                    fg: Some(Rgba::rgba8(6, 95, 70, 255)),
+                                    ..Default::default()
+                                },
+                            ),
+                            QrCode(
+                                "otpauth://totp/eayui?secret=KZXW6YTBOI",
+                                size: 144.0,
+                                label: "Cobalt 2FA",
+                                caption: "Version 2 · 25x25",
+                                style: QrCodeStyle {
+                                    fg: Some(Rgba::rgba8(29, 78, 216, 255)),
+                                    ..Default::default()
+                                },
+                            ),
+                        ],
+                    )
+                );
                 vec![self.example_frame(
                     arena,
                     "Module Shapes & Brand Tints",
@@ -230,12 +262,15 @@ impl DocsApp {
                 )]
             }
             ComponentId::ImageCropper => {
-                let avatar_crop = ImageCropper::new(DEMO_PHOTOS[3].id)
-                    .aspect(CropAspect::Square)
-                    .zoom(1.3)
-                    .size(340.0, 220.0)
-                    .source_px(1024, 1024)
-                    .build(arena, t);
+                let avatar_crop = ui!(arena, t =>
+                    ImageCropper(
+                        DEMO_PHOTOS[3].id,
+                        aspect: CropAspect::Square,
+                        zoom: 1.3,
+                        size: (340.0, 220.0),
+                        source_px: (1024, 1024),
+                    )
+                );
                 vec![self.example_frame(
                     arena,
                     "1:1 Square Avatar Crop",

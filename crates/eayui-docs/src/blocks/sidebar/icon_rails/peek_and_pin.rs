@@ -163,11 +163,13 @@ impl DocsApp {
                                 color: if is_act { c.accent } else { c.text_muted },
                             ),
                             if expanded {
-                                let txt = if is_act { ui!(arena, t =>
-                                    Text(lbl, color: c.text, size: 12.5, weight: Medium)
-                                ) } else { ui!(arena, t =>
-                                    Text(lbl, color: c.text_secondary, size: 12.5)
-                                ) };
+                                let txt = if is_act {
+                                    ui!(arena, t =>
+                                        Text(lbl, color: c.text, size: 12.5, weight: Medium)
+                                    )
+                                } else {
+                                    ui!(arena, t => Text(lbl, color: c.text_secondary, size: 12.5))
+                                };
                                 Row(
                                     grow: 1.0,
                                     min_w: 0.0,
@@ -292,7 +294,8 @@ impl DocsApp {
                                                 children: [
                                                     for (i, &lbl) in ["Collapsed", "Peek", "Pinned"]
                                                         .iter()
-                                                        .enumerate() {
+                                                        .enumerate()
+                                                    {
                                                         pill_btn(
                                                             arena,
                                                             t,

@@ -479,7 +479,8 @@ impl DocsApp {
                                             ],
                                         )
                                     )
-                                }) {
+                                })
+                            {
                                 crates_box
                             }
                             make_dir(arena, "shaders", 0, 3),
@@ -495,7 +496,8 @@ impl DocsApp {
                                             ],
                                         )
                                     )
-                                }) {
+                                })
+                            {
                                 sh_box
                             }
                             make_file(arena, "Cargo.toml", 0, 6),

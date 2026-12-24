@@ -67,7 +67,8 @@ impl DocsApp {
                     children: [
                         for (i, lbl) in ["Profile", "GPU & Display", "Shortcuts", "Notifications"]
                             .into_iter()
-                            .enumerate() {
+                            .enumerate()
+                        {
                             Button(
                                 lbl,
                                 variant: if tab == i {

@@ -217,7 +217,8 @@ fn render_dev_logs_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> Node
                     children: [
                         for (code, msg, meta, tag, tone, _) in records
                             .iter()
-                            .filter(|(_, _, _, _, _, group)| filter == 0 || filter == *group) {
+                            .filter(|(_, _, _, _, _, group)| filter == 0 || filter == *group)
+                        {
                             Row(
                                 wrap,
                                 w_full,

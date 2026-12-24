@@ -352,7 +352,8 @@ impl DocsApp {
                                 }
                                 for (sub_i, sub_blocks) in cat_blocks
                                     .chunk_by(|a, b| a.subgroup == b.subgroup)
-                                    .enumerate() {
+                                    .enumerate()
+                                {
                                     let sub_name = sub_blocks[0].subgroup;
                                     let sub_key =
                                         0xB10C_50B0u64 ^ ((cat_idx as u64) << 8) ^ (sub_i as u64);

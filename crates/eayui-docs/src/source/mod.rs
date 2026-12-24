@@ -9,7 +9,7 @@ mod standalone;
 
 use crate::catalog::{COMPONENTS, ComponentId};
 use imports::{paths, uses};
-use parse::{Item, covers, items, pick_arms};
+use parse::{Item, covers, drop_unused, items, pick_arms};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{LazyLock, Mutex};
 
@@ -91,7 +91,7 @@ impl Subject {
             Self::Block(index) => pick_arms(text, "index", &|p| covers(p, index)),
             Self::Component(id) => {
                 let name = format!("ComponentId::{id:?}");
-                pick_arms(text, "id", &|p| p == name)
+                drop_unused(pick_arms(text, "id", &|p| p == name))
             }
         }
     }

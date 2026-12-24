@@ -18,8 +18,9 @@ const GUTTER: f32 = 44.0;
 /// Fewer lines than this are not worth hiding.
 const WORTH_HIDING: usize = 15;
 
-/// A stretch of a source line that fits the card: `(line, first column, last column)`.
-type Row = (usize, usize, usize);
+/// A stretch of a source line that fits the card: `(line, first column, last column, indent)`.
+/// The indent is that of the rest of a line too long for one row, in columns.
+type Row = (usize, usize, usize, usize);
 
 impl DocsApp {
     /// The main part of `code` in a scrolling card, with a button for the rest. `page` tells the scroll positions of different pages apart.
@@ -38,7 +39,8 @@ impl DocsApp {
         let key = BOUNDS + page;
         let w = arena.tracked_bounds(key).map_or(640.0, |b| b.width);
         // The character width the highlighter lays out with.
-        let cols = ((w - GUTTER - 28.0) / (font * 0.60).max(5.0)).max(20.0) as usize;
+        let col_w = (font * 0.60).max(5.0);
+        let cols = ((w - GUTTER - 28.0) / col_w).max(20.0) as usize;
         let total = code.full.lines().count();
         let hidden = total.saturating_sub(code.main.lines().count());
         let folds = !code.main.is_empty() && hidden >= WORTH_HIDING;
@@ -80,9 +82,9 @@ impl DocsApp {
         let row_h = (font * 1.38).ceil() + 2.0;
         let place = key | u64::from(short) << 41;
         let list = VirtualList::new(rows.len(), row_h, height, place, |arena, t, i| {
-            let (line, from, to) = rows[i];
+            let (line, from, to, indent) = rows[i];
             // Only the first row of a line carries its number.
-            let number = if from == 0 {
+            let number = if i == 0 || rows[i - 1].0 != line {
                 (line + 1).to_string()
             } else {
                 String::new()
@@ -98,7 +100,12 @@ impl DocsApp {
                 .build(arena);
             let spans = cut(highlight_single_line(lines[line], Some("rust")), from, to);
             let code = render_code_line_nodes(arena, t, &spans, font, None, 0.0);
-            let code = div().row().items_center().children(code).build(arena);
+            let code = div()
+                .row()
+                .items_center()
+                .pl(indent as f32 * col_w)
+                .children(code)
+                .build(arena);
             div()
                 .row()
                 .w_full()
@@ -174,23 +181,27 @@ impl DocsApp {
     }
 }
 
+/// The rows of `lines`. Indents are shown at half their width, as nested widgets go deep.
 fn wrap(lines: &[&str], cols: usize) -> Vec<Row> {
     let mut rows = Vec::with_capacity(lines.len());
     for (n, line) in lines.iter().enumerate() {
         let len = line.chars().count();
-        let mut from = 0;
-        while len - from > cols {
+        let lead = line.chars().take_while(|c| *c == ' ').count();
+        let (mut from, mut indent) = (lead / 2, 0);
+        while len - from > cols - indent {
             // After the last space that fits, unless that leaves most of the row empty.
-            let part = line.chars().skip(from).take(cols).enumerate();
+            let fits = cols - indent;
+            let part = line.chars().skip(from).take(fits).enumerate();
             let space = part
                 .filter(|(_, c)| *c == ' ')
                 .last()
                 .map_or(0, |(i, _)| i + 1);
-            let to = from + if space > cols / 2 { space } else { cols };
-            rows.push((n, from, to));
+            let to = from + if space > fits / 2 { space } else { fits };
+            rows.push((n, from, to, indent));
             from = to;
+            indent = (lead / 2 + 2).min(cols / 2);
         }
-        rows.push((n, from, len));
+        rows.push((n, from, len, indent));
     }
     rows
 }
@@ -219,15 +230,18 @@ mod tests {
 
     #[test]
     fn a_wrapped_line_keeps_every_character() {
-        let line = "let title = text(arena, \"a long — line\", c.text); // and a note";
+        let line = "    let title = text(arena, \"a long — line\", c.text); // and a note";
         let rows = wrap(&[line, "", "}"], 20);
-        assert_eq!(rows.iter().filter(|r| r.1 == 0).count(), 3);
+        assert_eq!(rows[rows.len() - 2..], [(1, 0, 0, 0), (2, 0, 1, 0)]);
+        assert!(rows.iter().all(|r| r.2 - r.1 + r.3 <= 20));
+        // The rest of a line sits a step deeper than its start.
+        assert_eq!((rows[0].1, rows[0].3, rows[1].3), (2, 0, 4));
         let shown: String = rows
             .iter()
             .filter(|r| r.0 == 0)
             .flat_map(|r| cut(highlight_single_line(line, Some("rust")), r.1, r.2))
             .map(|s| s.text)
             .collect();
-        assert_eq!(shown, line);
+        assert_eq!(shown, line[2..]);
     }
 }

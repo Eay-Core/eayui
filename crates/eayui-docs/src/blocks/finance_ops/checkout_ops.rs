@@ -368,7 +368,8 @@ impl DocsApp {
                                     Badge("Data Ops", tone: BadgeTone::Accent),
                                     for (i, lbl) in ["All Views", "Sheet & CSV", "Gantt Roadmap"]
                                         .into_iter()
-                                        .enumerate() {
+                                        .enumerate()
+                                    {
                                         Button(
                                             lbl,
                                             variant: if view == i {

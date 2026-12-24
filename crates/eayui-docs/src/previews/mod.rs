@@ -69,7 +69,7 @@ pub use input_group_item_state::*;
 pub use layout_views_state::*;
 pub(crate) use media_preview_state::*;
 pub(crate) use media_preview_view::sample_doc_pages;
-pub(crate) use motion_fx_view::{captioned, step_button, swap_toggle};
+pub(crate) use motion_fx_view::{captioned, swap_toggle};
 pub use pro_widgets_state::*;
 pub use productivity_preview::build_productivity_preview;
 pub use productivity_state::ProductivityDemoState;

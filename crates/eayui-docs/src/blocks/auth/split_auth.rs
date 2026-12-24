@@ -171,7 +171,8 @@ impl DocsApp {
                         children: [
                             for (i, lbl) in ["Sign In", "Create Account", "2FA Verify"]
                                 .into_iter()
-                                .enumerate() {
+                                .enumerate()
+                            {
                                 Button(
                                     lbl,
                                     variant: if mode == i {

@@ -222,9 +222,11 @@ pub(super) fn poll(arena: &mut UiArena, cx: &Cx) -> NodeId {
                     let share = votes[k] as f32 / total as f32;
                     let share = arena.animate_spring(key(cx.i, 8 + k as u64), share);
                     let strong = mine || (closed && k == best);
-                    let part = |arena: &mut UiArena, grow: f32, alpha: f32| { ui!(arena, t =>
-                        Container(grow: grow, basis_0, bg: c.accent.with_alpha(alpha))
-                    ) };
+                    let part = |arena: &mut UiArena, grow: f32, alpha: f32| {
+                        ui!(arena, t =>
+                            Container(grow: grow, basis_0, bg: c.accent.with_alpha(alpha))
+                        )
+                    };
                     Container(
                         w_full,
                         px: 12.0,

@@ -289,7 +289,8 @@ impl DocsApp {
                         children: [
                             for (i, &lbl) in ["Surface", "Elevated Shadow", "Liquid Glass"]
                                 .iter()
-                                .enumerate() {
+                                .enumerate()
+                            {
                                 sc_pill(arena, t, lbl, style == i, act_tab(41, i))
                             }
                         ],

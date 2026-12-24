@@ -370,7 +370,8 @@ fn render_lanes_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId 
                     children: [
                         for (i, lbl) in ["All Lanes", "Core Engine", "Design System", "Cloud & WASM"]
                             .iter()
-                            .enumerate() {
+                            .enumerate()
+                        {
                             Button(
                                 *lbl,
                                 size: ControlSize::Sm,
@@ -391,7 +392,8 @@ fn render_lanes_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId 
                         for (_, (team, task, start_frac, width_frac, col, span)) in lanes
                             .iter()
                             .enumerate()
-                            .filter(|(i, _)| filter == 0 || filter == i + 1) {
+                            .filter(|(i, _)| filter == 0 || filter == i + 1)
+                        {
                             let lead_w = (start_frac * 260.0).max(4.0);
                             let bar_w = (width_frac * 260.0).max(72.0);
                             Row(

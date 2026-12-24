@@ -97,7 +97,8 @@ impl DocsApp {
                                 for (idx, &(title, cat, kbd, _, icon)) in ITEMS
                                     .iter()
                                     .enumerate()
-                                    .filter(|(_, item)| group == 0 || item.3 == group) {
+                                    .filter(|(_, item)| group == 0 || item.3 == group)
+                                {
                                     let pinned = is_on(arena, 45, idx as u8);
                                     Row(
                                         w_full,

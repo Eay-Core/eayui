@@ -51,7 +51,8 @@ impl DocsApp {
                         children: [
                             for (i, &lbl) in ["SaaS Dashboard", "Desktop IDE", "Liquid Glass App"]
                                 .iter()
-                                .enumerate() {
+                                .enumerate()
+                            {
                                 sc_pill(arena, t, lbl, template == i, act_tab(59, i))
                             }
                         ],

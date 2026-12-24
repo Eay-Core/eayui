@@ -150,9 +150,9 @@ fn breakdown(arena: &mut UiArena, cx: &Cx) -> NodeId {
                 for n in (1..=5).rev() {
                     let share = SPREAD[n - 1] as f32 / all as f32;
                     let on = only == n;
-                    let part = |arena: &mut UiArena, grow: f32, color: Rgba| { ui!(arena, t =>
-                        Container(grow: grow, basis_0, h_full, bg: color)
-                    ) };
+                    let part = |arena: &mut UiArena, grow: f32, color: Rgba| {
+                        ui!(arena, t => Container(grow: grow, basis_0, h_full, bg: color))
+                    };
                     let strong = only == 0 || on;
                     let gold = Rgba::hex(0xE9A23B).with_alpha(if strong { 1.0 } else { 0.35 });
                     let act = set(cx.i, 0, if on { 0 } else { n });

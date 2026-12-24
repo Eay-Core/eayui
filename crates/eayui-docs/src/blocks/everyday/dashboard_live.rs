@@ -158,7 +158,11 @@ pub(super) fn energy(arena: &mut UiArena, cx: &Cx) -> NodeId {
                         ],
                     ),
                     ProgressBar(bar_w.max(120.0), 0.72),
-                    Text(&format!("Lasts {hours:.0} hours like this"), color: c.text_muted, size: 12.0),
+                    Text(
+                        &format!("Lasts {hours:.0} hours like this"),
+                        color: c.text_muted,
+                        size: 12.0,
+                    ),
                 ],
             )
         ),

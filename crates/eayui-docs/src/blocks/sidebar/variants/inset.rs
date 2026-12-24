@@ -208,7 +208,8 @@ impl DocsApp {
                                         children: [
                                             for (i, &lbl) in ["Compact 8px", "Default 12px", "Spacious 18px"]
                                                 .iter()
-                                                .enumerate() {
+                                                .enumerate()
+                                            {
                                                 pill_btn(
                                                     arena,
                                                     t,

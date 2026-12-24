@@ -197,9 +197,7 @@ fn shelf(arena: &mut UiArena, cx: &Cx) -> NodeId {
     kids.push(if list {
         ui!(arena, t => Column(w_full, gap: 6.0, children: [..items]))
     } else {
-        ui!(arena, t =>
-            Row(wrap, w_full, items_center, gap: 10.0, children: [..items])
-        )
+        ui!(arena, t => Row(wrap, w_full, items_center, gap: 10.0, children: [..items]))
     });
 
     let count = on.iter().filter(|x| **x).count();
@@ -225,21 +223,24 @@ fn shelf(arena: &mut UiArena, cx: &Cx) -> NodeId {
                 Text(label, color: c.text_secondary, size: 12.5),
                 if count > 0 {
                     let nothing = Action::from_id(eayui_core::AUTO_ACTION);
-                    let acts = vec![ui!(arena, t =>
-                        Button(
-                            "Move",
-                            variant: ButtonVariant::Ghost,
-                            size: ButtonSize::Sm,
-                            on_click: nothing,
-                        )
-                    ), ui!(arena, t =>
-                        Button(
-                            "Download",
-                            variant: ButtonVariant::Outline,
-                            size: ButtonSize::Sm,
-                            on_click: nothing,
-                        )
-                    )];
+                    let acts = vec![
+                        ui!(arena, t =>
+                            Button(
+                                "Move",
+                                variant: ButtonVariant::Ghost,
+                                size: ButtonSize::Sm,
+                                on_click: nothing,
+                            )
+                        ),
+                        ui!(arena, t =>
+                            Button(
+                                "Download",
+                                variant: ButtonVariant::Outline,
+                                size: ButtonSize::Sm,
+                                on_click: nothing,
+                            )
+                        ),
+                    ];
                     Row(items_center, gap: 6.0, children: [..acts])
                 }
             ],

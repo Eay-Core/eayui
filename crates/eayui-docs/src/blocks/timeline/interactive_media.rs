@@ -86,7 +86,8 @@ fn render_nested_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                         children: [
                             for (cat, title, when, tone) in events
                                 .iter()
-                                .filter(|(cat, _, _, _)| filter == 0 || filter == *cat) {
+                                .filter(|(cat, _, _, _)| filter == 0 || filter == *cat)
+                            {
                                 Row(
                                     w_full,
                                     items_center,
@@ -269,7 +270,8 @@ fn render_nested_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId
                                         border_left: (2.0, c.accent.with_alpha(0.55)),
                                         child: Text(*detail, color: c.text_secondary, size: 12.0),
                                     )
-                                )) {
+                                ))
+                            {
                                 drawer
                             }
                         ],

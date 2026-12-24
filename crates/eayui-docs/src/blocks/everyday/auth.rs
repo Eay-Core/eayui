@@ -139,14 +139,17 @@ fn code(arena: &mut UiArena, cx: &Cx) -> NodeId {
                         n => format!("{n} new codes sent. Use the last one."),
                     };
                     let again = Action::from_id(auto_step_action(key(cx.i, 2), 1));
-                    let line = vec![ui!(arena, t => Text(&note, color: c.text_muted, size: 12.0)), ui!(arena, t =>
-                        Button(
-                            "Send again",
-                            variant: ButtonVariant::Ghost,
-                            size: ButtonSize::Sm,
-                            on_click: again,
-                        )
-                    )];
+                    let line = vec![
+                        ui!(arena, t => Text(&note, color: c.text_muted, size: 12.0)),
+                        ui!(arena, t =>
+                            Button(
+                                "Send again",
+                                variant: ButtonVariant::Ghost,
+                                size: ButtonSize::Sm,
+                                on_click: again,
+                            )
+                        ),
+                    ];
                     Row(w_full, items_center, justify_between, gap: 12.0, children: [..line])
                 }
             ],

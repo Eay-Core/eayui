@@ -58,6 +58,8 @@ fn helpers_and_imports_come_along() {
     };
     assert!(parts(block_code(383)).contains(&"device-mockup"));
     assert!(!parts(component_code(ComponentId::Rating)).contains(&"rating"));
+    // Its state has comments that name other components.
+    assert_eq!(parts(component_code(ComponentId::SplitButton)), [""; 0]);
     // The shared kit is found through `use super::*`.
     assert!(code.contains("fn two_lines("));
     assert!(code.contains("use eayui_core::{"));
@@ -152,4 +154,21 @@ fn a_picked_arm_keeps_its_place_in_a_list() {
         "[\n    match index {\n        1 => Row(a),\n        _ => Row(b),\n    }\n    Text(c),\n]";
     let picked = super::parse::pick_arms(list, "index", &|p| p == "1");
     assert_eq!(picked, "[\n    Row(a),\n    Text(c),\n]");
+}
+
+#[test]
+fn every_component_is_shown_with_the_macro() {
+    let without: Vec<_> = COMPONENTS
+        .iter()
+        .filter(|c| !component_code(c.id).main.contains("ui!("))
+        .map(|c| c.slug)
+        .collect();
+    assert_eq!(without, [""; 0]);
+}
+
+#[test]
+fn a_let_for_another_arm_is_left_out() {
+    let code = "fn f() {\n    let a = 1;\n    let b = a + 1;\n    let c = 2;\n    g(c)\n}\n";
+    let kept = super::parse::drop_unused(code.into());
+    assert_eq!(kept, "fn f() {\n    let c = 2;\n    g(c)\n}\n");
 }

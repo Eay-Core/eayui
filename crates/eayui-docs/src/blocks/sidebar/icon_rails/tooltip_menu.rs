@@ -311,131 +311,139 @@ impl DocsApp {
                     ),
                     if pop_t > 0.01 {
                         let pop_x = 58.0 + 8.0 * pop_t;
-                        let popover = if flyout { ui!(arena, t =>
-                            Container(
-                                absolute,
-                                inset: (Some(anchor_y), None, None, Some(pop_x)),
-                                z_index: 20,
-                                w: 218.0,
-                                opacity: pop_t,
-                                p: 8.0,
-                                gap: 3.0,
-                                rounded: 12.0,
-                                bg: c.surface,
-                                border: (1.0, c.border_strong),
-                                shadow_lg,
-                                children: [
-                                    Row(
-                                        w_full,
-                                        items_center,
-                                        justify_between,
-                                        px: 8.0,
-                                        pb: 6.0,
-                                        border_sides: BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border),
-                                        children: [
-                                            Row(
-                                                items_center,
-                                                gap: 6.0,
-                                                children: [
-                                                    Text(
-                                                        spec.label,
-                                                        color: c.text,
-                                                        size: 12.5,
-                                                        weight: SemiBold,
-                                                    ),
-                                                    Text(
-                                                        spec.shortcut,
+                        let popover = if flyout {
+                            ui!(arena, t =>
+                                Container(
+                                    absolute,
+                                    inset: (Some(anchor_y), None, None, Some(pop_x)),
+                                    z_index: 20,
+                                    w: 218.0,
+                                    opacity: pop_t,
+                                    p: 8.0,
+                                    gap: 3.0,
+                                    rounded: 12.0,
+                                    bg: c.surface,
+                                    border: (1.0, c.border_strong),
+                                    shadow_lg,
+                                    children: [
+                                        Row(
+                                            w_full,
+                                            items_center,
+                                            justify_between,
+                                            px: 8.0,
+                                            pb: 6.0,
+                                            border_sides: BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border),
+                                            children: [
+                                                Row(
+                                                    items_center,
+                                                    gap: 6.0,
+                                                    children: [
+                                                        Text(
+                                                            spec.label,
+                                                            color: c.text,
+                                                            size: 12.5,
+                                                            weight: SemiBold,
+                                                        ),
+                                                        Text(
+                                                            spec.shortcut,
+                                                            color: c.text_muted,
+                                                            size: 9.5,
+                                                            family: Mono,
+                                                        ),
+                                                    ],
+                                                ),
+                                                Row(
+                                                    p: 3.0,
+                                                    rounded: t.radius.sm,
+                                                    hover_bg: c.hover,
+                                                    cursor: CursorStyle::Pointer,
+                                                    on_click: set(29, 3, 0),
+                                                    child: Icon(
+                                                        IconKind::Close,
+                                                        size: 11.0,
                                                         color: c.text_muted,
-                                                        size: 9.5,
-                                                        family: Mono,
                                                     ),
-                                                ],
-                                            ),
-                                            Row(
-                                                p: 3.0,
-                                                rounded: t.radius.sm,
+                                                ),
+                                            ],
+                                        ),
+                                        for (ci, &(c_lbl, c_sub)) in spec.children.iter().enumerate() {
+                                            let c_act = ci == child_idx;
+                                            let lbl_node = if c_act {
+                                                ui!(arena, t =>
+                                                    Text(
+                                                        c_lbl,
+                                                        color: c.text,
+                                                        size: 12.0,
+                                                        weight: Medium,
+                                                    )
+                                                )
+                                            } else {
+                                                ui!(arena, t =>
+                                                    Text(
+                                                        c_lbl,
+                                                        color: c.text_secondary,
+                                                        size: 12.0,
+                                                    )
+                                                )
+                                            };
+                                            Column(
+                                                w_full,
+                                                gap: 1.5,
+                                                px: 8.0,
+                                                py: 6.5,
+                                                rounded: t.radius.md,
                                                 hover_bg: c.hover,
                                                 cursor: CursorStyle::Pointer,
-                                                on_click: set(29, 3, 0),
-                                                child: Icon(
-                                                    IconKind::Close,
-                                                    size: 11.0,
-                                                    color: c.text_muted,
-                                                ),
+                                                on_click: set(29, 1, ci),
+                                                if c_act {
+                                                    bg: c.elevated,
+                                                    border: (1.0, c.border),
+                                                },
+                                                children: [
+                                                    text_no_wrap(arena, lbl_node),
+                                                    Text(c_sub, color: c.text_muted, size: 10.5),
+                                                ],
+                                            )
+                                        }
+                                    ],
+                                )
+                            )
+                        } else {
+                            ui!(arena, t =>
+                                Row(
+                                    absolute,
+                                    inset: (Some(anchor_y + 4.0), None, None, Some(pop_x)),
+                                    z_index: 20,
+                                    items_center,
+                                    gap: 8.0,
+                                    opacity: pop_t,
+                                    px: 10.0,
+                                    py: 6.5,
+                                    rounded: t.radius.md,
+                                    bg: c.surface,
+                                    border: (1.0, c.border_strong),
+                                    shadow_lg,
+                                    cursor: CursorStyle::Pointer,
+                                    on_click: set(29, 3, 0),
+                                    children: [
+                                        Text(spec.label, color: c.text, size: 12.0, weight: Medium),
+                                        Row(
+                                            px: 5.0,
+                                            py: 1.5,
+                                            rounded: 4.0,
+                                            bg: c.elevated,
+                                            border: (1.0, c.border),
+                                            child: Text(
+                                                spec.shortcut,
+                                                color: c.text_muted,
+                                                size: 9.5,
+                                                family: Mono,
                                             ),
-                                        ],
-                                    ),
-                                    for (ci, &(c_lbl, c_sub)) in spec.children.iter().enumerate() {
-                                        let c_act = ci == child_idx;
-                                        let lbl_node = if c_act {
-                                            ui!(arena, t =>
-                                                Text(
-                                                    c_lbl,
-                                                    color: c.text,
-                                                    size: 12.0,
-                                                    weight: Medium,
-                                                )
-                                            )
-                                        } else {
-                                            ui!(arena, t =>
-                                                Text(c_lbl, color: c.text_secondary, size: 12.0)
-                                            )
-                                        };
-                                        Column(
-                                            w_full,
-                                            gap: 1.5,
-                                            px: 8.0,
-                                            py: 6.5,
-                                            rounded: t.radius.md,
-                                            hover_bg: c.hover,
-                                            cursor: CursorStyle::Pointer,
-                                            on_click: set(29, 1, ci),
-                                            if c_act {
-                                                bg: c.elevated,
-                                                border: (1.0, c.border),
-                                            },
-                                            children: [
-                                                text_no_wrap(arena, lbl_node),
-                                                Text(c_sub, color: c.text_muted, size: 10.5),
-                                            ],
-                                        )
-                                    }
-                                ],
-                            )
-                        ) } else { ui!(arena, t =>
-                            Row(
-                                absolute,
-                                inset: (Some(anchor_y + 4.0), None, None, Some(pop_x)),
-                                z_index: 20,
-                                items_center,
-                                gap: 8.0,
-                                opacity: pop_t,
-                                px: 10.0,
-                                py: 6.5,
-                                rounded: t.radius.md,
-                                bg: c.surface,
-                                border: (1.0, c.border_strong),
-                                shadow_lg,
-                                cursor: CursorStyle::Pointer,
-                                on_click: set(29, 3, 0),
-                                children: [
-                                    Text(spec.label, color: c.text, size: 12.0, weight: Medium),
-                                    Row(
-                                        px: 5.0,
-                                        py: 1.5,
-                                        rounded: 4.0,
-                                        bg: c.elevated,
-                                        border: (1.0, c.border),
-                                        child: Text(
-                                            spec.shortcut,
-                                            color: c.text_muted,
-                                            size: 9.5,
-                                            family: Mono,
                                         ),
-                                    ),
-                                ],
+                                    ],
+                                )
                             )
-                        ) };
+                        };
                         popover
                     }
                 ],

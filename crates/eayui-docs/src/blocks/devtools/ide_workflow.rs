@@ -156,7 +156,8 @@ impl DocsApp {
                                 children: [
                                     for (i, lbl) in ["main.rs", "quad.wgsl", "response.json"]
                                         .into_iter()
-                                        .enumerate() {
+                                        .enumerate()
+                                    {
                                         Button(
                                             lbl,
                                             variant: if tab == i {
@@ -340,7 +341,8 @@ impl DocsApp {
                                     Badge("Agent Graph", tone: BadgeTone::Accent),
                                     for (i, lbl) in ["Webhook", "Planner", "Sandbox", "Publisher"]
                                         .into_iter()
-                                        .enumerate() {
+                                        .enumerate()
+                                    {
                                         Button(
                                             lbl,
                                             variant: if sel == i {

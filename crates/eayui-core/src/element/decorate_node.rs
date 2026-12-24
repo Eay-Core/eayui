@@ -1,8 +1,8 @@
 use super::{
     BorderRadius, BorderSides, BoxDecoration, BoxShadow, BoxStyle, DecorationImage, EdgeInsets,
-    Gradient, NodeId, Outline, UiArena, div,
+    Gradient, NodeId, Outline, UiArena, UiMount, div,
 };
-use crate::theme::Rgba;
+use crate::theme::{EayTheme, Rgba};
 
 /// Applies every configured field of `deco` directly onto `style`.
 pub(crate) fn apply_decoration_to_style(style: &mut BoxStyle, deco: BoxDecoration) {
@@ -335,5 +335,11 @@ impl DecoratedBox {
             b = b.clip();
         }
         b.build(arena)
+    }
+}
+
+impl UiMount for DecoratedBox {
+    fn mount(self, arena: &mut UiArena, _theme: &EayTheme) -> NodeId {
+        self.build(arena)
     }
 }

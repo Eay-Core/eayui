@@ -5,9 +5,9 @@ use crate::catalog::ComponentId;
 use eayui_components::{
     CircularProgress, ControlSize, CopyButton, DiffKind, DiffViewer, Image, ImagePhase, LogLevel,
     LogLine, LogViewer, Notice, NotificationCenter, NumberInput, PropertyInspector, RangeSlider,
-    SplitButton, SplitItem, StatusBar, TimePicker, line_diff,
+    SplitButton, SplitItem, StatusBar, TimePicker, line_diff, ui,
 };
-use eayui_core::{EayTheme, ImageFit, ImageId, NodeId, UiArena, div};
+use eayui_core::{EayTheme, ImageFit, ImageId, NodeId, UiArena};
 
 const DEMO_IMAGE: ImageId = ImageId(0x1A6E_0001);
 
@@ -42,60 +42,66 @@ impl DocsApp {
         t: &EayTheme,
         p: &crate::previews::ProductivityDemoState,
     ) -> Vec<NodeId> {
-        let mut live = |size: ControlSize, label: &str| {
-            RangeSlider::new(p.range_low, p.range_high, 0.0, 100.0)
-                .size(size)
-                .width(300.0)
-                .label(label)
-                .on_slide(crate::Msg::Demo(crate::DemoMsg::Pack(
-                    crate::PackMsg::Range,
-                )))
-                .build(arena, t)
+        let live = |arena: &mut UiArena, size: ControlSize, label: &str| {
+            ui!(arena, t =>
+                RangeSlider(
+                    p.range_low,
+                    p.range_high,
+                    0.0,
+                    100.0,
+                    size: size,
+                    width: 300.0,
+                    label: label,
+                    on_slide: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Range)),
+                )
+            )
         };
-        let sizes = div()
-            .col()
-            .gap(t.space.md)
-            .children([
-                live(ControlSize::Sm, "Small"),
-                live(ControlSize::Md, "Medium"),
-                live(ControlSize::Lg, "Large"),
-            ])
-            .build(arena);
-        let stepped = RangeSlider::new(p.range_low, p.range_high, 0.0, 100.0)
-            .step(10.0)
-            .width(300.0)
-            .label("Step 10")
-            .on_slide(crate::Msg::Demo(crate::DemoMsg::Pack(
-                crate::PackMsg::RangeStep,
-            )))
-            .build(arena, t);
-        let quiet = RangeSlider::new(10.0, 40.0, 0.0, 100.0)
-            .width(300.0)
-            .show_value(false)
-            .build(arena, t);
-        let tight = RangeSlider::new(42.0, 58.0, 0.0, 100.0)
-            .width(300.0)
-            .label("Tight span")
-            .build(arena, t);
-        let wide = RangeSlider::new(5.0, 95.0, 0.0, 100.0)
-            .width(300.0)
-            .label("Wide span")
-            .build(arena, t);
-        let focused = RangeSlider::new(25.0, 75.0, 0.0, 100.0)
-            .width(300.0)
-            .label("Focused")
-            .focused(true)
-            .build(arena, t);
-        let disabled = RangeSlider::new(30.0, 70.0, 0.0, 100.0)
-            .width(300.0)
-            .label("Locked")
-            .disabled(true)
-            .build(arena, t);
-        let spans = div()
-            .col()
-            .gap(t.space.md)
-            .children([tight, wide, focused])
-            .build(arena);
+        let sizes = ui!(arena, t =>
+            Column(
+                gap: t.space.md,
+                children: [
+                    live(arena, ControlSize::Sm, "Small"),
+                    live(arena, ControlSize::Md, "Medium"),
+                    live(arena, ControlSize::Lg, "Large"),
+                ],
+            )
+        );
+        let stepped = ui!(arena, t =>
+            RangeSlider(
+                p.range_low,
+                p.range_high,
+                0.0,
+                100.0,
+                step: 10.0,
+                width: 300.0,
+                label: "Step 10",
+                on_slide: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::RangeStep)),
+            )
+        );
+        let quiet = ui!(arena, t =>
+            RangeSlider(10.0, 40.0, 0.0, 100.0, width: 300.0, show_value: false)
+        );
+        let disabled = ui!(arena, t =>
+            RangeSlider(30.0, 70.0, 0.0, 100.0, width: 300.0, label: "Locked", disabled: true)
+        );
+        let spans = ui!(arena, t =>
+            Column(
+                gap: t.space.md,
+                children: [
+                    RangeSlider(42.0, 58.0, 0.0, 100.0, width: 300.0, label: "Tight span"),
+                    RangeSlider(5.0, 95.0, 0.0, 100.0, width: 300.0, label: "Wide span"),
+                    RangeSlider(
+                        25.0,
+                        75.0,
+                        0.0,
+                        100.0,
+                        width: 300.0,
+                        label: "Focused",
+                        focused: true,
+                    ),
+                ],
+            )
+        );
         vec![
             self.example_frame(
                 arena,
@@ -126,36 +132,28 @@ impl DocsApp {
         t: &EayTheme,
         p: &crate::previews::ProductivityDemoState,
     ) -> Vec<NodeId> {
-        let currency = NumberInput::currency(p.amount)
-            .on_decrement(crate::Msg::Demo(crate::DemoMsg::Pack(
-                crate::PackMsg::NumDec,
-            )))
-            .on_increment(crate::Msg::Demo(crate::DemoMsg::Pack(
-                crate::PackMsg::NumInc,
-            )))
-            .build(arena, t);
-        let percent = NumberInput::new(18.5)
-            .decimals(1)
-            .suffix("%")
-            .range(0.0, 100.0)
-            .build(arena, t);
-        let millis = NumberInput::new(16.0)
-            .decimals(0)
-            .suffix("ms")
-            .range(1.0, 1000.0)
-            .build(arena, t);
-        let plain = NumberInput::new(1250.0).grouping(true).build(arena, t);
-        let at_min = NumberInput::new(0.0)
-            .range(0.0, 10.0)
-            .on_decrement(crate::Msg::Demo(crate::DemoMsg::Pack(
-                crate::PackMsg::NumDec,
-            )))
-            .build(arena, t);
-        let col = div()
-            .col()
-            .gap(t.space.md)
-            .children([currency, percent, millis, plain, at_min])
-            .build(arena);
+        let col = ui!(arena, t =>
+            Column(
+                gap: t.space.md,
+                children: [
+                    NumberInput::currency(p.amount)
+                        .on_decrement(crate::Msg::Demo(crate::DemoMsg::Pack(
+                            crate::PackMsg::NumDec,
+                        )))
+                        .on_increment(crate::Msg::Demo(crate::DemoMsg::Pack(
+                            crate::PackMsg::NumInc,
+                        ))),
+                    NumberInput(18.5, decimals: 1, suffix: "%", range: (0.0, 100.0)),
+                    NumberInput(16.0, decimals: 0, suffix: "ms", range: (1.0, 1000.0)),
+                    NumberInput(1250.0, grouping: true),
+                    NumberInput(
+                        0.0,
+                        range: (0.0, 10.0),
+                        on_decrement: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::NumDec)),
+                    ),
+                ],
+            )
+        );
         vec![self.example_frame(
             arena,
             "Currency, percent, unit, grouped, at min",
@@ -170,20 +168,22 @@ impl DocsApp {
         t: &EayTheme,
         p: &crate::previews::ProductivityDemoState,
     ) -> Vec<NodeId> {
-        let h12 = TimePicker::new(p.hour, p.minute)
-            .hour_12(true)
-            .on_toggle_period(crate::Msg::Demo(crate::DemoMsg::Pack(
-                crate::PackMsg::Period,
-            )))
-            .build(arena, t);
-        let h24 = TimePicker::new(p.hour, p.minute).build(arena, t);
-        let midnight = TimePicker::new(0, 0).hour_12(true).build(arena, t);
-        let noon = TimePicker::new(12, 0).hour_12(true).build(arena, t);
-        let col = div()
-            .col()
-            .gap(t.space.md)
-            .children([h12, h24, midnight, noon])
-            .build(arena);
+        let col = ui!(arena, t =>
+            Column(
+                gap: t.space.md,
+                children: [
+                    TimePicker(
+                        p.hour,
+                        p.minute,
+                        hour_12: true,
+                        on_toggle_period: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Period)),
+                    ),
+                    TimePicker(p.hour, p.minute),
+                    TimePicker(0, 0, hour_12: true),
+                    TimePicker(12, 0, hour_12: true),
+                ],
+            )
+        );
         vec![self.example_frame(
             arena,
             "12-hour, 24-hour, midnight, noon",
@@ -213,33 +213,28 @@ impl DocsApp {
             2 => ImagePhase::Error,
             _ => ImagePhase::Ready,
         };
-        let cover = Image::new(DEMO_IMAGE)
-            .size(120.0, 80.0)
-            .fit(ImageFit::Cover)
-            .phase(phase)
-            .on_click(crate::Msg::Demo(crate::DemoMsg::Pack(
-                crate::PackMsg::Image,
-            )))
-            .build(arena, t);
-        let contain = Image::new(DEMO_IMAGE)
-            .size(120.0, 80.0)
-            .fit(ImageFit::Contain)
-            .phase(ImagePhase::Ready)
-            .build(arena, t);
-        let loading = Image::new(DEMO_IMAGE)
-            .size(120.0, 80.0)
-            .phase(ImagePhase::Loading)
-            .build(arena, t);
-        let error = Image::new(DEMO_IMAGE)
-            .size(120.0, 80.0)
-            .phase(ImagePhase::Error)
-            .alt("Failed")
-            .build(arena, t);
-        let row = div()
-            .row()
-            .gap(t.space.md)
-            .children([cover, contain, loading, error])
-            .build(arena);
+        let row = ui!(arena, t =>
+            Row(
+                gap: t.space.md,
+                children: [
+                    Image(
+                        DEMO_IMAGE,
+                        size: (120.0, 80.0),
+                        fit: ImageFit::Cover,
+                        phase: phase,
+                        on_click: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Image)),
+                    ),
+                    Image(
+                        DEMO_IMAGE,
+                        size: (120.0, 80.0),
+                        fit: ImageFit::Contain,
+                        phase: ImagePhase::Ready,
+                    ),
+                    Image(DEMO_IMAGE, size: (120.0, 80.0), phase: ImagePhase::Loading),
+                    Image(DEMO_IMAGE, size: (120.0, 80.0), phase: ImagePhase::Error, alt: "Failed"),
+                ],
+            )
+        );
         vec![self.example_frame(
             arena,
             "Cover, contain, loading, error",
@@ -254,24 +249,24 @@ impl DocsApp {
         t: &EayTheme,
         p: &crate::previews::ProductivityDemoState,
     ) -> Vec<NodeId> {
-        let mut ring = |v: f32, size: f32, label: bool| {
-            CircularProgress::new(v)
-                .size(size)
-                .show_label(label)
-                .build(arena, t)
+        let ring = |arena: &mut UiArena, v: f32, size: f32, label: bool| {
+            ui!(arena, t =>
+                CircularProgress(v, size: size, show_label: label)
+            )
         };
-        let row = div()
-            .row()
-            .items_center()
-            .gap(t.space.lg)
-            .children([
-                ring(0.0, 48.0, true),
-                ring(0.25, 48.0, true),
-                ring(p.progress, 64.0, true),
-                ring(1.0, 48.0, true),
-                ring(p.progress, 48.0, false),
-            ])
-            .build(arena);
+        let row = ui!(arena, t =>
+            Row(
+                items_center,
+                gap: t.space.lg,
+                children: [
+                    ring(arena, 0.0, 48.0, true),
+                    ring(arena, 0.25, 48.0, true),
+                    ring(arena, p.progress, 64.0, true),
+                    ring(arena, 1.0, 48.0, true),
+                    ring(arena, p.progress, 48.0, false),
+                ],
+            )
+        );
         vec![self.example_frame(
             arena,
             "Empty, quarter, live, full, no label",
@@ -287,27 +282,29 @@ impl DocsApp {
         p: &crate::previews::ProductivityDemoState,
     ) -> Vec<NodeId> {
         let labels = ["Synced", "Syncing", "Offline"];
-        let live = StatusBar::new()
-            .item("main", None::<eayui_core::Action>)
-            .trailing(
-                labels[p.status_idx as usize % 3],
-                Some(eayui_core::Action::from(crate::Msg::Demo(
-                    crate::DemoMsg::Pack(crate::PackMsg::Status),
-                ))),
+        let col = ui!(arena, t =>
+            Column(
+                w_full,
+                gap: t.space.md,
+                children: [
+                    StatusBar(
+                        item: ("main", None::<eayui_core::Action>),
+                        trailing: (
+                            labels[p.status_idx as usize % 3],
+                            Some(eayui_core::Action::from(crate::Msg::Demo(
+                                crate::DemoMsg::Pack(crate::PackMsg::Status),
+                            ))),
+                        ),
+                    ),
+                    StatusBar(
+                        item: ("release", None::<eayui_core::Action>),
+                        item: ("wasm", None::<eayui_core::Action>),
+                        trailing: ("Building", None::<eayui_core::Action>),
+                        trailing: ("120 FPS", None::<eayui_core::Action>),
+                    ),
+                ],
             )
-            .build(arena, t);
-        let busy = StatusBar::new()
-            .item("release", None::<eayui_core::Action>)
-            .item("wasm", None::<eayui_core::Action>)
-            .trailing("Building", None::<eayui_core::Action>)
-            .trailing("120 FPS", None::<eayui_core::Action>)
-            .build(arena, t);
-        let col = div()
-            .col()
-            .w_full()
-            .gap(t.space.md)
-            .children([live, busy])
-            .build(arena);
+        );
         vec![self.example_frame(
             arena,
             "Clickable status and a dense bar",
@@ -322,21 +319,17 @@ impl DocsApp {
             LogLine::new(LogLevel::Warn, "overflow"),
             LogLine::new(LogLevel::Error, "shader failed"),
         ];
-        let all = LogViewer::new(lines.clone()).height(88.0).build(arena, t);
-        let errors = LogViewer::new(lines.clone())
-            .filter(LogLevel::Error)
-            .height(64.0)
-            .build(arena, t);
-        let search = LogViewer::new(lines)
-            .query("overflow")
-            .height(64.0)
-            .build(arena, t);
-        let col = div()
-            .col()
-            .w(360.0)
-            .gap(t.space.sm)
-            .children([all, errors, search])
-            .build(arena);
+        let col = ui!(arena, t =>
+            Column(
+                w: 360.0,
+                gap: t.space.sm,
+                children: [
+                    LogViewer(lines.clone(), height: 88.0),
+                    LogViewer(lines.clone(), filter: LogLevel::Error, height: 64.0),
+                    LogViewer(lines, query: "overflow", height: 64.0),
+                ],
+            )
+        );
         vec![self.example_frame(
             arena,
             "All, errors only, search",
@@ -346,19 +339,22 @@ impl DocsApp {
     }
 
     fn diff_variants(&self, arena: &mut UiArena, t: &EayTheme) -> Vec<NodeId> {
-        let edit = DiffViewer::new(line_diff("draw(old);\n", "draw(next);\n")).build(arena, t);
-        let insert = DiffViewer::new([
-            (DiffKind::Context, "fn main() {"),
-            (DiffKind::Add, "    run();"),
-            (DiffKind::Context, "}"),
-        ])
-        .build(arena, t);
-        let col = div()
-            .col()
-            .w(320.0)
-            .gap(t.space.md)
-            .children([edit, insert])
-            .build(arena);
+        let col = ui!(arena, t =>
+            Column(
+                w: 320.0,
+                gap: t.space.md,
+                children: [
+                    DiffViewer(line_diff("draw(old);\n", "draw(next);\n")),
+                    DiffViewer(
+                        [
+                            (DiffKind::Context, "fn main() {"),
+                            (DiffKind::Add, "    run();"),
+                            (DiffKind::Context, "}"),
+                        ],
+                    ),
+                ],
+            )
+        );
         vec![self.example_frame(
             arena,
             "Line edit and insertion",
@@ -374,51 +370,49 @@ impl DocsApp {
         p: &crate::previews::ProductivityDemoState,
     ) -> Vec<NodeId> {
         let labels = ["Staging", "Prod", "Rollback"];
-        let closed = SplitButton::new(
-            labels[p.split_choice as usize % 3],
-            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Split)),
-        )
-        .on_toggle(crate::Msg::Demo(crate::DemoMsg::Pack(
-            crate::PackMsg::Split,
-        )))
-        .open(p.split_open)
-        .item(SplitItem::new(
-            "Staging",
-            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(1))),
-        ))
-        .item(SplitItem::new(
-            "Prod",
-            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(2))),
-        ))
-        .item(SplitItem::new(
-            "Rollback",
-            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(3))),
-        ))
-        .build(arena, t);
-        let open = SplitButton::new(
-            "Deploy",
-            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Split)),
-        )
-        .open(true)
-        .item(SplitItem::new(
-            "Staging",
-            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(1))),
-        ))
-        .item(SplitItem::new(
-            "Prod",
-            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(2))),
-        ))
-        .item(SplitItem::new(
-            "Rollback",
-            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(3))),
-        ))
-        .build(arena, t);
-        let row = div()
-            .row()
-            .gap(t.space.xl)
-            .items_start()
-            .children([closed, open])
-            .build(arena);
+        let row = ui!(arena, t =>
+            Row(
+                gap: t.space.xl,
+                items_start,
+                children: [
+                    SplitButton(
+                        labels[p.split_choice as usize % 3],
+                        crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Split)),
+                        on_toggle: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Split)),
+                        open: p.split_open,
+                        item: SplitItem::new(
+                            "Staging",
+                            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(1))),
+                        ),
+                        item: SplitItem::new(
+                            "Prod",
+                            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(2))),
+                        ),
+                        item: SplitItem::new(
+                            "Rollback",
+                            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(3))),
+                        ),
+                    ),
+                    SplitButton(
+                        "Deploy",
+                        crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Split)),
+                        open: true,
+                        item: SplitItem::new(
+                            "Staging",
+                            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(1))),
+                        ),
+                        item: SplitItem::new(
+                            "Prod",
+                            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(2))),
+                        ),
+                        item: SplitItem::new(
+                            "Rollback",
+                            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(3))),
+                        ),
+                    ),
+                ],
+            )
+        );
         vec![self.example_frame(
             arena,
             "Closed and open",
@@ -433,16 +427,13 @@ impl DocsApp {
         t: &EayTheme,
         p: &crate::previews::ProductivityDemoState,
     ) -> Vec<NodeId> {
-        let opacity = NumberInput::new(p.progress as f64 * 100.0)
-            .decimals(0)
-            .suffix("%")
-            .build(arena, t);
+        let opacity = ui!(arena, t =>
+            NumberInput(p.progress as f64 * 100.0, decimals: 0, suffix: "%")
+        );
         let budget = NumberInput::currency(p.amount).build(arena, t);
-        let panel = PropertyInspector::new()
-            .width(300.0)
-            .row("Opacity", opacity)
-            .row("Budget", budget)
-            .build(arena, t);
+        let panel = ui!(arena, t =>
+            PropertyInspector(width: 300.0, row: ("Opacity", opacity), row: ("Budget", budget))
+        );
         vec![self.example_frame(
             arena,
             "Two rows",
@@ -457,28 +448,27 @@ impl DocsApp {
         t: &EayTheme,
         p: &crate::previews::ProductivityDemoState,
     ) -> Vec<NodeId> {
-        let idle = CopyButton::new(
-            "Copy",
-            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Copy)),
-        )
-        .build(arena, t);
-        let done = CopyButton::new(
-            "Copy",
-            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Copy)),
-        )
-        .copied(true)
-        .build(arena, t);
-        let live = CopyButton::new(
-            "Copy token",
-            crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Copy)),
-        )
-        .copied(p.copied)
-        .build(arena, t);
-        let row = div()
-            .row()
-            .gap(t.space.md)
-            .children([idle, done, live])
-            .build(arena);
+        let row = ui!(arena, t =>
+            Row(
+                gap: t.space.md,
+                children: [
+                    CopyButton(
+                        "Copy",
+                        crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Copy)),
+                    ),
+                    CopyButton(
+                        "Copy",
+                        crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Copy)),
+                        copied: true,
+                    ),
+                    CopyButton(
+                        "Copy token",
+                        crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Copy)),
+                        copied: p.copied,
+                    ),
+                ],
+            )
+        );
         vec![self.example_frame(
             arena,
             "Idle, copied, live",
@@ -493,42 +483,46 @@ impl DocsApp {
         t: &EayTheme,
         p: &crate::previews::ProductivityDemoState,
     ) -> Vec<NodeId> {
-        let mixed = NotificationCenter::new([
-            Notice::new(
-                "Build",
-                "GPU bundle ready",
-                !p.notice_read,
-                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
-            ),
-            Notice::new(
-                "Sync",
-                "Theme tokens saved",
-                false,
-                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
-            ),
-        ])
-        .build(arena, t);
-        let unread = NotificationCenter::new([
-            Notice::new(
-                "Alert",
-                "Shader failed",
-                true,
-                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
-            ),
-            Notice::new(
-                "Review",
-                "Two comments",
-                true,
-                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
-            ),
-        ])
-        .build(arena, t);
-        let row = div()
-            .row()
-            .gap(t.space.md)
-            .items_start()
-            .children([mixed, unread])
-            .build(arena);
+        let row = ui!(arena, t =>
+            Row(
+                gap: t.space.md,
+                items_start,
+                children: [
+                    NotificationCenter(
+                        [
+                            Notice::new(
+                                "Build",
+                                "GPU bundle ready",
+                                !p.notice_read,
+                                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
+                            ),
+                            Notice::new(
+                                "Sync",
+                                "Theme tokens saved",
+                                false,
+                                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
+                            ),
+                        ],
+                    ),
+                    NotificationCenter(
+                        [
+                            Notice::new(
+                                "Alert",
+                                "Shader failed",
+                                true,
+                                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
+                            ),
+                            Notice::new(
+                                "Review",
+                                "Two comments",
+                                true,
+                                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
+                            ),
+                        ],
+                    ),
+                ],
+            )
+        );
         vec![self.example_frame(
             arena,
             "Mixed and all unread",

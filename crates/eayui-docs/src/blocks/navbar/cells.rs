@@ -100,11 +100,13 @@ fn density(arena: &mut UiArena, t: &EayTheme, index: usize, w: f32) -> Vec<NodeI
                         children: [
                             for (i, (label, n)) in TABS[..shown].iter().enumerate() {
                                 let on = i == active;
-                                let l = if on { ui!(arena, t =>
-                                    Text(*label, color: c.text, size: fs, weight: Medium)
-                                ) } else { ui!(arena, t =>
-                                    Text(*label, color: c.text_muted, size: fs)
-                                ) };
+                                let l = if on {
+                                    ui!(arena, t =>
+                                        Text(*label, color: c.text, size: fs, weight: Medium)
+                                    )
+                                } else {
+                                    ui!(arena, t => Text(*label, color: c.text_muted, size: fs))
+                                };
                                 Row(
                                     items_center,
                                     gap: lerp(6.0, 4.0),

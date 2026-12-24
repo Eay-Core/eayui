@@ -155,6 +155,20 @@ pub(super) fn pick_arms(text: &str, on: &str, hit: &dyn Fn(&str) -> bool) -> Str
     text
 }
 
+/// `text` without the one-line `let`s that nothing reads any more: other arms used them.
+pub(super) fn drop_unused(mut text: String) -> String {
+    let word = |c: char| c.is_alphanumeric() || c == '_';
+    while let Some(line) = text.lines().find_map(|line| {
+        let name = line.strip_prefix("    let ")?.split_once(" = ")?.0;
+        let plain = line.ends_with(';') && name.chars().all(word);
+        (plain && text.split(|c| !word(c)).filter(|w| *w == name).count() == 1)
+            .then(|| format!("{line}\n"))
+    }) {
+        text = text.replacen(&line, "", 1);
+    }
+    text
+}
+
 /// The expression of the arm that `hit` picks, moved left by one step.
 fn arm(body: &str, indent: usize, hit: &dyn Fn(&str) -> bool) -> Option<String> {
     let mut arms: Vec<Vec<&str>> = Vec::new();

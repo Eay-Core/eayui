@@ -116,9 +116,12 @@ fn feed(arena: &mut UiArena, cx: &Cx) -> NodeId {
                         );
                         (
                             ui!(arena, t => Avatar(name, custom_size: 38.0)),
-                            [ui!(arena, t => Text(name, color: c.text, size: 13.0, weight: Medium)), ui!(arena, t =>
-                                Text(when, color: c.text_muted, size: 11.5)
-                            )],
+                            [
+                                ui!(arena, t =>
+                                    Text(name, color: c.text, size: 13.0, weight: Medium)
+                                ),
+                                ui!(arena, t => Text(when, color: c.text_muted, size: 11.5)),
+                            ],
                             scenery(arena, seed, 150.0, t.radius.md),
                             vec![words],
                         )
@@ -213,10 +216,10 @@ fn in_parts(arena: &mut UiArena, cx: &Cx) -> NodeId {
 
     let name = if there(0) {
         vec![
+            ui!(arena, t => Text("Good morning, Ida", color: c.text, size: 21.0, weight: SemiBold)),
             ui!(arena, t =>
-                Text("Good morning, Ida", color: c.text, size: 21.0, weight: SemiBold)
+                Text("Thursday, and the kiln is warm", color: c.text_muted, size: 13.0)
             ),
-            ui!(arena, t => Text("Thursday, and the kiln is warm", color: c.text_muted, size: 13.0)),
         ]
     } else {
         vec![
@@ -318,9 +321,13 @@ fn in_parts(arena: &mut UiArena, cx: &Cx) -> NodeId {
                     let kids = if there(3) {
                         let who_face = ui!(arena, t => Avatar(who, custom_size: 32.0));
                         let words = two_lines(arena, t, who, what);
-                        vec![who_face, words, ui!(arena, t =>
-                            Text(sum, color: c.text_muted, size: 11.0, family: Mono, no_wrap)
-                        )]
+                        vec![
+                            who_face,
+                            words,
+                            ui!(arena, t =>
+                                Text(sum, color: c.text_muted, size: 11.0, family: Mono, no_wrap)
+                            ),
+                        ]
                     } else {
                         vec![
                             Skeleton::circle(32.0).animate(runs).build(arena, t),
@@ -356,9 +363,9 @@ fn in_parts(arena: &mut UiArena, cx: &Cx) -> NodeId {
             children: [
                 // One bar for each part, as long as the part took.
                 for (k, (label, secs)) in PARTS.iter().enumerate() {
-                    let part = |arena: &mut UiArena, grow: f32, color: Rgba| { ui!(arena, t =>
-                        Container(grow: grow, basis_0, h_full, bg: color)
-                    ) };
+                    let part = |arena: &mut UiArena, grow: f32, color: Rgba| {
+                        ui!(arena, t => Container(grow: grow, basis_0, h_full, bg: color))
+                    };
                     let far = at.min(*secs) / end;
                     let color = if there(k) { c.success } else { c.accent };
                     let took = if there(k) {
