@@ -6,7 +6,6 @@
 use crate::DocsApp;
 use crate::blocks::catalog::{BlockCategory, BlockEntry, STD_FAQ_RESPONSIVE, STD_FAQ_THEME};
 use crate::blocks::navbar::{flag, group, key, pick, set, stage, toggle};
-use crate::code_syntax::CodeSyntax;
 use eayui_components::{Icon, IconKind};
 use eayui_core::{
     CursorStyle, EayTheme, NodeId, Rgba, UiArena, auto_drag_action, auto_step_action, div, text,
@@ -37,7 +36,7 @@ macro_rules! pr {
             short_name: $short,
             title: $title,
             category: BlockCategory::Pricing,
-            subgroup: Some($sub),
+            subgroup: $sub,
             summary: $sum,
             overview: $sum,
             widgets: WIDGETS,
@@ -83,17 +82,6 @@ pub(super) fn render(app: &DocsApp, arena: &mut UiArena, index: usize, w: f32) -
         _ => return None,
     };
     Some(stage(arena, t, vec![body]))
-}
-
-/// Copyable snippet for Pricing block `index` (`None` if not owned here).
-pub(super) fn snippet(index: usize, syntax: CodeSyntax) -> Option<&'static str> {
-    if !(280..=287).contains(&index) {
-        return None;
-    }
-    Some(match syntax {
-        CodeSyntax::UiMacro => PRICING_UI,
-        CodeSyntax::Builder => PRICING_BUILDER,
-    })
 }
 
 // ── Shared data & helpers ───────────────────────────────────────────────────
@@ -431,51 +419,6 @@ fn currency(arena: &mut UiArena, t: &EayTheme, index: usize, narrow: bool) -> No
         vec![switch, row],
     )
 }
-
-const PRICING_UI: &str = r#"use eayui_components::ui;
-use eayui_core::auto_set_action;
-
-let yearly = arena.auto_int(BILLING_KEY, 0, 0, 1) == 1;
-let price = arena.animate_spring(PRICE_KEY, if yearly { 29.0 * 0.8 } else { 29.0 });
-
-let card = ui!(arena, theme =>
-    Column(
-        gap: 8.0, p: 18.0,
-        rounded: theme.radius.lg,
-        bg: theme.colors.surface,
-        border: (1.5, theme.colors.accent),
-        children: [
-            Text("Team", weight: SemiBold),
-            Text(format!("${price:.0}"), weight: SemiBold, size: 28.0),
-            Text(if yearly { "/mo, billed yearly" } else { "/month" }),
-            Container(on_click: auto_set_action(BILLING_KEY, if yearly { 0 } else { 1 }),
-                child: Text("Toggle billing")),
-        ],
-    )
-);"#;
-
-const PRICING_BUILDER: &str = r#"use eayui_core::{auto_set_action, div, text, text_semibold, CursorStyle};
-
-let c = &theme.colors;
-let yearly = arena.auto_int(BILLING_KEY, 0, 0, 1) == 1;
-let price = arena.animate_spring(PRICE_KEY, if yearly { 29.0 * 0.8 } else { 29.0 });
-
-let name = text_semibold(arena, "Team", c.text, 14.0);
-let amount = text_semibold(arena, format!("${price:.0}"), c.text, 28.0);
-let toggle = div()
-    .cursor(CursorStyle::Pointer)
-    .on_click(auto_set_action(BILLING_KEY, if yearly { 0 } else { 1 }))
-    .child(text(arena, "Toggle billing", c.accent, 12.5))
-    .build(arena);
-let card = div()
-    .col()
-    .gap(8.0)
-    .p(18.0)
-    .rounded(theme.radius.lg)
-    .bg(c.surface)
-    .border(1.5, c.accent)
-    .children([name, amount, toggle])
-    .build(arena);"#;
 
 #[cfg(test)]
 mod tests {

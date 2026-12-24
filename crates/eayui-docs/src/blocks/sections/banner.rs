@@ -9,7 +9,6 @@ use crate::blocks::catalog::{BlockCategory, BlockEntry, STD_FAQ_RESPONSIVE, STD_
 use crate::blocks::navbar::{
     ROUTES, bar, brand, flag, group, key, link, page_stub, pick, set, stage, toggle,
 };
-use crate::code_syntax::CodeSyntax;
 use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind};
 use eayui_core::{
     CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_no_wrap,
@@ -37,7 +36,7 @@ macro_rules! bn {
             short_name: $short,
             title: $title,
             category: BlockCategory::Banner,
-            subgroup: Some($sub),
+            subgroup: $sub,
             summary: $sum,
             overview: $sum,
             widgets: WIDGETS,
@@ -94,17 +93,6 @@ pub(super) fn render(app: &DocsApp, arena: &mut UiArena, index: usize, w: f32) -
         _ => return None,
     };
     Some(stage(arena, t, kids))
-}
-
-/// Copyable snippet for banner `index`.
-pub(super) fn snippet(index: usize, syntax: CodeSyntax) -> Option<&'static str> {
-    if !(288..=295).contains(&index) {
-        return None;
-    }
-    Some(match syntax {
-        CodeSyntax::UiMacro => more::BANNER_UI,
-        CodeSyntax::Builder => more::BANNER_BUILDER,
-    })
 }
 
 // ── Shared pieces ───────────────────────────────────────────────────────────

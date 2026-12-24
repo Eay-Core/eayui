@@ -11,7 +11,7 @@ Related references:
 - Usage notes, builder method highlights, and recipes: [`skills/eayui/references/components.md`](../skills/eayui/references/components.md)
 - Icons: `eayui-icons` ships <!-- gen:icons -->1,064<!-- /gen:icons --> rounded-line GPU SDF icons across <!-- gen:icon_categories -->47<!-- /gen:icon_categories --> categories (`Icon::new(IconKind::…)`); browse them at `/icons` in the docs portal.
 - Charts beyond `Chart` and `Sparkline`: the `eayui_components::viz` module (scatter, histogram, heatmap, sankey, candlestick, and more) is documented in the `/charts` gallery, not as individual catalog entries.
-- Blocks: full-screen templates across 42 categories live in the `/blocks` explorer of `eayui-docs`.
+- Blocks: full-screen templates across 61 categories live in the `/blocks` explorer of `eayui-docs`.
 
 <!-- gen:catalog -->
 | Category | Components |
@@ -222,7 +222,7 @@ Related references:
 | `AnimatedIcon` | Any icon in the set with a spin, pulse, bounce, wiggle, heartbeat or fade motion, looping or only on hover. |
 | `GlassPanel` | Liquid glass container that bends, colour-splits and rim-lights the content behind it (optics ported from rust-glass). Any div can use it via `.liquid_glass(..)`, and any component via `.decoration(BoxDecoration::new().liquid_glass(..))`. It sees only this window; to see the desktop through a transparent window, use `div().system_glass(SystemGlass::REGULAR)`. Try the playground below. |
 | `PatternBackground` | Dot, grid or plus pattern that fades towards its edges and swells under the pointer. Put it behind a hero or section. |
-| `DeviceMockup` | Sculpted 3D hardware frames for iPhone, Android, Tablet, and Laptop with extruded metallic depth, physical buttons, camera cutouts, specular glass reflection, and spring-damped 3D pointer parallax. |
+| `DeviceMockup` | Sculpted 3D hardware frames for phones, a foldable, tablet, laptop, monitor, TV, watches and a handheld console, with extruded metallic depth, physical buttons, camera cutouts, specular glass reflection, and spring-damped 3D pointer parallax. |
 | `TextReveal` | Headline that assembles itself: each word or letter fades and slides into place a beat after the one before it. Plays once per key, or when scrolled into view. |
 | `RollingNumber` | Odometer counter: only the digits that changed roll, up when the value rises and down when it falls. Fixed-width slots keep the number from jittering sideways. |
 | `LoadingDots` | Row of dots that take turns moving: the typing / thinking indicator for waits too short or too vague for a progress bar. |

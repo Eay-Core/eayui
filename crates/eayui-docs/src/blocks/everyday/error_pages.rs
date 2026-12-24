@@ -1,63 +1,34 @@
 //! Error pages: a lost page and a service that is down.
 
 use super::*;
-use eayui_components::TextInput;
 
-pub(super) const FAMILY: Family = Family {
-    blocks: &[
-        (
-            entry(
-                (308, "error-lost-page", "Lost Page", "Lost Page (404)"),
-                BlockCategory::ErrorPages,
-                "Friendly 404 with a search field and three likely destinations.",
-                "A dead end becomes a junction: the page says what was missing, offers a search and lists the places people usually wanted.",
-                &["text-input"],
-            ),
-            lost,
+pub(super) const FAMILY: Family = &[
+    (
+        entry(
+            (308, "error-lost-page", "Lost Page", "Lost Page (404)"),
+            (BlockCategory::ErrorPages, "Missing pages"),
+            "Friendly 404 with a search field and three likely destinations.",
+            "A dead end becomes a junction: the page says what was missing, offers a search and lists the places people usually wanted.",
+            &["text-input"],
         ),
-        (
-            entry(
-                (
-                    309,
-                    "error-service-down",
-                    "Service Down",
-                    "Service Down (503)",
-                ),
-                BlockCategory::ErrorPages,
-                "Outage page that names what still works and lets people ask for a notice.",
-                "Each service has its own line, so a partial outage does not look like a total one. Retry shows a busy state.",
-                &["badge", "button", "separator"],
+        lost,
+    ),
+    (
+        entry(
+            (
+                309,
+                "error-service-down",
+                "Service Down",
+                "Service Down (503)",
             ),
-            down,
+            (BlockCategory::ErrorPages, "Outages"),
+            "Outage page that names what still works and lets people ask for a notice.",
+            "Each service has its own line, so a partial outage does not look like a total one. Retry shows a busy state.",
+            &["badge", "button", "separator"],
         ),
-    ],
-    ui: r#"use eayui_components::{Button, ButtonVariant, TextInput, ui};
-
-let lost = ui!(arena, theme => Column(w_full, items_center, gap: 16.0, p: 40.0, bg: theme.colors.canvas, children: [
-    Text("404", size: 72.0, weight: SemiBold, color: theme.colors.accent),
-    Text("This page wandered off", size: 22.0, weight: SemiBold),
-    TextInput("", placeholder: "Search the site"),
-    Row(wrap, gap: 8.0, children: [for item in likely_destinations { item }]),
-    Button("Back to the start", variant: ButtonVariant::Primary, on_click: Msg::Home),
-]));"#,
-    builder: r#"let services = [("Bookings", true), ("Payments", false), ("Messages", true)];
-let rows: Vec<NodeId> = services
-    .iter()
-    .map(|(name, up)| {
-        let state = if *up {
-            Badge::new("Working").tone(BadgeTone::Success)
-        } else {
-            Badge::new("Down").tone(BadgeTone::Danger)
-        };
-        div()
-            .row()
-            .w_full()
-            .justify_between()
-            .children([text(arena, *name, theme.colors.text, 13.0), state.build(arena, theme)])
-            .build(arena)
-    })
-    .collect();"#,
-};
+        down,
+    ),
+];
 
 fn lost(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);

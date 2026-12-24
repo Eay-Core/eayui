@@ -5,7 +5,6 @@
 use crate::DocsApp;
 use crate::blocks::catalog::{BlockCategory, BlockEntry, STD_FAQ_RESPONSIVE, STD_FAQ_THEME};
 use crate::blocks::navbar::{bar, brand, btn, group, key, pick, set, spread, stage, toggle};
-use crate::code_syntax::CodeSyntax;
 use eayui_components::{
     Button, ButtonVariant, ControlSize, DeviceKind, DeviceMockup, DeviceTilt, Icon, IconKind,
     Marquee,
@@ -40,7 +39,7 @@ macro_rules! hb {
             short_name: $short,
             title: $title,
             category: BlockCategory::Hero,
-            subgroup: Some($sub),
+            subgroup: $sub,
             summary: $sum,
             overview: $sum,
             widgets: HERO_WIDGETS,
@@ -93,17 +92,6 @@ pub(super) fn render(app: &DocsApp, arena: &mut UiArena, index: usize, w: f32) -
         _ => return None,
     };
     Some(stage(arena, t, kids))
-}
-
-/// Copyable snippet for hero block `index` (`None` if not owned here).
-pub(super) fn snippet(index: usize, syntax: CodeSyntax) -> Option<&'static str> {
-    if !(250..=261).contains(&index) {
-        return None;
-    }
-    Some(match syntax {
-        CodeSyntax::UiMacro => HERO_UI,
-        CodeSyntax::Builder => HERO_BUILDER,
-    })
 }
 
 // ── Shared pieces ───────────────────────────────────────────────────────────
@@ -522,67 +510,3 @@ fn app_download(arena: &mut UiArena, t: &EayTheme, index: usize, narrow: bool) -
     let top = nav(arena, t, "Streakly", IconKind::Flame);
     vec![top, split(arena, narrow, left, right)]
 }
-
-const HERO_UI: &str = r#"use eayui_components::{Button, ButtonVariant, ui};
-use eayui_core::auto_set_action;
-
-const VIEW_KEY: u64 = 0x4845_0001;
-let view = arena.auto_int(VIEW_KEY, 0, 0, 2) as usize;
-
-let hero = ui!(arena, theme =>
-    Row(w_full, items_center, gap: 32.0, p: 32.0, children: [
-        Column(grow: 1.0, gap: 14.0, children: [
-            Text("Plans that keep up with the work", weight: Bold, size: 28.0),
-            Text("One workspace for roadmaps and launches.", color: theme.colors.text_muted),
-            Row(gap: 8.0, children: [
-                Button("Start free", variant: ButtonVariant::Primary),
-                Button("See it live", variant: ButtonVariant::Outline),
-            ]),
-            Row(gap: 4.0, children: [
-                for (i, v) in ["Board", "List", "Calendar"].iter().enumerate() {
-                    Button(*v,
-                        variant: if i == view { ButtonVariant::Secondary } else { ButtonVariant::Ghost },
-                        on_click: auto_set_action(VIEW_KEY, i as u16))
-                }
-            ]),
-        ]),
-        Container(grow: 1.0, rounded: theme.radius.lg, bg: theme.colors.surface,
-            child: app_window(view)),
-    ])
-);"#;
-
-const HERO_BUILDER: &str = r#"use eayui_components::{Button, ButtonVariant, ControlSize};
-use eayui_core::{auto_set_action, div, text, text_bold};
-
-const VIEW_KEY: u64 = 0x4845_0001;
-let view = arena.auto_int(VIEW_KEY, 0, 0, 2) as usize;
-let c = &theme.colors;
-
-let h1 = text_bold(arena, "Plans that keep up with the work", c.text, 28.0);
-let sub = text(arena, "One workspace for roadmaps and launches.", c.text_muted, 14.0);
-let start = Button::new("Start free")
-    .size(ControlSize::Sm)
-    .variant(ButtonVariant::Primary)
-    .build(arena, theme);
-let tabs: Vec<_> = ["Board", "List", "Calendar"]
-    .iter()
-    .enumerate()
-    .map(|(i, v)| {
-        Button::new(*v)
-            .size(ControlSize::Sm)
-            .variant(if i == view { ButtonVariant::Secondary } else { ButtonVariant::Ghost })
-            .on_click(auto_set_action(VIEW_KEY, i as u16))
-            .build(arena, theme)
-    })
-    .collect();
-let tabs = div().row().gap(4.0).children(tabs).build(arena);
-let copy = div().col().grow(1.0).gap(14.0).children([h1, sub, start, tabs]).build(arena);
-let window = app_window(arena, theme, view);
-let hero = div()
-    .row()
-    .w_full()
-    .items_center()
-    .gap(32.0)
-    .p(32.0)
-    .children([copy, window])
-    .build(arena);"#;

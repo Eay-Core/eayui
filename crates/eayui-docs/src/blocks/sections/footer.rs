@@ -7,7 +7,6 @@
 use crate::DocsApp;
 use crate::blocks::catalog::{BlockCategory, BlockEntry, STD_FAQ_RESPONSIVE, STD_FAQ_THEME};
 use crate::blocks::navbar::{brand, flag, group, key, page_stub, pick, set, spread, stage, toggle};
-use crate::code_syntax::CodeSyntax;
 use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind};
 use eayui_core::{
     BorderSides, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono,
@@ -35,7 +34,7 @@ macro_rules! fb {
             short_name: $short,
             title: $title,
             category: BlockCategory::Footer,
-            subgroup: Some($sub),
+            subgroup: $sub,
             summary: $sum,
             overview: $sum,
             widgets: WIDGETS,
@@ -92,17 +91,6 @@ pub(super) fn render(app: &DocsApp, arena: &mut UiArena, index: usize, w: f32) -
     };
     let page = page_stub(arena, t, 90.0);
     Some(stage(arena, t, vec![page, foot]))
-}
-
-/// Copyable snippet for footer `index`.
-pub(super) fn snippet(index: usize, syntax: CodeSyntax) -> Option<&'static str> {
-    if !(262..=271).contains(&index) {
-        return None;
-    }
-    Some(match syntax {
-        CodeSyntax::UiMacro => more::FOOTER_UI,
-        CodeSyntax::Builder => more::FOOTER_BUILDER,
-    })
 }
 
 // ── Shared footer pieces ────────────────────────────────────────────────────

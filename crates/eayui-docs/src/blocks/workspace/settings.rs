@@ -263,8 +263,6 @@ impl DocsApp {
                 index: 4,
                 slug: "settings-01",
                 title: "Multi-Tab Workspace Settings",
-                description: "Real 4-panel settings layout switching live between Profile, GPU Renderer, Shortcuts, and Notifications.",
-                code: "div().row().w_full().bg(c.surface).border(1.0, c.border).rounded(t.radius.lg)\n    .children([settings_sidebar, active_settings_panel])\n    .build(arena)",
             },
             stagger_order,
             preview_w,

@@ -10,6 +10,7 @@ mod mobile_bar;
 mod overview_grid;
 pub(crate) mod sections;
 pub(crate) mod sidebar;
+mod sidebar_scroll;
 
 pub(crate) use chrome::BlockMeta;
 pub(crate) use detail::install_copy_payload;

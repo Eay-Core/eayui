@@ -133,4 +133,50 @@ mod tests {
         assert!(h.click(first.title));
         assert_eq!(h.app().blocks.selected_block, Some(first.index));
     }
+
+    #[test]
+    fn a_narrow_block_page_folds_its_sections_into_a_menu_that_jumps() {
+        let mut app = DocsApp::new(Route::Blocks);
+        app.apply_url_state("#/blocks/settings-01");
+        let mut h = TestHarness::with_size(app, 1000.0, 800.0);
+        h.advance(1.0);
+        assert!(!h.click("Related"));
+        assert!(h.click("On this page"));
+        h.advance(1.0);
+        assert!(h.click("Related"));
+        h.advance(2.0);
+        let main = h.app().current_main_scroll_id();
+        assert!(h.arena().scroll_offset(main) > 400.0);
+    }
+
+    #[test]
+    fn every_block_page_opens_at_its_top() {
+        let mut app = DocsApp::new(Route::Blocks);
+        app.apply_url_state("#/blocks/settings-01");
+        let first = app.current_main_scroll_id();
+        app.apply_url_state("#/blocks/chat-channels");
+        assert_ne!(app.current_main_scroll_id(), first);
+        app.apply_url_state("#/blocks");
+        assert_eq!(app.current_main_scroll_id(), crate::SCROLL_MAIN + 102);
+    }
+
+    #[test]
+    fn a_category_narrows_to_a_subgroup_and_can_be_a_list() {
+        let mut app = DocsApp::new(Route::Blocks);
+        app.apply_url_state("#/blocks");
+        app.blocks.filter_category = Some(crate::blocks::catalog::BlockCategory::Banner);
+        let mut h = TestHarness::with_size(app, 1440.0, 900.0);
+        h.advance(0.5);
+        assert!(h.click("System notices"));
+        h.advance(0.5);
+        assert!(h.click("List"));
+        h.advance(0.5);
+        let labels = h.arena().nodes.iter().filter_map(|n| n.accessible.as_ref());
+        let labels: Vec<_> = labels.map(|a| a.label.to_string()).collect();
+        let banners = BLOCKS.iter().filter(|b| b.slug.starts_with("banner-"));
+        for b in banners {
+            let shown = labels.iter().any(|l| l == b.title);
+            assert_eq!(shown, b.subgroup == "System notices", "{}", b.slug);
+        }
+    }
 }

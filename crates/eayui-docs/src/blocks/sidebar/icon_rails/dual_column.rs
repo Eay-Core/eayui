@@ -517,8 +517,6 @@ impl DocsApp {
                 index: 27,
                 slug: "sidebar-dual-column",
                 title: "Dual-Column Split Icon Rail",
-                description: "56px primary domain icon rail paired with a spring-collapsible 216px secondary navigation column.",
-                code: "",
             },
             order,
             preview_w,

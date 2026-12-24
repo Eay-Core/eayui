@@ -154,16 +154,7 @@ pub(super) fn render_rail_block(
         .children([header, list])
         .build(arena);
 
-    app.block_card(
-        arena,
-        index,
-        entry.slug,
-        entry.title,
-        entry.summary,
-        body,
-        max_w,
-        order,
-    )
+    app.block_card(arena, index, entry.slug, entry.title, body, max_w, order)
 }
 
 #[allow(clippy::too_many_arguments)]

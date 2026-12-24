@@ -299,8 +299,6 @@ impl DocsApp {
                 index: 24,
                 slug: "sidebar-inset",
                 title: "Inset Canvas Sidebar Variant",
-                description: "Flush navigation rail paired with a rounded, bordered inset surface workspace card.",
-                code: "",
             },
             order,
             preview_w,

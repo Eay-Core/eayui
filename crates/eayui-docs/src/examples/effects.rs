@@ -9,7 +9,7 @@ use eayui_components::{
     DeviceMockup, DeviceTilt, DockItem, GlassPanel, GlowCard, Icon, IconDock, IconKind, IconMotion,
     LiquidGlass, OrbitingCircles, PatternKind, PulseRings, WordRotate,
 };
-use eayui_core::{NodeId, UiArena, div};
+use eayui_core::{NodeId, Rgba, UiArena, div, text, text_semibold};
 
 impl DocsApp {
     pub(super) fn examples_effects(&self, arena: &mut UiArena, id: ComponentId) -> Vec<NodeId> {
@@ -360,6 +360,34 @@ impl DocsApp {
                 .scale(0.76)
                 .build(arena, t);
 
+                let watches = [
+                    (DeviceKind::Watch, 0xF0674F, "Coral strap"),
+                    (DeviceKind::RoundWatch, 0x5F7A4C, "Moss strap"),
+                ]
+                .map(|(kind, band, name)| {
+                    let time = text_semibold(arena, "10:09", c.text, 52.0);
+                    let name = text(arena, name, c.text_muted, 15.0);
+                    let face = div()
+                        .col()
+                        .h_full()
+                        .items_center()
+                        .justify_center()
+                        .children([time, name])
+                        .build(arena);
+                    DeviceMockup::new(kind, face)
+                        .id(0xDE41_E004 + u64::from(band))
+                        .screen_width(190.0)
+                        .band(Rgba::hex(band))
+                        .scale(0.8)
+                        .build(arena, t)
+                });
+                let watches = div()
+                    .row()
+                    .wrap()
+                    .justify_center()
+                    .children(watches)
+                    .build(arena);
+
                 vec![
                     self.example_frame(
                         arena,
@@ -372,6 +400,12 @@ impl DocsApp {
                         "Sculpted 3D Laptop",
                         "Full display lid, camera notch, metallic hinge spine, keyboard well, and front aluminum lip.",
                         laptop,
+                    ),
+                    self.example_frame(
+                        arena,
+                        "Watches",
+                        "`.screen_width(190.0)` lays the face out at the size of a real watch, `.band(..)` colours the strap.",
+                        watches,
                     ),
                 ]
             }

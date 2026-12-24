@@ -1,10 +1,10 @@
 //! Lower sections (`Installation`, `Overview`, `FAQ`, `Related`) and `All blocks`
 //! overview directory for the `/blocks` explorer.
 
+use super::overview_grid::{Flow, View};
 use crate::blocks::catalog::{BLOCKS, BlockEntry, block_order_pos, find_block_by_index};
-use crate::blocks::snippets::block_snippet;
 use crate::catalog::COMPONENTS;
-use crate::code_syntax::CodeSyntax;
+use crate::source::block_code;
 use crate::{ANCHOR_BLK_FAQ, ANCHOR_BLK_INSTALL, ANCHOR_BLK_OVERVIEW, ANCHOR_BLK_RELATED, DocsApp};
 use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind, Separator};
 use eayui_core::{
@@ -14,7 +14,7 @@ use eayui_core::{
 
 /// Returns the clipboard payload for the active Installation card tab (`0=Cargo, 1=Prompt, 2=Manual`).
 #[must_use]
-pub(crate) fn install_copy_payload(block_idx: usize, tab: usize, syntax: CodeSyntax) -> String {
+pub(crate) fn install_copy_payload(block_idx: usize, tab: usize) -> String {
     let entry = find_block_by_index(block_idx).unwrap_or(&BLOCKS[0]);
     match tab {
         0 => format!(
@@ -27,7 +27,7 @@ pub(crate) fn install_copy_payload(block_idx: usize, tab: usize, syntax: CodeSyn
             entry.slug,
             entry.widgets.join(", ")
         ),
-        _ => block_snippet(block_idx, syntax).to_string(),
+        _ => block_code(block_idx).to_string(),
     }
 }
 
@@ -236,13 +236,12 @@ impl DocsApp {
                     .build(arena)
             }
             _ => {
-                let code = block_snippet(entry.index, self.code_syntax);
                 let filename = format!("src/blocks/{}.rs", entry.slug.replace('-', "_"));
-                let block = self.render_syntax_code_block(
+                let block = self.render_source_card(
                     arena,
+                    0x1000 + entry.index as u64,
                     &filename,
-                    code,
-                    true,
+                    block_code(entry.index),
                     crate::Msg::Block(crate::BlockMsg::Explorer(
                         crate::block_msg::ExplorerBlockMsg::BlocksInstallCopy,
                     )),
@@ -421,7 +420,14 @@ impl DocsApp {
             }
         }
 
-        let grid = self.render_block_cards(arena, &related, avail_w, &mut 1e6);
+        let grid = {
+            let mut flow = Flow {
+                view: View::Large,
+                y: 1e6,
+                salt: 0,
+            };
+            self.render_block_cards(arena, &related, avail_w, &mut flow)
+        };
 
         div()
             .col()

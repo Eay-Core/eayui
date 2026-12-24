@@ -20,6 +20,14 @@ pub enum Msg {
     DismissAnnounce,
     /// Open or close the menu on narrow viewports.
     ToggleNavMenu,
+    /// A click on this navbar link: opens its menu, or its page when the menu is open.
+    MegaLink(usize),
+    /// The button in this navbar menu, which opens its page.
+    MegaOpen(usize),
+    /// Close the navbar menu.
+    MegaClose,
+    /// Open the blocks gallery at this category.
+    BlockCategory(usize),
     /// Turn liquid glass on or off.
     ToggleGlass,
     /// Open or close the Liquid Glass Studio.
@@ -137,7 +145,17 @@ impl DocsApp {
     /// Handles a message from a migrated part of the portal.
     pub(crate) fn apply(&mut self, msg: Msg) {
         self.kbd_focus_ring_active = false;
+        if !matches!(msg, Msg::MegaLink(_)) {
+            self.mega_close();
+        }
         match msg {
+            Msg::MegaLink(i) => self.mega_click(i),
+            Msg::MegaOpen(i) => self.apply(Msg::Nav(Self::mega_page(i))),
+            Msg::MegaClose => {}
+            Msg::BlockCategory(i) => {
+                self.apply(Msg::Nav(Nav::Blocks));
+                self.apply(crate::block_msg::ExplorerBlockMsg::BlocksShowCatBase(i).into());
+            }
             Msg::Nav(nav) => {
                 if matches!(nav, Nav::Components | Nav::Blocks) {
                     self.detail_ui.switcher_open = false;
@@ -179,8 +197,7 @@ impl DocsApp {
             Msg::CopyCode => {
                 self.code_copied = true;
                 if let Route::ComponentDetail(id) = self.route {
-                    let snippet = self.component_code_snippet(id);
-                    crate::copy_to_clipboard(&snippet);
+                    crate::copy_to_clipboard(crate::source::component_code(id));
                 }
             }
             Msg::ClearSidebarSearch => self.sidebar_query.clear(),

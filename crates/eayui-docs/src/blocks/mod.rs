@@ -2,13 +2,12 @@
 //! - [`explorer`] — 3-column browser shell (collapsible category/subgroup sidebar, detail stage, TOC)
 //! - Category folders (`sidebar/`, `devtools/`, `liquid_glass/`, `dashboard/`, `auth/`,
 //!   `workspace/`, `finance_ops/`, `commerce/`, `media_studio/`, `mobile_views/`) each owning
-//!   their own catalog entries, renderers, interactive state, and code snippets.
+//!   their own catalog entries, renderers, and interactive state.
 
 pub(crate) mod auth;
 pub(crate) mod catalog;
 pub(crate) mod commerce;
 pub(crate) mod dashboard;
-pub(crate) mod device_mockups;
 pub(crate) mod devtools;
 pub(crate) mod everyday;
 pub(crate) mod explorer;
@@ -22,8 +21,6 @@ pub(crate) mod navbar;
 pub(crate) mod sections;
 pub(crate) mod showcase;
 pub(crate) mod sidebar;
-pub(crate) mod snippets;
-mod snippets_builder;
 pub(crate) mod state;
 pub(crate) mod timeline;
 pub(crate) mod workspace;
@@ -32,7 +29,7 @@ pub(crate) use explorer::sidebar as explorer_sidebar;
 pub(crate) use liquid_glass::{GLASS_PRESETS, KNOBS, RESET, SLIDER, Tune, tuning_card_body};
 pub(crate) use state::BlocksState;
 
-use crate::{DocsApp, SCROLL_MAIN};
+use crate::DocsApp;
 use eayui_components::{AnimatePreset, AnimatedSwitcher, SidebarSide, resolve_sidebar_resize};
 use eayui_core::{NodeId, UiArena, div};
 
@@ -42,6 +39,8 @@ const BLOCK_SWITCH_MOTION_ID: u64 = 0x0042_4C4B_5357;
 const BLOCKS_SIDEBAR_OPEN_KEY: u64 = 0x0042_4C4B_51DB;
 /// Drag-to-resize persistence key for `/blocks` left sidebar width.
 const BLOCKS_SIDEBAR_RESIZE_KEY: u64 = 0x0042_4C4B_512E;
+/// Window width from which `/blocks` has room for the right TOC sidebar.
+const TOC_MIN_W: f32 = 1160.0;
 /// Spring key for `/blocks` right TOC sidebar open/collapse factor (`0.0..=1.0`).
 const BLOCKS_TOC_OPEN_KEY: u64 = 0x0042_4C4B_70C1;
 
@@ -51,8 +50,9 @@ impl DocsApp {
     pub(crate) fn render_blocks_page(&self, arena: &mut UiArena) -> NodeId {
         let vw = arena.viewport_width;
         let show_left = vw >= 820.0 && self.blocks.sidebar_open;
-        let show_right =
-            vw >= 1160.0 && !self.blocks.fullscreen_preview && self.blocks.selected_block.is_some();
+        let show_right = vw >= TOC_MIN_W
+            && !self.blocks.fullscreen_preview
+            && self.blocks.selected_block.is_some();
         let main_pad = if vw < 960.0 {
             self.theme.space.md
         } else {
@@ -115,7 +115,7 @@ impl DocsApp {
             .clip()
             .p(main_pad)
             .pt(main_pad + self.glass_top())
-            .scroll_y(SCROLL_MAIN + 102)
+            .scroll_y(self.current_main_scroll_id())
             .children(scroll_kids)
             .build(arena);
 

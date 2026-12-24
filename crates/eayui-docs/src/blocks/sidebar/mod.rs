@@ -11,7 +11,6 @@ pub(crate) mod variants;
 
 use crate::DocsApp;
 use crate::blocks::catalog::BlockEntry;
-use crate::code_syntax::CodeSyntax;
 use eayui_core::{ActionId, NodeId, UiArena};
 
 pub(crate) use folds_trees::FoldsTreesState;
@@ -25,15 +24,6 @@ pub(crate) fn collect_entries(out: &mut Vec<BlockEntry>) {
     out.extend_from_slice(icon_rails::ENTRIES);
     out.extend_from_slice(folds_trees::ENTRIES);
     out.extend_from_slice(headers_sections::ENTRIES);
-}
-
-/// Returns the Rust code snippet for any block owned by the `Sidebar` category.
-#[must_use]
-pub(crate) fn snippet(index: usize, syntax: CodeSyntax) -> Option<&'static str> {
-    variants::snippet(index, syntax)
-        .or_else(|| icon_rails::snippet(index, syntax))
-        .or_else(|| folds_trees::snippet(index, syntax))
-        .or_else(|| headers_sections::snippet(index, syntax))
 }
 
 impl DocsApp {

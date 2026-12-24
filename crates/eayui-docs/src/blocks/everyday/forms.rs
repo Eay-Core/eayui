@@ -2,62 +2,41 @@
 
 use super::*;
 use eayui_components::{
-    Checkbox, RadioGroup, RadioItem, StepItem, StepStatus, Stepper, Steps, TextArea, TextInput,
+    Checkbox, RadioGroup, RadioItem, StepItem, StepStatus, Stepper, Steps, TextArea,
 };
 
-pub(super) const FAMILY: Family = Family {
-    blocks: &[
-        (
-            entry(
-                (
-                    312,
-                    "form-cabin-booking",
-                    "Cabin Booking",
-                    "Cabin Booking in Three Steps",
-                ),
-                BlockCategory::Forms,
-                "Dates, guests and extras on separate steps with a running total.",
-                "The total on the last step is worked out from the earlier answers. Going back keeps everything that was filled in.",
-                &["steps", "stepper", "radio-group"],
+pub(super) const FAMILY: Family = &[
+    (
+        entry(
+            (
+                312,
+                "form-cabin-booking",
+                "Cabin Booking",
+                "Cabin Booking in Three Steps",
             ),
-            booking,
+            (BlockCategory::Forms, "Bookings"),
+            "Dates, guests and extras on separate steps with a running total.",
+            "The total on the last step is worked out from the earlier answers. Going back keeps everything that was filled in.",
+            &["steps", "stepper", "radio-group"],
         ),
-        (
-            entry(
-                (
-                    313,
-                    "form-quick-feedback",
-                    "Quick Feedback",
-                    "Quick Feedback Form",
-                ),
-                BlockCategory::Forms,
-                "Five stars, a few reasons and one optional sentence.",
-                "The reasons change with the score: what went well for a high one, what got in the way for a low one.",
-                &["text-area", "button"],
+        booking,
+    ),
+    (
+        entry(
+            (
+                313,
+                "form-quick-feedback",
+                "Quick Feedback",
+                "Quick Feedback Form",
             ),
-            feedback,
+            (BlockCategory::Forms, "Surveys and feedback"),
+            "Five stars, a few reasons and one optional sentence.",
+            "The reasons change with the score: what went well for a high one, what got in the way for a low one.",
+            &["text-area", "button"],
         ),
-    ],
-    ui: r#"use eayui_components::{Button, ButtonVariant, Stepper, Steps, ui};
-
-let form = ui!(arena, theme => Column(w_full, gap: 18.0, p: 24.0, children: [
-    Steps(step_items),
-    step_body,
-    Row(justify_between, children: [
-        Button("Back", variant: ButtonVariant::Ghost, disabled: step == 0, on_click: Msg::Back),
-        Button(next_label, on_click: Msg::Next),
-    ]),
-]));"#,
-    builder: r#"let steps = Steps::new(["When", "Who", "Extras"].iter().enumerate().map(|(i, name)| {
-    let status = match i.cmp(&step) {
-        Ordering::Less => StepStatus::Completed,
-        Ordering::Equal => StepStatus::Current,
-        Ordering::Greater => StepStatus::Upcoming,
-    };
-    StepItem::new(*name, status).on_click(Msg::Step(i))
-}))
-.build(arena, theme);"#,
-};
+        feedback,
+    ),
+];
 
 const STAYS: [(&str, &str, u32); 3] = [
     ("Weekend", "Friday to Sunday", 2),

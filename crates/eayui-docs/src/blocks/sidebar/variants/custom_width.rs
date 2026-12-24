@@ -547,8 +547,6 @@ impl DocsApp {
                 index: 22,
                 slug: "sidebar-custom-width",
                 title: "Custom Width Sidebar",
-                description: "Compare Narrow, Default, Wide, and Roomy sidebar widths live with spring-interpolated resize and truncation counts.",
-                code: "",
             },
             order,
             preview_w,

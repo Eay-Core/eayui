@@ -420,8 +420,6 @@ impl DocsApp {
                 index: 29,
                 slug: "sidebar-tooltip-menu",
                 title: "Icon Rail with Tooltip & Flyout Menu",
-                description: "Always-compact 58px icon rail with anchored floating Tooltip or nested Flyout Sub-Menu.",
-                code: "",
             },
             order,
             preview_w,

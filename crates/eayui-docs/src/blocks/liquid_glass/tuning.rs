@@ -19,32 +19,21 @@ const PREF_KEY: &str = "eayui.glass-tune.v1";
 
 /// `(label, min, max, default)` multipliers, in [`Tune::apply`] order.
 pub(crate) const KNOBS: [(&str, f32, f32, f32); 6] = [
-    ("Refraction", 0.0, 2.5, 1.0),
-    ("Edge depth", 0.3, 2.5, 1.0),
-    ("Dispersion", 0.0, 5.0, 1.0),
-    ("Blur", 0.0, 3.0, 1.0),
-    ("Rim light", 0.0, 2.0, 1.0),
-    ("Saturation", 0.5, 1.6, 1.0),
+    ("Refraction", 0.0, 2.5, 1.8),
+    ("Edge depth", 0.3, 2.5, 2.5),
+    ("Dispersion", 0.0, 5.0, 3.1),
+    ("Blur", 0.0, 3.0, 0.44),
+    ("Rim light", 0.0, 2.0, 0.0),
+    ("Saturation", 0.5, 1.6, 0.84),
 ];
 
-/// Four optical glass presets `(name, base material, multiplier overrides)` for the floating studio.
-pub(crate) const GLASS_PRESETS: [(&str, LiquidGlass, [f32; 6]); 4] = [
-    (
-        "Regular",
-        LiquidGlass::REGULAR,
-        [1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
-    ),
-    (
-        "Clear",
-        LiquidGlass::CLEAR,
-        [0.85, 0.75, 0.6, 0.45, 0.9, 1.05],
-    ),
-    (
-        "Thick",
-        LiquidGlass::THICK,
-        [1.35, 1.45, 1.4, 1.65, 1.25, 1.15],
-    ),
-    ("Lens", LiquidGlass::LENS, [2.1, 1.8, 3.0, 0.65, 1.65, 1.35]),
+/// Four looks for the floating studio `(name, multipliers)`.
+pub(crate) const GLASS_PRESETS: [(&str, [f32; 6]); 4] = [
+    ("Regular", [1.0; 6]),
+    ("Clear", [0.85, 0.75, 0.6, 0.45, 0.9, 1.05]),
+    ("Thick", [1.35, 1.45, 1.4, 1.65, 1.25, 1.15]),
+    // The one glass mode starts with; the same values as in [`KNOBS`].
+    ("Lens", [1.8, 2.5, 3.1, 0.44, 0.0, 0.84]),
 ];
 
 fn ratio_of(i: usize) -> f32 {
@@ -62,7 +51,7 @@ pub(crate) struct Tune {
 impl Default for Tune {
     fn default() -> Self {
         Self {
-            k: [1.0; 6],
+            k: KNOBS.map(|(_, _, _, start)| start),
             light: false,
         }
     }
@@ -354,7 +343,7 @@ mod tests {
     fn tune_should_scale_glass_and_reset_to_defaults() {
         let mut arena = UiArena::default();
         let t = Tune::read(&mut arena);
-        assert!(t.k.iter().all(|&v| (v - 1.0).abs() < 1e-4));
+        assert!((0..6).all(|i| (t.k[i] - KNOBS[i].3).abs() < 1e-4));
         arena.set_auto_ratio(SLIDER, 1.0);
         let t = Tune::read(&mut arena);
         assert!((t.k[0] - 2.5).abs() < 1e-4);
@@ -365,7 +354,7 @@ mod tests {
         let g = arena.nodes[start].style.liquid_glass.expect("glass");
         assert!((g.refraction - LiquidGlass::REGULAR.refraction * 2.5).abs() < 1e-3);
         assert!(arena.auto_state_action(auto_toggle_action(RESET)));
-        assert!((Tune::read(&mut arena).k[0] - 1.0).abs() < 1e-4);
+        assert!((Tune::read(&mut arena).k[0] - KNOBS[0].3).abs() < 1e-4);
     }
 
     #[test]

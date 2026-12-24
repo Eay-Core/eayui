@@ -1,6 +1,6 @@
 //! Pure-GPU 3D hardware chassis builders for iPhone, Android, Tablet, and Laptop.
 
-use eayui_core::{BorderRadius, BoxShadow, EayTheme, NodeId, Rgba, UiArena, div};
+use eayui_core::{Action, BorderRadius, BoxShadow, EayTheme, NodeId, Rgba, UiArena, div};
 
 use super::chrome::{
     ScreenChrome, build_android_buttons, build_iphone_buttons, build_screen_canvas,
@@ -19,6 +19,14 @@ pub(crate) struct BuildParams {
     pub screen: NodeId,
     pub palette: FinishPalette,
     pub pose: Pose3d,
+    /// Width at which the app is laid out before it is scaled to the screen.
+    pub screen_width: Option<f32>,
+    /// Colour of a watch strap.
+    pub band: Rgba,
+    /// How far a foldable is closed (`0.0..=1.0`).
+    pub fold: f32,
+    /// Up, right, down, left and the main key of a handheld.
+    pub pad: Option<[Action; 5]>,
 }
 
 /// Builds a 3D iPhone Pro chassis with Dynamic Island and extruded titanium buttons.
@@ -33,8 +41,16 @@ pub(crate) fn build_iphone(arena: &mut UiArena, theme: &EayTheme, p: BuildParams
     let frame_pad = 4.5 * s;
     let bezel_pad = 7.5 * s;
     let inner_r = (outer_r - frame_pad - bezel_pad).max(12.0 * s);
+    let inside = 2.0 * (frame_pad + bezel_pad);
 
-    let screen_box = build_screen_canvas(arena, theme, &p, inner_r, ScreenChrome::Iphone);
+    let screen_box = build_screen_canvas(
+        arena,
+        theme,
+        &p,
+        (w - inside, h - inside),
+        inner_r,
+        ScreenChrome::Iphone,
+    );
     let side_buttons = build_iphone_buttons(arena, p.palette, s, p.is_landscape, w, h);
 
     wrap_3d_slab(
@@ -49,7 +65,10 @@ pub(crate) fn build_iphone(arena: &mut UiArena, theme: &EayTheme, p: BuildParams
             palette: p.palette,
             pose: p.pose,
             screen_box,
+            under: Vec::new(),
             extras: side_buttons,
+            face: Vec::new(),
+            pad: (22.0 * s, 20.0 * s),
             scale: s,
         },
     )
@@ -67,8 +86,16 @@ pub(crate) fn build_android(arena: &mut UiArena, theme: &EayTheme, p: BuildParam
     let frame_pad = 4.0 * s;
     let bezel_pad = 6.0 * s;
     let inner_r = (outer_r - frame_pad - bezel_pad).max(10.0 * s);
+    let inside = 2.0 * (frame_pad + bezel_pad);
 
-    let screen_box = build_screen_canvas(arena, theme, &p, inner_r, ScreenChrome::Android);
+    let screen_box = build_screen_canvas(
+        arena,
+        theme,
+        &p,
+        (w - inside, h - inside),
+        inner_r,
+        ScreenChrome::Android,
+    );
     let side_buttons = build_android_buttons(arena, p.palette, s, p.is_landscape, w, h);
 
     wrap_3d_slab(
@@ -83,7 +110,10 @@ pub(crate) fn build_android(arena: &mut UiArena, theme: &EayTheme, p: BuildParam
             palette: p.palette,
             pose: p.pose,
             screen_box,
+            under: Vec::new(),
             extras: side_buttons,
+            face: Vec::new(),
+            pad: (22.0 * s, 20.0 * s),
             scale: s,
         },
     )
@@ -101,8 +131,16 @@ pub(crate) fn build_tablet(arena: &mut UiArena, theme: &EayTheme, p: BuildParams
     let frame_pad = 4.5 * s;
     let bezel_pad = 11.0 * s;
     let inner_r = (outer_r - frame_pad - bezel_pad).max(8.0 * s);
+    let inside = 2.0 * (frame_pad + bezel_pad);
 
-    let screen_box = build_screen_canvas(arena, theme, &p, inner_r, ScreenChrome::Tablet);
+    let screen_box = build_screen_canvas(
+        arena,
+        theme,
+        &p,
+        (w - inside, h - inside),
+        inner_r,
+        ScreenChrome::Tablet,
+    );
     let extras = build_tablet_hardware(arena, p.palette, s, w, h);
 
     wrap_3d_slab(
@@ -117,7 +155,10 @@ pub(crate) fn build_tablet(arena: &mut UiArena, theme: &EayTheme, p: BuildParams
             palette: p.palette,
             pose: p.pose,
             screen_box,
+            under: Vec::new(),
             extras,
+            face: Vec::new(),
+            pad: (22.0 * s, 20.0 * s),
             scale: s,
         },
     )
@@ -138,10 +179,18 @@ pub(crate) fn build_laptop(arena: &mut UiArena, theme: &EayTheme, p: BuildParams
     let frame_pad = 4.0 * s;
     let bezel_pad = 8.0 * s;
     let inner_r = 6.0 * s;
+    let inside = 2.0 * (frame_pad + bezel_pad);
     let pal = p.palette;
     let pose = p.pose;
 
-    let screen_box = build_screen_canvas(arena, theme, &p, inner_r, ScreenChrome::Laptop);
+    let screen_box = build_screen_canvas(
+        arena,
+        theme,
+        &p,
+        (lid_w - inside, lid_h - inside),
+        inner_r,
+        ScreenChrome::Laptop,
+    );
 
     // Extruded back slab for the display lid.
     let lid_back = div()
@@ -276,22 +325,29 @@ fn build_laptop_deck(
         .build(arena)
 }
 
-struct SlabSpec {
-    track: u64,
-    w: f32,
-    h: f32,
-    outer_r: BorderRadius,
-    frame_pad: f32,
-    bezel_pad: f32,
-    palette: FinishPalette,
-    pose: Pose3d,
-    screen_box: NodeId,
-    extras: Vec<NodeId>,
-    scale: f32,
+pub(super) struct SlabSpec {
+    pub track: u64,
+    pub w: f32,
+    pub h: f32,
+    pub outer_r: BorderRadius,
+    pub frame_pad: f32,
+    pub bezel_pad: f32,
+    pub palette: FinishPalette,
+    pub pose: Pose3d,
+    pub screen_box: NodeId,
+    /// Drawn behind the chassis, such as a strap.
+    pub under: Vec<NodeId>,
+    /// Drawn behind the front, such as side keys.
+    pub extras: Vec<NodeId>,
+    /// Drawn on the bezel around the screen.
+    pub face: Vec<NodeId>,
+    /// Room around the chassis.
+    pub pad: (f32, f32),
+    pub scale: f32,
 }
 
 /// Wraps a device front bezel in a 2-step 3D extruded metallic chassis + studio drop shadow.
-fn wrap_3d_slab(arena: &mut UiArena, spec: SlabSpec) -> NodeId {
+pub(super) fn wrap_3d_slab(arena: &mut UiArena, spec: SlabSpec) -> NodeId {
     let pal = spec.palette;
     let pose = spec.pose;
     let s = spec.scale;
@@ -351,6 +407,7 @@ fn wrap_3d_slab(arena: &mut UiArena, spec: SlabSpec) -> NodeId {
         .bg(pal.bezel_black)
         .rounded_corners(bezel_r)
         .shadow_inset(0.0, 0.0, 2.0, 0.0, Rgba::rgba8(255, 255, 255, 26))
+        .children(spec.face)
         .child(spec.screen_box)
         .build(arena);
 
@@ -367,7 +424,7 @@ fn wrap_3d_slab(arena: &mut UiArena, spec: SlabSpec) -> NodeId {
         .child(bezel)
         .build(arena);
 
-    let mut stack_children = Vec::with_capacity(3 + spec.extras.len());
+    let mut stack_children = spec.under;
     stack_children.push(wall_deep);
     stack_children.push(wall_mid);
     stack_children.extend(spec.extras);
@@ -380,8 +437,7 @@ fn wrap_3d_slab(arena: &mut UiArena, spec: SlabSpec) -> NodeId {
         .children(stack_children)
         .build(arena);
 
-    let pad_x = 22.0 * s;
-    let pad_y = 20.0 * s;
+    let (pad_x, pad_y) = spec.pad;
     div()
         .col()
         .items_center()

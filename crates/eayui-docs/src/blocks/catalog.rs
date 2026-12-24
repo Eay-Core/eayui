@@ -9,15 +9,20 @@ use std::sync::LazyLock;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum BlockCategory {
     About,
+    Account,
     Ai,
     Articles,
     Authentication,
+    Awards,
     Banner,
     Billing,
     Calendar,
+    Carousel,
     Chat,
+    Checkout,
     CommandMenu,
     Contact,
+    Crud,
     Cta,
     Dashboard,
     DeviceMockups,
@@ -33,38 +38,57 @@ pub(crate) enum BlockCategory {
     Forms,
     Gallery,
     Hero,
+    Integration,
     Kanban,
     LiquidGlass,
+    Logos,
+    Map,
     MobileViews,
+    Monitoring,
+    Music,
     Navbar,
     Notifications,
     Onboarding,
     Pricing,
+    ProductCards,
     Profile,
     ReleaseNotes,
+    Reviews,
+    Search,
     Settings,
     Sidebar,
+    Skeleton,
     Stats,
+    Stepper,
     Store,
+    Success,
     Tables,
+    Team,
     Testimonials,
     Timeline,
+    TodoList,
+    Web3,
     Workspace,
 }
 
 impl BlockCategory {
     /// All block categories in strict alphabetical sidebar display order.
-    pub(crate) const ALL: [Self; 42] = [
+    pub(crate) const ALL: [Self; 61] = [
         Self::About,
+        Self::Account,
         Self::Ai,
         Self::Articles,
         Self::Authentication,
+        Self::Awards,
         Self::Banner,
         Self::Billing,
         Self::Calendar,
+        Self::Carousel,
         Self::Chat,
+        Self::Checkout,
         Self::CommandMenu,
         Self::Contact,
+        Self::Crud,
         Self::Cta,
         Self::Dashboard,
         Self::DeviceMockups,
@@ -80,22 +104,36 @@ impl BlockCategory {
         Self::Forms,
         Self::Gallery,
         Self::Hero,
+        Self::Integration,
         Self::Kanban,
         Self::LiquidGlass,
+        Self::Logos,
+        Self::Map,
         Self::MobileViews,
+        Self::Monitoring,
+        Self::Music,
         Self::Navbar,
         Self::Notifications,
         Self::Onboarding,
         Self::Pricing,
+        Self::ProductCards,
         Self::Profile,
         Self::ReleaseNotes,
+        Self::Reviews,
+        Self::Search,
         Self::Settings,
         Self::Sidebar,
+        Self::Skeleton,
         Self::Stats,
+        Self::Stepper,
         Self::Store,
+        Self::Success,
         Self::Tables,
+        Self::Team,
         Self::Testimonials,
         Self::Timeline,
+        Self::TodoList,
+        Self::Web3,
         Self::Workspace,
     ];
 
@@ -104,15 +142,20 @@ impl BlockCategory {
     pub(crate) const fn label(self) -> &'static str {
         match self {
             Self::About => "About",
+            Self::Account => "Account",
             Self::Ai => "AI",
             Self::Articles => "Articles",
             Self::Authentication => "Authentication",
+            Self::Awards => "Awards",
             Self::Banner => "Banner",
             Self::Billing => "Billing",
             Self::Calendar => "Calendar",
+            Self::Carousel => "Carousel",
             Self::Chat => "Chat",
+            Self::Checkout => "Checkout",
             Self::CommandMenu => "Command Menu",
             Self::Contact => "Contact",
+            Self::Crud => "CRUD",
             Self::Cta => "CTA",
             Self::Dashboard => "Dashboard",
             Self::DeviceMockups => "Device Mockups",
@@ -128,22 +171,36 @@ impl BlockCategory {
             Self::Forms => "Forms",
             Self::Gallery => "Gallery",
             Self::Hero => "Hero",
+            Self::Integration => "Integration",
             Self::Kanban => "Kanban",
             Self::LiquidGlass => "Liquid Glass",
+            Self::Logos => "Logos",
+            Self::Map => "Map",
             Self::MobileViews => "Mobile & Views",
+            Self::Monitoring => "Monitoring",
+            Self::Music => "Music",
             Self::Navbar => "Navbar",
             Self::Notifications => "Notifications",
             Self::Onboarding => "Onboarding",
             Self::Pricing => "Pricing",
+            Self::ProductCards => "Product Cards",
             Self::Profile => "Profile",
             Self::ReleaseNotes => "Release Notes",
+            Self::Reviews => "Reviews",
+            Self::Search => "Search",
             Self::Settings => "Settings",
             Self::Sidebar => "Sidebar",
+            Self::Skeleton => "Skeleton",
             Self::Stats => "Stats",
+            Self::Stepper => "Stepper",
             Self::Store => "Store",
+            Self::Success => "Success",
             Self::Tables => "Tables",
+            Self::Team => "Team",
             Self::Testimonials => "Testimonials",
             Self::Timeline => "Timeline",
+            Self::TodoList => "Todo List",
+            Self::Web3 => "Web3",
             Self::Workspace => "Workspace",
         }
     }
@@ -158,7 +215,7 @@ impl BlockCategory {
 /// Complete documentation & discovery entry for one showcase block.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct BlockEntry {
-    /// Stable block index (`0..MAX_BLOCK_SLOTS`), matching `show_code`, `viewport_mode`, and snippets.
+    /// Stable block index (`0..MAX_BLOCK_SLOTS`), matching `show_code` and `viewport_mode`.
     pub index: usize,
     /// URL-friendly slug (e.g. `"dashboard-01"`, `"sidebar-custom-width"`).
     pub slug: &'static str,
@@ -168,8 +225,8 @@ pub(crate) struct BlockEntry {
     pub title: &'static str,
     /// Sidebar & breadcrumb category.
     pub category: BlockCategory,
-    /// Optional nested subgroup heading inside the category tree (e.g. `Some("Variants")`).
-    pub subgroup: Option<&'static str>,
+    /// Sub-category inside the category (e.g. `"Variants"`).
+    pub subgroup: &'static str,
     /// Concise 1-line summary beneath the detail page title.
     pub summary: &'static str,
     /// Editorial architecture overview rendered in the `Overview` section.
@@ -192,8 +249,8 @@ pub(crate) const STD_FAQ_RESPONSIVE: (&str, &str) = (
     "Yes. Every eayui block renders through the same wgpu + taffy + cosmic-text GPU pipeline with zero HTML/CSS or platform branches. Use the Desktop, Tablet, and Mobile toolbar icons above to inspect breakpoint reflow live.",
 );
 
-/// All interactive showcase blocks sorted by alphabetical category order,
-/// preserving exact subgroup order inside each category.
+/// All interactive showcase blocks by alphabetical category, then by subgroup. Subgroups, and
+/// the blocks in them, keep the order they are listed in.
 pub(crate) static BLOCKS: LazyLock<Vec<BlockEntry>> = LazyLock::new(|| {
     let mut raw = Vec::with_capacity(96);
     raw.extend_from_slice(super::devtools::ENTRIES);
@@ -206,14 +263,21 @@ pub(crate) static BLOCKS: LazyLock<Vec<BlockEntry>> = LazyLock::new(|| {
     raw.extend_from_slice(super::commerce::ENTRIES);
     raw.extend_from_slice(super::media_studio::ENTRIES);
     raw.extend_from_slice(super::mobile_views::ENTRIES);
-    raw.extend_from_slice(super::device_mockups::ENTRIES);
     super::timeline::collect_entries(&mut raw);
     super::navbar::collect_entries(&mut raw);
     super::sections::collect_entries(&mut raw);
     super::showcase::collect_entries(&mut raw);
     super::everyday::collect_entries(&mut raw);
-    // Stable sort by alphabetical category keeps subgroup & entry order intact per category.
-    raw.sort_by_key(|e| e.category.index());
+    let mut groups: Vec<(BlockCategory, &str)> = Vec::new();
+    for e in &raw {
+        if !groups.contains(&(e.category, e.subgroup)) {
+            groups.push((e.category, e.subgroup));
+        }
+    }
+    raw.sort_by_cached_key(|e| {
+        let group = groups.iter().position(|g| *g == (e.category, e.subgroup));
+        (e.category.index(), group)
+    });
     raw
 });
 
@@ -248,9 +312,7 @@ pub(crate) fn block_matches_query(entry: &BlockEntry, query: &str) -> bool {
         || entry.short_name.to_ascii_lowercase().contains(&q)
         || entry.slug.to_ascii_lowercase().contains(&q)
         || entry.category.label().to_ascii_lowercase().contains(&q)
-        || entry
-            .subgroup
-            .is_some_and(|s| s.to_ascii_lowercase().contains(&q))
+        || entry.subgroup.to_ascii_lowercase().contains(&q)
         || entry.summary.to_ascii_lowercase().contains(&q)
         || entry
             .widgets
@@ -278,11 +340,30 @@ impl DocsApp {
             .or_else(|| self.render_commerce_block(arena, index, max_w, order))
             .or_else(|| self.render_media_studio_block(arena, index, max_w, order))
             .or_else(|| self.render_mobile_views_block(arena, index, max_w, order))
-            .or_else(|| self.render_device_mockups_block(arena, index, max_w, order))
             .or_else(|| self.render_timeline_block(arena, index, max_w, order))
             .or_else(|| self.render_navbar_block(arena, index, max_w, order))
             .or_else(|| self.render_sections_block(arena, index, max_w, order))
             .or_else(|| self.render_everyday_block(arena, index, max_w, order))
             .unwrap_or_else(|| self.render_block_review_01(arena, max_w, order))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn blocks_of_a_subgroup_sit_together() {
+        let runs = BLOCKS.chunk_by(|a, b| (a.category, a.subgroup) == (b.category, b.subgroup));
+        let mut seen = Vec::new();
+        for run in runs {
+            let group = (run[0].category, run[0].subgroup);
+            assert!(
+                !group.1.is_empty() && !seen.contains(&group),
+                "{}",
+                run[0].slug
+            );
+            seen.push(group);
+        }
     }
 }

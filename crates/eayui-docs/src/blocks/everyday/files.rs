@@ -6,49 +6,28 @@ use eayui_components::{
     SegmentedSize,
 };
 
-pub(super) const FAMILY: Family = Family {
-    blocks: &[
-        (
-            entry(
-                (310, "files-upload-queue", "Upload Queue", "Upload Queue"),
-                BlockCategory::Files,
-                "Drop area with files that are waiting, on their way, done or refused.",
-                "The queue shows one file in every state, with a plain reason on the one that failed. Browse moves the running upload forward.",
-                &["dropzone", "button"],
-            ),
-            queue,
+pub(super) const FAMILY: Family = &[
+    (
+        entry(
+            (310, "files-upload-queue", "Upload Queue", "Upload Queue"),
+            (BlockCategory::Files, "Uploads"),
+            "Drop area with files that are waiting, on their way, done or refused.",
+            "The queue shows one file in every state, with a plain reason on the one that failed. Browse moves the running upload forward.",
+            &["dropzone", "button"],
         ),
-        (
-            entry(
-                (311, "files-shelf", "File Shelf", "File Shelf"),
-                BlockCategory::Files,
-                "Folder view that switches between tiles and a list, with multi-select.",
-                "Selection survives switching the view, and the bar at the bottom adds up what is selected.",
-                &["checkbox", "segmented-control", "button"],
-            ),
-            shelf,
+        queue,
+    ),
+    (
+        entry(
+            (311, "files-shelf", "File Shelf", "File Shelf"),
+            (BlockCategory::Files, "Browsers"),
+            "Folder view that switches between tiles and a list, with multi-select.",
+            "Selection survives switching the view, and the bar at the bottom adds up what is selected.",
+            &["checkbox", "segmented-control", "button"],
         ),
-    ],
-    ui: r#"use eayui_components::{AttachmentState, Dropzone, DropzoneFile, ui};
-
-let queue = ui!(arena, theme => Column(w_full, gap: 16.0, p: 24.0, children: [
-    Text("Add photos", size: 20.0, weight: SemiBold),
-    Dropzone("Drop files here", Msg::Browse, subtitle: "JPG or PNG, up to 20 MB", files: [
-        DropzoneFile::new("harbour.jpg", "3.1 of 4.8 MB")
-            .state(AttachmentState::Uploading)
-            .progress(0.64),
-    ]),
-]));"#,
-    builder: r#"let queue = Dropzone::new("Drop files here", Msg::Browse)
-    .subtitle("JPG or PNG, up to 20 MB")
-    .files(uploads.iter().map(|u| {
-        DropzoneFile::new(&u.name, &u.note)
-            .state(u.state)
-            .progress(u.progress)
-            .on_remove(Msg::Remove(u.id))
-    }))
-    .build(arena, theme);"#,
-};
+        shelf,
+    ),
+];
 
 fn queue(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);

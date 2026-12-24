@@ -54,6 +54,7 @@ impl DocsApp {
                 self.blocks.fullscreen_preview = false;
                 self.blocks.switcher_open = false;
                 self.nav.menu_open = false;
+                self.mega_close();
                 self.nav.glass_popover_open = false;
                 self.kbd_focus_ring_active = false;
                 self.preview.drawer_open = false;

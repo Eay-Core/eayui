@@ -439,8 +439,6 @@ impl DocsApp {
                 index: 28,
                 slug: "sidebar-peek-pin",
                 title: "Peek & Pin Icon-Rail Sidebar",
-                description: "Collapsed 58px icon rail with zero-reflow z-indexed Peek overlay and spring Pin lock.",
-                code: "",
             },
             order,
             preview_w,

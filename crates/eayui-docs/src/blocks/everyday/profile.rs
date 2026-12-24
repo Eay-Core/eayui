@@ -3,51 +3,33 @@
 use super::*;
 use eayui_components::{SegmentOption, SegmentedControl, Switch};
 
-pub(super) const FAMILY: Family = Family {
-    blocks: &[
-        (
-            entry(
-                (318, "profile-maker", "Maker Page", "Maker Profile Page"),
-                BlockCategory::Profile,
-                "Cover, follow button, numbers and tabs for work, notes and about.",
-                "Following changes the count right away. The three tabs share the space below the header.",
-                &["avatar", "segmented-control", "button"],
-            ),
-            maker,
+pub(super) const FAMILY: Family = &[
+    (
+        entry(
+            (318, "profile-maker", "Maker Page", "Maker Profile Page"),
+            (BlockCategory::Profile, "Public pages"),
+            "Cover, follow button, numbers and tabs for work, notes and about.",
+            "Following changes the count right away. The three tabs share the space below the header.",
+            &["avatar", "segmented-control", "button"],
         ),
-        (
-            entry(
-                (
-                    319,
-                    "profile-signed-in",
-                    "Signed-in Devices",
-                    "Signed-in Devices",
-                ),
-                BlockCategory::Profile,
-                "Account safety with a score, two switches and a list of devices to sign out.",
-                "The score is worked out from the switches and the number of devices, so each step visibly helps.",
-                &["switch", "badge", "button"],
+        maker,
+    ),
+    (
+        entry(
+            (
+                319,
+                "profile-signed-in",
+                "Signed-in Devices",
+                "Signed-in Devices",
             ),
-            devices,
+            (BlockCategory::Profile, "Security"),
+            "Account safety with a score, two switches and a list of devices to sign out.",
+            "The score is worked out from the switches and the number of devices, so each step visibly helps.",
+            &["switch", "badge", "button"],
         ),
-    ],
-    ui: r#"use eayui_components::{Avatar, Button, SegmentedControl, ui};
-
-let profile = ui!(arena, theme => Column(w_full, gap: 16.0, p: 24.0, children: [
-    cover_art,
-    Row(items_center, gap: 14.0, children: [
-        Avatar("Selma Quist", custom_size: 64.0),
-        Column(grow: 1.0, gap: 2.0, children: [Text("Selma Quist", size: 20.0, weight: SemiBold), Text("Paper and ink")]),
-        Button(follow_label, on_click: Msg::Follow),
-    ]),
-    SegmentedControl(tabs, tab),
-    tab_body,
-]));"#,
-    builder: r#"let score = 40 + 25 * two_step as u32 + 20 * alerts as u32 + 15 * (devices.len() < 3) as u32;
-let bar = ProgressBar::new(width, score as f32 / 100.0)
-    .animated(KEY_SCORE)
-    .build(arena, theme);"#,
-};
+        devices,
+    ),
+];
 
 fn maker(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);

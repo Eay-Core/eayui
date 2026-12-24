@@ -36,16 +36,7 @@ pub(super) fn render_horizontal_or_lane(
     } else {
         render_lanes_body(arena, &app.theme, index)
     };
-    app.block_card(
-        arena,
-        index,
-        entry.slug,
-        entry.title,
-        entry.summary,
-        body,
-        max_w,
-        order,
-    )
+    app.block_card(arena, index, entry.slug, entry.title, body, max_w, order)
 }
 
 fn render_horizontal_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {

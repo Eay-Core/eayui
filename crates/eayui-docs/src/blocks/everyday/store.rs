@@ -1,53 +1,35 @@
 //! Store: a product page and a basket.
 
 use super::*;
-use eayui_components::{Stepper, TextInput};
+use eayui_components::Stepper;
 
-pub(super) const FAMILY: Family = Family {
-    blocks: &[
-        (
-            entry(
-                (322, "store-product", "Product Page", "Product Page"),
-                BlockCategory::Store,
-                "Colour, size and amount for one product, with stock shown per size.",
-                "The picture takes the chosen colour. A size that is sold out stays visible but cannot be picked.",
-                &["stepper", "badge", "button"],
-            ),
-            product,
+pub(super) const FAMILY: Family = &[
+    (
+        entry(
+            (322, "store-product", "Product Page", "Product Page"),
+            (BlockCategory::Store, "Product pages"),
+            "Colour, size and amount for one product, with stock shown per size.",
+            "The picture takes the chosen colour. A size that is sold out stays visible but cannot be picked.",
+            &["stepper", "badge", "button"],
         ),
-        (
-            entry(
-                (
-                    323,
-                    "store-basket",
-                    "Basket",
-                    "Basket with Free Delivery Meter",
-                ),
-                BlockCategory::Store,
-                "Change amounts, see what is missing for free delivery and get the total.",
-                "All sums come from the amounts in the list. The meter turns green when delivery is free.",
-                &["stepper", "text-input", "button"],
+        product,
+    ),
+    (
+        entry(
+            (
+                323,
+                "store-basket",
+                "Basket",
+                "Basket with Free Delivery Meter",
             ),
-            basket,
+            (BlockCategory::Store, "Baskets"),
+            "Change amounts, see what is missing for free delivery and get the total.",
+            "All sums come from the amounts in the list. The meter turns green when delivery is free.",
+            &["stepper", "text-input", "button"],
         ),
-    ],
-    ui: r#"use eayui_components::{Button, Stepper, ui};
-
-let line = ui!(arena, theme => Row(w_full, items_center, gap: 12.0, children: [
-    picture,
-    Column(grow: 1.0, basis_0, gap: 2.0, children: [Text(name, weight: SemiBold), Text(variant, color: theme.colors.text_muted)]),
-    Stepper(amount, 0, 9, on_decrement: Msg::Less(id), on_increment: Msg::More(id)),
-    Text(price, weight: SemiBold),
-]));"#,
-    builder: r#"let goods: u32 = lines.iter().map(|l| l.price * l.amount).sum();
-let delivery = if goods >= FREE_FROM || goods == 0 { 0 } else { DELIVERY };
-let missing = FREE_FROM.saturating_sub(goods);
-let note = if missing == 0 {
-    "Delivery is on us".to_string()
-} else {
-    format!("€{missing} more for free delivery")
-};"#,
-};
+        basket,
+    ),
+];
 
 const COLOURS: [(&str, u32); 4] = [
     ("Moss", 0x5C7A4B),

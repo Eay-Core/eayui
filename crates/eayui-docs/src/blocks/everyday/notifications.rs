@@ -3,53 +3,33 @@
 use super::*;
 use eayui_components::{Checkbox, SegmentOption, SegmentedControl, SegmentedSize, Switch};
 
-pub(super) const FAMILY: Family = Family {
-    blocks: &[
-        (
-            entry(
-                (316, "notifications-inbox", "Notice Inbox", "Notice Inbox"),
-                BlockCategory::Notifications,
-                "Unread and all, and a click marks a notice read or unread.",
-                "Unread notices carry a dot and a stronger surface. The badge on the tab counts them.",
-                &["segmented-control"],
-            ),
-            inbox,
+pub(super) const FAMILY: Family = &[
+    (
+        entry(
+            (316, "notifications-inbox", "Notice Inbox", "Notice Inbox"),
+            (BlockCategory::Notifications, "Inboxes"),
+            "Unread and all, and a click marks a notice read or unread.",
+            "Unread notices carry a dot and a stronger surface. The badge on the tab counts them.",
+            &["segmented-control"],
         ),
-        (
-            entry(
-                (
-                    317,
-                    "notifications-channels",
-                    "Notice Channels",
-                    "Notice Channel Table",
-                ),
-                BlockCategory::Notifications,
-                "A grid of topics against channels, with a quiet-hours switch above it.",
-                "Quiet hours disable the phone column instead of hiding it, so people see what will come back in the morning.",
-                &["checkbox", "switch"],
+        inbox,
+    ),
+    (
+        entry(
+            (
+                317,
+                "notifications-channels",
+                "Notice Channels",
+                "Notice Channel Table",
             ),
-            channels,
+            (BlockCategory::Notifications, "Preferences"),
+            "A grid of topics against channels, with a quiet-hours switch above it.",
+            "Quiet hours disable the phone column instead of hiding it, so people see what will come back in the morning.",
+            &["checkbox", "switch"],
         ),
-    ],
-    ui: r#"use eayui_components::{SegmentedControl, Switch, ui};
-
-let inbox = ui!(arena, theme => Column(w_full, gap: 12.0, p: 16.0, children: [
-    Row(justify_between, items_center, children: [
-        Text("Notices", size: 18.0, weight: SemiBold),
-        SegmentedControl([unread_tab, all_tab], tab),
-    ]),
-    Column(w_full, gap: 6.0, children: [for item in notice_rows { item }]),
-]));"#,
-    builder: r#"let unread = notices.iter().filter(|n| !n.read).count().to_string();
-let tabs = SegmentedControl::new(
-    [
-        SegmentOption::new("Unread", Msg::Tab(0)).badge(&unread),
-        SegmentOption::new("All", Msg::Tab(1)),
-    ],
-    tab,
-)
-.build(arena, theme);"#,
-};
+        channels,
+    ),
+];
 
 /// `(who, what, when, icon)`.
 const NOTICES: [(&str, &str, &str, IconKind); 5] = [

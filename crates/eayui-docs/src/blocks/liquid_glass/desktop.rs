@@ -428,8 +428,6 @@ impl DocsApp {
                 index: INDEX,
                 slug: "glass-01",
                 title: "Liquid Glass Desktop",
-                description: "An interactive liquid-glass desktop. The dock magnifies icon by icon and opens app windows. Play music, flip the weather city, tick reminders, read the notification, and use Settings to toggle Wi-Fi or Focus and dim the wallpaper.",
-                code: "",
             },
             stagger_order,
             preview_w,

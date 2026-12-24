@@ -143,8 +143,6 @@ impl DocsApp {
                 index: INDEX,
                 slug: "dock-01",
                 title: "Dock Workspace Layout",
-                description: "IDE-style DockPanel: drag splitters to resize, toggle panes from the top bar. Switch to Mobile and the side panes become slide-over drawers.",
-                code: "",
             },
             stagger_order,
             preview_w,

@@ -1,5 +1,5 @@
 use crate::DocsApp;
-use crate::blocks::snippets::block_snippet;
+use crate::source::block_code;
 use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind};
 use eayui_core::{CursorStyle, NodeId, UiArena, div, text_medium, text_no_wrap, text_semibold};
 
@@ -9,10 +9,6 @@ pub(crate) struct BlockMeta {
     pub index: usize,
     pub slug: &'static str,
     pub title: &'static str,
-    #[allow(dead_code)]
-    pub description: &'static str,
-    #[allow(dead_code)]
-    pub code: &'static str,
 }
 
 impl DocsApp {
@@ -43,19 +39,12 @@ impl DocsApp {
         index: usize,
         slug: &'static str,
         title: &'static str,
-        description: &'static str,
         body: NodeId,
         max_w: f32,
         stagger_order: usize,
     ) -> NodeId {
         let preview_w = self.block_preview_width(arena, index, max_w);
-        let meta = BlockMeta {
-            index,
-            slug,
-            title,
-            description,
-            code: "",
-        };
+        let meta = BlockMeta { index, slug, title };
         self.block_frame(arena, meta, stagger_order, preview_w, max_w, body)
     }
 
@@ -295,7 +284,7 @@ impl DocsApp {
         let copy_lbl = if is_copied {
             "Copied!".to_string()
         } else {
-            format!("Copy {}", self.code_syntax.short_label())
+            "Copy code".to_string()
         };
         let copy_btn = Button::new(copy_lbl)
             .leading_icon(if is_copied {
@@ -313,7 +302,10 @@ impl DocsApp {
                 crate::block_msg::ExplorerBlockMsg::BlocksCopyBase((idx as u64) as usize),
             ))
             .build(arena, t);
-        right_controls.push(copy_btn);
+        // The code card has its own.
+        if !is_code {
+            right_controls.push(copy_btn);
+        }
 
         let toolbar_right = div()
             .row()
@@ -362,15 +354,14 @@ impl DocsApp {
             .children([left_slot, toolbar_right])
             .build(arena);
 
-        // Stage body: either responsive spring-width preview canvas or clean dual-syntax Rust code card
+        // Stage body: the preview at its width, or the code that draws it.
         let stage_content = if is_code {
-            let active_code = block_snippet(idx, self.code_syntax);
             let filename = format!("blocks/{}.rs", meta.slug.replace('-', "_"));
-            let code_card = self.render_syntax_code_block(
+            let code_card = self.render_source_card(
                 arena,
+                idx as u64,
                 &filename,
-                active_code,
-                true,
+                block_code(idx),
                 crate::Msg::Block(crate::BlockMsg::Explorer(
                     crate::block_msg::ExplorerBlockMsg::BlocksCopyBase((idx as u64) as usize),
                 )),

@@ -13,7 +13,7 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[BlockEntry {
     short_name: "Media Post Studio",
     title: "Media & Post-Production Studio",
     category: BlockCategory::Workspace,
-    subgroup: None,
+    subgroup: "Content studios",
     summary: "Before/After ImageCompare split stage, aspect-ratio controls, and interactive timeline playback bar.",
     overview: "Combines split-screen visual comparison, aspect-ratio frame presets, and transport playback controls for creative editors, photo grading tools, and video review apps running natively on the GPU.",
     widgets: &["image-compare", "aspect-ratio", "slider", "button"],

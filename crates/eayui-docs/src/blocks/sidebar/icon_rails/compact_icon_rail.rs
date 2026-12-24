@@ -239,8 +239,6 @@ impl DocsApp {
                 index: 1,
                 slug: "sidebar-07",
                 title: "Collapsible Icon-Rail Shell",
-                description: "Spring-animated sidebar that collapses smoothly to an icon rail with nested expandable children and live breadcrumb sync.",
-                code: "let sidebar = Sidebar::new([platform_group, projects_group])\n    .width(226.0)\n    .collapsed(state.collapsed)\n    .header(workspace_tile)\n    .footer(user_tile)\n    .build(arena, theme);\nAppShell::new(sidebar, navbar_with_breadcrumb, workspace_content).build(arena, theme)",
             },
             stagger_order,
             preview_w,

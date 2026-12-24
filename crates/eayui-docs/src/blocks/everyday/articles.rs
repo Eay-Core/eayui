@@ -2,63 +2,38 @@
 
 use super::*;
 
-pub(super) const FAMILY: Family = Family {
-    blocks: &[
-        (
-            entry(
-                (
-                    300,
-                    "articles-journal",
-                    "Journal Front",
-                    "Journal Front Page",
-                ),
-                BlockCategory::Articles,
-                "Lead story with artwork, topic filters and a list of short reads.",
-                "The lead story follows the chosen topic, and the list below shows what else matches. Save marks stay with each story while you filter.",
-                &["badge", "button", "avatar"],
+pub(super) const FAMILY: Family = &[
+    (
+        entry(
+            (
+                300,
+                "articles-journal",
+                "Journal Front",
+                "Journal Front Page",
             ),
-            journal,
+            (BlockCategory::Articles, "Fronts and lists"),
+            "Lead story with artwork, topic filters and a list of short reads.",
+            "The lead story follows the chosen topic, and the list below shows what else matches. Save marks stay with each story while you filter.",
+            &["badge", "button", "avatar"],
         ),
-        (
-            entry(
-                (
-                    301,
-                    "articles-reader",
-                    "Reading View",
-                    "Article Reading View",
-                ),
-                BlockCategory::Articles,
-                "Long-form page with a text size control, a contents list and an author card.",
-                "Contents and text size are ordinary state, so the same page works as a help centre, a changelog post or an essay.",
-                &["segmented-control", "avatar", "separator"],
+        journal,
+    ),
+    (
+        entry(
+            (
+                301,
+                "articles-reader",
+                "Reading View",
+                "Article Reading View",
             ),
-            reader,
+            (BlockCategory::Articles, "Reading views"),
+            "Long-form page with a text size control, a contents list and an author card.",
+            "Contents and text size are ordinary state, so the same page works as a help centre, a changelog post or an essay.",
+            &["segmented-control", "avatar", "separator"],
         ),
-    ],
-    ui: r#"use eayui_components::{Badge, Button, ButtonVariant, ui};
-
-let front = ui!(arena, theme => Column(w_full, gap: 20.0, p: 28.0, bg: theme.colors.canvas, children: [
-    Text("Field Notes", size: 26.0, weight: SemiBold),
-    Row(wrap, gap: 8.0, children: [for item in topic_chips { item }]),
-    Row(w_full, gap: 24.0, children: [
-        Column(grow: 1.3, basis_0, gap: 12.0, children: [lead_artwork, lead_title, lead_summary]),
-        Column(grow: 1.0, basis_0, gap: 12.0, children: [for item in story_rows { item }]),
-    ]),
-]));"#,
-    builder: r#"let topic = arena.auto_int(KEY_TOPIC, 0, 0, 3) as usize;
-let stories = STORIES.iter().filter(|s| topic == 0 || s.topic == topic);
-
-let rows: Vec<NodeId> = stories
-    .map(|s| {
-        div()
-            .row()
-            .gap(12.0)
-            .children([thumbnail(arena, s), title_and_meta(arena, theme, s)])
-            .build(arena)
-    })
-    .collect();
-let list = div().col().w_full().gap(12.0).children(rows).build(arena);"#,
-};
+        reader,
+    ),
+];
 
 const TOPICS: [&str; 4] = ["Everything", "Craft", "Travel", "Kitchen"];
 

@@ -1,4 +1,5 @@
-//! 3D-styled hardware device mockup frames for iPhone, Android, Tablet, and Laptop.
+//! 3D-styled hardware device mockup frames: phones, a foldable, tablet, laptop, monitor, TV,
+//! watches and a handheld console.
 //!
 //! Renders pure-GPU extruded metallic chassis layers, chamfered highlights,
 //! physical side buttons, camera hardware (Dynamic Island, punch-hole, notch),
@@ -16,8 +17,12 @@
 
 mod chrome;
 mod hardware;
+mod more;
 
-use eayui_core::{EayTheme, NodeId, Rgba, Spring, UiArena};
+use eayui_core::{Action, EayTheme, NodeId, Rgba, Spring, UiArena, UiNode};
+
+/// Upper half of the bounds key of every device.
+const TRACK_PREFIX: u64 = 0x4445_564D;
 
 /// Hardware form factor rendered by [`DeviceMockup`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -31,9 +36,35 @@ pub enum DeviceKind {
     Tablet,
     /// Sculpted 3D laptop with display lid, camera notch, hinge spine, and keyboard deck.
     Laptop,
+    /// Phone that opens like a book, see [`DeviceMockup::folded`].
+    Foldable,
+    /// Desktop monitor on its foot.
+    Monitor,
+    /// Wide TV on two legs, with hardly any frame.
+    Tv,
+    /// Rounded square watch with crown and strap.
+    Watch,
+    /// Round watch with a minute ring around the screen.
+    RoundWatch,
+    /// Handheld console, see [`DeviceMockup::on_pad`].
+    Handheld,
 }
 
 impl DeviceKind {
+    /// Every kind, in the order of a selector.
+    pub const ALL: [Self; 10] = [
+        Self::Iphone,
+        Self::Android,
+        Self::Foldable,
+        Self::Tablet,
+        Self::Laptop,
+        Self::Monitor,
+        Self::Tv,
+        Self::Watch,
+        Self::RoundWatch,
+        Self::Handheld,
+    ];
+
     /// Human-readable label for selectors and documentation.
     #[must_use]
     pub const fn label(self) -> &'static str {
@@ -42,6 +73,12 @@ impl DeviceKind {
             Self::Android => "Android",
             Self::Tablet => "Tablet",
             Self::Laptop => "Laptop",
+            Self::Foldable => "Foldable",
+            Self::Monitor => "Monitor",
+            Self::Tv => "TV",
+            Self::Watch => "Watch",
+            Self::RoundWatch => "Round Watch",
+            Self::Handheld => "Handheld",
         }
     }
 }
@@ -203,7 +240,7 @@ pub(crate) struct Pose3d {
 }
 
 /// 3D-styled hardware mockup container that wraps any live `eayui` screen node
-/// inside an iPhone, Android, Tablet, or Laptop chassis.
+/// inside the chassis of a [`DeviceKind`].
 #[derive(Debug, Clone, Copy)]
 pub struct DeviceMockup {
     id: u64,
@@ -216,6 +253,10 @@ pub struct DeviceMockup {
     show_status_bar: bool,
     show_reflection: bool,
     screen_bg: Option<Rgba>,
+    screen_width: Option<f32>,
+    band: Rgba,
+    folded: bool,
+    pad: Option<[Action; 5]>,
 }
 
 impl DeviceMockup {
@@ -233,6 +274,10 @@ impl DeviceMockup {
             show_status_bar: true,
             show_reflection: true,
             screen_bg: None,
+            screen_width: None,
+            band: rgb(38, 41, 48),
+            folded: false,
+            pad: None,
         }
     }
 
@@ -260,14 +305,14 @@ impl DeviceMockup {
     /// Rotates phones and tablets between portrait (`false`) and landscape (`true`).
     ///
     /// By default phones render in portrait and tablets render in landscape.
-    /// Laptops always remain in horizontal orientation.
+    /// All other devices have one orientation.
     #[must_use]
     pub const fn landscape(mut self, landscape: bool) -> Self {
         self.landscape = Some(landscape);
         self
     }
 
-    /// Uniform geometry scale factor (clamped to `0.45..=1.5`, default `1.0`).
+    /// Uniform geometry scale factor (clamped to `0.25..=1.5`, default `1.0`).
     #[must_use]
     pub const fn scale(mut self, scale: f32) -> Self {
         self.scale = scale;
@@ -295,15 +340,56 @@ impl DeviceMockup {
         self
     }
 
+    /// Lays the screen out `width` px wide and scales it to the device, as on the real thing:
+    /// a phone is about 390 wide, a laptop 1280. Without it the content keeps its size, and a
+    /// smaller [`Self::scale`] leaves less room for it. For a foldable this is the open width.
+    #[must_use]
+    pub const fn screen_width(mut self, width: f32) -> Self {
+        self.screen_width = Some(width);
+        self
+    }
+
+    /// Sets the colour of a watch strap.
+    #[must_use]
+    pub const fn band(mut self, color: Rgba) -> Self {
+        self.band = color;
+        self
+    }
+
+    /// Closes a foldable. It moves on a spring, and the screen is laid out again on the way.
+    #[must_use]
+    pub const fn folded(mut self, folded: bool) -> Self {
+        self.folded = folded;
+        self
+    }
+
+    /// Makes the direction pad and the main key of a handheld work.
+    #[must_use]
+    pub fn on_pad(
+        mut self,
+        [up, right, down, left]: [impl Into<Action>; 4],
+        main: impl Into<Action>,
+    ) -> Self {
+        self.pad = Some([
+            up.into(),
+            right.into(),
+            down.into(),
+            left.into(),
+            main.into(),
+        ]);
+        self
+    }
+
     /// Emits the sculpted 3D hardware mockup into `arena`.
     pub fn build(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let scale = self.scale.clamp(0.45, 1.5);
+        let scale = self.scale.clamp(0.25, 1.5);
         let is_landscape = match self.kind {
-            DeviceKind::Laptop => true,
             DeviceKind::Tablet => self.landscape.unwrap_or(true),
             DeviceKind::Iphone | DeviceKind::Android => self.landscape.unwrap_or(false),
+            _ => true,
         };
-        let track = 0x4445_564D_0000_0000 ^ self.id ^ ((self.kind as u64) << 40);
+        let id = self.id ^ ((self.kind as u64) << 40);
+        let track = TRACK_PREFIX << 32 | (id ^ (id >> 32)) & 0xFFFF_FFFF;
         let pose = self.compute_pose(arena, track, scale);
         let palette = self.finish.palette();
         let screen_bg = self.screen_bg.unwrap_or(theme.colors.canvas);
@@ -318,6 +404,15 @@ impl DeviceMockup {
             screen: self.screen,
             palette,
             pose,
+            screen_width: self.screen_width,
+            band: self.band,
+            fold: if matches!(self.kind, DeviceKind::Foldable) {
+                let closed = f32::from(self.folded);
+                arena.animate_spring_with(track ^ 0xA8, closed, Spring::new(150.0, 21.0))
+            } else {
+                0.0
+            },
+            pad: self.pad,
         };
 
         match self.kind {
@@ -325,7 +420,22 @@ impl DeviceMockup {
             DeviceKind::Android => hardware::build_android(arena, theme, params),
             DeviceKind::Tablet => hardware::build_tablet(arena, theme, params),
             DeviceKind::Laptop => hardware::build_laptop(arena, theme, params),
+            DeviceKind::Foldable => more::build_foldable(arena, theme, params),
+            DeviceKind::Monitor => more::build_display(arena, theme, params, false),
+            DeviceKind::Tv => more::build_display(arena, theme, params, true),
+            DeviceKind::Watch => more::build_watch(arena, theme, params, false),
+            DeviceKind::RoundWatch => more::build_watch(arena, theme, params, true),
+            DeviceKind::Handheld => more::build_handheld(arena, theme, params),
         }
+    }
+
+    /// Whether `node` is the outermost node of a mockup, so that a page that restyles its
+    /// surfaces can leave the device as it is.
+    #[must_use]
+    #[doc(hidden)]
+    pub fn is_frame(node: &UiNode) -> bool {
+        let key = node.style.track_bounds_key;
+        key.is_some_and(|k| k >> 32 == TRACK_PREFIX)
     }
 
     fn compute_pose(&self, arena: &mut UiArena, track: u64, scale: f32) -> Pose3d {
@@ -388,18 +498,10 @@ mod tests {
     use eayui_core::div;
 
     #[test]
-    fn builds_all_four_device_kinds_without_panicking() {
+    fn builds_all_device_kinds_without_panicking() {
         let theme = EayTheme::dark();
         let mut arena = UiArena::default();
-        for (i, kind) in [
-            DeviceKind::Iphone,
-            DeviceKind::Android,
-            DeviceKind::Tablet,
-            DeviceKind::Laptop,
-        ]
-        .into_iter()
-        .enumerate()
-        {
+        for (i, kind) in DeviceKind::ALL.into_iter().enumerate() {
             let screen = div().w_full().h_full().build(&mut arena);
             let node = DeviceMockup::new(kind, screen)
                 .id(i as u64 + 1)

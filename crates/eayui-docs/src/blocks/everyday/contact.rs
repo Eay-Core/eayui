@@ -1,58 +1,35 @@
 //! Contact: a message form with a topic, and a list of offices.
 
 use super::*;
-use eayui_components::{SegmentOption, SegmentedControl, TextArea, TextInput};
+use eayui_components::{SegmentOption, SegmentedControl, TextArea};
 
-pub(super) const FAMILY: Family = Family {
-    blocks: &[
-        (
-            entry(
-                (
-                    302,
-                    "contact-message",
-                    "Message Form",
-                    "Contact Form with Topics",
-                ),
-                BlockCategory::Contact,
-                "Topic switch, reply address and message, beside direct ways to reach the team.",
-                "The topic changes the promised reply time and the question above the message box, so people write what the team needs the first time.",
-                &["text-input", "text-area", "segmented-control"],
+pub(super) const FAMILY: Family = &[
+    (
+        entry(
+            (
+                302,
+                "contact-message",
+                "Message Form",
+                "Contact Form with Topics",
             ),
-            message,
+            (BlockCategory::Contact, "Message forms"),
+            "Topic switch, reply address and message, beside direct ways to reach the team.",
+            "The topic changes the promised reply time and the question above the message box, so people write what the team needs the first time.",
+            &["text-input", "text-area", "segmented-control"],
         ),
-        (
-            entry(
-                (303, "contact-studios", "Studio Finder", "Studio Finder"),
-                BlockCategory::Contact,
-                "City list with address, opening hours and a drawn map marker.",
-                "Pick a city and the card shows its address, hours and phone line. The map is drawn from plain boxes, so no tiles or keys are needed.",
-                &["badge", "button"],
-            ),
-            studios,
+        message,
+    ),
+    (
+        entry(
+            (303, "contact-studios", "Studio Finder", "Studio Finder"),
+            (BlockCategory::Contact, "Places and maps"),
+            "City list with address, opening hours and a drawn map marker.",
+            "Pick a city and the card shows its address, hours and phone line. The map is drawn from plain boxes, so no tiles or keys are needed.",
+            &["badge", "button"],
         ),
-    ],
-    ui: r#"use eayui_components::{Button, SegmentedControl, TextArea, TextInput, ui};
-
-let form = ui!(arena, theme => Column(w_full, gap: 14.0, p: 20.0, children: [
-    SegmentedControl(topics, topic, full_width: true),
-    TextInput("", label: "Your name", placeholder: "Robin Castel"),
-    TextInput("", label: "Reply to", placeholder: "robin@example.com"),
-    TextArea("", label: question, min_rows: 4, max_length: 600, show_counter: true),
-    Button("Send message", on_click: Msg::Send),
-]));"#,
-    builder: r#"let form = div()
-    .col()
-    .w_full()
-    .gap(14.0)
-    .children([
-        SegmentedControl::new(topics, topic).full_width(true).build(arena, theme),
-        TextInput::new("").label("Your name").build(arena, theme),
-        TextInput::new("").label("Reply to").build(arena, theme),
-        TextArea::new("").label(question).min_rows(4).build(arena, theme),
-        Button::new("Send message").on_click(Msg::Send).build(arena, theme),
-    ])
-    .build(arena);"#,
-};
+        studios,
+    ),
+];
 
 /// `(topic, question, reply time)`.
 const TOPICS: [(&str, &str, &str); 3] = [

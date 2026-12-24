@@ -18,7 +18,7 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[BlockEntry {
     short_name: "Liquid Glass Desktop",
     title: "Liquid Glass Desktop",
     category: BlockCategory::LiquidGlass,
-    subgroup: None,
+    subgroup: "Desktops",
     summary: "Interactive refracting liquid-glass desktop with magnifying IconDock, floating app windows, and live optical sliders.",
     overview: "Showcases eayui's GPU multi-pass LiquidGlass material over a dusk mountain backdrop. Hover the bottom IconDock for spring magnification, launch Music, Weather, Reminders, Notifications, and Settings windows, and tune Refraction, Edge Depth, Dispersion, Blur, Rim Light, and Saturation in real time.",
     widgets: &["glass-panel", "icon-dock", "slider", "switch"],

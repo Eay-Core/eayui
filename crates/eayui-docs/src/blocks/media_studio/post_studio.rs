@@ -170,8 +170,6 @@ impl DocsApp {
                 index: 15,
                 slug: "studio-01",
                 title: "Media & Post-Production Studio",
-                description: "Synchronized VideoPlayer and AudioPlayer waveform transport paired with before/after ImageCompare and ImageCropper.",
-                code: "",
             },
             stagger_order,
             preview_w,

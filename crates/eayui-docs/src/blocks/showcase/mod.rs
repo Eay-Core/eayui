@@ -17,13 +17,11 @@ mod marketing_entries;
 mod nav_banners;
 mod pricing_billing;
 mod settings_onboarding;
-mod snippets;
 mod testimonials;
 
 use crate::DocsApp;
 use crate::blocks::catalog::BlockEntry;
 use crate::blocks::explorer::BlockMeta;
-use crate::code_syntax::CodeSyntax;
 use eayui_components::{Checkbox, Switch};
 use eayui_core::{
     ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap,
@@ -111,12 +109,6 @@ pub(crate) fn collect_entries(out: &mut Vec<BlockEntry>) {
     out.extend_from_slice(app_entries::ENTRIES);
 }
 
-/// Returns the `ui!` Macro or Builder snippet for showcase blocks (`30..=62`).
-#[must_use]
-pub(crate) fn snippet(index: usize, syntax: CodeSyntax) -> Option<&'static str> {
-    snippets::snippet(index, syntax)
-}
-
 impl DocsApp {
     /// Handles tab & toggle interactions originating from any showcase block (`30..=62`).
     pub(crate) fn handle_showcase_actions(&mut self, action_id: ActionId) -> bool {
@@ -197,13 +189,7 @@ impl DocsApp {
     ) -> NodeId {
         self.block_frame(
             arena,
-            BlockMeta {
-                index,
-                slug,
-                title,
-                description: "",
-                code: "",
-            },
+            BlockMeta { index, slug, title },
             order,
             preview_w,
             max_w,

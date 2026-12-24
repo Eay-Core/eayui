@@ -3,61 +3,33 @@
 use super::*;
 use eayui_components::{SegmentOption, SegmentedControl, SegmentedSize, TextArea};
 
-pub(super) const FAMILY: Family = Family {
-    blocks: &[
-        (
-            entry(
-                (306, "discussion-thread", "Comment Thread", "Comment Thread"),
-                BlockCategory::Discussion,
-                "Comments with likes, folded replies and a sort switch.",
-                "Sorting reorders the comments with a layout animation, because each one has a stable key. Replies stay folded until asked for.",
-                &["avatar", "text-area", "segmented-control"],
-            ),
-            thread,
+pub(super) const FAMILY: Family = &[
+    (
+        entry(
+            (306, "discussion-thread", "Comment Thread", "Comment Thread"),
+            (BlockCategory::Discussion, "Threads"),
+            "Comments with likes, folded replies and a sort switch.",
+            "Sorting reorders the comments with a layout animation, because each one has a stable key. Replies stay folded until asked for.",
+            &["avatar", "text-area", "segmented-control"],
         ),
-        (
-            entry(
-                (
-                    307,
-                    "discussion-remarks",
-                    "Margin Remarks",
-                    "Margin Remarks",
-                ),
-                BlockCategory::Discussion,
-                "A draft with remarks in the margin that can be settled one by one.",
-                "Choosing a remark highlights its paragraph. Settled remarks fade and the counter shows what is still open.",
-                &["avatar", "badge", "button"],
+        thread,
+    ),
+    (
+        entry(
+            (
+                307,
+                "discussion-remarks",
+                "Margin Remarks",
+                "Margin Remarks",
             ),
-            remarks,
+            (BlockCategory::Discussion, "Margin notes"),
+            "A draft with remarks in the margin that can be settled one by one.",
+            "Choosing a remark highlights its paragraph. Settled remarks fade and the counter shows what is still open.",
+            &["avatar", "badge", "button"],
         ),
-    ],
-    ui: r#"use eayui_components::{Avatar, Button, ButtonSize, ButtonVariant, ui};
-
-let comment = ui!(arena, theme => Row(w_full, items_start, gap: 12.0, children: [
-    Avatar(author, custom_size: 34.0),
-    Column(grow: 1.0, basis_0, gap: 6.0, children: [
-        Text(author, weight: SemiBold),
-        Text(body, color: theme.colors.text_secondary),
-        Row(gap: 6.0, children: [
-            Button(likes_label, variant: ButtonVariant::Ghost, size: ButtonSize::Xs, on_click: Msg::Like(id)),
-            Button("Reply", variant: ButtonVariant::Ghost, size: ButtonSize::Xs, on_click: Msg::Reply(id)),
-        ]),
-    ]),
-]));"#,
-    builder: r#"// A stable key per comment lets a new sort order glide into place.
-let rows: Vec<NodeId> = sorted
-    .iter()
-    .map(|c| {
-        div()
-            .row()
-            .w_full()
-            .layout_key(c.id)
-            .gap(12.0)
-            .children([avatar(arena, theme, c), comment_body(arena, theme, c)])
-            .build(arena)
-    })
-    .collect();"#,
-};
+        remarks,
+    ),
+];
 
 /// `(author, when, text, likes, replies)`.
 type Comment = (

@@ -6,7 +6,6 @@
 use crate::DocsApp;
 use crate::blocks::catalog::{BlockCategory, BlockEntry, STD_FAQ_RESPONSIVE, STD_FAQ_THEME};
 use crate::blocks::navbar::{flag, group, key, pick, set, stage, toggle};
-use crate::code_syntax::CodeSyntax;
 use eayui_components::{Icon, IconKind};
 use eayui_core::{
     CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_no_wrap,
@@ -34,7 +33,7 @@ macro_rules! cta {
             short_name: $short,
             title: $title,
             category: BlockCategory::Cta,
-            subgroup: Some($sub),
+            subgroup: $sub,
             summary: $sum,
             overview: $sum,
             widgets: WIDGETS,
@@ -80,17 +79,6 @@ pub(super) fn render(app: &DocsApp, arena: &mut UiArena, index: usize, w: f32) -
         _ => return None,
     };
     Some(stage(arena, t, vec![body]))
-}
-
-/// Copyable snippet for CTA block `index` (`None` if not owned here).
-pub(super) fn snippet(index: usize, syntax: CodeSyntax) -> Option<&'static str> {
-    if !(272..=279).contains(&index) {
-        return None;
-    }
-    Some(match syntax {
-        CodeSyntax::UiMacro => CTA_UI,
-        CodeSyntax::Builder => CTA_BUILDER,
-    })
 }
 
 // ── Shared helpers ──────────────────────────────────────────────────────────
@@ -481,45 +469,6 @@ fn install(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
     kids.push(term);
     section(arena, kids, false)
 }
-
-const CTA_UI: &str = r#"use eayui_components::{Button, ButtonVariant, ui};
-
-let cta = ui!(arena, theme =>
-    Column(
-        w_full, gap: 14.0, p: 36.0,
-        rounded: theme.radius.xl,
-        bg_linear: (135.0, theme.colors.accent, theme.colors.info),
-        children: [
-            Text("Turn your backlog into a launch plan", weight: SemiBold, size: 26.0),
-            Text("Import issues and share a roadmap in one afternoon."),
-            Row(gap: 10.0, children: [
-                Button("Start free", variant: ButtonVariant::Secondary),
-                Button("See how it works", variant: ButtonVariant::Outline),
-            ]),
-        ],
-    )
-);"#;
-
-const CTA_BUILDER: &str = r#"use eayui_components::{Button, ButtonVariant, ControlSize};
-use eayui_core::{div, text, text_semibold};
-
-let c = &theme.colors;
-let title = text_semibold(arena, "Turn your backlog into a launch plan", c.on_accent, 26.0);
-let sub = text(arena, "Import issues and share a roadmap in one afternoon.", c.on_accent, 13.5);
-let start = Button::new("Start free")
-    .size(ControlSize::Sm)
-    .variant(ButtonVariant::Secondary)
-    .build(arena, theme);
-let actions = div().row().gap(10.0).child(start).build(arena);
-let cta = div()
-    .col()
-    .w_full()
-    .gap(14.0)
-    .p(36.0)
-    .rounded(theme.radius.xl)
-    .bg_linear(135.0, c.accent, c.info)
-    .children([title, sub, actions])
-    .build(arena);"#;
 
 #[cfg(test)]
 mod tests {

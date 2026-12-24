@@ -95,7 +95,7 @@ impl DocsApp {
             ACT_BLOCKS_INSTALL_COPY => {
                 let idx = b.selected_block.unwrap_or(21);
                 let tab = b.install_tab;
-                let text = super::explorer::install_copy_payload(idx, tab, self.code_syntax);
+                let text = super::explorer::install_copy_payload(idx, tab);
                 copy_to_clipboard(&text);
                 b.install_copied = true;
             }
@@ -138,8 +138,7 @@ impl DocsApp {
             id if (ACT_BLOCKS_COPY_BASE..ACT_BLOCKS_COPY_BASE + MAX_BLOCK_SLOTS).contains(&id) => {
                 let idx = (id - ACT_BLOCKS_COPY_BASE) as usize;
                 b.copied_block = Some(idx);
-                let snippet = super::snippets::block_snippet(idx, self.code_syntax);
-                copy_to_clipboard(snippet);
+                copy_to_clipboard(crate::source::block_code(idx));
             }
             _ => return false,
         }

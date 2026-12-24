@@ -1,69 +1,40 @@
 //! Dialogs: a careful delete and an invite sheet.
 
 use super::*;
-use eayui_components::{Checkbox, TextInput};
+use eayui_components::Checkbox;
 
-pub(super) const FAMILY: Family = Family {
-    blocks: &[
-        (
-            entry(
-                (
-                    304,
-                    "dialog-careful-delete",
-                    "Careful Delete",
-                    "Careful Delete Dialog",
-                ),
-                BlockCategory::Dialogs,
-                "Lists what disappears and unlocks the red button once each point is ticked.",
-                "Ticking the consequences one by one is slower than typing a name, and it says what is lost. The button stays disabled until all are ticked.",
-                &["checkbox", "button"],
+pub(super) const FAMILY: Family = &[
+    (
+        entry(
+            (
+                304,
+                "dialog-careful-delete",
+                "Careful Delete",
+                "Careful Delete Dialog",
             ),
-            careful_delete,
+            (BlockCategory::Dialogs, "Confirmations"),
+            "Lists what disappears and unlocks the red button once each point is ticked.",
+            "Ticking the consequences one by one is slower than typing a name, and it says what is lost. The button stays disabled until all are ticked.",
+            &["checkbox", "button"],
         ),
-        (
-            entry(
-                (
-                    305,
-                    "dialog-invite",
-                    "Invite People",
-                    "Invite People Dialog",
-                ),
-                BlockCategory::Dialogs,
-                "Invite by address, change each person's role and copy a join link.",
-                "Roles step through Viewer, Editor and Owner on click. The link button confirms the copy in place.",
-                &["text-input", "avatar", "button"],
+        careful_delete,
+    ),
+    (
+        entry(
+            (
+                305,
+                "dialog-invite",
+                "Invite People",
+                "Invite People Dialog",
             ),
-            invite,
+            (BlockCategory::Dialogs, "People and access"),
+            "Invite by address, change each person's role and copy a join link.",
+            "Roles step through Viewer, Editor and Owner on click. The link button confirms the copy in place.",
+            &["text-input", "avatar", "button"],
         ),
-    ],
-    ui: r#"use eayui_components::{Button, ButtonVariant, Checkbox, ui};
-
-let dialog = ui!(arena, theme => Column(w_full, gap: 14.0, p: 20.0, bg: theme.colors.surface, rounded: theme.radius.lg, children: [
-    Text("Delete “Harbour plans”?", size: 17.0, weight: SemiBold),
-    Column(gap: 10.0, children: [for item in consequence_checkboxes { item }]),
-    Row(justify_end, gap: 8.0, children: [
-        Button("Keep it", variant: ButtonVariant::Outline, on_click: Msg::Close),
-        Button("Delete for good", variant: ButtonVariant::Danger, disabled: !all_ticked, on_click: Msg::Delete),
-    ]),
-]));"#,
-    builder: r#"let all_ticked = ticked.iter().all(|t| *t);
-let actions = div()
-    .row()
-    .justify_end()
-    .gap(8.0)
-    .children([
-        Button::new("Keep it")
-            .variant(ButtonVariant::Outline)
-            .on_click(Msg::Close)
-            .build(arena, theme),
-        Button::new("Delete for good")
-            .variant(ButtonVariant::Danger)
-            .disabled(!all_ticked)
-            .on_click(Msg::Delete)
-            .build(arena, theme),
-    ])
-    .build(arena);"#,
-};
+        invite,
+    ),
+];
 
 fn careful_delete(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);

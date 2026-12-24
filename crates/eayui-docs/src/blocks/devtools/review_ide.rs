@@ -322,8 +322,6 @@ impl DocsApp {
                 index: INDEX,
                 slug: "review-01",
                 title: "PR Code Review & AST Inspector",
-                description: "Developer review workbench pairing the new Unified/Split CodeDiff viewer with a collapsible JsonTree CI & AST manifest and PR sign-off controls.",
-                code: "",
             },
             stagger_order,
             preview_w,

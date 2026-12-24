@@ -8,8 +8,6 @@ use eayui_components::{
 };
 use eayui_core::{NodeId, UiArena, div, text};
 
-const PRIO_CODE: &str = "div().row().children([\n    NavigationRail::new(dests, sel).extended(ext).build(arena, theme),\n    ReorderableListView::new(sprint_items).build(arena, theme),\n]).build(arena)";
-
 impl DocsApp {
     /// Block 12 (`priority-01`): NavigationRail + ReorderableListView + ExpansionTile sprint queue.
     pub(crate) fn render_block_priority_01(
@@ -159,8 +157,6 @@ impl DocsApp {
                 index: 12,
                 slug: "priority-01",
                 title: "Priority Sprint Queue",
-                description: "Adaptive NavigationRail + ReorderableListView + collapsible ExpansionTiles.",
-                code: PRIO_CODE,
             },
             order,
             pw,

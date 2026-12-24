@@ -2,52 +2,28 @@
 
 use super::*;
 
-pub(super) const FAMILY: Family = Family {
-    blocks: &[
-        (
-            entry(
-                (314, "gallery-mosaic", "Mosaic Wall", "Mosaic Wall"),
-                BlockCategory::Gallery,
-                "Uneven columns of pictures with a season filter and a like on each.",
-                "Pictures keep their key when the filter changes, so the ones that stay glide to their new place.",
-                &["button"],
-            ),
-            mosaic,
+pub(super) const FAMILY: Family = &[
+    (
+        entry(
+            (314, "gallery-mosaic", "Mosaic Wall", "Mosaic Wall"),
+            (BlockCategory::Gallery, "Walls and mosaics"),
+            "Uneven columns of pictures with a season filter and a like on each.",
+            "Pictures keep their key when the filter changes, so the ones that stay glide to their new place.",
+            &["button"],
         ),
-        (
-            entry(
-                (315, "gallery-filmstrip", "Filmstrip", "Filmstrip Viewer"),
-                BlockCategory::Gallery,
-                "One large picture, a caption and a strip of small ones to move through.",
-                "Arrows and the strip share one index. The pictures are painted with gradients here; pass your own images instead.",
-                &["button"],
-            ),
-            filmstrip,
+        mosaic,
+    ),
+    (
+        entry(
+            (315, "gallery-filmstrip", "Filmstrip", "Filmstrip Viewer"),
+            (BlockCategory::Gallery, "Viewers"),
+            "One large picture, a caption and a strip of small ones to move through.",
+            "Arrows and the strip share one index. The pictures are painted with gradients here; pass your own images instead.",
+            &["button"],
         ),
-    ],
-    ui: r#"use eayui_components::{Button, ButtonVariant, ui};
-
-let viewer = ui!(arena, theme => Column(w_full, gap: 12.0, p: 24.0, children: [
-    large_picture,
-    Row(justify_between, items_center, children: [
-        Column(gap: 2.0, children: [Text(title, weight: SemiBold), Text(place, color: theme.colors.text_muted)]),
-        Row(gap: 6.0, children: [previous_button, next_button]),
-    ]),
-    Row(w_full, gap: 8.0, children: [for item in small_pictures { item }]),
-]));"#,
-    builder: r#"let columns: Vec<NodeId> = (0..column_count)
-    .map(|col| {
-        let cards: Vec<NodeId> = pictures
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| i % column_count == col)
-            .map(|(_, p)| picture_card(arena, theme, p))
-            .collect();
-        div().col().grow(1.0).basis_0().gap(12.0).children(cards).build(arena)
-    })
-    .collect();
-let wall = div().row().w_full().gap(12.0).children(columns).build(arena);"#,
-};
+        filmstrip,
+    ),
+];
 
 /// `(title, place, season, height)`.
 const PICTURES: [(&str, &str, usize, f32); 8] = [

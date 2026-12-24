@@ -1,6 +1,7 @@
 //! Collapsible left explorer sidebar for `/blocks` with top pill search filter,
 //! "All blocks" overview trigger, and expandable category tree with item counts.
 
+use super::sidebar_scroll::{LIST_KEY, ROW_KEY, bring_into_view};
 use crate::blocks::catalog::{BLOCKS, BlockCategory, BlockEntry, block_matches_query};
 use crate::chrome_sidebar::{PANEL_INSET, floating_panel};
 use crate::detail_sections::render_explorer_switcher_menu;
@@ -346,94 +347,77 @@ impl DocsApp {
                         }
                         child_nodes.push(cat_all_row.build(arena));
                     }
-                    let has_subgroups = cat_blocks.iter().any(|b| b.subgroup.is_some());
-                    if has_subgroups {
-                        let mut group_names: Vec<&'static str> = Vec::new();
-                        for b in &cat_blocks {
-                            let name = b.subgroup.unwrap_or("Other");
-                            if !group_names.contains(&name) {
-                                group_names.push(name);
-                            }
-                        }
-                        for (sub_i, &sub_name) in group_names.iter().enumerate() {
-                            let sub_blocks: Vec<&BlockEntry> = cat_blocks
-                                .iter()
-                                .copied()
-                                .filter(|b| b.subgroup.unwrap_or("Other") == sub_name)
-                                .collect();
-                            let sub_key = 0xB10C_50B0u64 ^ ((cat_idx as u64) << 8) ^ (sub_i as u64);
-                            let sub_active = self
-                                .blocks
-                                .selected_block
-                                .is_some_and(|sel| sub_blocks.iter().any(|b| b.index == sel));
-                            let stored_open = arena.auto_bool(sub_key, sub_i == 0);
-                            let sub_open = searching || sub_active || stored_open;
-                            let chev = Icon::new(if sub_open {
-                                IconKind::ChevronDown
+                    // A short category shows all of its blocks at once.
+                    let short = cat_blocks.len() <= 8;
+                    for (sub_i, sub_blocks) in cat_blocks
+                        .chunk_by(|a, b| a.subgroup == b.subgroup)
+                        .enumerate()
+                    {
+                        let sub_name = sub_blocks[0].subgroup;
+                        let sub_key = 0xB10C_50B0u64 ^ ((cat_idx as u64) << 8) ^ (sub_i as u64);
+                        let sub_active = self
+                            .blocks
+                            .selected_block
+                            .is_some_and(|sel| sub_blocks.iter().any(|b| b.index == sel));
+                        let stored_open = arena.auto_bool(sub_key, short || sub_i == 0);
+                        let sub_open = searching || sub_active || stored_open;
+                        let chev = Icon::new(if sub_open {
+                            IconKind::ChevronDown
+                        } else {
+                            IconKind::ChevronRight
+                        })
+                        .size(11.0)
+                        .color(if sub_active { c.text } else { c.text_muted })
+                        .build(arena, t);
+                        let sub_lbl = text_medium(
+                            arena,
+                            sub_name,
+                            if sub_open || sub_active {
+                                c.text
                             } else {
-                                IconKind::ChevronRight
-                            })
-                            .size(11.0)
-                            .color(if sub_active { c.text } else { c.text_muted })
-                            .build(arena, t);
-                            let sub_lbl = text_medium(
-                                arena,
-                                sub_name,
-                                if sub_open || sub_active {
-                                    c.text
-                                } else {
-                                    c.text_secondary
-                                },
-                                12.0,
-                            );
-                            let sub_cnt = text_mono(
-                                arena,
-                                format!("{}", sub_blocks.len()),
-                                c.text_muted,
-                                10.5,
-                            );
-                            let sub_hdr = div()
-                                .row()
-                                .w_full()
-                                .items_center()
-                                .justify_between()
-                                .pl(18.0)
-                                .pr(8.0)
-                                .py(5.5)
-                                .rounded(t.radius.sm)
-                                .hover_bg(c.elevated)
-                                .cursor(CursorStyle::Pointer)
-                                .on_click(eayui_core::Action::from_id(
-                                    eayui_core::auto_toggle_action(sub_key),
-                                ))
-                                .children([
-                                    div()
-                                        .row()
-                                        .items_center()
-                                        .gap(6.0)
-                                        .children([chev, text_no_wrap(arena, sub_lbl)])
-                                        .build(arena),
-                                    text_no_wrap(arena, sub_cnt),
-                                ])
-                                .build(arena);
-                            child_nodes.push(sub_hdr);
-                            if let Some(sub_box) = arena.collapsible_box(
-                                0xB10C_50B0_0000_0000 ^ sub_key,
-                                sub_open,
-                                |arena| {
-                                    let rows: Vec<NodeId> = sub_blocks
-                                        .iter()
-                                        .map(|b| self.render_sidebar_block_row(arena, b, 34.0))
-                                        .collect();
-                                    div().col().w_full().gap(1.5).children(rows).build(arena)
-                                },
-                            ) {
-                                child_nodes.push(sub_box);
-                            }
-                        }
-                    } else {
-                        for b in cat_blocks {
-                            child_nodes.push(self.render_sidebar_block_row(arena, b, 24.0));
+                                c.text_secondary
+                            },
+                            12.0,
+                        );
+                        let sub_cnt =
+                            text_mono(arena, format!("{}", sub_blocks.len()), c.text_muted, 10.5);
+                        let sub_hdr = div()
+                            .row()
+                            .w_full()
+                            .items_center()
+                            .justify_between()
+                            .pl(18.0)
+                            .pr(8.0)
+                            .py(5.5)
+                            .rounded(t.radius.sm)
+                            .hover_bg(c.elevated)
+                            .cursor(CursorStyle::Pointer)
+                            .on_click(eayui_core::Action::from_id(eayui_core::auto_toggle_action(
+                                sub_key,
+                            )))
+                            .children([
+                                div()
+                                    .row()
+                                    .items_center()
+                                    .gap(6.0)
+                                    .children([chev, text_no_wrap(arena, sub_lbl)])
+                                    .build(arena),
+                                text_no_wrap(arena, sub_cnt),
+                            ])
+                            .build(arena);
+                        child_nodes.push(sub_hdr);
+                        if let Some(sub_box) = arena.collapsible_box(
+                            0xB10C_50B0_0000_0000 ^ sub_key,
+                            sub_open,
+                            |arena| {
+                                let rows: Vec<NodeId> = sub_blocks
+                                    .iter()
+                                    .map(|b| self.render_sidebar_block_row(arena, b, 34.0))
+                                    .collect();
+                                div().col().w_full().gap(1.5).children(rows).build(arena)
+                            },
+                        ) {
+                            child_nodes.push(sub_box);
                         }
                     }
                     div()
@@ -483,8 +467,12 @@ impl DocsApp {
             );
         }
 
+        if let Some(sel) = self.blocks.selected_block {
+            bring_into_view(arena, sel);
+        }
         let scroll_list = div()
             .col()
+            .track_bounds(LIST_KEY)
             .w_full()
             .grow(1.0)
             .min_h(0.0)
@@ -553,7 +541,10 @@ impl DocsApp {
             ))
             .child(text_no_wrap(arena, lbl));
         if active {
-            row = row.bg(c.elevated).border(1.0, c.border);
+            row = row
+                .bg(c.elevated)
+                .border(1.0, c.border)
+                .track_bounds(ROW_KEY + b.index as u64);
         }
         row.build(arena)
     }

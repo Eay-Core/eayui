@@ -69,16 +69,7 @@ pub(super) fn render_layout_or_lens(
     } else {
         render_lens_body(arena, &app.theme, index)
     };
-    app.block_card(
-        arena,
-        index,
-        entry.slug,
-        entry.title,
-        entry.summary,
-        body,
-        max_w,
-        order,
-    )
+    app.block_card(arena, index, entry.slug, entry.title, body, max_w, order)
 }
 
 fn render_layout_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {

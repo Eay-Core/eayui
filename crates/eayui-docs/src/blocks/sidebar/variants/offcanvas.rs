@@ -359,8 +359,6 @@ impl DocsApp {
                 index: 25,
                 slug: "sidebar-offcanvas",
                 title: "Offcanvas Collapsible Sidebar",
-                description: "Zero-width collapsible sidebar switching between Push reflow and Overlay Scrim modes.",
-                code: "",
             },
             order,
             preview_w,

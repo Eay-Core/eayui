@@ -312,8 +312,6 @@ impl DocsApp {
                 index: 23,
                 slug: "sidebar-floating",
                 title: "Floating Sidebar Variant",
-                description: "Detached rounded sidebar card suspended in an outer gutter with elevation & Liquid Glass presets.",
-                code: "",
             },
             order,
             preview_w,

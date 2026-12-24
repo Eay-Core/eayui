@@ -330,8 +330,6 @@ impl DocsApp {
                 index: 26,
                 slug: "sidebar-right",
                 title: "Right-Side Inspector Sidebar",
-                description: "Right-anchored collapsible sidebar supporting Bordered or Floating dock styles.",
-                code: "",
             },
             order,
             preview_w,

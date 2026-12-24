@@ -252,8 +252,6 @@ impl DocsApp {
                 index: 2,
                 slug: "login-04",
                 title: "Split-Screen Auth & 2FA Suite",
-                description: "Interactive Sign In, Sign Up, and 6-digit OTP verification inside a responsive split-card layout with live validation feedback.",
-                code: "let auth_split = div().row().w_full().border(1.0, c.border).rounded(t.radius.lg).clip()\n    .children([auth_form_panel, testimonial_panel])\n    .build(arena);",
             },
             stagger_order,
             preview_w,

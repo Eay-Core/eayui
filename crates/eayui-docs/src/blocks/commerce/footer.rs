@@ -112,8 +112,6 @@ impl DocsApp {
                 index: 8,
                 slug: "footer-01",
                 title: "Multi-Column SaaS Footer",
-                description: "Responsive 4-column application footer that gracefully collapses across Desktop, Tablet, and Mobile viewports.",
-                code: "LayoutGrid::responsive(avail_w, 180.0, 4, [brand, docs, engine, ecosystem])\n    .gap(theme.space.lg)\n    .build(arena, theme)",
             },
             stagger_order,
             preview_w,

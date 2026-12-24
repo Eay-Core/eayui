@@ -10,10 +10,6 @@ use eayui_components::{
 };
 use eayui_core::{NodeId, Rgba, UiArena, div, text, text_medium, text_semibold};
 
-const MEDIA_CODE: &str = "SliverAppBar::new(\"Discover\", SCROLL_FEED, [MasonryGrid::new(3, cards).build(arena, theme)])\n    .mode(SliverAppBarMode::Pinned)\n    .build(arena, theme)";
-const INBOX_CODE: &str = "div().col().children([\n    RefreshIndicator::new(1, refresh_state, dismissible_rows).build(arena, theme),\n    BottomNavigationBar::new(tabs, active).style(BottomNavStyle::FloatingPill).build(arena, theme),\n]).build(arena)";
-const ONBOARD_CODE: &str = "PageView::new(steps, active_step, ACT_PREV, ACT_NEXT)\n    .on_select_page(ACT_DOT_BASE)\n    .build(arena, theme)";
-
 pub(crate) const ONBOARD_SUGGESTIONS: [&str; 4] = ["wasm", "taffy", "sdf", "a11y"];
 
 impl DocsApp {
@@ -133,8 +129,6 @@ impl DocsApp {
                 index: 9,
                 slug: "media-feed-01",
                 title: "Media Discovery Feed",
-                description: "SliverAppBar + MasonryGrid + Stack & Positioned overlay badges.",
-                code: MEDIA_CODE,
             },
             order,
             pw,
@@ -366,8 +360,6 @@ impl DocsApp {
                 index: 10,
                 slug: "inbox-01",
                 title: "Smart Triage Inbox",
-                description: "RefreshIndicator + Dismissible triage actions + FloatingPill BottomNavigationBar.",
-                code: INBOX_CODE,
             },
             order,
             pw,
@@ -561,8 +553,6 @@ impl DocsApp {
                 index: 11,
                 slug: "onboarding-01",
                 title: "Product Onboarding Wizard",
-                description: "Snap-paging PageView + interactive TagInput + Speed Dial FloatingActionButton.",
-                code: ONBOARD_CODE,
             },
             order,
             pw,

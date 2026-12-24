@@ -17,19 +17,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`UiArena::slide_press` and `slide_release`** for draggable controls of your own, and `DivBuilder::drag_along_parent` for a thumb on a rail.
 - **`SystemGlass` works behind any node on Windows 11**, as on macOS: blurred, cut to the rounded shape of the node, and following it while it moves and grows. It stays blurred while the window is not active.
 - **24 blocks in 12 new categories** on `/blocks`: articles, contact, dialogs, discussion, error pages, files, forms, gallery, notifications, profile, release notes and store.
+- **20 more blocks** for authentication, chat, dashboards, forms and settings, four in each, every one in a sub-category of its own.
+- **20 blocks in 10 more categories**: carousel, map, monitoring, music, product cards, reviews, stepper, success, team and todo list.
+- **18 blocks in 9 more categories**: account, awards, checkout, CRUD, integration, logos, search, skeleton and Web3.
+- **`DeviceMockup` has six more devices**: a phone that folds (`folded`), a monitor, a TV, a square and a round watch (`band` colours the strap), and a handheld console whose keys work (`on_pad`). `DeviceKind::ALL` lists them, so a `match` on `DeviceKind` needs arms for the new ones.
+- **`DeviceMockup::screen_width`** lays the content out as wide as on the real device and scales it to the screen. `scale` now goes down to `0.25`.
+- **4 more device mockup blocks**: watch faces, an inbox that unfolds, a TV with a remote and a puzzle on a handheld. The three older ones are new too: a studio for all ten devices, one app on every screen, and two phones that share a song.
+- **Six painted backdrops for the glass mode of the docs**: Nebula, Planet, Aurora, Ink, Prism and Dunes, next to Grid and Mono.
 - **`SegmentedControl` can be used directly in `ui!`**, like the other components.
 - **`examples/glass-window`** shows the desktop through its window, clear, through the system's glass, or through a rounded panel of glass.
 
 ### Changed
 - **`Button` and `FloatingActionButton` grow while pressed** instead of shrinking.
 - **`/blocks` opens a gallery** with a live miniature of each block, grouped by category, instead of a single sidebar block.
+- **Every block has a sub-category**, shown in the sidebar, on its card and in its breadcrumb. A category page is grouped by them and can be narrowed to one. The sidebar scrolls to the block that is open.
+- **The gallery on `/blocks`** shows large cards, small cards or a plain list. Block pages have a folding "On this page" row where the right sidebar has no room.
+- **The docs navbar has four links with menus.** Hovering, tapping or focusing one grows the header into a panel of pages, and moving to the next link reshapes it.
+- **The code shown for a block or component is the code that draws it.** It is taken from the source when the docs are built, together with its helpers and imports. The hand-written `ui!` and Builder versions, which had drifted apart from the preview, are gone from these tabs.
+- **The glass mode of the docs starts with the Lens preset**, with stronger refraction and dispersion. Settings saved in a browser are kept.
 - **`BackdropBlurCmd`** has the new fields `glow`, `drops` and `fuse`, and `DrawCmd::BackdropBlur` holds it in a `Box`.
 - **`SystemGlass` behind a whole window on Windows 11** is now this blur too, instead of Mica or acrylic, which Windows draws solid in an inactive window. eayui paints `theme.colors.elevated`, or the node's `bg`, see-through over it.
 - **wgpu 27** replaces wgpu 24. This matters to apps that use wgpu types next to eayui, for example the errors in `EayError`. The minimal web build grows from 9.2 to 10.0 MB.
 
 ### Fixed
+- **Turned shapes had stair-stepped edges.** Boxes, borders and images that are rotated, or drawn smaller with `scale`, now have edges as soft as straight ones.
+- **A rounded `clip` did not turn with its node**, so a rotated circle or phone screen was cut to a straight rounded box.
+- **`TestHarness::click` missed controls inside a scaled or turned node.** It clicked where they would be without the transform.
 - **A click on the box of a `Checkbox`** did nothing; only the ring around it worked. A node with only a hover look now passes the click to the clickable node it sits in (#302).
 - **`RollingNumber` rolled up from zero about once a second** although its value did not change (#303).
+- **Enter in an uncontrolled field** whose submit action is an automatic one did nothing in `TestHarness`; it now runs, as in a real window.
+- **A paused `Marquee`** jumped back to its start, and jumped again when it went on. It now stays where it is.
+- **Area charts** showed faint vertical stripes, because the strips under the curve covered each other.
 - **A side without a border** in `BorderSides` was drawn as a faint line.
 - **`clip` inside a scaled box** cut at the unscaled place. It now cuts where the box is painted.
 - **Dragging a thumb of an uncontrolled `RangeSlider`** made it jump, because the position was measured along the thumb instead of the rail. A thumb now also stops at the other one.

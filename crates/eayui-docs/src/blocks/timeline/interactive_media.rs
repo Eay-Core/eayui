@@ -23,16 +23,7 @@ pub(super) fn render_interactive_or_media(
     } else {
         render_media_body(arena, &app.theme, index)
     };
-    app.block_card(
-        arena,
-        index,
-        entry.slug,
-        entry.title,
-        entry.summary,
-        body,
-        max_w,
-        order,
-    )
+    app.block_card(arena, index, entry.slug, entry.title, body, max_w, order)
 }
 
 fn render_nested_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {

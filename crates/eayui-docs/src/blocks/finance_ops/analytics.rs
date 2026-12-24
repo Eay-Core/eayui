@@ -374,8 +374,6 @@ impl DocsApp {
                 index: INDEX,
                 slug: "analytics-01",
                 title: "Revenue & Query Console",
-                description: "Data-heavy analytics workspace combining the new visual AND/OR QueryBuilder with live KPI Sparklines and a reactive DataTable.",
-                code: "",
             },
             stagger_order,
             preview_w,

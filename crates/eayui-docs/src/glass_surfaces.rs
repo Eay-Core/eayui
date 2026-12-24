@@ -5,9 +5,10 @@
 //! blocks, preview stages, inputs, buttons) becomes a see-through tint of the
 //! same sheet instead of a second sheet or an opaque block. Anything that
 //! floats above its card (a dropdown, a popover) starts a sheet of its own.
+//! A device mockup is solid, and so is everything on its screen.
 
 use crate::blocks::Tune;
-use eayui_components::LiquidGlass;
+use eayui_components::{DeviceMockup, LiquidGlass};
 use eayui_core::{EayTheme, Gradient, Rgba, UiArena, UiNode};
 use std::ops::Range;
 
@@ -104,9 +105,15 @@ pub(crate) fn plan_surfaces(nodes: &[UiNode], range: Range<usize>, theme: &EayTh
     }
     let mut roles = vec![Role::Keep; len];
     let mut on_sheet = vec![false; len];
+    let mut in_device = vec![false; len];
     for i in (0..len).rev() {
         let node = &nodes[start + i];
         let style = &node.style;
+        in_device[i] =
+            DeviceMockup::is_frame(node) || parent[i] != usize::MAX && in_device[parent[i]];
+        if in_device[i] {
+            continue;
+        }
         // A node with its own stacking order floats above its parent's sheet.
         let floats = style.z_index != 0;
         let under = !floats && parent[i] != usize::MAX && on_sheet[parent[i]];
@@ -187,6 +194,7 @@ pub(crate) fn glassify_page_surfaces(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use eayui_components::DeviceKind;
     use eayui_core::{NodeId, div};
 
     fn roles_of(arena: &UiArena, theme: &EayTheme, ids: &[NodeId]) -> Vec<Role> {
@@ -287,6 +295,26 @@ mod tests {
                 Role::Keep
             ]
         );
+    }
+
+    #[test]
+    fn a_device_and_its_screen_stay_solid() {
+        let t = EayTheme::dark();
+        for kind in DeviceKind::ALL {
+            let mut arena = UiArena::default();
+            let card = div().bg(t.colors.surface).border(1.0, t.colors.border);
+            let card = card.build(&mut arena);
+            let device = DeviceMockup::new(kind, card).build(&mut arena, &t);
+            let nodes = arena.nodes.len();
+            div()
+                .bg(t.colors.surface)
+                .border(1.0, t.colors.border)
+                .child(device)
+                .build(&mut arena);
+            let roles = plan_surfaces(&arena.nodes, 0..nodes + 1, &t);
+            assert_eq!(roles[nodes], Role::Sheet { thick: false });
+            assert!(roles[..nodes].iter().all(|r| *r == Role::Keep), "{kind:?}");
+        }
     }
 
     #[test]

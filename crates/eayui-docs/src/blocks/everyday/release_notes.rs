@@ -3,51 +3,28 @@
 use super::*;
 use eayui_components::{Checkbox, SegmentOption, SegmentedControl};
 
-pub(super) const FAMILY: Family = Family {
-    blocks: &[
-        (
-            entry(
-                (320, "releases-stream", "Release Stream", "Release Stream"),
-                BlockCategory::ReleaseNotes,
-                "Versions on a rail with filters for new, better and fixed.",
-                "Filters hide single lines, and a version disappears once none of its lines match.",
-                &["badge"],
-            ),
-            stream,
+pub(super) const FAMILY: Family = &[
+    (
+        entry(
+            (320, "releases-stream", "Release Stream", "Release Stream"),
+            (BlockCategory::ReleaseNotes, "Release feeds"),
+            "Versions on a rail with filters for new, better and fixed.",
+            "Filters hide single lines, and a version disappears once none of its lines match.",
+            &["badge"],
         ),
-        (
-            entry(
-                (321, "releases-upgrade", "Upgrade Guide", "Upgrade Guide"),
-                BlockCategory::ReleaseNotes,
-                "Pick a version and tick off what has to change before you move.",
-                "The checklist belongs to the chosen version, and the button unlocks when every step is done.",
-                &["segmented-control", "checkbox", "button"],
-            ),
-            upgrade,
+        stream,
+    ),
+    (
+        entry(
+            (321, "releases-upgrade", "Upgrade Guide", "Upgrade Guide"),
+            (BlockCategory::ReleaseNotes, "Upgrade guides"),
+            "Pick a version and tick off what has to change before you move.",
+            "The checklist belongs to the chosen version, and the button unlocks when every step is done.",
+            &["segmented-control", "checkbox", "button"],
         ),
-    ],
-    ui: r#"use eayui_components::{Badge, BadgeTone, ui};
-
-let release = ui!(arena, theme => Row(w_full, items_start, gap: 16.0, children: [
-    Column(w: 92.0, gap: 2.0, children: [Text(version, weight: SemiBold), Text(date, color: theme.colors.text_muted)]),
-    Column(grow: 1.0, basis_0, gap: 8.0, children: [
-        for (kind, line) in changes {
-            Row(gap: 8.0, children: [Badge(kind.label(), tone: kind.tone()), Text(line)])
-        }
-    ]),
-]));"#,
-    builder: r#"for release in &releases {
-    let lines: Vec<NodeId> = release
-        .changes
-        .iter()
-        .filter(|c| shown[c.kind as usize])
-        .map(|c| change_line(arena, theme, c))
-        .collect();
-    if !lines.is_empty() {
-        rows.push(release_row(arena, theme, release, lines));
-    }
-}"#,
-};
+        upgrade,
+    ),
+];
 
 const KINDS: [(&str, BadgeTone); 3] = [
     ("New", BadgeTone::Accent),

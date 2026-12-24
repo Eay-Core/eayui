@@ -1,13 +1,10 @@
-//! Top hero, breadcrumb, Prev/Next navigation, syntax pill switcher, and live stage
+//! Top hero, breadcrumb, Prev/Next navigation, and live stage
 //! composition for the `/blocks` explorer detail page.
 
 use crate::blocks::catalog::{BLOCKS, BlockEntry, find_block_by_index};
-use crate::code_syntax::CodeSyntax;
 use crate::{ANCHOR_BLK_PREVIEW, DocsApp};
 use eayui_components::{Badge, BadgeTone, Icon, IconKind};
-use eayui_core::{
-    CursorStyle, NodeId, UiArena, div, text, text_bold, text_medium, text_mono, text_no_wrap,
-};
+use eayui_core::{CursorStyle, NodeId, UiArena, div, text, text_bold, text_no_wrap};
 
 pub(crate) use super::sections::install_copy_payload;
 
@@ -75,11 +72,9 @@ impl DocsApp {
         let sep1 = text(arena, "/", c.text_muted, 12.0);
         let cat_lbl = text(arena, entry.category.label(), c.text_muted, 12.0);
         crumb_kids.extend([b_link, sep1, text_no_wrap(arena, cat_lbl)]);
-        if let Some(sub) = entry.subgroup {
-            let sep_sub = text(arena, "/", c.text_muted, 12.0);
-            let sub_lbl = text(arena, sub, c.text_muted, 12.0);
-            crumb_kids.extend([sep_sub, text_no_wrap(arena, sub_lbl)]);
-        }
+        let sep_sub = text(arena, "/", c.text_muted, 12.0);
+        let sub_lbl = text(arena, entry.subgroup, c.text_muted, 12.0);
+        crumb_kids.extend([sep_sub, text_no_wrap(arena, sub_lbl)]);
         let sep2 = text(arena, "/", c.text_muted, 12.0);
         let slug_badge = Badge::new(entry.slug)
             .tone(BadgeTone::Neutral)
@@ -157,101 +152,6 @@ impl DocsApp {
             ])
             .build(arena);
 
-        // 3. Syntax Pill Switcher (`ui! Macro` | `Builder API`) + Engine pill
-        let is_ui = self.code_syntax == CodeSyntax::UiMacro;
-        let syntax_pill =
-            |arena: &mut UiArena, ic: IconKind, lbl: &str, active: bool, act: crate::Msg| {
-                let icon = Icon::new(ic)
-                    .size(13.0)
-                    .color(if active { c.text } else { c.text_muted })
-                    .build(arena, t);
-                let txt = text_medium(arena, lbl, if active { c.text } else { c.text_muted }, 12.0);
-                div()
-                    .row()
-                    .items_center()
-                    .shrink_0()
-                    .gap(6.0)
-                    .px(12.0)
-                    .py(5.0)
-                    .rounded(t.radius.full)
-                    .bg(if active {
-                        c.elevated
-                    } else {
-                        c.canvas.with_alpha(0.0)
-                    })
-                    .border(
-                        if active { 1.0 } else { 0.0 },
-                        if active {
-                            c.border_strong
-                        } else {
-                            c.canvas.with_alpha(0.0)
-                        },
-                    )
-                    .hover_bg(c.hover)
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(act)
-                    .children([icon, text_no_wrap(arena, txt)])
-                    .build(arena)
-            };
-        let syntax_strip = div()
-            .row()
-            .items_center()
-            .gap(2.0)
-            .p(3.0)
-            .rounded(t.radius.full)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .children([
-                syntax_pill(
-                    arena,
-                    IconKind::Sparkles,
-                    "ui! Macro",
-                    is_ui,
-                    crate::Msg::Page(crate::PageMsg::Detail(
-                        crate::page_msg::DetailPageMsg::CodeSyntaxUi,
-                    )),
-                ),
-                syntax_pill(
-                    arena,
-                    IconKind::Code,
-                    "Builder API",
-                    !is_ui,
-                    crate::Msg::Page(crate::PageMsg::Detail(
-                        crate::page_msg::DetailPageMsg::CodeSyntaxBuilder,
-                    )),
-                ),
-            ])
-            .build(arena);
-
-        let engine_txt = text_mono(arena, crate::stats::engine_label(), c.text_secondary, 11.5);
-        let engine_pill = div()
-            .row()
-            .items_center()
-            .gap(6.0)
-            .px(11.0)
-            .py(6.0)
-            .rounded(t.radius.full)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .children([
-                Icon::new(IconKind::Layers)
-                    .size(13.0)
-                    .color(c.accent)
-                    .build(arena, t),
-                text_no_wrap(arena, engine_txt),
-            ])
-            .build(arena);
-
-        let bar_row = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .gap(t.space.sm)
-            .children([syntax_strip, engine_pill])
-            .build(arena);
-
         // 4. Preview / Code Live Stage (anchored for TOC)
         let block_stage = self.render_block_by_index(arena, entry.index, max_stage_w, 0);
         let preview_sec = div()
@@ -266,21 +166,17 @@ impl DocsApp {
         let faq_sec = self.render_block_faq_section(arena, entry);
         let related_sec = self.render_block_related_section(arena, entry, avail_w);
 
+        let toc_menu =
+            (arena.viewport_width < crate::blocks::TOC_MIN_W).then(|| self.render_toc_menu(arena));
+
         div()
             .col()
             .w_full()
             .gap(26.0)
             .pb(48.0)
-            .children([
-                top_meta,
-                title_col,
-                bar_row,
-                preview_sec,
-                install_sec,
-                overview_sec,
-                faq_sec,
-                related_sec,
-            ])
+            .children([top_meta, title_col])
+            .children(toc_menu)
+            .children([preview_sec, install_sec, overview_sec, faq_sec, related_sec])
             .build(arena)
     }
 }

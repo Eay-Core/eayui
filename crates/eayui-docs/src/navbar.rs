@@ -129,6 +129,8 @@ impl DocsApp {
 
     /// Announcement bar + header, stacked.
     pub(crate) fn render_navbar(&self, arena: &mut UiArena) -> NodeId {
+        let enabled = arena.viewport_width >= NARROW_W && !self.palette_open;
+        self.mega_update(arena, enabled);
         let mut kids = Vec::with_capacity(2);
         if !self.nav.announce_dismissed {
             kids.push(self.render_announce(arena));
@@ -230,8 +232,6 @@ impl DocsApp {
         let c = &t.colors;
         let vw = arena.viewport_width;
         let narrow = vw < NARROW_W;
-        let show_all_links = vw >= 1340.0;
-        let show_mid_links = vw >= 1140.0;
         let show_search_input = vw >= 1100.0;
         let show_gh_meta = vw >= 1200.0;
 
@@ -267,16 +267,7 @@ impl DocsApp {
             left.push(self.version_pill(arena));
         }
         if !narrow {
-            let links: Vec<NodeId> = nav_entries(self.route)
-                .into_iter()
-                .filter(|&(label, active, _)| {
-                    active
-                        || show_all_links
-                        || (show_mid_links && !matches!(label, "Typeset" | "Benchmarks"))
-                        || !matches!(label, "Typeset" | "Motion" | "Benchmarks")
-                })
-                .map(|(label, active, act)| self.nav_link(arena, label, active, act))
-                .collect();
+            let links = self.render_mega_links(arena);
             left.push(
                 div()
                     .row()
@@ -426,21 +417,28 @@ impl DocsApp {
             .justify_center()
             .child(inner);
         if self.nav.glass {
+            if self.mega.get().drawn() {
+                return bar.build(arena);
+            }
             // Liquid glass that bends the page scrolling underneath it and follows live Tune settings.
             let glass = Tune::read(arena).tuned(LiquidGlass::REGULAR.dark(t.is_dark()), false);
             return bar.liquid_glass(glass).build(arena);
         }
         // Frosted glass over the page backdrop glow; skip expensive blur copy during active theme morph.
         let transitioning = self.theme != self.target_theme;
+        let clear = if transitioning {
+            0.92
+        } else if t.is_dark() {
+            0.72
+        } else {
+            0.8
+        };
+        // The header takes the color of the menu that grows out of it.
+        let menu = self.mega.get().t;
+        let line = c.border.with_alpha(c.border.a * (1.0 - menu));
         let base = bar
-            .bg(c.canvas.with_alpha(if transitioning {
-                0.92
-            } else if t.is_dark() {
-                0.72
-            } else {
-                0.8
-            }))
-            .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border));
+            .bg(c.canvas.with_alpha(clear).lerp(c.surface, menu))
+            .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, line));
         if transitioning {
             base.build(arena)
         } else {
@@ -448,9 +446,13 @@ impl DocsApp {
         }
     }
 
-    /// Full-width menu panel under the header on narrow viewports.
+    /// Full-width menu panel under the header: every page on narrow viewports, the open
+    /// link's menu on wide ones.
     pub(crate) fn render_nav_menu(&self, arena: &mut UiArena) -> Option<NodeId> {
-        if !self.nav.menu_open || arena.viewport_width >= NARROW_W {
+        if arena.viewport_width >= NARROW_W {
+            return self.render_mega_panel(arena);
+        }
+        if !self.nav.menu_open {
             return None;
         }
         let t = &self.theme;

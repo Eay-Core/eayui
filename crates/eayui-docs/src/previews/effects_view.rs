@@ -453,14 +453,9 @@ fn device_mockup_preview(arena: &mut UiArena, theme: &EayTheme) -> NodeId {
     const KIND_KEY: u64 = 0xDE41_0001;
     const FINISH_KEY: u64 = 0xDE41_0002;
     let c = &theme.colors;
-    let kind_idx = arena.auto_int(KIND_KEY, 0, 0, 3) as usize;
+    let kind_idx = arena.auto_int(KIND_KEY, 0, 0, 9) as usize;
     let fin_idx = arena.auto_int(FINISH_KEY, 0, 0, 3) as usize;
-    let kinds = [
-        DeviceKind::Iphone,
-        DeviceKind::Android,
-        DeviceKind::Tablet,
-        DeviceKind::Laptop,
-    ];
+    let kinds = DeviceKind::ALL;
     let finishes = [
         DeviceFinish::Titanium,
         DeviceFinish::SpaceBlack,
@@ -548,14 +543,20 @@ fn device_mockup_preview(arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         ])
         .build(arena);
 
-    let scale = match kind {
-        DeviceKind::Iphone | DeviceKind::Android => 0.78,
-        DeviceKind::Tablet => 0.82,
-        DeviceKind::Laptop => 0.84,
+    // Width of the page inside, and the size of the device.
+    let (page, scale) = match kind {
+        DeviceKind::Iphone | DeviceKind::Android => (300.0, 0.78),
+        DeviceKind::Tablet => (560.0, 0.82),
+        DeviceKind::Foldable => (480.0, 0.84),
+        DeviceKind::Laptop | DeviceKind::Monitor => (640.0, 0.84),
+        DeviceKind::Tv => (640.0, 0.74),
+        DeviceKind::Watch | DeviceKind::RoundWatch => (250.0, 1.0),
+        DeviceKind::Handheld => (440.0, 0.78),
     };
     let device = DeviceMockup::new(kind, screen)
         .id(0xDE41_CAFE)
         .finish(finish)
+        .screen_width(page)
         .tilt(DeviceTilt::Interactive3d)
         .scale(scale)
         .build(arena, theme);
@@ -568,6 +569,8 @@ fn device_mockup_preview(arena: &mut UiArena, theme: &EayTheme) -> NodeId {
         .children([
             div()
                 .row()
+                .wrap()
+                .justify_center()
                 .gap(4.0)
                 .p(3.0)
                 .rounded(theme.radius.md)

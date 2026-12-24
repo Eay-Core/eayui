@@ -1,33 +1,62 @@
-//! Blocks for everyday screens, one file per category (`indices 300..=323`): articles,
-//! contact, dialogs, discussion, error pages, files, forms, gallery, notifications, profile,
-//! release notes and store.
+//! Blocks for everyday screens, one file per category (`indices 71..=73` and `300..=385`): from
+//! articles and authentication to teams and todo lists.
 //!
-//! Each file owns its entries, renderers and snippets. State lives in the arena (see the
+//! Each file owns its entries and renderers. State lives in the arena (see the
 //! [`crate::blocks::navbar`] kit: `key`, `pick`, `flag`, `set`, `toggle`).
 
+mod account;
 mod articles;
+mod auth;
+mod awards;
+mod carousel;
+mod chat;
+mod chat_groups;
+mod checkout;
 mod contact;
+mod crud;
+mod dashboard;
+mod dashboard_live;
+mod device_screens;
+mod devices;
 mod dialogs;
 mod discussion;
 mod error_pages;
 mod files;
 mod forms;
+mod forms_live;
 mod gallery;
+mod integration;
+mod logos;
+mod map;
+mod monitoring;
+mod music;
 mod notifications;
+mod play_screens;
+mod product_cards;
 mod profile;
 mod release_notes;
+mod reviews;
+mod search;
+mod settings;
+mod skeletons;
+mod stepper;
 mod store;
+mod success;
+mod team;
+mod todo;
+mod wearables;
+mod web3;
 
 use super::navbar::{flag, group, key, pick, set, spread, stage, toggle};
 use crate::DocsApp;
 use crate::blocks::catalog::{BlockCategory, BlockEntry, STD_FAQ_RESPONSIVE, STD_FAQ_THEME};
-use crate::code_syntax::CodeSyntax;
 use eayui_components::{
     Avatar, Badge, BadgeTone, Button, ButtonSize, ButtonVariant, Icon, IconKind, Separator,
+    TextInput,
 };
 use eayui_core::{
-    Action, CursorStyle, EayTheme, Gradient, NodeId, Rgba, UiArena, auto_step_action, div, text,
-    text_medium, text_mono, text_no_wrap, text_semibold,
+    AccessRole, Accessible, Action, CursorStyle, EayTheme, Gradient, NodeId, Rgba, UiArena,
+    auto_step_action, div, text, text_medium, text_mono, text_no_wrap, text_semibold,
 };
 
 /// Theme, block index and preview width a block is drawn with.
@@ -46,43 +75,54 @@ impl Cx<'_> {
 
 type Render = fn(&mut UiArena, &Cx) -> NodeId;
 
-/// The blocks of one category and the code shown for them.
-struct Family {
-    blocks: &'static [(BlockEntry, Render)],
-    ui: &'static str,
-    builder: &'static str,
-}
+/// The blocks of one category.
+type Family = &'static [(BlockEntry, Render)];
 
-const FAMILIES: [Family; 12] = [
+const FAMILIES: [Family; 39] = [
+    account::FAMILY,
     articles::FAMILY,
+    auth::FAMILY,
+    awards::FAMILY,
+    carousel::FAMILY,
+    chat::FAMILY,
+    checkout::FAMILY,
     contact::FAMILY,
+    crud::FAMILY,
+    dashboard::FAMILY,
+    devices::FAMILY,
     dialogs::FAMILY,
     discussion::FAMILY,
     error_pages::FAMILY,
     files::FAMILY,
     forms::FAMILY,
+    forms_live::FAMILY,
     gallery::FAMILY,
+    integration::FAMILY,
+    logos::FAMILY,
+    map::FAMILY,
+    monitoring::FAMILY,
+    music::FAMILY,
     notifications::FAMILY,
+    play_screens::FAMILY,
+    product_cards::FAMILY,
     profile::FAMILY,
     release_notes::FAMILY,
+    reviews::FAMILY,
+    search::FAMILY,
+    settings::FAMILY,
+    skeletons::FAMILY,
+    stepper::FAMILY,
     store::FAMILY,
+    success::FAMILY,
+    team::FAMILY,
+    todo::FAMILY,
+    wearables::FAMILY,
+    web3::FAMILY,
 ];
 
 /// Appends every everyday entry.
 pub(crate) fn collect_entries(out: &mut Vec<BlockEntry>) {
-    out.extend(FAMILIES.iter().flat_map(|f| f.blocks).map(|(e, _)| *e));
-}
-
-/// Copyable snippet for everyday block `index`.
-#[must_use]
-pub(crate) fn snippet(index: usize, syntax: CodeSyntax) -> Option<&'static str> {
-    let f = FAMILIES
-        .iter()
-        .find(|f| f.blocks.iter().any(|(e, _)| e.index == index))?;
-    Some(match syntax {
-        CodeSyntax::UiMacro => f.ui,
-        CodeSyntax::Builder => f.builder,
-    })
+    out.extend(FAMILIES.iter().flat_map(|f| *f).map(|(e, _)| *e));
 }
 
 impl DocsApp {
@@ -96,21 +136,21 @@ impl DocsApp {
     ) -> Option<NodeId> {
         let (e, render) = FAMILIES
             .iter()
-            .flat_map(|f| f.blocks)
+            .flat_map(|f| *f)
             .find(|(e, _)| e.index == index)?;
         let w = self.block_preview_width(arena, index, max_w);
         let t = &self.theme;
         let body = render(arena, &Cx { t, i: index, w });
-        Some(self.block_card(arena, index, e.slug, e.title, e.summary, body, max_w, order))
+        Some(self.block_card(arena, index, e.slug, e.title, body, max_w, order))
     }
 }
 
 // ── Shared kit ──────────────────────────────────────────────────────────────
 
-/// Catalog entry from `(index, slug, short name, title)`.
+/// Catalog entry from `(index, slug, short name, title)` and `(category, sub-category)`.
 const fn entry(
     (index, slug, short_name, title): (usize, &'static str, &'static str, &'static str),
-    category: BlockCategory,
+    (category, subgroup): (BlockCategory, &'static str),
     summary: &'static str,
     overview: &'static str,
     widgets: &'static [&'static str],
@@ -121,7 +161,7 @@ const fn entry(
         short_name,
         title,
         category,
-        subgroup: None,
+        subgroup,
         summary,
         overview,
         widgets,
@@ -313,6 +353,67 @@ fn chip(arena: &mut UiArena, t: &EayTheme, label: &str, on: bool, action: Action
         .build(arena)
 }
 
+/// Row that lights up under the pointer and runs `action`; `on` marks the chosen one.
+fn choice(
+    arena: &mut UiArena,
+    t: &EayTheme,
+    (label, on): (&str, bool),
+    kids: Vec<NodeId>,
+    action: Action,
+) -> NodeId {
+    let c = &t.colors;
+    let edge = if on { c.accent } else { c.border };
+    div()
+        .row()
+        .w_full()
+        .items_center()
+        .gap(12.0)
+        .p(10.0)
+        .rounded(t.radius.md)
+        .bg(if on { c.accent_subtle } else { c.surface })
+        .border(1.0, edge)
+        .hover_bg(c.hover)
+        .cursor(CursorStyle::Pointer)
+        .on_click(action)
+        .accessible(Accessible::new(AccessRole::Button, label).selected(on))
+        .children(kids)
+        .build(arena)
+}
+
+/// What a click asked for, once: the action is `set(slot, wanted + 1)`, with `wanted` below `n`.
+fn asked(arena: &mut UiArena, cx: &Cx, slot: u64, n: usize) -> Option<usize> {
+    let wanted = pick(arena, cx.i, slot, n + 1, 0).checked_sub(1)?;
+    arena.set_auto_int(key(cx.i, slot), 0);
+    Some(wanted)
+}
+
+/// What is typed in the field of `slot`, which starts as `start`.
+fn typed(arena: &mut UiArena, cx: &Cx, slot: u64, start: &str) -> String {
+    arena.auto_field(key(cx.i, slot), start, None).0
+}
+
+/// The field whose text [`typed`] reads from the same `slot`.
+fn field<'a>(cx: &Cx, slot: u64, label: &'a str, value: &'a str) -> TextInput<'a> {
+    TextInput::new(value).label(label).field_id(key(cx.i, slot))
+}
+
+/// Card for the end of a task, with a button that starts it again.
+fn finished(
+    arena: &mut UiArena,
+    cx: &Cx,
+    (icon, color): (IconKind, Rgba),
+    (title, sub): (&str, &str),
+    (again, action): (&str, Action),
+) -> NodeId {
+    let kids = vec![
+        tile(arena, cx.t, icon, color, 46.0),
+        heading(arena, cx.t, title, sub, 18.0),
+        button(arena, cx.t, again, ButtonVariant::Outline, action),
+    ];
+    let card = panel(arena, cx.t, 14.0, kids);
+    over_page(arena, cx, 420.0, card)
+}
+
 /// Icon on a soft square tile.
 fn tile(arena: &mut UiArena, t: &EayTheme, icon: IconKind, color: Rgba, side: f32) -> NodeId {
     let glyph = Icon::new(icon)
@@ -393,14 +494,17 @@ fn scenery(arena: &mut UiArena, seed: usize, height: f32, radius: f32) -> NodeId
 }
 
 #[cfg(test)]
-mod tests {
+mod tests;
+
+#[cfg(test)]
+mod render_tests {
     use super::*;
 
     #[test]
     fn every_everyday_block_renders_at_desktop_and_mobile_width() {
         let app = DocsApp::default();
         for max_w in [1100.0, 360.0] {
-            for (e, _) in FAMILIES.iter().flat_map(|f| f.blocks) {
+            for (e, _) in FAMILIES.iter().flat_map(|f| *f) {
                 let mut arena = UiArena::default();
                 let node = app.render_everyday_block(&mut arena, e.index, max_w, 0);
                 assert!(node.is_some(), "{}", e.slug);

@@ -334,8 +334,6 @@ impl DocsApp {
                 index: 0,
                 slug: "dashboard-01",
                 title: "SaaS Executive Dashboard",
-                description: "Collapsible AppShell with KPI stat tiles, hover-tooltip multi-series Area Chart, range filters, and sortable DataTable.",
-                code: "let shell = AppShell::new(\n    Sidebar::new(groups).collapsed(collapsed).header(quick_create).footer(user_tile).build(arena, theme),\n    Navbar::new().on_toggle_sidebar(ACT_COLLAPSE).left([title]).right([status, action]).build(arena, theme),\n    div().col().gap(16.0).children([kpi_grid, area_chart_card, filter_pills, data_table]).build(arena),\n).build(arena, theme);",
             },
             stagger_order,
             preview_w,

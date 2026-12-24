@@ -15,13 +15,11 @@ mod links;
 mod mega;
 mod mobile;
 mod others;
-mod snippets;
 mod surface;
 mod two_rows;
 
 use crate::DocsApp;
 use crate::blocks::catalog::BlockEntry;
-use crate::code_syntax::CodeSyntax;
 use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind};
 use eayui_core::{
     CursorStyle, EayTheme, NodeId, UiArena, auto_set_action, auto_toggle_action, div, text,
@@ -31,12 +29,6 @@ use eayui_core::{
 /// Appends all 45 `Navbar` entries in canonical subgroup display order.
 pub(crate) fn collect_entries(out: &mut Vec<BlockEntry>) {
     out.extend_from_slice(catalog::ENTRIES);
-}
-
-/// Returns copyable code snippets for Navbar blocks (`200..=244`).
-#[must_use]
-pub(crate) fn snippet(index: usize, syntax: CodeSyntax) -> Option<&'static str> {
-    snippets::navbar_snippet(index, syntax)
 }
 
 impl DocsApp {
@@ -60,7 +52,7 @@ impl DocsApp {
             _ => return None,
         };
         let e = catalog::ENTRIES.iter().find(|e| e.index == index)?;
-        Some(self.block_card(arena, index, e.slug, e.title, e.summary, body, max_w, order))
+        Some(self.block_card(arena, index, e.slug, e.title, body, max_w, order))
     }
 }
 

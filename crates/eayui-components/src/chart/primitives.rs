@@ -81,6 +81,7 @@ pub fn gpu_arc(
 }
 
 /// Emits an anti-aliased vertical-gradient trapezoid from `(x0, y0)` to `(x1, y1)` down to `base_y`.
+/// Its sides are not softened, so neighbours that share a side join without a seam.
 #[allow(clippy::too_many_arguments)]
 pub fn gpu_area_trap(
     arena: &mut UiArena,
@@ -93,14 +94,14 @@ pub fn gpu_area_trap(
     bottom_color: Rgba,
 ) -> NodeId {
     let min_x = x0.min(x1);
-    let w = (x1 - x0).abs().max(1.0) + 0.6;
+    let w = (x1 - x0).abs();
     let top_box = y0.min(y1).min(base_y) - 1.5;
     let h = (base_y - top_box).max(2.0);
     let ny0 = ((y0 - top_box) / h).clamp(0.0, 1.0);
     let ny1 = ((y1 - top_box) / h).clamp(0.0, 1.0);
     div()
         .absolute()
-        .inset(Some(top_box), None, None, Some(min_x - 0.3))
+        .inset(Some(top_box), None, None, Some(min_x))
         .w(w)
         .h(h)
         .bg(top_color)
