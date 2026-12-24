@@ -82,7 +82,7 @@ Built-in text-field shortcuts (`A`, `C`, `X`, `V`, `Z`, `Y` with the platform pr
 
 ## Sliders, Range Sliders and Knobs
 
-`Slider`, `RangeSlider` and `RotaryKnob` are Tab stops. While one is focused:
+`Slider`, `RangeSlider`, `RotaryKnob` and `HardwareKnob` are Tab stops. While one is focused:
 
 | Key | Effect |
 | :--- | :--- |

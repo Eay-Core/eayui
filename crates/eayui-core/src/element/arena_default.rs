@@ -80,6 +80,8 @@ impl Default for UiArena {
             expected_message: None,
             shortcuts: Vec::new(),
             adjusts: std::collections::HashMap::new(),
+            turns: std::collections::HashMap::new(),
+            turning: None,
             spins: std::collections::HashMap::new(),
             repeat_actions: std::collections::HashSet::new(),
             repeat_hold: (None, 0.0, 0),

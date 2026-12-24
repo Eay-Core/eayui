@@ -59,16 +59,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                     win.arena.active_node = Some(node_id);
                     win.arena.active_action = Some(action_id);
                     win.drag_target = Some((action_id, bounds));
-                    win.arena.drag = Some(crate::DragSession {
-                        source: action_id,
-                        source_bounds: bounds,
-                        start: (lx, ly),
-                        pos: (lx, ly),
-                        target: None,
-                        target_bounds: None,
-                    });
-                    let rx = ((lx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
-                    let ry = ((ly - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
+                    let (rx, ry) = win.arena.begin_drag(action_id, bounds, (lx, ly));
                     if !win.arena.auto_state_drag(action_id, rx)
                         && super::deliver::drag(&mut self.app, &win.arena, action_id, rx, ry)
                     {
@@ -112,9 +103,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                     return;
                 }
                 if let Some((action_id, bounds)) = win.drag_target {
-                    let rx = ((lx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
-                    let ry = ((ly - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
-                    let _ = win.arena.update_drag(lx, ly);
+                    let (rx, ry) = win.arena.follow_drag(action_id, bounds, (lx, ly));
                     if !win.arena.auto_state_drag(action_id, rx)
                         && super::deliver::drag(&mut self.app, &win.arena, action_id, rx, ry)
                     {

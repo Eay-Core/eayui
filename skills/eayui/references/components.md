@@ -1,4 +1,4 @@
-# `eayui-components` Catalog Reference (<!-- gen:components -->174<!-- /gen:components --> Documented Components & 20 Flagship Blocks)
+# `eayui-components` Catalog Reference (<!-- gen:components -->176<!-- /gen:components --> Documented Components & 20 Flagship Blocks)
 
 All components live in `eayui_components` (most re-exported at the crate root) and follow the Builder + `*Style` pattern or declarative `ui!(arena, theme => ...)`.
 
@@ -16,6 +16,7 @@ All components live in `eayui_components` (most re-exported at the crate root) a
 - **Uploads & Flows:** `Dropzone`, `Questionnaire`
 - **Drag files out of the window:** `arena.drag_out(node, Msg::Dragged(id), DragOut::files(paths))` on any built node, and `EayApp::on_drag_out` for the result. Mouse only on macOS, Windows and Linux, so also offer a copy button with `AppHandle::write_clipboard(ClipboardData::Files(paths), ..)`.
 - **Rich Controls (`rich_widgets`):** `TransferList` (`TransferItem`, dual-pane shuttle with batch move & select-all), `FilterBar` (`FilterChip`, `FilterPreset`, faceted query pills + result count), `RotaryKnob` (`RotaryKnobSize`, `RotaryKnobTone`, `rotary_value_from_drag`, 270° GPU SDF arc dial), `ShortcutInput` (`format_shortcut_keys`, live keycap hotkey recorder + conflict alerts)
+- **3D hardware (`hardware`):** `HardwareKnob::new(value)` (`KnobKind::{Machined, Soft, Skirted, Pointer, Halo, Jog}`, `KnobScale::{Ticks, Lamps, None}`, `.steps(n)` clicks, `.marks([..])`, `.sweep(deg)`, `.endless(true)`, `.slide(true)`, `.height(..)`; `.on_drag(msg)` gets the position `0..=1` as `ratio_x`), `HardwareSwitch::new(label, on)` (`SwitchKind::{Rocker, Lever, Push, Slide, Wall, Breaker}`, `.marks(on, off)`, `.stiffness(0..=1)`, `.lamp(bool)`, `.on_click(msg)`). Both take `.finish(DeviceFinish)`, `.tilt(DeviceTilt)`, `.size(px)` and `.style(HardwareStyle { body, glow, mark, text })`
 - **Authoring inputs (`authoring_inputs`; all take `.disabled(bool)`, `.invalid(bool)`, `.hint(text)`):** `PasswordInput` (`analyze_password`, `generate_strong_password`, `.revealed` / `.show_rules` / `.on_generate`), `PhoneInput` (`PHONE_COUNTRIES`, `format_phone_digits`, `is_valid_phone`), `CurrencyInput` (`CURRENCIES`, `format_currency_amount`), `MentionInput` (`MentionCandidate::user` / `::channel`, `active_mention_query`, `extract_mentions`), `EmojiPicker` (`EMOJI_CATALOG`, `filter_emoji_catalog`, `EmojiCategory`, `EmojiTone`), `RichTextEditor` (`RichBlock::new(RichBlockKind, text)`, slash menu, checklists)
 
 ## Data Display (25)

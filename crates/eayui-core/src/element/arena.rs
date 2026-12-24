@@ -137,6 +137,9 @@ pub struct UiArena {
     pub(crate) shortcuts: Vec<(super::Shortcut, ActionId)>,
     /// This frame's keyboard / assistive-tech adjustable controls (`UiArena::bind_adjust`).
     pub(crate) adjusts: std::collections::HashMap<ActionId, super::adjust::AdjustSpec>,
+    /// This frame's controls that turn ([`UiArena::bind_turn`]), and the one held now.
+    pub(crate) turns: std::collections::HashMap<ActionId, super::turn::TurnSpec>,
+    pub(crate) turning: Option<super::turn::Turning>,
     /// This frame's spin buttons: published action -> `(decrement, increment)` actions.
     pub(crate) spins: std::collections::HashMap<ActionId, super::adjust::SpinBinding>,
     pub(crate) repeat_actions: std::collections::HashSet<ActionId>,
@@ -205,6 +208,7 @@ impl UiArena {
         self.messages.clear();
         self.shortcuts.clear();
         self.adjusts.clear();
+        self.turns.clear();
         self.spins.clear();
         self.repeat_actions.clear();
         self.focus_grids.clear();

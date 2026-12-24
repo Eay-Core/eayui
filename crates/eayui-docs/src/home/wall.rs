@@ -23,7 +23,7 @@ const DECK: [Card; 30] = [
     Own(|a, arena, tint, _| a.render_home_object_orders_card(arena, tint)),
     Block(360),
     Block(341),
-    Block(363),
+    Block(386),
     Block(315),
     Block(384),
     Own(|a, arena, tint, _| a.render_home_chat_card(arena, tint)),

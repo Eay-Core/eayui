@@ -361,9 +361,7 @@ fn handle_pointer_move<A: EayApp>(
         return;
     }
     if let Some((action_id, bounds)) = win.drag_target {
-        win.arena.update_drag(cx, cy);
-        let rx = ((cx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
-        let ry = ((cy - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
+        let (rx, ry) = win.arena.follow_drag(action_id, bounds, (cx, cy));
         if !win.arena.auto_state_drag(action_id, rx)
             && super::deliver::drag(app, &win.arena, action_id, rx, ry)
         {
@@ -430,16 +428,7 @@ fn handle_left_down<A: EayApp>(
         win.arena.active_node = Some(node_id);
         win.arena.active_action = Some(action_id);
         win.drag_target = Some((action_id, bounds));
-        win.arena.drag = Some(crate::DragSession {
-            source: action_id,
-            source_bounds: bounds,
-            start: (cx, cy),
-            pos: (cx, cy),
-            target: None,
-            target_bounds: None,
-        });
-        let rx = ((cx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
-        let ry = ((cy - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
+        let (rx, ry) = win.arena.begin_drag(action_id, bounds, (cx, cy));
         if !win.arena.auto_state_drag(action_id, rx)
             && super::deliver::drag(app, &win.arena, action_id, rx, ry)
         {

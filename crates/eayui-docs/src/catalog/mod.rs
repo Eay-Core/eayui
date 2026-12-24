@@ -394,6 +394,10 @@ pub enum ComponentId {
     PatternBackground,
     /// Sculpted 3D hardware mockup (`iPhone`, `Android`, `Tablet`, `Laptop`).
     DeviceMockup,
+    /// 3D knob that clicks through its steps.
+    HardwareKnob,
+    /// 3D rocker, lever, push, slide, wall or breaker switch.
+    HardwareSwitch,
     /// Word-by-word / letter-by-letter `TextReveal` headline.
     TextReveal,
     /// Odometer-style `RollingNumber` counter.
@@ -436,6 +440,7 @@ mod decoration;
 mod effects;
 mod extended;
 mod form;
+mod hardware;
 mod layout_views;
 mod media_preview;
 mod menus_layout;
@@ -449,8 +454,8 @@ mod shell_surfaces;
 mod spatial_authoring;
 mod workspace_widgets;
 
-const fn build_components() -> [ComponentDoc; 174] {
-    let groups: [&[ComponentDoc]; 17] = [
+const fn build_components() -> [ComponentDoc; 176] {
+    let groups: [&[ComponentDoc]; 18] = [
         form::DOCS,
         nav_overlays::DOCS,
         data_display::DOCS,
@@ -466,10 +471,11 @@ const fn build_components() -> [ComponentDoc; 174] {
         media_preview::DOCS,
         spatial_authoring::DOCS,
         rich_widgets::DOCS,
+        hardware::DOCS,
         effects::DOCS,
         motion_fx::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 174];
+    let mut out = [form::DOCS[0]; 176];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -481,14 +487,14 @@ const fn build_components() -> [ComponentDoc; 174] {
         }
         g += 1;
     }
-    assert!(dst == 174, "COMPONENTS count mismatch");
+    assert!(dst == 176, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 174 documented `eayui` builders.
+/// Complete ordered catalog of all 176 documented `eayui` builders.
 // Const keeps `COMPONENTS.len()` usable in const contexts; it is built once at compile time.
 #[allow(clippy::large_const_arrays)]
-pub const COMPONENTS: [ComponentDoc; 174] = build_components();
+pub const COMPONENTS: [ComponentDoc; 176] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -516,11 +522,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_174_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 174);
+    fn catalog_should_cover_all_176_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 176);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 174);
+        assert_eq!(slugs.len(), 176);
     }
 }

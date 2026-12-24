@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`DeviceKind` has new variants**, so a `match` on it needs a `_` arm or the new devices.
 
 ### Added
+- **`HardwareKnob`**: a 3D knob that is turned round its middle. It holds on to each step and snaps to the next, gives a little at its ends, and leans to the pointer. Six shapes (`KnobKind`), four metals or any paint, ticks, lamps or words around it, `sweep`, `endless`, `slide`, `height` and more. Arrow keys turn it too.
+- **`HardwareSwitch`**: a 3D switch that leans under the finger before it snaps over, by a click or by pulling its handle. Rocker, lever, push button, slide, wall switch and breaker (`SwitchKind`).
+- **`UiArena::bind_turn`** with `TurnSpec` for round controls of your own: a drag carries the position it was turned to, also through steps and past a full turn.
+- **An amplifier block** built from both, where the tone knobs bend the curve on the screen.
 - **`ui!` takes props that depend on a condition**: `Row(px: 8.0, if on { bg: c.surface, shadow_sm }, child: label)`.
 - **`ui!` takes `..nodes` in `children`**, adding every node of a list in place; bare flags on components after a named prop; `let` in the branches of a single-widget `if` or `match`; and `ui!(arena => ..)` without a theme for trees of plain boxes and texts.
 - **68 more components work directly in `ui!`**, among them `DecoratedBox`, `ListView`, `Stack`, `Wrap`, `GridView`, `KanbanBoard`, `BottomNavigationBar`, `DateRangePicker` and the parts of `Item`, `Popover`, `Tabs` and `Questionnaire`. They needed a call to `build` before.

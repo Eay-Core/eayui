@@ -178,6 +178,8 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
         ComponentId::PatternBackground => IconKind::GripHorizontal,
         ComponentId::WordRotate => IconKind::Shuffle,
         ComponentId::DeviceMockup => IconKind::Smartphone,
+        ComponentId::HardwareKnob => IconKind::Volume2,
+        ComponentId::HardwareSwitch => IconKind::Plug,
         ComponentId::TextReveal => IconKind::ALargeSmall,
         ComponentId::RollingNumber => IconKind::Hash,
         ComponentId::LoadingDots => IconKind::MessageSquareMore,

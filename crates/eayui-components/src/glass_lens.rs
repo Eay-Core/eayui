@@ -13,7 +13,11 @@ pub fn lens_pose(t: f32, grow: f32) -> (f32, f32) {
 
 /// Whether `theme` is a dark theme (its canvas is darker than mid grey).
 pub(crate) fn theme_is_dark(theme: &EayTheme) -> bool {
-    let c = theme.colors.canvas;
+    is_dark(theme.colors.canvas)
+}
+
+/// Whether `c` is darker than mid grey.
+pub(crate) fn is_dark(c: Rgba) -> bool {
     0.299 * c.r + 0.587 * c.g + 0.114 * c.b < 0.5
 }
 

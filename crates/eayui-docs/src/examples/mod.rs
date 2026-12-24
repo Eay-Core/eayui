@@ -39,6 +39,7 @@ mod field_extra;
 mod forms_extra;
 mod forms_more;
 pub(crate) mod glass_controls;
+mod hardware;
 mod image;
 pub(crate) mod input_group;
 mod input_group_extra;
@@ -261,6 +262,9 @@ impl DocsApp {
             | ComponentId::GlassPanel
             | ComponentId::PatternBackground
             | ComponentId::DeviceMockup => self.examples_effects(arena, id),
+            ComponentId::HardwareKnob | ComponentId::HardwareSwitch => {
+                self.examples_hardware(arena, id)
+            }
             ComponentId::TextReveal
             | ComponentId::RollingNumber
             | ComponentId::LoadingDots

@@ -1,6 +1,6 @@
-# `eayui` — Component Catalog (<!-- gen:components -->174<!-- /gen:components --> Documented Components)
+# `eayui` — Component Catalog (<!-- gen:components -->176<!-- /gen:components --> Documented Components)
 
-This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->174<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
+This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->176<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
 
 **Generated file.** Everything between the `gen:catalog` markers below is written by `cargo xtask docs` from the catalog in code. Do not edit it by hand. To add a component, add its `ComponentDoc` entry in `crates/eayui-docs/src/catalog/`, then run `cargo xtask docs`. `cargo xtask check` fails until the catalog is regenerated.
 
@@ -16,17 +16,17 @@ Related references:
 <!-- gen:catalog -->
 | Category | Components |
 | :--- | ---: |
-| Form Controls | 48 |
+| Form Controls | 50 |
 | Layout & Views | 21 |
 | Navigation | 20 |
 | Overlays & Feedback | 21 |
 | Data & Display | 44 |
 | Effects & Motion | 20 |
-| **Total** | **174** |
+| **Total** | **176** |
 
 ---
 
-## Form Controls (48)
+## Form Controls (50)
 
 | Component | Description |
 | :--- | :--- |
@@ -78,6 +78,8 @@ Related references:
 | `QueryBuilder` | Visual multi-condition AND/OR rule group builder with clickable operator cycling, per-rule enable toggles, match counters, and a live SQL WHERE preview. |
 | `RotaryKnob` | Pure-GPU SDF circular rotary dial with 270° rounded-cap arc sweep, radial tick marks, orbiting indicator dot, and smooth drag scrubbing. |
 | `ShortcutInput` | Interactive keyboard shortcut and hotkey binder rendering keycap badges, live key-capture recording state, conflict alerts, and reset/clear controls. |
+| `HardwareKnob` | A 3D knob that turns round its middle: it holds on to each step, snaps to the next, gives a little at its ends, and leans to the pointer. Six shapes, four metals or any paint. |
+| `HardwareSwitch` | A 3D switch that leans under the finger and snaps over: rocker, lever, push button, slide, wall switch and breaker, with lamps that light up. |
 
 ## Layout & Views (21)
 
