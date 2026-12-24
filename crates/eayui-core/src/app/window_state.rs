@@ -60,7 +60,7 @@ pub(super) struct WindowState {
     /// Whether the OS sends the window no mouse events now.
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) ignores_mouse: bool,
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(any(target_arch = "wasm32", target_os = "windows")))]
     pub(super) glass: super::system_glass::GlassState,
     pub(super) arena: UiArena,
     pub(super) draw_list: FrameDrawList,
@@ -146,7 +146,7 @@ impl WindowState {
             click_through: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             ignores_mouse: false,
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(not(any(target_arch = "wasm32", target_os = "windows")))]
             glass: Default::default(),
             arena,
             draw_list: FrameDrawList::default(),

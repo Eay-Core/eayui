@@ -2,7 +2,7 @@
 
 use super::window_state::WindowState;
 use crate::element::NativeGlass;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 use crate::element::{NodeId, Rect, SystemGlass};
 use crate::theme::EayTheme;
 
@@ -13,28 +13,44 @@ use other as platform;
 #[cfg(target_os = "windows")]
 use windows as platform;
 
+#[cfg(not(target_os = "windows"))]
 pub(super) use platform::GlassState;
+#[cfg(target_os = "windows")]
+pub(super) use platform::{Composition, create_surface};
 
 impl WindowState {
     /// Finds out what the system can draw in this window. Runs before nodes are painted.
     pub(super) fn update_glass_support(&mut self, theme: &EayTheme) {
-        let see_through = self.gpu.as_ref().is_some_and(|gpu| gpu.see_through);
-        self.arena.native_glass = if see_through && theme.colors.canvas.a < 1.0 {
-            self.glass.support(&self.window)
-        } else {
-            NativeGlass::None
-        };
+        let gpu = self.gpu.as_ref().filter(|gpu| gpu.see_through);
+        self.arena.native_glass = gpu
+            .filter(|_| theme.colors.canvas.a < 1.0)
+            .map_or(NativeGlass::None, platform::support);
     }
 
     /// Moves the materials to where their nodes are in the frame that was just presented.
     /// `true` when they need another frame to get there.
+    #[cfg(not(target_os = "windows"))]
     pub(super) fn sync_glass(&mut self, theme: &EayTheme) -> bool {
         self.glass.sync(&self.window, &self.arena, theme.is_dark())
+    }
+
+    /// Moves the materials to where their nodes are in the frame that was just presented.
+    /// `true` when they need another frame to get there. The theme is in what eayui paints.
+    #[cfg(target_os = "windows")]
+    pub(super) fn sync_glass(&mut self, _theme: &EayTheme) -> bool {
+        let gpu = self.gpu.as_mut();
+        let Some(composition) = gpu.and_then(|gpu| gpu.composition.as_mut()) else {
+            return false;
+        };
+        let places = places(&self.arena).into_iter().map(|(_, place)| place);
+        composition
+            .show(places.collect(), self.scale_factor)
+            .unwrap_or(false)
     }
 }
 
 /// Where a node shows its glass, in logical pixels.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Place {
     rect: Rect,
@@ -45,16 +61,17 @@ struct Place {
     beyond: (f32, f32),
 }
 
-/// AppKit moves a view before the Metal layer shows the frame that belongs to it, so a material
-/// would stick out around a surface that grows. It takes the part that the last frames share.
-#[cfg(target_os = "macos")]
+/// AppKit and the Windows compositor move a material before the frame that belongs to it is on the
+/// screen, so it would stick out around a surface that grows. It takes the part that the last
+/// frames share.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 const FRAMES: usize = 3;
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 #[derive(Debug, Default)]
 struct Trail(Vec<Rect>);
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 impl Trail {
     /// Adds the newest place and returns the shared one, and whether it is still behind.
     fn push(&mut self, rect: Rect) -> (Rect, bool) {
@@ -71,14 +88,14 @@ impl Trail {
 }
 
 /// All places with native glass in paint order.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn places(arena: &crate::UiArena) -> Vec<(SystemGlass, Place)> {
     let ids = arena.paint_order.iter();
     ids.filter_map(|&id| Some((arena.native_glass_of(id)?, place(arena, id)?)))
         .collect()
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn place(arena: &crate::UiArena, id: NodeId) -> Option<Place> {
     let node = &arena.nodes[id];
     let b = node.computed_bounds;
@@ -114,6 +131,7 @@ fn place(arena: &crate::UiArena, id: NodeId) -> Option<Place> {
 #[cfg(target_os = "macos")]
 mod macos {
     use super::{Place, Trail, places};
+    use crate::app::gpu::GpuContext;
     use crate::element::{NativeGlass, Rect, SystemGlass, UiArena};
     use crate::theme::Rgba;
     use objc2::rc::Retained;
@@ -148,14 +166,13 @@ mod macos {
         AnyClass::get("NSGlassEffectView")
     }
 
-    impl GlassState {
-        #[allow(clippy::unused_self)]
-        pub(super) fn support(&mut self, _window: &Window) -> NativeGlass {
-            NativeGlass::Nodes {
-                tints: glass_class().is_some(),
-            }
+    pub(super) fn support(_gpu: &GpuContext) -> NativeGlass {
+        NativeGlass::Nodes {
+            tints: glass_class().is_some(),
         }
+    }
 
+    impl GlassState {
         pub(super) fn sync(&mut self, window: &Window, arena: &UiArena, dark: bool) -> bool {
             let places = places(arena);
             if places.is_empty() && self.0.is_empty() {
@@ -328,71 +345,11 @@ mod macos {
 }
 
 #[cfg(target_os = "windows")]
-mod windows {
-    use crate::element::{NativeGlass, UiArena};
-    use windows_sys::Win32::Graphics::Dwm::{
-        DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWINDOWATTRIBUTE,
-        DwmSetWindowAttribute,
-    };
-    use winit::window::Window;
-
-    // `DWM_SYSTEMBACKDROP_TYPE`
-    const NONE: i32 = 1;
-    const MICA: i32 = 2;
-    const ACRYLIC: i32 = 3;
-
-    /// The material behind the whole window.
-    #[derive(Default)]
-    pub(in crate::app) struct GlassState {
-        supported: Option<bool>,
-        shown: Option<(i32, bool)>,
-    }
-
-    impl GlassState {
-        pub(super) fn support(&mut self, window: &Window) -> NativeGlass {
-            // Windows before 11 22H2 does not know the attribute.
-            let supported = *self
-                .supported
-                .get_or_insert_with(|| set(window, DWMWA_SYSTEMBACKDROP_TYPE, NONE));
-            if supported {
-                NativeGlass::Window
-            } else {
-                NativeGlass::None
-            }
-        }
-
-        pub(super) fn sync(&mut self, window: &Window, arena: &UiArena, dark: bool) -> bool {
-            let glass = arena
-                .paint_order
-                .iter()
-                .find_map(|&id| arena.native_glass_of(id));
-            let kind = match glass {
-                None => NONE,
-                Some(glass) if glass.clear => ACRYLIC,
-                Some(_) => MICA,
-            };
-            let before = self.shown;
-            if before == Some((kind, dark)) || (before.is_none() && kind == NONE) {
-                return false;
-            }
-            self.shown = Some((kind, dark));
-            set(window, DWMWA_USE_IMMERSIVE_DARK_MODE, i32::from(dark));
-            set(window, DWMWA_SYSTEMBACKDROP_TYPE, kind);
-            false
-        }
-    }
-
-    fn set(window: &Window, attribute: DWMWINDOWATTRIBUTE, value: i32) -> bool {
-        let Some(hwnd) = super::super::drag_pointer::hwnd(window) else {
-            return false;
-        };
-        // SAFETY: the handle belongs to a live window, and both attributes take four bytes.
-        unsafe { DwmSetWindowAttribute(hwnd, attribute as u32, (&raw const value).cast(), 4) >= 0 }
-    }
-}
+mod windows;
 
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 mod other {
+    use crate::app::gpu::GpuContext;
     use crate::element::{NativeGlass, UiArena};
     use winit::window::Window;
 
@@ -400,19 +357,19 @@ mod other {
     #[derive(Default)]
     pub(in crate::app) struct GlassState;
 
+    pub(super) fn support(_gpu: &GpuContext) -> NativeGlass {
+        NativeGlass::None
+    }
+
     #[allow(clippy::unused_self)]
     impl GlassState {
-        pub(super) fn support(&mut self, _window: &Window) -> NativeGlass {
-            NativeGlass::None
-        }
-
         pub(super) fn sync(&mut self, _window: &Window, _arena: &UiArena, _dark: bool) -> bool {
             false
         }
     }
 }
 
-#[cfg(all(test, target_os = "macos"))]
+#[cfg(all(test, any(target_os = "macos", target_os = "windows")))]
 mod tests {
     use super::*;
     use crate::element::{BorderRadius, UiArena, div};

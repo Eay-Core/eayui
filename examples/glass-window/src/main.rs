@@ -1,15 +1,16 @@
 //! A window that shows the desktop behind it.
 //!
 //! ```bash
-//! cargo run -p eayui-glass-window             # clear
-//! cargo run -p eayui-glass-window -- acrylic  # blurred by the system
-//! cargo run -p eayui-glass-window -- mica     # the standard system material
-//! cargo run -p eayui-glass-window -- opaque   # the same window without transparency
+//! cargo run -p eayui-glass-window            # clear
+//! cargo run -p eayui-glass-window -- glass   # the system's glass behind the whole window
+//! cargo run -p eayui-glass-window -- panel   # behind a rounded panel that grows
+//! cargo run -p eayui-glass-window -- opaque  # the same window without transparency
 //! ```
 
 use eayui_components::{Card, ui};
 use eayui_core::{
-    EayApp, EayTheme, NodeId, Result, SystemGlass, UiArena, WindowConfig, WindowLevel, div, run_app,
+    BorderRadius, Easing, EayApp, EayTheme, NodeId, Result, SystemGlass, UiArena, WindowConfig,
+    WindowLevel, div, run_app,
 };
 
 struct GlassApp {
@@ -38,6 +39,22 @@ impl EayApp for GlassApp {
     }
 
     fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        if self.mode == "panel" {
+            let grown = arena.animate_tween_from(1, 0.0, 1.0, 6.0, Easing::Linear);
+            let panel = div()
+                .w(100.0 + 300.0 * grown)
+                .h(40.0 + 200.0 * grown)
+                .rounded_corners(BorderRadius::bottom(20.0 + 20.0 * grown))
+                .system_glass(SystemGlass::CLEAR)
+                .build(arena);
+            return div()
+                .w_full()
+                .h_full()
+                .items_start()
+                .justify_center()
+                .child(panel)
+                .build(arena);
+        }
         let card = ui!(arena, theme =>
             Card(
                 "Glass window",
@@ -48,8 +65,7 @@ impl EayApp for GlassApp {
         );
         let page = div().w_full().h_full().items_center().justify_center();
         let page = match self.mode.as_str() {
-            "acrylic" => page.system_glass(SystemGlass::CLEAR),
-            "mica" => page.system_glass(SystemGlass::REGULAR),
+            "glass" => page.system_glass(SystemGlass::REGULAR),
             _ => page,
         };
         page.child(card).build(arena)

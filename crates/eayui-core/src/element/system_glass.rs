@@ -1,6 +1,6 @@
 //! Materials that the operating system draws behind a transparent window (#276).
 
-use super::{DivBuilder, NodeId, Rect, UiArena};
+use super::{DivBuilder, NodeId, UiArena};
 use crate::theme::Rgba;
 
 /// A material of the operating system behind a node, set with [`DivBuilder::system_glass`]. It
@@ -13,11 +13,10 @@ use crate::theme::Rgba;
 /// |---|---|
 /// | macOS 26 and later | Liquid Glass |
 /// | Older macOS | `NSVisualEffectView` |
-/// | Windows 11 22H2 and later | Mica (regular) or acrylic (clear), only for a node that covers the whole window |
+/// | Windows 11 | Blur, under a see-through layer of the node's `bg` or `theme.colors.elevated` |
 /// | Others | A solid colour |
 ///
-/// On Windows the material is a solid colour while the window is not active, and always in a
-/// window that was cut to a shape with `SetWindowRgn`.
+/// It has the shape of the node, follows it, and stays the same while the window is not active.
 ///
 /// It needs [`WindowConfig::transparent`](crate::WindowConfig::transparent), a theme whose
 /// `canvas` colour is not opaque, and nothing painted between the node and the canvas. Where one
@@ -65,9 +64,9 @@ pub(crate) enum NativeGlass {
         /// Whether the system mixes in the tint itself.
         tints: bool,
     },
-    /// One material behind the whole window.
+    /// Only a blur behind any node. eayui paints the colour that keeps text easy to read.
     #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-    Window,
+    Blur,
 }
 
 impl DivBuilder {
@@ -82,43 +81,31 @@ impl DivBuilder {
 impl UiArena {
     /// The glass of `id` when the operating system draws it.
     pub(crate) fn native_glass_of(&self, id: NodeId) -> Option<SystemGlass> {
-        let node = &self.nodes[id];
-        let glass = node.style.system_glass?;
-        let drawn = match self.native_glass {
-            NativeGlass::None => false,
-            NativeGlass::Nodes { .. } => true,
-            NativeGlass::Window => {
-                let Rect {
-                    x,
-                    y,
-                    width,
-                    height,
-                } = node.computed_bounds;
-                x <= 0.5
-                    && y <= 0.5
-                    && x + width >= self.viewport_width - 0.5
-                    && y + height >= self.viewport_height - 0.5
-            }
-        };
-        (drawn && !self.reduced_transparency).then_some(glass)
+        let glass = self.nodes[id].style.system_glass?;
+        (self.native_glass != NativeGlass::None && !self.reduced_transparency).then_some(glass)
     }
 
-    /// What eayui paints for a node with system glass: the solid stand-in, or only the tint
-    /// where the system does not mix it in.
+    /// What eayui paints for a node with system glass: the solid stand-in, the see-through layer
+    /// over a blur, or only the tint where the system does not mix it in.
     pub(crate) fn system_glass_fill(
         &self,
         id: NodeId,
         glass: SystemGlass,
         bg: Option<Rgba>,
     ) -> Option<Rgba> {
-        if self.native_glass_of(id).is_some() {
-            let tints = self.native_glass == NativeGlass::Nodes { tints: true };
-            return glass.tint.filter(|_| !tints);
-        }
-        let solid = bg.unwrap_or(self.solid_surface).with_alpha(1.0);
+        let native = self
+            .native_glass_of(id)
+            .map_or(NativeGlass::None, |_| self.native_glass);
+        let alpha = match native {
+            NativeGlass::Nodes { tints } => return glass.tint.filter(|_| !tints),
+            NativeGlass::Blur if glass.clear => 0.35,
+            NativeGlass::Blur => 0.7,
+            NativeGlass::None => 1.0,
+        };
+        let layer = bg.unwrap_or(self.solid_surface).with_alpha(alpha);
         Some(match glass.tint {
-            Some(tint) => solid.lerp(tint.with_alpha(1.0), tint.a.clamp(0.0, 1.0)),
-            None => solid,
+            Some(tint) => layer.lerp(tint.with_alpha(1.0), tint.a.clamp(0.0, 1.0)),
+            None => layer,
         })
     }
 }
@@ -133,13 +120,6 @@ mod tests {
         let mut node = div().system_glass(glass);
         node.style.bg = bg;
         let id = node.build(&mut arena);
-        arena.nodes[id].computed_bounds = Rect {
-            x: 0.0,
-            y: 0.0,
-            width: 200.0,
-            height: 100.0,
-        };
-        (arena.viewport_width, arena.viewport_height) = (200.0, 100.0);
         (arena, id)
     }
 
@@ -175,11 +155,13 @@ mod tests {
     }
 
     #[test]
-    fn a_window_material_needs_a_node_that_covers_the_window() {
+    fn a_blur_gets_a_see_through_layer() {
         let (mut a, id) = arena(SystemGlass::REGULAR, None);
-        a.native_glass = NativeGlass::Window;
-        assert!(a.native_glass_of(id).is_some());
-        a.nodes[id].computed_bounds.width = 150.0;
-        assert_eq!(a.native_glass_of(id), None);
+        a.native_glass = NativeGlass::Blur;
+        let alpha = |glass| a.system_glass_fill(id, glass, None).expect("layer").a;
+        let (regular, clear) = (alpha(SystemGlass::REGULAR), alpha(SystemGlass::CLEAR));
+        assert!(0.0 < clear && clear < regular && regular < 1.0);
+        let tint = Rgba::rgba8(0, 0, 255, 128);
+        assert!(alpha(SystemGlass::CLEAR.tint(tint)) > clear);
     }
 }

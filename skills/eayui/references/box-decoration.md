@@ -151,5 +151,5 @@ let wrapped = DecoratedBox::new(
 ### System Glass (`system_glass`)
 - `GlassPanel`, `liquid_glass` and `backdrop_blur` see only what this window painted. To see the desktop and other apps through a window, use `div().system_glass(SystemGlass::REGULAR).rounded(24.0)`, or `.with_system_glass(arena, ..)` on a built `NodeId` such as an `Island`. `SystemGlass::CLEAR` lets more through, and `.tint(color)` mixes in a colour as strong as its alpha.
 - It needs `WindowConfig::transparent(true)`, a theme whose `canvas` is not opaque, and nothing painted between the node and the canvas.
-- macOS 26 and later draws Liquid Glass and older macOS `NSVisualEffectView`, behind any number of nodes. Windows 11 22H2 and later draws Mica (`REGULAR`) or acrylic (`CLEAR`), only for a node that covers the whole window and only where the graphics driver can make a window transparent.
+- macOS 26 and later draws Liquid Glass and older macOS `NSVisualEffectView`, and Windows 11 blurs, all behind any number of nodes and also while the window is not active. On Windows eayui paints a see-through layer of the node's `bg`, or `theme.colors.elevated`, over the blur.
 - Everywhere else, and with "Reduce transparency" on, the node is solid: its own `bg`, or `theme.colors.elevated`. So choose text colours that also read well on that colour.
