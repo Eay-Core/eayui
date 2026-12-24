@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-24
+
 ### Added
 - **Screen readers know where controls are.** Native apps publish the visible position of each control, so touch exploration on phones and the focus box work. Controls that are scrolled away or covered by an open menu have no position. Tried with TalkBack in the Android emulator.
 - **`EayApp::on_file_drop_in`** tells which drop area received a file. Name areas with `Dropzone::zone`, or make your own with `UiArena::file_zone`. `TestHarness` can hover and drop files.
@@ -549,7 +551,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial `eayui` Cargo workspace (`eayui-core`, `eayui-components`, `eayui-docs`, `eayui-showcase`), flat `UiArena`, `taffy` Flexbox solver, WGSL SDF renderer, and first 15 components.
 
-[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/Eay-Core/eayui/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/Eay-Core/eayui/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/Eay-Core/eayui/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/Eay-Core/eayui/compare/v0.20.0...v0.21.0

@@ -31,9 +31,9 @@ system-fonts = ["eayui-core/system-fonts", "eayui-components?/system-fonts"]
 dev-state = ["eayui-core/dev-state"]
 
 [dependencies]
-eayui-core = { path = "../eayui-core", version = "0.23.0", default-features = false }
-eayui-icons = { path = "../eayui-icons", version = "0.23.0" }
-eayui-components = { path = "../eayui-components", version = "0.23.0", default-features = false, optional = true }
+eayui-core = { path = "../eayui-core", version = "0.24.0", default-features = false }
+eayui-icons = { path = "../eayui-icons", version = "0.24.0" }
+eayui-components = { path = "../eayui-components", version = "0.24.0", default-features = false, optional = true }
 
 [lints]
 workspace = true
