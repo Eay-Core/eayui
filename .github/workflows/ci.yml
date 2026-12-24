@@ -22,7 +22,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # macOS runners are often not free for 5 to 15 minutes, so only main waits for them.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -31,7 +32,10 @@ jobs:
           components: clippy, rustfmt
           targets: ${{ matrix.os == 'ubuntu-latest' && 'wasm32-unknown-unknown,aarch64-apple-ios,aarch64-linux-android' || '' }}
 
+      # Pull requests read the cache of main. Their own copies pushed it over the 10 GB limit.
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install software Vulkan adapter (lavapipe) for headless GPU tests, CJK fonts and an X server
         if: matrix.os == 'ubuntu-latest'
@@ -141,7 +145,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      # Pull requests read the cache of main. Their own copies pushed it over the 10 GB limit.
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Run engine & virtual list benchmarks
         run: cargo xtask bench --check
