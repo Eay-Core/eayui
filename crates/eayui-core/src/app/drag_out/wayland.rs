@@ -283,7 +283,10 @@ impl Dispatch<WlDataSource, ()> for State {
                 }
             }
             wl_data_source::Event::DndFinished => state.outcome = Some(DragOutcome::Dropped),
-            wl_data_source::Event::Cancelled => state.outcome = Some(DragOutcome::Cancelled),
+            // Sway also sends this right after a drop that worked.
+            wl_data_source::Event::Cancelled => {
+                state.outcome.get_or_insert(DragOutcome::Cancelled);
+            }
             _ => {}
         }
     }
