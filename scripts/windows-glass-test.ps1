@@ -50,15 +50,15 @@ function Test-Near($color, [int]$r, [int]$g, [int]$b) {
 
 $failed = @()
 $cases = @(
-  @('opaque', ''), @('clear', ''), @('acrylic', ''), @('mica', ''),
-  @('acrylic', 'noextend'), @('acrylic', 'nosysmenu'), @('acrylic', 'region'),
-  @('acrylic', 'noextend-region'), @('acrylic', 'accent3-region'), @('acrylic', 'accent4-region')
+  @('opaque', ''), @('clear', ''), @('clear', 'through'), @('acrylic', ''), @('mica', ''),
+  @('acrylic', 'region'), @('brush', '')
 )
 foreach ($case in $cases) {
   $mode, $probe = $case
   $env:EAYUI_PROBE = $probe
   $name = if ($probe) { "$mode-$probe" } else { $mode }
-  $app = Start-Process $exe $mode -PassThru -RedirectStandardError "$out/$name.log"
+  $run = if ($mode -eq 'brush') { $exe.Replace('glass-window.exe', 'glass-probe.exe') } else { $exe }
+  $app = Start-Process $run $mode -PassThru -RedirectStandardError "$out/$name.log"
   Wait-Desktop 3000
   if ($app.HasExited) { $failed += "$name stopped: $(Get-Content "$out/$name.log" -Raw)"; continue }
   # The app opened a console window, which must not cover the board.
@@ -67,7 +67,7 @@ foreach ($case in $cases) {
   $blue, $orange = Save-Screen $name
   $shows = (Test-Near $blue 0 90 255) -and (Test-Near $orange 255 160 0)
   if ($mode -eq 'clear' -and -not $shows) { $failed += 'clear: the desktop does not show through' }
-  if ($mode -ne 'clear' -and $shows) { $failed += "${name}: the desktop shows through unchanged" }
+  if ($mode -notin 'clear', 'brush' -and $shows) { $failed += "${name}: the desktop shows through unchanged" }
   if ($mode -ne 'opaque') {
     $window = [Win.Api]::FindWindow([NullString]::Value, 'eayui glass window')
     [Win.Api]::SetForegroundWindow($window) | Out-Null

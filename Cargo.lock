@@ -938,6 +938,7 @@ version = "0.24.0"
 dependencies = [
  "eayui-components",
  "eayui-core",
+ "windows 0.58.0",
 ]
 
 [[package]]

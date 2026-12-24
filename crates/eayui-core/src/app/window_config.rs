@@ -334,7 +334,11 @@ impl WindowConfig {
         #[cfg(target_os = "windows")]
         {
             use winit::platform::windows::WindowAttributesExtWindows;
-            attrs = attrs.with_skip_taskbar(!self.taskbar);
+            // Nothing but the GPU draws in a transparent window. Otherwise GDI paints an old title
+            // bar into it as soon as the app sets a window region.
+            attrs = attrs
+                .with_skip_taskbar(!self.taskbar)
+                .with_no_redirection_bitmap(self.transparent);
         }
         // A phone window always fills the screen; winit would create one of this size.
         if !cfg!(target_os = "ios") {

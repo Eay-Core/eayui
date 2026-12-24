@@ -31,6 +31,13 @@ impl EayApp for GlassApp {
             .decorations(false)
             .level(WindowLevel::AlwaysOnTop)
             .transparent(self.mode != "opaque")
+            .click_through(
+                if std::env::var("EAYUI_PROBE").as_deref() == Ok("through") {
+                    eayui_core::ClickThrough::On
+                } else {
+                    eayui_core::ClickThrough::Off
+                },
+            )
     }
 
     fn theme(&self) -> &EayTheme {

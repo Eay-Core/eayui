@@ -332,9 +332,8 @@ mod windows {
     use crate::element::{NativeGlass, UiArena};
     use windows_sys::Win32::Graphics::Dwm::{
         DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWINDOWATTRIBUTE,
-        DwmExtendFrameIntoClientArea, DwmSetWindowAttribute,
+        DwmSetWindowAttribute,
     };
-    use windows_sys::Win32::UI::Controls::MARGINS;
     use winit::window::Window;
 
     // `DWM_SYSTEMBACKDROP_TYPE`
@@ -385,19 +384,6 @@ mod windows {
             }
             if probe.contains("accent") {
                 return false;
-            }
-            if before.is_none()
-                && !probe.contains("noextend")
-                && let Some(hwnd) = super::super::drag_pointer::hwnd(window)
-            {
-                let all = MARGINS {
-                    cxLeftWidth: -1,
-                    cxRightWidth: -1,
-                    cyTopHeight: -1,
-                    cyBottomHeight: -1,
-                };
-                // SAFETY: the handle belongs to a live window, and `all` outlives the call.
-                unsafe { DwmExtendFrameIntoClientArea(hwnd, &raw const all) };
             }
             set(window, DWMWA_USE_IMMERSIVE_DARK_MODE, i32::from(dark));
             set(window, DWMWA_SYSTEMBACKDROP_TYPE, kind);
