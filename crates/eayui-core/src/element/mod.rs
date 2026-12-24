@@ -473,6 +473,8 @@ pub struct UiNode {
     pub clip_rect: Option<Rect>,
     /// Nearest rounded-corner clipping ancestor `(bounds, radii)` for GPU `ClipRRect` masking.
     pub rounded_clip: Option<(Rect, BorderRadius)>,
+    /// How far `rounded_clip` is turned around its middle, in radians.
+    pub clip_turn: f32,
     /// Effective 2D visual transform `[pivot_x, pivot_y, scale, rotate_rad]` inherited/applied during layout.
     pub effective_transform: [f32; 4],
     /// Effective stacking layer inherited/accumulated during layout.

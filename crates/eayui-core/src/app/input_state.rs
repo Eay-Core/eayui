@@ -324,10 +324,8 @@ fn flush_auto_field_events<A: EayApp>(app: &mut A, win: &mut WindowInput, out: &
     if let Some((field, action)) = win.arena.take_auto_field_submit() {
         app.on_field_submit(field);
         out.app_mutated = true;
-        if let Some(action) = action
-            && super::deliver::action(app, &win.arena, action)
-        {
-            out.app_mutated = true;
+        if let Some(action) = action {
+            dispatch_action(app, win, ModifiersState::empty(), action, out);
         }
     }
 }

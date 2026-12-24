@@ -27,7 +27,7 @@ struct RectInput {
 struct VertexOutput {
     @builtin(position) clip_pos: vec4<f32>,
     @location(0) loc_half: vec4<f32>,      // (local_pos.xy, half_size.xy)
-    @location(1) world_meta: vec4<f32>,    // (pixel_pos.xy, scale, 0)
+    @location(1) world_meta: vec4<f32>,    // (clip_space.xy, scale, half width of a soft edge in local px)
     @location(2) fill_color: vec4<f32>,
     @location(3) border_color: vec4<f32>,
     @location(4) params: vec4<f32>,
@@ -41,6 +41,18 @@ struct VertexOutput {
     @location(12) grad_color3: vec4<f32>,
     @location(13) grad_color4: vec4<f32>,
 };
+
+// Where a pixel lies for the rounded clip. Negative radii (`-1 - r`) mark a clip that is turned
+// as far as this instance, so the pixel is turned back around the middle of the clip.
+fn clip_space(pixel_pos: vec2<f32>, turn: vec2<f32>, clip_rect: vec4<f32>, clip_radii: vec4<f32>, scale: f32) -> vec2<f32> {
+    if (clip_radii.x >= 0.0) {
+        return pixel_pos;
+    }
+    let center = (clip_rect.xy + clip_rect.zw * 0.5) * scale;
+    let c = turn / max(length(turn), 0.0001);
+    let v = pixel_pos - center;
+    return center + vec2<f32>(c.x * v.x + c.y * v.y, c.x * v.y - c.y * v.x);
+}
 
 @vertex
 fn vs_main(@builtin(vertex_index) vid: u32, inst: RectInput) -> VertexOutput {
@@ -56,7 +68,10 @@ fn vs_main(@builtin(vertex_index) vid: u32, inst: RectInput) -> VertexOutput {
     let uv = quad[vid];
     let scale = globals.scale_factor;
     let phys_rect = inst.rect * scale;
-    var pixel_pos = phys_rect.xy + uv * phys_rect.zw;
+    // A turned edge crosses pixels, so its soft half needs room outside of the box.
+    let pad = select(0.0, 1.0 / max(length(inst.transform.xy), 0.0001), abs(inst.transform.y) > 0.00001 && (inst.params.w < 0.5 || inst.params.w > 4.5));
+    let local = (uv - 0.5) * phys_rect.zw + (uv * 2.0 - 1.0) * pad;
+    var pixel_pos = phys_rect.xy + phys_rect.zw * 0.5 + local;
 
     let xa = inst.transform.x;
     let xb = inst.transform.y;
@@ -73,15 +88,15 @@ fn vs_main(@builtin(vertex_index) vid: u32, inst: RectInput) -> VertexOutput {
 
     var out: VertexOutput;
     out.clip_pos = vec4<f32>(ndc, 0.0, 1.0);
-    out.loc_half = vec4<f32>((uv - 0.5) * phys_rect.zw, phys_rect.zw * 0.5);
-    out.world_meta = vec4<f32>(pixel_pos, scale, 0.0);
+    out.loc_half = vec4<f32>(local, phys_rect.zw * 0.5);
+    out.world_meta = vec4<f32>(clip_space(pixel_pos, inst.transform.xy, inst.clip_rect, inst.clip_radii, scale), scale, 0.75 / max(length(inst.transform.xy), 0.0001));
     out.fill_color = inst.fill_color;
     out.border_color = inst.border_color;
     out.params = inst.params;
     out.radii = inst.radii;
     out.border_widths = inst.border_widths;
     out.clip_rect = inst.clip_rect;
-    out.clip_radii = inst.clip_radii;
+    out.clip_radii = select(inst.clip_radii, -1.0 - inst.clip_radii, inst.clip_radii < vec4<f32>(0.0));
     out.grad_color1 = inst.grad_color1;
     out.grad_color2 = inst.grad_color2;
     out.grad_params = inst.grad_params;
@@ -249,6 +264,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     let half_size = in.loc_half.zw;
     let pixel_pos = in.world_meta.xy;
     let scale = in.world_meta.z;
+    let aa = in.world_meta.w;
     let clip_alpha = eval_clip_alpha(pixel_pos, scale, in.clip_rect, in.clip_radii);
     if (clip_alpha <= 0.001) {
         discard;
@@ -301,7 +317,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
                 d = max(d_rad, d_ang);
             }
         }
-        let alpha = (1.0 - smoothstep(-0.75, 0.75, d)) * clip_alpha;
+        let alpha = (1.0 - smoothstep(-aa, aa, d)) * clip_alpha;
         if (alpha <= 0.001) { discard; }
         let box_uv = clamp((local_pos + half_size) / max(half_size * 2.0, vec2<f32>(0.001)), vec2<f32>(0.0), vec2<f32>(1.0));
         let col = eval_gradient(box_uv, in.fill_color, in.grad_color1, in.grad_color2, in.grad_color3, in.grad_color4, in.grad_params);
@@ -319,13 +335,13 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         let h = clamp(dot(pa, ba) / ba_len_sq, 0.0, 1.0);
         let thick = max(in.params.x * scale, 1.0);
         let dist = length(pa - ba * h) - thick * 0.5;
-        var alpha = 1.0 - smoothstep(-0.75, 0.75, dist);
+        var alpha = 1.0 - smoothstep(-aa, aa, dist);
         let dash = in.params.y * scale;
         if (dash > 0.5) {
             let along = h * sqrt(ba_len_sq);
             let period = dash * 2.0;
             let phase = along - floor(along / period) * period;
-            alpha = alpha * (1.0 - smoothstep(dash - 0.75, dash + 0.75, phase));
+            alpha = alpha * (1.0 - smoothstep(dash - aa, dash + aa, phase));
         }
         alpha = alpha * clip_alpha;
         if (alpha <= 0.001) { discard; }
@@ -342,7 +358,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         let top_y = mix(in.params.x, in.params.y, u) * size.y;
         let slope = (in.params.y - in.params.x) * size.y / max(size.x, 0.001);
         let d_top = (top_y - pos.y) / sqrt(1.0 + slope * slope);
-        let alpha = (1.0 - smoothstep(-0.75, 0.75, d_top)) * clip_alpha;
+        let alpha = (1.0 - smoothstep(-aa, aa, d_top)) * clip_alpha;
         if (alpha <= 0.001) { discard; }
         let v = clamp(pos.y / max(size.y, 0.001), 0.0, 1.0);
         let col = mix(in.fill_color, in.border_color, v);
@@ -356,7 +372,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         let p1 = (in.border_color.zw - vec2<f32>(0.5, 0.5)) * size;
         let p2 = (in.params.xy - vec2<f32>(0.5, 0.5)) * size;
         let d = sd_triangle(local_pos, p0, p1, p2);
-        let alpha = (1.0 - smoothstep(-0.75, 0.75, d)) * clip_alpha;
+        let alpha = (1.0 - smoothstep(-aa, aa, d)) * clip_alpha;
         if (alpha <= 0.001) { discard; }
         let box_uv = clamp((local_pos + half_size) / max(size, vec2<f32>(0.001)), vec2<f32>(0.0), vec2<f32>(1.0));
         let col = eval_gradient(box_uv, in.fill_color, in.grad_color1, in.grad_color2, in.grad_color3, in.grad_color4, in.grad_params);
@@ -369,7 +385,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         let d_out = sd_rounded_box_4(local_pos, half_size, r_phys);
         let sw = max(in.params.x * scale, 1.0);
         let d_in = d_out + sw;
-        let alpha = (1.0 - smoothstep(-0.75, 0.75, d_out)) * smoothstep(-0.75, 0.75, d_in) * clip_alpha;
+        let alpha = (1.0 - smoothstep(-aa, aa, d_out)) * smoothstep(-aa, aa, d_in) * clip_alpha;
         if (alpha <= 0.001) { discard; }
         let box_uv = clamp((local_pos + half_size) / max(half_size * 2.0, vec2<f32>(0.001)), vec2<f32>(0.0), vec2<f32>(1.0));
         let col = eval_gradient(box_uv, in.fill_color, in.grad_color1, in.grad_color2, in.grad_color3, in.grad_color4, in.grad_params);
@@ -393,7 +409,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     }
 
     let dist = sd_rounded_box_4(local_pos, half_size, r_phys);
-    let outer_alpha = (1.0 - smoothstep(-0.75, 0.75, dist)) * clip_alpha;
+    let outer_alpha = (1.0 - smoothstep(-aa, aa, dist)) * clip_alpha;
     if (outer_alpha <= 0.001) {
         discard;
     }
@@ -422,8 +438,8 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     // Per-side Border (Solid, Dashed, or Dotted)
     var bw = in.border_widths * scale; // [top, right, bottom, left]
     let max_bw = max(max(bw.x, bw.y), max(bw.z, bw.w));
-    // A side without a border ends a pixel outside, or its soft edge would show as a faint line.
-    bw = select(bw, vec4<f32>(-1.0), bw <= vec4<f32>(0.0));
+    // A side without a border ends outside, or its soft edge would show as a faint line.
+    bw = select(bw, vec4<f32>(-2.0 * aa), bw <= vec4<f32>(0.0));
     if (max_bw > 0.0 && in.border_color.a > 0.001) {
         var inner_dist: f32;
         if (abs(bw.x - bw.y) < 0.01 && abs(bw.y - bw.z) < 0.01 && abs(bw.z - bw.w) < 0.01) {
@@ -439,7 +455,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
             );
             inner_dist = sd_rounded_box_4(local_pos - inner_c, inner_b, ir);
         }
-        var border_mix = smoothstep(-0.75, 0.75, inner_dist);
+        var border_mix = smoothstep(-aa, aa, inner_dist);
 
         // Dashed (params.y > 0) or Dotted (params.y < 0)
         let dash_param = in.params.y;
@@ -450,7 +466,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
                 let dash = max(dash_param * scale, 1.0);
                 let period = dash + gap;
                 let phase = perim - floor(perim / period) * period;
-                let d_mask = 1.0 - smoothstep(dash - 0.75, dash + 0.75, phase);
+                let d_mask = 1.0 - smoothstep(dash - aa, dash + aa, phase);
                 border_mix = border_mix * d_mask;
             } else {
                 let dot_d = max(-dash_param * scale, 1.0);
@@ -459,7 +475,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
                 let phase = perim - floor(perim / period) * period;
                 let center_d = dist + max_bw * 0.5;
                 let dot_dist = length(vec2<f32>(phase - dot_r, center_d)) - dot_r;
-                border_mix = border_mix * (1.0 - smoothstep(-0.75, 0.75, dot_dist));
+                border_mix = border_mix * (1.0 - smoothstep(-aa, aa, dot_dist));
             }
         }
 

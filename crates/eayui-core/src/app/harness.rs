@@ -298,10 +298,12 @@ impl<A: EayApp> TestHarness<A> {
         let Some(bounds) = self.node_bounds(id) else {
             return false;
         };
-        self.click_at(
+        let (x, y) = crate::element::transform::transform_point(
+            self.arena().nodes[id].effective_transform,
             bounds.x + bounds.width * 0.5,
             bounds.y + bounds.height * 0.5,
         );
+        self.click_at(x, y);
         true
     }
 

@@ -1,6 +1,6 @@
 //! Where something is painted, for windows that let clicks through elsewhere (#275).
 
-use super::super::transform::inverse_transform_point;
+use super::super::transform::{inverse_transform_point, transform_around_pivot, transform_point};
 use super::super::{BorderRadius, GpuShape, NodeKind, Rect, UiNode};
 use super::UiArena;
 
@@ -37,9 +37,12 @@ fn on_scrollbar_x(node: &UiNode, x: f32, y: f32) -> bool {
 fn paints_at(node: &UiNode, x: f32, y: f32) -> bool {
     let style = &node.style;
     let clipped = node.clip_rect.is_some_and(|clip| !clip.contains(x, y))
-        || node
-            .rounded_clip
-            .is_some_and(|(clip, radii)| !in_rounded(clip, radii, x, y));
+        || node.rounded_clip.is_some_and(|(clip, radii)| {
+            let (cx, cy) = (clip.x + clip.width * 0.5, clip.y + clip.height * 0.5);
+            let back = transform_around_pivot(cx, cy, 1.0, -node.clip_turn);
+            let (x, y) = transform_point(back, x, y);
+            !in_rounded(clip, radii, x, y)
+        });
     if clipped || node.effective_opacity <= 0.001 || !node.contains_point(x, y) {
         return false;
     }

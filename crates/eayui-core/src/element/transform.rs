@@ -91,4 +91,33 @@ impl UiNode {
         };
         self.computed_bounds.contains(lx, ly)
     }
+
+    /// The rounded clip as the shaders take it: rect and radii, all zero without a clip.
+    /// Radii `-1 - r` tell them that the clip is turned as far as this node. A clip turned
+    /// any other way is replaced by the box around it.
+    pub(crate) fn clip_arrays(&self) -> ([f32; 4], [f32; 4]) {
+        let Some((r, radii)) = self.rounded_clip else {
+            return ([0.0; 4], [0.0; 4]);
+        };
+        let radii = radii.to_array();
+        if self.clip_turn.abs() < 1e-4 {
+            return ([r.x, r.y, r.width, r.height], radii);
+        }
+        let [a, b, ..] = self.effective_transform;
+        if (b.atan2(a) - self.clip_turn).abs() < 1e-4 {
+            return ([r.x, r.y, r.width, r.height], radii.map(|r| -1.0 - r));
+        }
+        self.clip_box()
+    }
+
+    /// Like [`Self::clip_arrays`], but always without a turn, for the backdrop shaders.
+    pub(crate) fn clip_box(&self) -> ([f32; 4], [f32; 4]) {
+        let Some((r, radii)) = self.rounded_clip else {
+            return ([0.0; 4], [0.0; 4]);
+        };
+        let (cx, cy) = (r.x + r.width * 0.5, r.y + r.height * 0.5);
+        let turn = transform_around_pivot(cx, cy, 1.0, self.clip_turn);
+        let (r, _) = transform_rect(turn, r);
+        ([r.x, r.y, r.width, r.height], radii.to_array())
+    }
 }

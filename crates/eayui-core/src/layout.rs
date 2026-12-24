@@ -92,6 +92,7 @@ pub fn reemit_retained_layout(arena: &mut UiArena, root: NodeId) -> Result<()> {
                 parent_y: 0.0,
                 active_clip: None,
                 active_rounded_clip: None,
+                clip_turn: 0.0,
                 inherited_transform: crate::element::transform::TRANSFORM_IDENTITY,
                 inherited_z: 0,
                 inherited_opacity: 1.0,
@@ -277,6 +278,7 @@ fn layout_pass(
             parent_y: 0.0,
             active_clip: None,
             active_rounded_clip: None,
+            clip_turn: 0.0,
             inherited_transform: crate::element::transform::TRANSFORM_IDENTITY,
             inherited_z: 0,
             inherited_opacity: 1.0,
@@ -291,6 +293,7 @@ struct ApplyCtx {
     parent_y: f32,
     active_clip: Option<Rect>,
     active_rounded_clip: Option<(Rect, BorderRadius)>,
+    clip_turn: f32,
     inherited_transform: [f32; 4],
     inherited_z: i32,
     inherited_opacity: f32,
@@ -346,6 +349,7 @@ fn apply_bounds(
         ApplyCtx {
             active_clip: None,
             active_rounded_clip: None,
+            clip_turn: 0.0,
             ..ctx
         }
     } else {
@@ -353,6 +357,7 @@ fn apply_bounds(
     };
     arena.nodes[node_id].clip_rect = ctx.active_clip;
     arena.nodes[node_id].rounded_clip = ctx.active_rounded_clip;
+    arena.nodes[node_id].clip_turn = ctx.clip_turn;
     arena.nodes[node_id].effective_transform = effective_transform;
     arena.nodes[node_id].effective_z = effective_z;
     arena.nodes[node_id].effective_opacity = effective_opacity;
@@ -364,6 +369,7 @@ fn apply_bounds(
     }
 
     let (mut child_clip, mut child_rounded_clip) = (ctx.active_clip, ctx.active_rounded_clip);
+    let mut child_turn = ctx.clip_turn;
     if arena.nodes[node_id].style.clip {
         // Clips are cut on the screen, so they go where the node is painted.
         let (painted, scale) =
@@ -372,7 +378,16 @@ fn apply_bounds(
         let radii = arena.nodes[node_id].style.radii;
         if radii.is_rounded() {
             let [tl, tr, br, bl] = radii.to_array().map(|r| r * scale);
-            child_rounded_clip = Some((painted, BorderRadius::only(tl, tr, br, bl)));
+            // The rounded clip keeps its size and turns with the node; `child_clip` is the box around.
+            let (width, height) = (bounds.width * scale, bounds.height * scale);
+            let unturned = Rect {
+                x: painted.x + (painted.width - width) * 0.5,
+                y: painted.y + (painted.height - height) * 0.5,
+                width,
+                height,
+            };
+            child_rounded_clip = Some((unturned, BorderRadius::only(tl, tr, br, bl)));
+            child_turn = effective_transform[1].atan2(effective_transform[0]);
         }
     }
 
@@ -435,6 +450,7 @@ fn apply_bounds(
         parent_y: child_origin_y,
         active_clip: child_clip,
         active_rounded_clip: child_rounded_clip,
+        clip_turn: child_turn,
         inherited_transform: child_transform,
         inherited_z: effective_z,
         inherited_opacity: effective_opacity,

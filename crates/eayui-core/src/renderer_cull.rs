@@ -72,8 +72,13 @@ pub(super) fn rect_is_visible(arena: &UiArena, rect: Rect, clip: Option<Rect>) -
 /// and the viewport (#186).
 pub(super) fn node_is_visible(arena: &UiArena, node_id: NodeId) -> bool {
     let node = &arena.nodes[node_id];
-    let Some(cull) = effective_cull_rect(arena, node.clip_rect, node.rounded_clip.map(|(r, _)| r))
-    else {
+    let Some(cull) = effective_cull_rect(
+        arena,
+        node.clip_rect,
+        node.rounded_clip
+            .filter(|_| node.clip_turn == 0.0)
+            .map(|(r, _)| r),
+    ) else {
         return true;
     };
     if cull[2] <= cull[0] || cull[3] <= cull[1] {

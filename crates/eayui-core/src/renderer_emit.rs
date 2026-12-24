@@ -20,13 +20,6 @@ pub(super) fn emit_subtree(
     }
 }
 
-fn rounded_clip_arrays(rc: Option<(Rect, BorderRadius)>) -> ([f32; 4], [f32; 4]) {
-    match rc {
-        Some((r, radii)) => ([r.x, r.y, r.width, r.height], radii.to_array()),
-        None => ([0.0; 4], [0.0; 4]),
-    }
-}
-
 struct EncGrad {
     c: [[f32; 4]; 5],
     p: [f32; 4],
@@ -213,7 +206,7 @@ pub(super) fn emit_single_node(
     let bounds = node.computed_bounds;
     let radii = node.style.radii;
     let xform = node.effective_transform;
-    let rc = rounded_clip_arrays(node.rounded_clip);
+    let rc = node.clip_arrays();
     let linear_hover = arena.node_hover_factor(node_id);
     let hover_t = if linear_hover > 0.0 {
         1.0 - (1.0 - linear_hover).powi(3)
@@ -278,7 +271,7 @@ pub(super) fn emit_single_node(
         node_id,
         bounds,
         r4,
-        rc,
+        node.clip_box(),
         xform,
         node_opacity,
         draw_list,
