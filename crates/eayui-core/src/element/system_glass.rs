@@ -16,6 +16,9 @@ use crate::theme::Rgba;
 /// | Windows 11 22H2 and later | Mica (regular) or acrylic (clear), only for a node that covers the whole window |
 /// | Others | A solid colour |
 ///
+/// On Windows the material is a solid colour while the window is not active, and always in a
+/// window that was cut to a shape with `SetWindowRgn`.
+///
 /// It needs [`WindowConfig::transparent`](crate::WindowConfig::transparent), a theme whose
 /// `canvas` colour is not opaque, and nothing painted between the node and the canvas. Where one
 /// of these is missing, or the user has turned transparency off in the system settings, the node

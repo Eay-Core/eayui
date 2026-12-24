@@ -3,13 +3,13 @@
 #
 #   cargo build -p eayui-glass-window; ./scripts/windows-glass-test.ps1
 #
-# The pictures go to target/glass-window.
+# The pictures go to target/glass-window. Acrylic needs "Transparency effects" to be on; see ci.yml
+# for a computer without a graphics card.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -Namespace Win -Name Api -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
-[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string type, string title);
 '@
 [Win.Api]::SetProcessDPIAware() | Out-Null
@@ -49,34 +49,24 @@ function Test-Near($color, [int]$r, [int]$g, [int]$b) {
 }
 
 $failed = @()
-$cases = @(
-  @('opaque', ''), @('clear', ''), @('clear', 'through'), @('acrylic', ''), @('mica', ''),
-  @('acrylic', 'region'), @('brush', '')
-)
-foreach ($case in $cases) {
-  $mode, $probe = $case
-  $env:EAYUI_PROBE = $probe
-  $name = if ($probe) { "$mode-$probe" } else { $mode }
-  $run = if ($mode -eq 'brush') { $exe.Replace('glass-window.exe', 'glass-probe.exe') } else { $exe }
-  $app = Start-Process $run $mode -PassThru -RedirectStandardError "$out/$name.log"
-  Wait-Desktop 3000
-  if ($app.HasExited) { $failed += "$name stopped: $(Get-Content "$out/$name.log" -Raw)"; continue }
+foreach ($mode in 'opaque', 'clear', 'acrylic', 'mica') {
+  $app = Start-Process $exe $mode -PassThru -RedirectStandardError "$out/$mode.log"
+  Wait-Desktop 4000
+  if ($app.HasExited) { $failed += "$mode stopped: $(Get-Content "$out/$mode.log" -Raw)"; continue }
   # The app opened a console window, which must not cover the board.
   $back.Activate()
   Wait-Desktop 1000
-  $blue, $orange = Save-Screen $name
+  $blue, $orange = Save-Screen $mode
   $shows = (Test-Near $blue 0 90 255) -and (Test-Near $orange 255 160 0)
   if ($mode -eq 'clear' -and -not $shows) { $failed += 'clear: the desktop does not show through' }
-  if ($mode -notin 'clear', 'brush' -and $shows) { $failed += "${name}: the desktop shows through unchanged" }
-  if ($mode -ne 'opaque') {
-    $window = [Win.Api]::FindWindow([NullString]::Value, 'eayui glass window')
-    [Win.Api]::SetForegroundWindow($window) | Out-Null
-    Wait-Desktop 700
-    Write-Host "active: $([Win.Api]::GetForegroundWindow() -eq $window)"
-    Save-Screen "$name-active" | Out-Null
-  }
+  if ($mode -ne 'clear' -and $shows) { $failed += "${mode}: the desktop shows through unchanged" }
+  # Windows blurs only behind the active window.
+  [Win.Api]::SetForegroundWindow([Win.Api]::FindWindow([NullString]::Value, 'eayui glass window')) | Out-Null
+  Wait-Desktop 1000
+  $blue, $orange = Save-Screen "$mode-active"
+  if ($mode -eq 'acrylic' -and $blue -eq $orange) { $failed += 'acrylic: solid instead of blurred' }
   Stop-Process $app
-  Get-Content "$out/$name.log"
+  Get-Content "$out/$mode.log"
 }
 $back.Close()
 if ($failed) { throw ($failed -join "`n") }

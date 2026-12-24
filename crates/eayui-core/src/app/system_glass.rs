@@ -376,74 +376,9 @@ mod windows {
                 return false;
             }
             self.shown = Some((kind, dark));
-            let probe = std::env::var("EAYUI_PROBE").unwrap_or_default();
-            if before.is_none()
-                && let Some(hwnd) = super::super::drag_pointer::hwnd(window)
-            {
-                probe::run(hwnd, &probe);
-            }
-            if probe.contains("accent") {
-                return false;
-            }
             set(window, DWMWA_USE_IMMERSIVE_DARK_MODE, i32::from(dark));
             set(window, DWMWA_SYSTEMBACKDROP_TYPE, kind);
             false
-        }
-    }
-
-    // Temporary: compares ways to show acrylic on the CI runner.
-    mod probe {
-        use windows_sys::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
-        use windows_sys::Win32::UI::WindowsAndMessaging::{
-            GWL_STYLE, GetWindowLongW, SetWindowLongW, WS_SYSMENU,
-        };
-
-        #[repr(C)]
-        struct Accent {
-            state: u32,
-            flags: u32,
-            color: u32,
-            animation: u32,
-        }
-        #[repr(C)]
-        struct Data {
-            attribute: u32,
-            data: *mut Accent,
-            size: usize,
-        }
-        #[link(name = "user32", kind = "raw-dylib")]
-        unsafe extern "system" {
-            fn SetWindowCompositionAttribute(hwnd: isize, data: *mut Data) -> i32;
-        }
-
-        pub(super) fn run(hwnd: isize, probe: &str) {
-            // SAFETY: the handle belongs to a live window, and the locals outlive the calls.
-            unsafe {
-                if probe.contains("nosysmenu") {
-                    let style = GetWindowLongW(hwnd, GWL_STYLE);
-                    SetWindowLongW(hwnd, GWL_STYLE, style & !(WS_SYSMENU as i32));
-                }
-                if probe.contains("region") {
-                    let done = SetWindowRgn(hwnd, CreateRoundRectRgn(0, 0, 400, 240, 60, 60), 1);
-                    eprintln!("region: {done}");
-                }
-                if probe.contains("accent") {
-                    let state = if probe.contains("accent3") { 3 } else { 4 };
-                    let mut accent = Accent {
-                        state,
-                        flags: 0,
-                        color: 0x4000_0000,
-                        animation: 0,
-                    };
-                    let mut data = Data {
-                        attribute: 19,
-                        data: &raw mut accent,
-                        size: size_of::<Accent>(),
-                    };
-                    let done = SetWindowCompositionAttribute(hwnd, &raw mut data);
-                    eprintln!("accent {state}: {done}");
-                }
-            }
         }
     }
 

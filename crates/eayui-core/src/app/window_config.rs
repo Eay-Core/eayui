@@ -105,7 +105,7 @@ pub enum ClickThrough {
 /// |---|---|---|---|---|
 /// | `level` | yes | yes | yes | no |
 /// | `click_through`: `On` | yes | yes | yes | yes |
-/// | `click_through`: `WhereEmpty` | yes | depends on the graphics driver | yes, with a compositor | no |
+/// | `click_through`: `WhereEmpty` | yes | yes, with Direct3D 12 | yes, with a compositor | no |
 /// | `taskbar(false)` | whole app, by the main window | yes | yes | no |
 /// | `all_spaces` | yes | no | no | no |
 #[derive(Debug, Clone, PartialEq)]
@@ -129,6 +129,9 @@ pub struct WindowConfig {
     pub decorations: bool,
     /// Whether the desktop shows through where the canvas colour is transparent (default
     /// `false`). The window stays opaque where the platform has no transparent surface.
+    ///
+    /// On Windows this draws with Direct3D 12, and `SetWindowRgn` does not cut off what a
+    /// transparent window shows. Leave the canvas clear there instead.
     pub transparent: bool,
     /// Whether GPU memory is reserved in small blocks instead of large ones (default `false`).
     ///

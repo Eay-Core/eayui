@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **wgpu 27** replaces wgpu 24. This matters to apps that use wgpu types next to eayui, for example the errors in `EayError`. The minimal web build grows from 9.2 to 10.0 MB.
 
 ### Fixed
-- **`WindowConfig::transparent(true)` was still opaque on Windows.** Transparent windows now use Direct3D 12 with a DirectComposition surface, so the desktop, Mica and acrylic show through. Opaque windows are drawn as before.
+- **`WindowConfig::transparent(true)` was still opaque on Windows.** Transparent windows now use Direct3D 12 with a DirectComposition surface, so the desktop, Mica and acrylic show through. Opaque windows are drawn as before. `SetWindowRgn` no longer cuts off what a transparent window shows, so leave the canvas clear there instead.
+- **`SystemGlass` on Windows** showed title bar buttons in windows without decorations. Its table now says when Windows draws the material solid.
 
 ## [0.24.0] - 2026-12-24
 
