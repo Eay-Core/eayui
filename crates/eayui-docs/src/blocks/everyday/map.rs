@@ -2,6 +2,7 @@
 
 use super::carousel::clock;
 use super::*;
+use eayui_components::ui;
 use eayui_core::Canvas;
 
 pub(super) const FAMILY: Family = &[
@@ -47,44 +48,48 @@ fn town(arena: &mut UiArena, t: &EayTheme, route: &[(f32, f32)], done: f32) -> N
     let street = c.border_strong.with_alpha(0.55);
     // Opaque, so that the joints of the river and the route do not show.
     let water = land.lerp(c.info, 0.30);
-    Canvas::new(TOWN.0, TOWN.1)
-        .paint(|p| {
-            p.fill_rounded_rect([0.0, 0.0, TOWN.0, TOWN.1], 0.0, land);
-            for (rect, r) in [
-                ([60.0, 40.0, 150.0, 110.0], 26.0),
-                ([470.0, 330.0, 200.0, 130.0], 34.0),
-            ] {
-                p.fill_rounded_rect(rect, r, c.success.with_alpha(0.20));
-            }
-            let river = [
-                (-20.0, 250.0),
-                (150.0, 262.0),
-                (300.0, 215.0),
-                (460.0, 205.0),
-                (600.0, 245.0),
-                (790.0, 200.0),
-            ];
-            for w in river.windows(2) {
-                p.line(w[0], w[1], 34.0, water);
-            }
-            for x in [40.0, 235.0, 330.0, 440.0, 560.0, 700.0] {
-                p.line((x, -10.0), (x + 18.0, 530.0), 7.0, street);
-            }
-            for y in [25.0, 100.0, 165.0, 310.0, 385.0, 480.0] {
-                p.line((-10.0, y), (770.0, y + 14.0), 7.0, street);
-            }
-            let mut left = done;
-            for w in route.windows(2) {
-                p.line(w[0], w[1], 5.0, land.lerp(c.accent, 0.45));
-                let far = length(w[0], w[1]);
-                let part = (left / far).clamp(0.0, 1.0);
-                if part > 0.0 {
-                    p.line(w[0], between(w[0], w[1], part), 5.0, c.accent);
+    ui!(arena, t =>
+        Canvas(
+            TOWN.0,
+            TOWN.1,
+            paint: |p| {
+                p.fill_rounded_rect([0.0, 0.0, TOWN.0, TOWN.1], 0.0, land);
+                for (rect, r) in [
+                    ([60.0, 40.0, 150.0, 110.0], 26.0),
+                    ([470.0, 330.0, 200.0, 130.0], 34.0),
+                ] {
+                    p.fill_rounded_rect(rect, r, c.success.with_alpha(0.20));
                 }
-                left -= far;
-            }
-        })
-        .build(arena)
+                let river = [
+                    (-20.0, 250.0),
+                    (150.0, 262.0),
+                    (300.0, 215.0),
+                    (460.0, 205.0),
+                    (600.0, 245.0),
+                    (790.0, 200.0),
+                ];
+                for w in river.windows(2) {
+                    p.line(w[0], w[1], 34.0, water);
+                }
+                for x in [40.0, 235.0, 330.0, 440.0, 560.0, 700.0] {
+                    p.line((x, -10.0), (x + 18.0, 530.0), 7.0, street);
+                }
+                for y in [25.0, 100.0, 165.0, 310.0, 385.0, 480.0] {
+                    p.line((-10.0, y), (770.0, y + 14.0), 7.0, street);
+                }
+                let mut left = done;
+                for w in route.windows(2) {
+                    p.line(w[0], w[1], 5.0, land.lerp(c.accent, 0.45));
+                    let far = length(w[0], w[1]);
+                    let part = (left / far).clamp(0.0, 1.0);
+                    if part > 0.0 {
+                        p.line(w[0], between(w[0], w[1], part), 5.0, c.accent);
+                    }
+                    left -= far;
+                }
+            },
+        )
+    )
 }
 
 fn length(a: (f32, f32), b: (f32, f32)) -> f32 {
@@ -104,27 +109,26 @@ fn marker(
     (side, fg, bg): (f32, Rgba, Rgba),
     action: Option<(Action, &str)>,
 ) -> NodeId {
-    let glyph = Icon::new(icon).size(side * 0.5).color(fg).build(arena, t);
-    let mut pin = div()
-        .row()
-        .absolute()
-        .inset(Some(at.1 - side / 2.0), None, None, Some(at.0 - side / 2.0))
-        .w(side)
-        .h(side)
-        .items_center()
-        .justify_center()
-        .rounded(side / 2.0)
-        .bg(bg)
-        .border(2.0, t.colors.canvas)
-        .shadow_md()
-        .child(glyph);
-    if let Some((action, label)) = action {
-        pin = pin
-            .cursor(CursorStyle::Pointer)
-            .on_click(action)
-            .accessible(Accessible::new(AccessRole::Button, label));
-    }
-    pin.build(arena)
+    ui!(arena, t =>
+        Row(
+            absolute,
+            inset: (Some(at.1 - side / 2.0), None, None, Some(at.0 - side / 2.0)),
+            w: side,
+            h: side,
+            items_center,
+            justify_center,
+            rounded: side / 2.0,
+            bg: bg,
+            border: (2.0, t.colors.canvas),
+            shadow_md,
+            if let Some((action, label)) = action {
+                cursor: CursorStyle::Pointer,
+                on_click: action,
+                accessible: Accessible::new(AccessRole::Button, label),
+            },
+            child: Icon(icon, size: side * 0.5, color: fg),
+        )
+    )
 }
 
 /// The map seen through a window of `w` by `h` with the point `at` as near the middle as it goes.
@@ -137,21 +141,22 @@ fn window(
 ) -> NodeId {
     let side = |at: f32, view: f32, all: f32| (at - view / 2.0).clamp(0.0, (all - view).max(0.0));
     let (x, y) = (side(at.0, w, TOWN.0), side(at.1, h, TOWN.1));
-    let sheet = div()
-        .absolute()
-        .inset(Some(-y), None, None, Some(-x))
-        .w(TOWN.0)
-        .h(TOWN.1)
-        .children(kids)
-        .build(arena);
-    div()
-        .w_full()
-        .h(h)
-        .rounded(cx.t.radius.lg)
-        .clip()
-        .border(1.0, cx.t.colors.border)
-        .child(sheet)
-        .build(arena)
+    ui!(arena, cx.t =>
+        Container(
+            w_full,
+            h: h,
+            rounded: cx.t.radius.lg,
+            clip,
+            border: (1.0, cx.t.colors.border),
+            child: Container(
+                absolute,
+                inset: (Some(-y), None, None, Some(-x)),
+                w: TOWN.0,
+                h: TOWN.1,
+                children: [..kids],
+            ),
+        )
+    )
 }
 
 /// Name, street, hours, whether it is open now, place on the map.
@@ -212,23 +217,18 @@ fn shops(arena: &mut UiArena, cx: &Cx) -> NodeId {
         "Lamps to touch, and somebody who repairs them.",
         21.0,
     );
-    let filters = vec![
-        chip(
-            arena,
-            t,
-            "All shops",
-            !only_open,
-            set_flag(cx, only_open, false),
-        ),
-        chip(
-            arena,
-            t,
-            "Open now",
-            only_open,
-            set_flag(cx, only_open, true),
-        ),
-    ];
-    let filters = wrapped(arena, 6.0, filters);
+    let filters = ui!(arena, t =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            gap: 6.0,
+            children: [
+                chip(arena, t, "All shops", !only_open, set_flag(cx, only_open, false)),
+                chip(arena, t, "Open now", only_open, set_flag(cx, only_open, true)),
+            ],
+        )
+    );
     let mut left = vec![title, filters];
     for &k in &shown {
         let (name, street, hours, open, _) = SHOPS[k];
@@ -245,7 +245,7 @@ fn shops(arena: &mut UiArena, cx: &Cx) -> NodeId {
         } else {
             BadgeTone::Neutral
         };
-        let hours = badge(arena, t, hours, tone);
+        let hours = ui!(arena, t => Badge(hours, tone: tone));
         left.push(choice(
             arena,
             t,
@@ -361,42 +361,70 @@ fn delivery(arena: &mut UiArena, cx: &Cx) -> NodeId {
         _ => 1,
     };
     let mut side = vec![title];
-    let mut steps = Vec::new();
-    for (k, (name, note)) in STOPS.iter().enumerate() {
-        let done = k < step || here;
-        let color = if done || k == step {
-            c.accent
-        } else {
-            c.text_muted.with_alpha(0.5)
-        };
-        let icon = if done {
-            IconKind::CircleCheck
-        } else {
-            IconKind::CircleDot
-        };
-        let icon = Icon::new(icon).size(18.0).color(color).build(arena, t);
-        let words = two_lines(arena, t, name, note);
-        steps.push(row(arena, 12.0, vec![icon, words]));
-    }
-    side.push(panel(arena, t, 14.0, steps));
-    let who = vec![
-        face(arena, t, "Jonas Weil", 36.0),
-        two_lines(arena, t, "Jonas Weil", "Rides for us since 2019"),
-        badge(arena, t, "4.9", BadgeTone::Success),
-    ];
-    let who = row(arena, 12.0, who);
-    side.push(panel(arena, t, 0.0, vec![who]));
+    side.push(ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 14.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                for (k, (name, note)) in STOPS.iter().enumerate() {
+                    let done = k < step || here;
+                    let color = if done || k == step {
+                        c.accent
+                    } else {
+                        c.text_muted.with_alpha(0.5)
+                    };
+                    let icon = if done { IconKind::CircleCheck } else { IconKind::CircleDot };
+                    Row(
+                        w_full,
+                        items_center,
+                        gap: 12.0,
+                        children: [
+                            Icon(icon, size: 18.0, color: color),
+                            two_lines(arena, t, name, note),
+                        ],
+                    )
+                }
+            ],
+        )
+    ));
+    side.push(ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 0.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 12.0,
+                    children: [
+                        Avatar("Jonas Weil", custom_size: 36.0),
+                        two_lines(arena, t, "Jonas Weil", "Rides for us since 2019"),
+                        Badge("4.9", tone: BadgeTone::Success),
+                    ],
+                ),
+            ],
+        )
+    ));
     let label = match (rides, here) {
         (true, _) => "Pause",
         (_, true) => "Ride again",
         _ => "Watch the ride",
     };
-    side.push(button(
-        arena,
-        t,
-        label,
-        ButtonVariant::Primary,
-        toggle(cx.i, 0),
+    side.push(ui!(arena, t =>
+        Button(
+            label,
+            variant: ButtonVariant::Primary,
+            size: ButtonSize::Sm,
+            on_click: toggle(cx.i, 0),
+        )
     ));
     let body = split(arena, cx, (side, 1.0), (vec![map], 1.38));
     page(arena, cx, vec![body])

@@ -2,7 +2,7 @@
 
 use super::chat::round;
 use super::*;
-use eayui_components::{Checkbox, CheckboxState};
+use eayui_components::{Checkbox, CheckboxState, ui};
 
 pub(super) const FAMILY: Family = &[
     (
@@ -95,26 +95,6 @@ fn stock(arena: &mut UiArena, cx: &Cx) -> NodeId {
         .collect();
 
     let pieces: usize = there.iter().map(|k| counts[*k]).sum();
-    let title = heading(
-        arena,
-        t,
-        "Stock",
-        &format!("{} things, {pieces} pieces", there.len()),
-        21.0,
-    );
-    let title = column(arena, 1.0, 0.0, vec![title]);
-    let add = Button::new("Add")
-        .leading_icon(IconKind::Plus)
-        .size(ButtonSize::Sm)
-        // An unnamed row is finished first.
-        .disabled(rows == ROWS || open > 0)
-        .on_click(set(cx.i, 28, 1))
-        .build(arena, t);
-    let top = row(arena, 12.0, vec![title, add]);
-    let search = TextInput::new(&query)
-        .placeholder("Search the shelf")
-        .field_id(key(cx.i, 27))
-        .build(arena, t);
 
     let mut kids = Vec::new();
     for &k in &shown {
@@ -127,95 +107,165 @@ fn stock(arena: &mut UiArena, cx: &Cx) -> NodeId {
             let named = !name.is_empty();
             let name_key = key(cx.i, 2 + k as u64);
             arena.set_auto_field_submit(name_key, true, named.then(|| done.id()));
-            let input = TextInput::new(&names[k])
-                .placeholder("What is it?")
-                .field_id(name_key)
-                .build(arena, t);
             let look = (c.text, c.elevated);
             let count_slot = 10 + k as u64;
             let less = set(cx.i, count_slot, count.saturating_sub(1));
             let more = set(cx.i, count_slot, (count + 1).min(MOST));
-            let number = text_semibold(arena, count.to_string(), c.text, 15.0);
-            let number = div()
-                .row()
-                .w(38.0)
-                .justify_center()
-                .child(number)
-                .build(arena);
-            let steps = vec![
-                round(arena, t, (IconKind::Minus, "One less"), look, less),
-                number,
-                round(arena, t, (IconKind::Plus, "One more"), look, more),
-            ];
-            let steps = group(arena, 4.0, steps);
-            let done = Button::new("Done")
-                .size(ButtonSize::Sm)
-                .disabled(!named)
-                .on_click(done)
-                .build(arena, t);
-            let foot = spread(arena, vec![steps, done]);
-            let form = div()
-                .col()
-                .w_full()
-                .py(12.0)
-                .gap(10.0)
-                .children([input, foot])
-                .build(arena);
+            let form = ui!(arena, t =>
+                Column(
+                    w_full,
+                    py: 12.0,
+                    gap: 10.0,
+                    children: [
+                        TextInput(&names[k], placeholder: "What is it?", field_id: name_key),
+                        Row(
+                            w_full,
+                            items_center,
+                            justify_between,
+                            gap: 12.0,
+                            children: [
+                                Row(
+                                    items_center,
+                                    gap: 4.0,
+                                    children: [
+                                        round(arena, t, (IconKind::Minus, "One less"), look, less),
+                                        Row(
+                                            w: 38.0,
+                                            justify_center,
+                                            child: Text(
+                                                count.to_string(),
+                                                color: c.text,
+                                                size: 15.0,
+                                                weight: SemiBold,
+                                            ),
+                                        ),
+                                        round(arena, t, (IconKind::Plus, "One more"), look, more),
+                                    ],
+                                ),
+                                Button(
+                                    "Done",
+                                    size: ButtonSize::Sm,
+                                    disabled: !named,
+                                    on_click: done,
+                                ),
+                            ],
+                        ),
+                    ],
+                )
+            );
             kids.push(form);
             continue;
         }
-        let words = two_lines(arena, t, name, &format!("LMP-{:03}", 100 + k * 7));
         let (label, tone) = match count {
             0 => ("Sold out".to_string(), BadgeTone::Danger),
             n if n < 5 => (format!("{n} left"), BadgeTone::Warning),
             n => (format!("{n} here"), BadgeTone::Neutral),
         };
-        let mut line = vec![words, badge(arena, t, &label, tone)];
         let acts = [
             ("Change", IconKind::Pencil, set(cx.i, 0, k + 1)),
             ("Delete", IconKind::Trash, set(cx.i, 28, k + 3)),
         ];
-        for (what, icon, act) in acts {
-            line.push(
-                Button::new("")
-                    .a11y_label(format!("{what} {name}"))
-                    .leading_icon(icon)
-                    .variant(ButtonVariant::Ghost)
-                    .size(ButtonSize::IconSm)
-                    .disabled(open > 0)
-                    .on_click(act)
-                    .build(arena, t),
-            );
-        }
-        let line = row(arena, 8.0, line);
-        kids.push(div().w_full().py(9.0).child(line).build(arena));
+        kids.push(ui!(arena, t =>
+            Container(
+                w_full,
+                py: 9.0,
+                child: Row(
+                    w_full,
+                    items_center,
+                    gap: 8.0,
+                    children: [
+                        two_lines(arena, t, name, &format!("LMP-{:03}", 100 + k * 7)),
+                        Badge(&label, tone: tone),
+                        for (what, icon, act) in acts {
+                            Button(
+                                "",
+                                a11y_label: format!("{what} {name}"),
+                                leading_icon: icon,
+                                variant: ButtonVariant::Ghost,
+                                size: ButtonSize::IconSm,
+                                disabled: open > 0,
+                                on_click: act,
+                            )
+                        }
+                    ],
+                ),
+            )
+        ));
     }
     if shown.is_empty() {
-        let none = heading(
-            arena,
-            t,
-            "Nothing here",
-            "No thing has that in its name.",
-            15.0,
-        );
-        kids.push(div().w_full().py(18.0).child(none).build(arena));
+        kids.push(ui!(arena, t =>
+            Container(
+                w_full,
+                py: 18.0,
+                child: heading(arena, t, "Nothing here", "No thing has that in its name.", 15.0),
+            )
+        ));
     }
-    let list = div()
-        .col()
-        .w_full()
-        .px(16.0)
-        .rounded(t.radius.lg)
-        .bg(c.surface)
-        .border(1.0, c.border)
-        .children(kids)
-        .build(arena);
-    let mut all = vec![top, search, list];
-    if let Some(k) = last.checked_sub(1) {
-        let s = muted(arena, t, &format!("{} is gone", names[k].trim()));
-        let undo = button(arena, t, "Undo", ButtonVariant::Outline, set(cx.i, 28, 2));
-        all.push(spread(arena, vec![s, undo]));
-    }
-    let all = div().col().w_full().gap(14.0).children(all).build(arena);
+    let all = ui!(arena, t =>
+        Column(
+            w_full,
+            gap: 14.0,
+            children: [
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 12.0,
+                    children: [
+                        Column(
+                            grow: 1.0,
+                            basis_0,
+                            min_w: 0.0,
+                            gap: 0.0,
+                            children: [
+                                heading(
+                                    arena,
+                                    t,
+                                    "Stock",
+                                    &format!("{} things, {pieces} pieces", there.len()),
+                                    21.0,
+                                ),
+                            ],
+                        ),
+                        Button(
+                            "Add",
+                            leading_icon: IconKind::Plus,
+                            size: ButtonSize::Sm,
+                            // An unnamed row is finished first.
+                            disabled: rows == ROWS || open > 0,
+                            on_click: set(cx.i, 28, 1),
+                        ),
+                    ],
+                ),
+                TextInput(&query, placeholder: "Search the shelf", field_id: key(cx.i, 27)),
+                Column(
+                    w_full,
+                    px: 16.0,
+                    rounded: t.radius.lg,
+                    bg: c.surface,
+                    border: (1.0, c.border),
+                    children: [..kids],
+                ),
+                if let Some(k) = last.checked_sub(1) {
+                    let s = ui!(arena, t =>
+                        Text(
+                            &format!("{} is gone", names[k].trim()),
+                            color: c.text_muted,
+                            size: 12.0,
+                        )
+                    );
+                    let undo = ui!(arena, t =>
+                        Button(
+                            "Undo",
+                            variant: ButtonVariant::Outline,
+                            size: ButtonSize::Sm,
+                            on_click: set(cx.i, 28, 2),
+                        )
+                    );
+                    Row(w_full, items_center, justify_between, gap: 12.0, children: [s, undo])
+                }
+            ],
+        )
+    );
     over_page(arena, cx, 560.0, all)
 }
 
@@ -263,104 +313,132 @@ fn bulk(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let many = picked.count_ones();
 
     let title = heading(arena, t, "Orders", "This week", 21.0);
-    let mut filters = vec![chip(arena, t, "All", only == 0, set(cx.i, 10, 0))];
-    for (k, (name, _)) in STATES.iter().enumerate() {
-        let n = states.iter().filter(|s| **s == k).count();
-        let label = format!("{name} {n}");
-        filters.push(chip(arena, t, &label, only == k + 1, set(cx.i, 10, k + 1)));
-    }
-    let filters = wrapped(arena, 6.0, filters);
+    let filters = ui!(arena, t =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            gap: 6.0,
+            children: [
+                chip(arena, t, "All", only == 0, set(cx.i, 10, 0)),
+                for (k, (name, _)) in STATES.iter().enumerate() {
+                    let n = states.iter().filter(|s| **s == k).count();
+                    let label = format!("{name} {n}");
+                    chip(arena, t, &label, only == k + 1, set(cx.i, 10, k + 1))
+                }
+            ],
+        )
+    );
 
     let state = match picked {
         0 => CheckboxState::Unchecked,
         p if p == all => CheckboxState::Checked,
         _ => CheckboxState::Indeterminate,
     };
-    let every = Checkbox::new(state)
-        .anim_id(key(cx.i, 11))
-        .on_click(set(cx.i, 0, if picked == all { 0 } else { all }))
-        .build(arena, t);
-    let mut bar = vec![every];
-    if many == 0 {
-        let s = muted(arena, t, "Select all that are shown");
-        bar.push(column(arena, 1.0, 0.0, vec![s]));
-    } else {
-        let sum: u32 = (0..ORDERS.len())
-            .filter(|k| picked & (1 << k) != 0)
-            .map(|k| ORDERS[k].2)
-            .sum();
-        bar.push(two_lines(
-            arena,
-            t,
-            &format!("{many} selected"),
-            &format!("€{sum} together"),
-        ));
-        for (k, label) in [(1, "Pack"), (2, "Send")] {
-            let look = if k == 2 {
-                ButtonVariant::Primary
-            } else {
-                ButtonVariant::Outline
-            };
-            bar.push(button(arena, t, label, look, set(cx.i, 9, k + 1)));
-        }
-    }
-    let bar = div()
-        .row()
-        .w_full()
-        .h(54.0)
-        .items_center()
-        .gap(12.0)
-        .px(16.0)
-        .bg(if many > 0 {
-            c.accent_subtle
-        } else {
-            c.elevated.with_alpha(0.5)
-        })
-        .children(bar)
-        .build(arena);
-    let mut rows = vec![bar];
-    for &k in &shown {
-        let (number, who, sum, _) = ORDERS[k];
-        let on = picked & (1 << k) != 0;
-        let act = set(cx.i, 0, picked ^ (1 << k));
-        let tick = Checkbox::from_bool(on)
-            .anim_id(key(cx.i, 12 + k as u64))
-            .on_click(act)
-            .build(arena, t);
-        let words = two_lines(arena, t, who, &format!("Order {number}"));
-        let (label, tone) = STATES[states[k]];
-        let state = badge(arena, t, label, tone);
-        let sum = text_medium(arena, format!("€{sum}"), c.text, 13.0);
-        let sum = div().row().w(52.0).justify_end().child(sum).build(arena);
-        rows.push(
-            div()
-                .row()
-                .w_full()
-                .items_center()
-                .gap(12.0)
-                .px(16.0)
-                .py(10.0)
-                .bg(if on { c.accent_subtle } else { c.surface })
-                .hover_bg(c.hover)
-                .cursor(CursorStyle::Pointer)
-                .on_click(act)
-                .accessible(Accessible::new(AccessRole::Button, who).selected(on))
-                .children([tick, words, state, sum])
-                .build(arena),
-        );
-    }
-    if shown.is_empty() {
-        let none = heading(arena, t, "None left", "Every order has moved on.", 15.0);
-        rows.push(div().w_full().p(20.0).child(none).build(arena));
-    }
-    let list = div()
-        .col()
-        .w_full()
-        .rounded(t.radius.lg)
-        .clip()
-        .bg(c.surface)
-        .border(1.0, c.border)
-        .children(rows)
-        .build(arena);
+    let list = ui!(arena, t =>
+        Column(
+            w_full,
+            rounded: t.radius.lg,
+            clip,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Row(
+                    w_full,
+                    h: 54.0,
+                    items_center,
+                    gap: 12.0,
+                    px: 16.0,
+                    bg: if many > 0 { c.accent_subtle } else { c.elevated.with_alpha(0.5) },
+                    children: [
+                        Checkbox(
+                            state,
+                            anim_id: key(cx.i, 11),
+                            on_click: set(cx.i, 0, if picked == all { 0 } else { all }),
+                        ),
+                        if many == 0 {
+                            Column(
+                                grow: 1.0,
+                                basis_0,
+                                min_w: 0.0,
+                                gap: 0.0,
+                                children: [
+                                    Text(
+                                        "Select all that are shown",
+                                        color: c.text_muted,
+                                        size: 12.0,
+                                    ),
+                                ],
+                            )
+                        } else {
+                            let sum: u32 = (0..ORDERS.len())
+                                .filter(|k| picked & (1 << k) != 0)
+                                .map(|k| ORDERS[k].2)
+                                .sum();
+                            two_lines(
+                                arena,
+                                t,
+                                &format!("{many} selected"),
+                                &format!("€{sum} together"),
+                            ),
+                            for (k, label) in [(1, "Pack"), (2, "Send")] {
+                                let look = if k == 2 {
+                                    ButtonVariant::Primary
+                                } else {
+                                    ButtonVariant::Outline
+                                };
+                                Button(
+                                    label,
+                                    variant: look,
+                                    size: ButtonSize::Sm,
+                                    on_click: set(cx.i, 9, k + 1),
+                                )
+                            }
+                        }
+                    ],
+                ),
+                for &k in &shown {
+                    let (number, who, sum, _) = ORDERS[k];
+                    let on = picked & (1 << k) != 0;
+                    let act = set(cx.i, 0, picked ^ (1 << k));
+                    let (label, tone) = STATES[states[k]];
+                    Row(
+                        w_full,
+                        items_center,
+                        gap: 12.0,
+                        px: 16.0,
+                        py: 10.0,
+                        bg: if on { c.accent_subtle } else { c.surface },
+                        hover_bg: c.hover,
+                        cursor: CursorStyle::Pointer,
+                        on_click: act,
+                        accessible: Accessible::new(AccessRole::Button, who).selected(on),
+                        children: [
+                            Checkbox::from_bool(on).anim_id(key(cx.i, 12 + k as u64)).on_click(act),
+                            two_lines(arena, t, who, &format!("Order {number}")),
+                            Badge(label, tone: tone),
+                            Row(
+                                w: 52.0,
+                                justify_end,
+                                child: Text(
+                                    format!("€{sum}"),
+                                    color: c.text,
+                                    size: 13.0,
+                                    weight: Medium,
+                                ),
+                            ),
+                        ],
+                    )
+                }
+                if shown.is_empty() {
+                    Container(
+                        w_full,
+                        p: 20.0,
+                        child: heading(arena, t, "None left", "Every order has moved on.", 15.0),
+                    )
+                }
+            ],
+        )
+    );
     page(arena, cx, vec![title, filters, list])
 }

@@ -7,12 +7,9 @@ use crate::blocks::explorer::BlockMeta;
 use crate::blocks::navbar::{ask, asked, pick, put, set};
 use eayui_components::{
     Badge, BadgeTone, Icon, IconKind, SidebarSide, build_sidebar_resize_handle,
-    resolve_sidebar_resize,
+    resolve_sidebar_resize, ui,
 };
-use eayui_core::{
-    BorderSides, CursorStyle, NodeId, UiArena, div, text, text_medium, text_mono, text_no_wrap,
-    text_semibold,
-};
+use eayui_core::{BorderSides, CursorStyle, NodeId, UiArena, text_no_wrap};
 
 impl DocsApp {
     /// Block #26: `sidebar-right` — Right-anchored collapsible inspector & nav sidebar.
@@ -70,100 +67,101 @@ impl DocsApp {
 
         let (_, act_lbl, act_tag, act_desc) = PANELS[active];
 
-        let left_hdr = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .gap(8.0)
-            .px(16.0)
-            .py(11.0)
-            .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border))
-            .children([
-                div()
-                    .row()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        text_semibold(arena, "Design Canvas", c.text, 13.5),
-                        Badge::new("side=\"right\"")
-                            .tone(BadgeTone::Accent)
-                            .build(arena, t),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .items_center()
-                    .gap(6.0)
-                    .children([
-                        pill_btn(arena, t, "Bordered", !floating, ask(26, 3, 0)),
-                        pill_btn(arena, t, "Floating", floating, ask(26, 3, 1)),
-                        icon_toggle_btn(
-                            arena,
-                            t,
-                            IconKind::PanelRight,
-                            set(26, 2, usize::from(!open)),
-                        ),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
-
-        let canvas_body = div()
-            .col()
-            .w_full()
-            .grow(1.0)
-            .gap(14.0)
-            .p(18.0)
-            .children([
-                div()
-                    .col()
-                    .w_full()
-                    .gap(8.0)
-                    .p(16.0)
-                    .rounded(t.radius.lg)
-                    .bg(c.surface)
-                    .border(1.0, c.border)
-                    .children([
-                        div()
-                            .row()
-                            .w_full()
-                            .items_center()
-                            .justify_between()
-                            .children([
-                                text_semibold(arena, format!("Inspector: {act_lbl}"), c.text, 14.0),
-                                Badge::new(act_tag).tone(BadgeTone::Neutral).build(arena, t),
-                            ])
-                            .build(arena),
-                        text(arena, act_desc, c.text_muted, 12.5),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .gap(10.0)
-                    .children([
-                        mini_metric(arena, t, "Dock Edge", "Right", "Trailing column"),
-                        mini_metric(
-                            arena,
-                            t,
-                            "Dock Style",
-                            if floating { "Floating" } else { "Bordered" },
-                            if open { "248 px open" } else { "Collapsed" },
-                        ),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
-
-        let main_col = div()
-            .col()
-            .grow(1.0)
-            .min_w(0.0)
-            .children([left_hdr, canvas_body])
-            .build(arena);
+        let main_col = ui!(arena, t =>
+            Column(
+                grow: 1.0,
+                min_w: 0.0,
+                children: [
+                    Row(
+                        wrap,
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: 8.0,
+                        px: 16.0,
+                        py: 11.0,
+                        border_sides: BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border),
+                        children: [
+                            Row(
+                                items_center,
+                                gap: 8.0,
+                                children: [
+                                    Text(
+                                        "Design Canvas",
+                                        color: c.text,
+                                        size: 13.5,
+                                        weight: SemiBold,
+                                    ),
+                                    Badge("side=\"right\"", tone: BadgeTone::Accent),
+                                ],
+                            ),
+                            Row(
+                                items_center,
+                                gap: 6.0,
+                                children: [
+                                    pill_btn(arena, t, "Bordered", !floating, ask(26, 3, 0)),
+                                    pill_btn(arena, t, "Floating", floating, ask(26, 3, 1)),
+                                    icon_toggle_btn(
+                                        arena,
+                                        t,
+                                        IconKind::PanelRight,
+                                        set(26, 2, usize::from(!open)),
+                                    ),
+                                ],
+                            ),
+                        ],
+                    ),
+                    Column(
+                        w_full,
+                        grow: 1.0,
+                        gap: 14.0,
+                        p: 18.0,
+                        children: [
+                            Column(
+                                w_full,
+                                gap: 8.0,
+                                p: 16.0,
+                                rounded: t.radius.lg,
+                                bg: c.surface,
+                                border: (1.0, c.border),
+                                children: [
+                                    Row(
+                                        w_full,
+                                        items_center,
+                                        justify_between,
+                                        children: [
+                                            Text(
+                                                format!("Inspector: {act_lbl}"),
+                                                color: c.text,
+                                                size: 14.0,
+                                                weight: SemiBold,
+                                            ),
+                                            Badge(act_tag, tone: BadgeTone::Neutral),
+                                        ],
+                                    ),
+                                    Text(act_desc, color: c.text_muted, size: 12.5),
+                                ],
+                            ),
+                            Row(
+                                wrap,
+                                w_full,
+                                gap: 10.0,
+                                children: [
+                                    mini_metric(arena, t, "Dock Edge", "Right", "Trailing column"),
+                                    mini_metric(
+                                        arena,
+                                        t,
+                                        "Dock Style",
+                                        if floating { "Floating" } else { "Bordered" },
+                                        if open { "248 px open" } else { "Collapsed" },
+                                    ),
+                                ],
+                            ),
+                        ],
+                    ),
+                ],
+            )
+        );
 
         let rs = resolve_sidebar_resize(
             arena,
@@ -187,58 +185,61 @@ impl DocsApp {
 
         let mut cols = vec![main_col];
         if right_w > 2.0 {
-            let mut r_kids = vec![
-                div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .justify_between()
-                    .px(8.0)
-                    .pb(8.0)
-                    .children([
-                        text_semibold(arena, "Inspector Rail", c.text, 12.5),
-                        text_mono(arena, format!("{:.0}px", smooth_w), c.text_muted, 10.0),
-                    ])
-                    .build(arena),
-            ];
+            let mut r_kids = vec![ui!(arena, t =>
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    px: 8.0,
+                    pb: 8.0,
+                    children: [
+                        Text("Inspector Rail", color: c.text, size: 12.5, weight: SemiBold),
+                        Text(
+                            format!("{:.0}px", smooth_w),
+                            color: c.text_muted,
+                            size: 10.0,
+                            family: Mono,
+                        ),
+                    ],
+                )
+            )];
             for (i, &(ic, lbl, tag, _)) in PANELS.iter().enumerate() {
                 let is_act = i == active;
                 let txt = if is_act {
-                    text_medium(arena, lbl, c.text, 12.0)
+                    ui!(arena, t => Text(lbl, color: c.text, size: 12.0, weight: Medium))
                 } else {
-                    text(arena, lbl, c.text_secondary, 12.0)
+                    ui!(arena, t => Text(lbl, color: c.text_secondary, size: 12.0))
                 };
-                let mut row = div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .justify_between()
-                    .gap(6.0)
-                    .px(9.0)
-                    .py(7.0)
-                    .rounded(t.radius.md)
-                    .hover_bg(c.hover)
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(set(26, 0, i))
-                    .children([
-                        div()
-                            .row()
-                            .items_center()
-                            .gap(8.0)
-                            .children([
-                                Icon::new(ic)
-                                    .size(13.5)
-                                    .color(if is_act { c.accent } else { c.text_muted })
-                                    .build(arena, t),
-                                text_no_wrap(arena, txt),
-                            ])
-                            .build(arena),
-                        text_mono(arena, tag, c.text_muted, 10.0),
-                    ]);
-                if is_act {
-                    row = row.bg(c.elevated).border(1.0, c.border);
-                }
-                r_kids.push(row.build(arena));
+                r_kids.push(ui!(arena, t =>
+                    Row(
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: 6.0,
+                        px: 9.0,
+                        py: 7.0,
+                        rounded: t.radius.md,
+                        hover_bg: c.hover,
+                        cursor: CursorStyle::Pointer,
+                        on_click: set(26, 0, i),
+                        if is_act { bg: c.elevated, border: (1.0, c.border) },
+                        children: [
+                            Row(
+                                items_center,
+                                gap: 8.0,
+                                children: [
+                                    Icon(
+                                        ic,
+                                        size: 13.5,
+                                        color: if is_act { c.accent } else { c.text_muted },
+                                    ),
+                                    text_no_wrap(arena, txt),
+                                ],
+                            ),
+                            Text(tag, color: c.text_muted, size: 10.0, family: Mono),
+                        ],
+                    )
+                ));
             }
             if is_open && open_t > 0.85 {
                 r_kids.push(build_sidebar_resize_handle(
@@ -251,58 +252,58 @@ impl DocsApp {
             }
 
             let right_rail = if floating {
-                div()
-                    .col()
-                    .w(right_w)
-                    .min_w(right_w)
-                    .max_w(right_w)
-                    .shrink_0()
-                    .clip()
-                    .opacity(open_t)
-                    .p(10.0 * open_t)
-                    .child(
-                        div()
-                            .col()
-                            .w_full()
-                            .h_full()
-                            .p(10.0)
-                            .gap(3.0)
-                            .rounded(14.0)
-                            .bg(c.surface)
-                            .border(1.0, c.border_strong)
-                            .children(r_kids)
-                            .build(arena),
+                ui!(arena, t =>
+                    Column(
+                        w: right_w,
+                        min_w: right_w,
+                        max_w: right_w,
+                        shrink_0,
+                        clip,
+                        opacity: open_t,
+                        p: 10.0 * open_t,
+                        child: Column(
+                            w_full,
+                            h_full,
+                            p: 10.0,
+                            gap: 3.0,
+                            rounded: 14.0,
+                            bg: c.surface,
+                            border: (1.0, c.border_strong),
+                            children: [..r_kids],
+                        ),
                     )
-                    .build(arena)
+                )
             } else {
-                div()
-                    .col()
-                    .w(right_w)
-                    .min_w(right_w)
-                    .max_w(right_w)
-                    .shrink_0()
-                    .clip()
-                    .opacity(open_t)
-                    .p(12.0)
-                    .gap(3.0)
-                    .bg(c.surface)
-                    .border_sides(BorderSides::only(0.0, 0.0, 0.0, 1.0, c.border))
-                    .children(r_kids)
-                    .build(arena)
+                ui!(arena, t =>
+                    Column(
+                        w: right_w,
+                        min_w: right_w,
+                        max_w: right_w,
+                        shrink_0,
+                        clip,
+                        opacity: open_t,
+                        p: 12.0,
+                        gap: 3.0,
+                        bg: c.surface,
+                        border_sides: BorderSides::only(0.0, 0.0, 0.0, 1.0, c.border),
+                        children: [..r_kids],
+                    )
+                )
             };
             cols.push(right_rail);
         }
 
-        let shell = div()
-            .row()
-            .w_full()
-            .min_h(410.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .clip()
-            .children(cols)
-            .build(arena);
+        let shell = ui!(arena, t =>
+            Row(
+                w_full,
+                min_h: 410.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                clip,
+                children: [..cols],
+            )
+        );
 
         self.block_frame(
             arena,

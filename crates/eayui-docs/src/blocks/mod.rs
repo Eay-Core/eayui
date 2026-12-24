@@ -29,8 +29,8 @@ pub(crate) use liquid_glass::{GLASS_PRESETS, KNOBS, RESET, SLIDER, Tune, tuning_
 pub(crate) use state::BlocksState;
 
 use crate::DocsApp;
-use eayui_components::{AnimatePreset, AnimatedSwitcher, SidebarSide, resolve_sidebar_resize};
-use eayui_core::{NodeId, UiArena, div};
+use eayui_components::{AnimatePreset, AnimatedSwitcher, SidebarSide, resolve_sidebar_resize, ui};
+use eayui_core::{NodeId, UiArena};
 
 /// `AnimatedSwitcher` key for smooth transitions when switching blocks.
 const BLOCK_SWITCH_MOTION_ID: u64 = 0x0042_4C4B_5357;
@@ -94,74 +94,66 @@ impl DocsApp {
             .blocks
             .selected_block
             .map_or(999u64, |idx| idx as u64 + 1);
-        let animated = AnimatedSwitcher::new(BLOCK_SWITCH_MOTION_ID, switch_key, content)
-            .preset(AnimatePreset::SlideUp)
-            .distance(8.0)
-            .motion(self.theme.motion)
-            .build(arena);
-
-        let mut scroll_kids = Vec::with_capacity(2);
-        if vw < 820.0 {
-            scroll_kids.push(self.render_blocks_mobile_bar(arena));
-        }
-        scroll_kids.push(animated);
-        let main_scroll = div()
-            .col()
-            .grow(1.0)
-            .min_w(0.0)
-            .h_full()
-            .min_h(0.0)
-            .clip()
-            .p(main_pad)
-            .pt(main_pad + self.glass_top())
-            .scroll_y(self.current_main_scroll_id())
-            .children(scroll_kids)
-            .build(arena);
-
-        let mut cols = Vec::with_capacity(3);
-        if left_w > 2.0 {
-            cols.push(self.render_blocks_sidebar(arena, left_w, left_open_t, left_rs));
-        }
-        cols.push(main_scroll);
-        if right_w > 2.0 {
-            let toc = self.render_right_sidebar(arena);
-            cols.push(
-                div()
-                    .row()
-                    .w(right_w)
-                    .min_w(right_w)
-                    .max_w(right_w)
-                    .shrink_0()
-                    .h_full()
-                    .min_h(0.0)
-                    .clip()
-                    .opacity(right_open_t)
-                    .child(toc)
-                    .build(arena),
-            );
-        }
-
-        let columns = div()
-            .row()
-            .w_full()
-            .h_full()
-            .min_w(0.0)
-            .min_h(0.0)
-            .max_w(max_shell)
-            .grow(1.0)
-            .children(cols)
-            .build(arena);
 
         let body_h = (arena.viewport_height - self.chrome_h()).max(120.0);
-        div()
-            .row()
-            .w_full()
-            .h(body_h)
-            .min_h(0.0)
-            .clip()
-            .justify_center()
-            .child(columns)
-            .build(arena)
+        ui!(arena, &self.theme =>
+            Row(
+                w_full,
+                h: body_h,
+                min_h: 0.0,
+                clip,
+                justify_center,
+                child: Row(
+                    w_full,
+                    h_full,
+                    min_w: 0.0,
+                    min_h: 0.0,
+                    max_w: max_shell,
+                    grow: 1.0,
+                    children: [
+                        if left_w > 2.0 {
+                            self.render_blocks_sidebar(arena, left_w, left_open_t, left_rs)
+                        }
+                        Column(
+                            grow: 1.0,
+                            min_w: 0.0,
+                            h_full,
+                            min_h: 0.0,
+                            clip,
+                            p: main_pad,
+                            pt: main_pad + self.glass_top(),
+                            scroll_y: self.current_main_scroll_id(),
+                            children: [
+                                if vw < 820.0 {
+                                    self.render_blocks_mobile_bar(arena)
+                                }
+                                AnimatedSwitcher(
+                                    BLOCK_SWITCH_MOTION_ID,
+                                    switch_key,
+                                    content,
+                                    preset: AnimatePreset::SlideUp,
+                                    distance: 8.0,
+                                    motion: self.theme.motion,
+                                ),
+                            ],
+                        ),
+                        if right_w > 2.0 {
+                            Row(
+                                w: right_w,
+                                min_w: right_w,
+                                max_w: right_w,
+                                shrink_0,
+                                h_full,
+                                min_h: 0.0,
+                                clip,
+                                opacity: right_open_t,
+                                child: self.render_right_sidebar(arena),
+                            )
+                        }
+                    ],
+                ),
+            )
+        )
     }
 }
 

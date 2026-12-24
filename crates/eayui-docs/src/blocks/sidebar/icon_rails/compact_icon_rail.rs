@@ -165,11 +165,20 @@ impl DocsApp {
                 Navbar(
                     height: 48.0,
                     on_toggle_sidebar: toggle(1, 1),
-                    left: [Breadcrumb([
-                        BreadcrumbItem::link(group_name, toggle(1, 2)),
-                        BreadcrumbItem::current(item_name),
-                    ])],
-                    right: [Badge(if collapsed { "Icon Rail" } else { "Expanded" }, tone: BadgeTone::Neutral)],
+                    left: [
+                        Breadcrumb(
+                            [
+                                BreadcrumbItem::link(group_name, toggle(1, 2)),
+                                BreadcrumbItem::current(item_name),
+                            ],
+                        ),
+                    ],
+                    right: [
+                        Badge(
+                            if collapsed { "Icon Rail" } else { "Expanded" },
+                            tone: BadgeTone::Neutral,
+                        ),
+                    ],
                 ),
                 Column(
                     w_full,
@@ -210,7 +219,11 @@ impl DocsApp {
                                     gap: 8.0,
                                     children: [
                                         Button(
-                                            if collapsed { "Expand Sidebar" } else { "Collapse to Icons" },
+                                            if collapsed {
+                                                "Expand Sidebar"
+                                            } else {
+                                                "Collapse to Icons"
+                                            },
                                             variant: ButtonVariant::Outline,
                                             size: ControlSize::Sm,
                                             on_click: toggle(1, 1),

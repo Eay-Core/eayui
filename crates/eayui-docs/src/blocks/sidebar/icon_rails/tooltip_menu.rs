@@ -5,11 +5,8 @@ use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::navbar::{ask, asked, pick, put, set};
 use crate::blocks::sidebar::variants::{mini_metric, pill_btn};
-use eayui_components::{Badge, BadgeTone, Icon, IconKind};
-use eayui_core::{
-    BorderSides, CursorStyle, NodeId, UiArena, div, text, text_medium, text_mono, text_no_wrap,
-    text_semibold,
-};
+use eayui_components::{Badge, BadgeTone, Icon, IconKind, ui};
+use eayui_core::{BorderSides, CursorStyle, NodeId, UiArena, text_no_wrap};
 
 struct RailMenuSpec {
     icon: IconKind,
@@ -114,162 +111,6 @@ impl DocsApp {
         let child_idx = child % spec.children.len();
         let (child_name, child_desc) = spec.children[child_idx];
 
-        let mut rail_kids = vec![
-            div()
-                .row()
-                .w(34.0)
-                .h(34.0)
-                .items_center()
-                .justify_center()
-                .rounded(t.radius.md)
-                .bg(c.text)
-                .child(
-                    Icon::new(IconKind::Command)
-                        .size(15.0)
-                        .color(c.canvas)
-                        .build(arena, t),
-                )
-                .build(arena),
-        ];
-
-        for (i, item) in RAIL_MENUS.iter().enumerate() {
-            let is_act = i == icon_idx;
-            let mut btn = div()
-                .row()
-                .w(38.0)
-                .h(38.0)
-                .items_center()
-                .justify_center()
-                .rounded(t.radius.md)
-                .hover_bg(c.hover)
-                .cursor(CursorStyle::Pointer)
-                .on_click(ask(29, 4, i))
-                .child(
-                    Icon::new(item.icon)
-                        .size(15.5)
-                        .color(if is_act { c.accent } else { c.text_muted })
-                        .build(arena, t),
-                );
-            if is_act {
-                btn = btn.bg(c.elevated).border(1.0, c.border_strong);
-            }
-            rail_kids.push(btn.build(arena));
-        }
-
-        let icon_rail = div()
-            .col()
-            .w(58.0)
-            .min_w(58.0)
-            .max_w(58.0)
-            .shrink_0()
-            .items_center()
-            .py(12.0)
-            .gap(6.0)
-            .bg(c.surface)
-            .border_sides(BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border))
-            .children(rail_kids)
-            .build(arena);
-
-        let main_hdr = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .gap(8.0)
-            .px(16.0)
-            .py(11.0)
-            .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border))
-            .children([
-                div()
-                    .row()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        text_semibold(arena, spec.label, c.text, 13.5),
-                        Icon::new(IconKind::ChevronRight)
-                            .size(12.0)
-                            .color(c.text_muted)
-                            .build(arena, t),
-                        text_medium(arena, child_name, c.text_secondary, 12.5),
-                        Badge::new(spec.shortcut)
-                            .tone(BadgeTone::Neutral)
-                            .build(arena, t),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .items_center()
-                    .gap(4.0)
-                    .children([
-                        pill_btn(arena, t, "Tooltip", !flyout, ask(29, 5, 0)),
-                        pill_btn(arena, t, "Flyout Menu", flyout, ask(29, 5, 1)),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
-
-        let main_body = div()
-            .col()
-            .w_full()
-            .grow(1.0)
-            .gap(14.0)
-            .p(18.0)
-            .children([
-                div()
-                    .col()
-                    .w_full()
-                    .gap(6.0)
-                    .p(16.0)
-                    .rounded(t.radius.lg)
-                    .bg(c.surface)
-                    .border(1.0, c.border)
-                    .children([
-                        text_semibold(arena, format!("{} / {}", spec.label, child_name), c.text, 14.0),
-                        text(arena, child_desc, c.text_muted, 12.5),
-                        text(
-                            arena,
-                            "Click any icon on the 58px left rail to anchor its floating Tooltip or Flyout Sub-Menu.",
-                            c.text_muted,
-                            11.5,
-                        ),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .gap(10.0)
-                    .children([
-                        mini_metric(arena, t, "Rail Width", "58 px", "Always icon-only"),
-                        mini_metric(
-                            arena,
-                            t,
-                            "Popover Style",
-                            if flyout { "Flyout Menu" } else { "Tooltip" },
-                            "Anchored on z_index(20)",
-                        ),
-                        mini_metric(arena, t, "Chord", spec.shortcut, spec.label),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
-
-        let base_row = div()
-            .row()
-            .w_full()
-            .min_h(420.0)
-            .children([
-                icon_rail,
-                div()
-                    .col()
-                    .grow(1.0)
-                    .min_w(0.0)
-                    .children([main_hdr, main_body])
-                    .build(arena),
-            ])
-            .build(arena);
-
         let pop_t = arena
             .animate_spring(0x4952_544D_0001, if menu_open { 1.0 } else { 0.0 })
             .clamp(0.0, 1.0);
@@ -281,131 +122,325 @@ impl DocsApp {
         };
         let anchor_y = arena.animate_spring(0x4952_544D_0002, target_y);
 
-        let mut layers = vec![base_row];
-        if pop_t > 0.01 {
-            let pop_x = 58.0 + 8.0 * pop_t;
-
-            let popover = if flyout {
-                let mut f_kids = vec![
-                    div()
-                        .row()
-                        .w_full()
-                        .items_center()
-                        .justify_between()
-                        .px(8.0)
-                        .pb(6.0)
-                        .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border))
-                        .children([
-                            div()
-                                .row()
-                                .items_center()
-                                .gap(6.0)
-                                .children([
-                                    text_semibold(arena, spec.label, c.text, 12.5),
-                                    text_mono(arena, spec.shortcut, c.text_muted, 9.5),
-                                ])
-                                .build(arena),
-                            div()
-                                .row()
-                                .p(3.0)
-                                .rounded(t.radius.sm)
-                                .hover_bg(c.hover)
-                                .cursor(CursorStyle::Pointer)
-                                .on_click(set(29, 3, 0))
-                                .child(
-                                    Icon::new(IconKind::Close)
-                                        .size(11.0)
-                                        .color(c.text_muted)
-                                        .build(arena, t),
-                                )
-                                .build(arena),
-                        ])
-                        .build(arena),
-                ];
-                for (ci, &(c_lbl, c_sub)) in spec.children.iter().enumerate() {
-                    let c_act = ci == child_idx;
-                    let lbl_node = if c_act {
-                        text_medium(arena, c_lbl, c.text, 12.0)
-                    } else {
-                        text(arena, c_lbl, c.text_secondary, 12.0)
-                    };
-                    let mut row = div()
-                        .col()
-                        .w_full()
-                        .gap(1.5)
-                        .px(8.0)
-                        .py(6.5)
-                        .rounded(t.radius.md)
-                        .hover_bg(c.hover)
-                        .cursor(CursorStyle::Pointer)
-                        .on_click(set(29, 1, ci))
-                        .children([
-                            text_no_wrap(arena, lbl_node),
-                            text(arena, c_sub, c.text_muted, 10.5),
-                        ]);
-                    if c_act {
-                        row = row.bg(c.elevated).border(1.0, c.border);
+        let shell = ui!(arena, t =>
+            Column(
+                w_full,
+                min_h: 420.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                clip,
+                children: [
+                    Row(
+                        w_full,
+                        min_h: 420.0,
+                        children: [
+                            Column(
+                                w: 58.0,
+                                min_w: 58.0,
+                                max_w: 58.0,
+                                shrink_0,
+                                items_center,
+                                py: 12.0,
+                                gap: 6.0,
+                                bg: c.surface,
+                                border_sides: BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border),
+                                children: [
+                                    Row(
+                                        w: 34.0,
+                                        h: 34.0,
+                                        items_center,
+                                        justify_center,
+                                        rounded: t.radius.md,
+                                        bg: c.text,
+                                        child: Icon(IconKind::Command, size: 15.0, color: c.canvas),
+                                    ),
+                                    for (i, item) in RAIL_MENUS.iter().enumerate() {
+                                        let is_act = i == icon_idx;
+                                        Row(
+                                            w: 38.0,
+                                            h: 38.0,
+                                            items_center,
+                                            justify_center,
+                                            rounded: t.radius.md,
+                                            hover_bg: c.hover,
+                                            cursor: CursorStyle::Pointer,
+                                            on_click: ask(29, 4, i),
+                                            if is_act {
+                                                bg: c.elevated,
+                                                border: (1.0, c.border_strong),
+                                            },
+                                            child: Icon(
+                                                item.icon,
+                                                size: 15.5,
+                                                color: if is_act { c.accent } else { c.text_muted },
+                                            ),
+                                        )
+                                    }
+                                ],
+                            ),
+                            Column(
+                                grow: 1.0,
+                                min_w: 0.0,
+                                children: [
+                                    Row(
+                                        wrap,
+                                        w_full,
+                                        items_center,
+                                        justify_between,
+                                        gap: 8.0,
+                                        px: 16.0,
+                                        py: 11.0,
+                                        border_sides: BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border),
+                                        children: [
+                                            Row(
+                                                items_center,
+                                                gap: 8.0,
+                                                children: [
+                                                    Text(
+                                                        spec.label,
+                                                        color: c.text,
+                                                        size: 13.5,
+                                                        weight: SemiBold,
+                                                    ),
+                                                    Icon(
+                                                        IconKind::ChevronRight,
+                                                        size: 12.0,
+                                                        color: c.text_muted,
+                                                    ),
+                                                    Text(
+                                                        child_name,
+                                                        color: c.text_secondary,
+                                                        size: 12.5,
+                                                        weight: Medium,
+                                                    ),
+                                                    Badge(spec.shortcut, tone: BadgeTone::Neutral),
+                                                ],
+                                            ),
+                                            Row(
+                                                items_center,
+                                                gap: 4.0,
+                                                children: [
+                                                    pill_btn(
+                                                        arena,
+                                                        t,
+                                                        "Tooltip",
+                                                        !flyout,
+                                                        ask(29, 5, 0),
+                                                    ),
+                                                    pill_btn(
+                                                        arena,
+                                                        t,
+                                                        "Flyout Menu",
+                                                        flyout,
+                                                        ask(29, 5, 1),
+                                                    ),
+                                                ],
+                                            ),
+                                        ],
+                                    ),
+                                    Column(
+                                        w_full,
+                                        grow: 1.0,
+                                        gap: 14.0,
+                                        p: 18.0,
+                                        children: [
+                                            Column(
+                                                w_full,
+                                                gap: 6.0,
+                                                p: 16.0,
+                                                rounded: t.radius.lg,
+                                                bg: c.surface,
+                                                border: (1.0, c.border),
+                                                children: [
+                                                    Text(
+                                                        format!("{} / {}", spec.label, child_name),
+                                                        color: c.text,
+                                                        size: 14.0,
+                                                        weight: SemiBold,
+                                                    ),
+                                                    Text(
+                                                        child_desc,
+                                                        color: c.text_muted,
+                                                        size: 12.5,
+                                                    ),
+                                                    Text(
+                                                        "Click any icon on the 58px left rail to anchor its floating Tooltip or Flyout Sub-Menu.",
+                                                        color: c.text_muted,
+                                                        size: 11.5,
+                                                    ),
+                                                ],
+                                            ),
+                                            Row(
+                                                wrap,
+                                                w_full,
+                                                gap: 10.0,
+                                                children: [
+                                                    mini_metric(
+                                                        arena,
+                                                        t,
+                                                        "Rail Width",
+                                                        "58 px",
+                                                        "Always icon-only",
+                                                    ),
+                                                    mini_metric(
+                                                        arena,
+                                                        t,
+                                                        "Popover Style",
+                                                        if flyout {
+                                                            "Flyout Menu"
+                                                        } else {
+                                                            "Tooltip"
+                                                        },
+                                                        "Anchored on z_index(20)",
+                                                    ),
+                                                    mini_metric(
+                                                        arena,
+                                                        t,
+                                                        "Chord",
+                                                        spec.shortcut,
+                                                        spec.label,
+                                                    ),
+                                                ],
+                                            ),
+                                        ],
+                                    ),
+                                ],
+                            ),
+                        ],
+                    ),
+                    if pop_t > 0.01 {
+                        let pop_x = 58.0 + 8.0 * pop_t;
+                        let popover = if flyout { ui!(arena, t =>
+                            Container(
+                                absolute,
+                                inset: (Some(anchor_y), None, None, Some(pop_x)),
+                                z_index: 20,
+                                w: 218.0,
+                                opacity: pop_t,
+                                p: 8.0,
+                                gap: 3.0,
+                                rounded: 12.0,
+                                bg: c.surface,
+                                border: (1.0, c.border_strong),
+                                shadow_lg,
+                                children: [
+                                    Row(
+                                        w_full,
+                                        items_center,
+                                        justify_between,
+                                        px: 8.0,
+                                        pb: 6.0,
+                                        border_sides: BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border),
+                                        children: [
+                                            Row(
+                                                items_center,
+                                                gap: 6.0,
+                                                children: [
+                                                    Text(
+                                                        spec.label,
+                                                        color: c.text,
+                                                        size: 12.5,
+                                                        weight: SemiBold,
+                                                    ),
+                                                    Text(
+                                                        spec.shortcut,
+                                                        color: c.text_muted,
+                                                        size: 9.5,
+                                                        family: Mono,
+                                                    ),
+                                                ],
+                                            ),
+                                            Row(
+                                                p: 3.0,
+                                                rounded: t.radius.sm,
+                                                hover_bg: c.hover,
+                                                cursor: CursorStyle::Pointer,
+                                                on_click: set(29, 3, 0),
+                                                child: Icon(
+                                                    IconKind::Close,
+                                                    size: 11.0,
+                                                    color: c.text_muted,
+                                                ),
+                                            ),
+                                        ],
+                                    ),
+                                    for (ci, &(c_lbl, c_sub)) in spec.children.iter().enumerate() {
+                                        let c_act = ci == child_idx;
+                                        let lbl_node = if c_act {
+                                            ui!(arena, t =>
+                                                Text(
+                                                    c_lbl,
+                                                    color: c.text,
+                                                    size: 12.0,
+                                                    weight: Medium,
+                                                )
+                                            )
+                                        } else {
+                                            ui!(arena, t =>
+                                                Text(c_lbl, color: c.text_secondary, size: 12.0)
+                                            )
+                                        };
+                                        Column(
+                                            w_full,
+                                            gap: 1.5,
+                                            px: 8.0,
+                                            py: 6.5,
+                                            rounded: t.radius.md,
+                                            hover_bg: c.hover,
+                                            cursor: CursorStyle::Pointer,
+                                            on_click: set(29, 1, ci),
+                                            if c_act {
+                                                bg: c.elevated,
+                                                border: (1.0, c.border),
+                                            },
+                                            children: [
+                                                text_no_wrap(arena, lbl_node),
+                                                Text(c_sub, color: c.text_muted, size: 10.5),
+                                            ],
+                                        )
+                                    }
+                                ],
+                            )
+                        ) } else { ui!(arena, t =>
+                            Row(
+                                absolute,
+                                inset: (Some(anchor_y + 4.0), None, None, Some(pop_x)),
+                                z_index: 20,
+                                items_center,
+                                gap: 8.0,
+                                opacity: pop_t,
+                                px: 10.0,
+                                py: 6.5,
+                                rounded: t.radius.md,
+                                bg: c.surface,
+                                border: (1.0, c.border_strong),
+                                shadow_lg,
+                                cursor: CursorStyle::Pointer,
+                                on_click: set(29, 3, 0),
+                                children: [
+                                    Text(spec.label, color: c.text, size: 12.0, weight: Medium),
+                                    Row(
+                                        px: 5.0,
+                                        py: 1.5,
+                                        rounded: 4.0,
+                                        bg: c.elevated,
+                                        border: (1.0, c.border),
+                                        child: Text(
+                                            spec.shortcut,
+                                            color: c.text_muted,
+                                            size: 9.5,
+                                            family: Mono,
+                                        ),
+                                    ),
+                                ],
+                            )
+                        ) };
+                        popover
                     }
-                    f_kids.push(row.build(arena));
-                }
-                div()
-                    .absolute()
-                    .inset(Some(anchor_y), None, None, Some(pop_x))
-                    .z_index(20)
-                    .w(218.0)
-                    .opacity(pop_t)
-                    .p(8.0)
-                    .gap(3.0)
-                    .rounded(12.0)
-                    .bg(c.surface)
-                    .border(1.0, c.border_strong)
-                    .shadow_lg()
-                    .children(f_kids)
-                    .build(arena)
-            } else {
-                div()
-                    .absolute()
-                    .inset(Some(anchor_y + 4.0), None, None, Some(pop_x))
-                    .z_index(20)
-                    .row()
-                    .items_center()
-                    .gap(8.0)
-                    .opacity(pop_t)
-                    .px(10.0)
-                    .py(6.5)
-                    .rounded(t.radius.md)
-                    .bg(c.surface)
-                    .border(1.0, c.border_strong)
-                    .shadow_lg()
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(set(29, 3, 0))
-                    .children([
-                        text_medium(arena, spec.label, c.text, 12.0),
-                        div()
-                            .row()
-                            .px(5.0)
-                            .py(1.5)
-                            .rounded(4.0)
-                            .bg(c.elevated)
-                            .border(1.0, c.border)
-                            .child(text_mono(arena, spec.shortcut, c.text_muted, 9.5))
-                            .build(arena),
-                    ])
-                    .build(arena)
-            };
-            layers.push(popover);
-        }
-
-        let shell = div()
-            .col()
-            .w_full()
-            .min_h(420.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .clip()
-            .children(layers)
-            .build(arena);
+                ],
+            )
+        );
 
         self.block_frame(
             arena,

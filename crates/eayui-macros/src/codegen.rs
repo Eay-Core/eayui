@@ -5,22 +5,27 @@ use quote::{quote, quote_spanned};
 use syn::spanned::Spanned;
 use syn::{Error, Expr, ExprLit, Ident, Lit, Result};
 
-use crate::parse::{Arg, DIV_SHORTHANDS, Item, MatchArm, Node, Prop, UiInput, Widget};
+use crate::parse::{Arg, DIV_SHORTHANDS, Entry, Item, MatchArm, Node, Prop, UiInput, Widget};
 
 mod layout;
 
 /// Context shared by every node: the user's `arena` / `theme` expressions.
 struct Ctx<'a> {
     arena: &'a Expr,
-    theme: &'a Expr,
+    theme: Option<&'a Expr>,
 }
 
 pub fn expand(input: &UiInput) -> Result<TokenStream> {
     let ctx = Ctx {
         arena: &input.arena,
-        theme: &input.theme,
+        theme: input.theme.as_ref(),
     };
-    ctx.single(&input.root)
+    let root = ctx.single(&input.root)?;
+    Ok(match &input.theme {
+        // Plain boxes do not read the theme; it still counts as used.
+        Some(theme) => quote!({ let _ = &#theme; #root }),
+        None => root,
+    })
 }
 
 /// Unhygienic-to-the-user local for a widget's child list.
@@ -31,20 +36,49 @@ fn children_ident() -> Ident {
 impl Ctx<'_> {
     /// Expression evaluating to the node's `NodeId`.
     fn node(&self, node: &Node) -> Result<TokenStream> {
-        let (arena, theme) = (self.arena, self.theme);
         match node {
-            Node::Expr(e) => Ok(quote_spanned! {e.span()=>
-                ::eayui_core::UiMount::mount(#e, #arena, #theme)
-            }),
+            Node::Expr(e) => {
+                let arena = self.arena;
+                Ok(match self.theme {
+                    Some(theme) => quote_spanned! {e.span()=>
+                        ::eayui_core::UiMount::mount(#e, #arena, #theme)
+                    },
+                    None => quote_spanned! {e.span()=>
+                        ::core::convert::identity::<::eayui_core::NodeId>(#e)
+                    },
+                })
+            }
             Node::Widget(w) => self.widget(w),
         }
     }
 
+    /// Mounts a `div()` chain, which needs no theme.
+    fn mount_div(&self, div: TokenStream) -> TokenStream {
+        let arena = self.arena;
+        quote!((#div).build(#arena))
+    }
+
+    /// The theme expression, or an error that names what needs it.
+    fn need_theme(&self, span: Span, what: &str) -> Result<&Expr> {
+        self.theme.ok_or_else(|| {
+            Error::new(
+                span,
+                format!("{what} needs a theme: write `ui!(arena, theme => ..)`"),
+            )
+        })
+    }
+
     /// Expression for a position that holds exactly one widget (root or `child:`).
-    /// `if` / `match` are allowed when every branch yields exactly one item.
+    /// `if` / `match` are allowed when every branch yields exactly one item, after any
+    /// number of `let` statements.
     fn single(&self, item: &Item) -> Result<TokenStream> {
         let one = |items: &[Item], span: Span| match items {
             [item] => self.single(item),
+            [lets @ .., item] if lets.iter().all(|i| matches!(i, Item::Let(_))) => {
+                let lets = self.items(lets)?;
+                let item = self.single(item)?;
+                Ok(quote!(#lets #item))
+            }
             _ => Err(Error::new(
                 span,
                 "each branch must produce exactly one widget here; use `children: [...]` for more",
@@ -79,7 +113,11 @@ impl Ctx<'_> {
             )),
             Item::Let(local) => Err(Error::new(
                 local.span(),
-                "`let` is only allowed inside `children: [...]`",
+                "`let` is only allowed inside `children: [...]` and `if` / `match` branches",
+            )),
+            Item::Spread(nodes) => Err(Error::new(
+                nodes.span(),
+                "`..nodes` is only allowed inside `children: [...]`",
             )),
         }
     }
@@ -149,15 +187,12 @@ impl Ctx<'_> {
             quote!(#path::#new(#(#args),*))
         };
 
-        let mut chain = Vec::new();
-        for prop in &w.props {
-            chain.push(self.prop_call(prop, is_div, &mut pre)?);
-        }
+        let mut built = self.with_props(base, &w.props, is_div, &mut pre)?;
         if let Some(child) = &w.child {
             let child = self.single(child)?;
             let id = Ident::new("__eay_child", Span::mixed_site());
             pre.extend(quote!(let #id = #child;));
-            chain.push(quote!(.child(#id)));
+            built.extend(quote!(.child(#id)));
         }
         if let Some(items) = &w.children {
             let list = children_ident();
@@ -167,13 +202,16 @@ impl Ctx<'_> {
                 let mut #list = ::std::vec::Vec::<::eayui_core::NodeId>::new();
                 #pushes
             });
-            chain.push(quote!(.children(#list)));
+            built.extend(quote!(.children(#list)));
         }
-        let (arena, theme) = (self.arena, self.theme);
-        Ok(quote! {{
-            #pre
-            ::eayui_core::UiMount::mount(#base #(#chain)*, #arena, #theme)
-        }})
+        let node = if is_div {
+            self.mount_div(built)
+        } else {
+            let arena = self.arena;
+            let theme = self.need_theme(w.path.span(), &format!("`{name}`"))?;
+            quote!(::eayui_core::UiMount::mount(#built, #arena, #theme))
+        };
+        Ok(quote! {{ #pre #node }})
     }
 
     /// Lowers an argument / prop value; widgets and widget lists are mounted into `pre`
@@ -193,6 +231,34 @@ impl Ctx<'_> {
         };
         pre.extend(quote!(let #id = #value;));
         Ok(quote!(#id))
+    }
+
+    /// `base` with every prop called on it. `if cond { props }` calls them in a branch.
+    fn with_props<'a>(
+        &self,
+        base: TokenStream,
+        entries: impl IntoIterator<Item = &'a Entry>,
+        is_div: bool,
+        pre: &mut TokenStream,
+    ) -> Result<TokenStream> {
+        let mut built = base;
+        for entry in entries {
+            match entry {
+                Entry::Prop(prop) => built.extend(self.prop_call(prop, is_div, pre)?),
+                Entry::If(props) => {
+                    let id = Ident::new("__eay_built", Span::mixed_site());
+                    let branch = |entries: &[Entry]| {
+                        let mut pre = TokenStream::new();
+                        let built = self.with_props(quote!(#id), entries, is_div, &mut pre)?;
+                        Ok::<_, Error>(quote!({ #pre #built }))
+                    };
+                    let (then, els) = (branch(&props.then)?, branch(&props.els)?);
+                    let cond = &props.cond;
+                    built = quote!({ let #id = #built; if #cond #then else #els });
+                }
+            }
+        }
+        Ok(built)
     }
 
     /// Bare `key` → `.key()`, `key: (a, b)` → `.key(a, b)`, `key: v` → `.key(v)`.
@@ -234,9 +300,8 @@ impl Ctx<'_> {
         if w.child.is_some() || w.children.is_some() {
             return Err(Error::new(span, format!("`{label}` cannot have children")));
         }
-        let theme = self.theme;
-        let mut color = quote!((#theme).colors.text);
-        let mut size = quote!((#theme).type_scale.body);
+        let mut color = None;
+        let mut size = None;
         let mut weight = quote!(::eayui_core::FontWeight::Regular);
         let mut family = quote!(::eayui_core::FontFamily::Sans);
         let mut no_wrap = false;
@@ -248,7 +313,10 @@ impl Ctx<'_> {
         let mut strikethrough = None;
         let mut letter_spacing = None;
         let mut selectable = None;
-        for Prop { key, value } in &w.props {
+        for entry in &w.props {
+            let Entry::Prop(Prop { key, value }) = entry else {
+                return Err(Error::new(span, format!("`{label}` takes no `if` props")));
+            };
             if key == "no_wrap" {
                 no_wrap = match value {
                     None => true,
@@ -303,9 +371,15 @@ impl Ctx<'_> {
                 letter_spacing = Some(quote!(#value));
                 continue;
             }
+            if key == "color" {
+                color = Some(quote!(#value));
+                continue;
+            }
+            if key == "size" {
+                size = Some(quote!(#value));
+                continue;
+            }
             let slot = match (is_rich, key.to_string().as_str()) {
-                (_, "color") => &mut color,
-                (_, "size") => &mut size,
                 (false, "weight") => &mut weight,
                 (false, "family") => &mut family,
                 _ => {
@@ -335,6 +409,20 @@ impl Ctx<'_> {
                 _ => quote!(#value),
             };
         }
+        let color = match color {
+            Some(color) => color,
+            None => {
+                let theme = self.need_theme(span, &format!("`{label}` without `color:`"))?;
+                quote!((#theme).colors.text)
+            }
+        };
+        let size = match size {
+            Some(size) => size,
+            None => {
+                let theme = self.need_theme(span, &format!("`{label}` without `size:`"))?;
+                quote!((#theme).type_scale.body)
+            }
+        };
         let arena = self.arena;
         let text = if is_rich {
             quote!(::eayui_core::rich_text(#arena, #content, #color, #size))
@@ -383,6 +471,7 @@ impl Ctx<'_> {
             );));
         }
         if let Some(sel) = selectable {
+            let theme = self.need_theme(span, "`selectable`")?;
             stmts.extend(quote!(
                 let __eay_text = if #sel {
                     ::eayui_core::text_selectable(
@@ -412,6 +501,7 @@ impl Ctx<'_> {
                     let n = self.node(n)?;
                     quote!(#list.push(#n);)
                 }
+                Item::Spread(nodes) => quote!(#list.extend(#nodes);),
                 Item::If { cond, then, els } => {
                     let then = self.items(then)?;
                     let els = match els {

@@ -219,49 +219,59 @@ impl DocsApp {
             )
         );
 
-        let feed_raw = ui!(arena, t =>
-            Column(
-                w_full,
-                gap: t.space.sm,
-                children: [
-                    ChatMarker("Today"),
-                    ChatMessage("You", q0, ChatRole::User, timestamp: "18:08", id: 5110 + active_t as u64),
-                    ChatMessage(
-                        "Assistant",
-                        a0,
-                        ChatRole::Assistant,
-                        timestamp: "18:09",
-                        attachments: [Attachment(att_name, meta: att_meta)],
-                        id: 5120 + active_t as u64,
-                    ),
-                    for (i, reply) in replies.iter().map(|r| r - 1).enumerate() {
-                        if reply / 3 == active_t {
-                            let (_, uq, aa) = QUICK_CHIPS[reply % 3];
-                            ChatMessage("You", uq, ChatRole::User, timestamp: "Just now", id: 5130 + i as u64 * 2),
-                            ChatMessage(
-                                "Assistant",
-                                aa,
-                                ChatRole::Assistant,
-                                timestamp: "Just now",
-                                id: 5131 + i as u64 * 2,
-                            ),
-                        }
-                    }
-                ],
-            )
-        );
-        let feed_anim = AnimatedSwitcher::new(0xC4A7_5001, active_t as u64, feed_raw)
-            .preset(AnimatePreset::SlideUp)
-            .distance(8.0)
-            .motion(t.motion)
-            .build(arena);
-
         let content = ui!(arena, t =>
             Column(
                 w_full,
                 gap: t.space.sm,
                 children: [
-                    feed_anim,
+                    AnimatedSwitcher(
+                        0xC4A7_5001,
+                        active_t as u64,
+                        Column(
+                            w_full,
+                            gap: t.space.sm,
+                            children: [
+                                ChatMarker("Today"),
+                                ChatMessage(
+                                    "You",
+                                    q0,
+                                    ChatRole::User,
+                                    timestamp: "18:08",
+                                    id: 5110 + active_t as u64,
+                                ),
+                                ChatMessage(
+                                    "Assistant",
+                                    a0,
+                                    ChatRole::Assistant,
+                                    timestamp: "18:09",
+                                    attachments: [Attachment(att_name, meta: att_meta)],
+                                    id: 5120 + active_t as u64,
+                                ),
+                                for (i, reply) in replies.iter().map(|r| r - 1).enumerate() {
+                                    if reply / 3 == active_t {
+                                        let (_, uq, aa) = QUICK_CHIPS[reply % 3];
+                                        ChatMessage(
+                                            "You",
+                                            uq,
+                                            ChatRole::User,
+                                            timestamp: "Just now",
+                                            id: 5130 + i as u64 * 2,
+                                        ),
+                                        ChatMessage(
+                                            "Assistant",
+                                            aa,
+                                            ChatRole::Assistant,
+                                            timestamp: "Just now",
+                                            id: 5131 + i as u64 * 2,
+                                        ),
+                                    }
+                                }
+                            ],
+                        ),
+                        preset: AnimatePreset::SlideUp,
+                        distance: 8.0,
+                        motion: t.motion,
+                    ),
                     Row(
                         wrap,
                         w_full,
@@ -284,7 +294,13 @@ impl DocsApp {
                             "",
                             ask(3, 2, 0),
                             model_badge: "eayui-gpu • 120 FPS",
-                            attachments: [Attachment("theme.toml", meta: "1.2 KB", on_remove: set(3, 1, usize::from(!attached)))],
+                            attachments: [
+                                Attachment(
+                                    "theme.toml",
+                                    meta: "1.2 KB",
+                                    on_remove: set(3, 1, usize::from(!attached)),
+                                ),
+                            ],
                             on_attach: set(3, 1, usize::from(!attached)),
                         )
                     } else {
@@ -315,7 +331,11 @@ impl DocsApp {
                                 for (i, &(nm, ..)) in THREAD_META.iter().enumerate() {
                                     Button(
                                         nm,
-                                        variant: if i == active_t { ButtonVariant::Primary } else { ButtonVariant::Outline },
+                                        variant: if i == active_t {
+                                            ButtonVariant::Primary
+                                        } else {
+                                            ButtonVariant::Outline
+                                        },
                                         size: ControlSize::Sm,
                                         on_click: set(3, 0, i),
                                     )
@@ -372,36 +392,6 @@ impl DocsApp {
             .collect();
         let preview_w = self.block_preview_width(arena, 5, max_w);
 
-        let board_hdr = ui!(arena, t =>
-            Row(
-                wrap,
-                w_full,
-                items_center,
-                justify_between,
-                gap: 8.0,
-                children: [
-                    Column(
-                        gap: 2.0,
-                        children: [
-                            Text("Sprint 24 — GPU Core", size: t.type_scale.label, weight: SemiBold),
-                            Text(
-                                "Move any card left or right between columns or add a new sprint task.",
-                                color: c.text_muted,
-                                size: t.type_scale.caption,
-                            ),
-                        ],
-                    ),
-                    Button(
-                        "+ New Task",
-                        leading_icon: IconKind::Plus,
-                        variant: ButtonVariant::Primary,
-                        size: ControlSize::Sm,
-                        on_click: set(5, 12, added + 1),
-                    ),
-                ],
-            )
-        );
-
         let col_defs = [
             (0, "Backlog", BadgeTone::Neutral),
             (1, "In Progress", BadgeTone::Warning),
@@ -436,7 +426,11 @@ impl DocsApp {
                                     bg: c.surface.with_alpha(0.5),
                                     border: (1.0, c.border),
                                     rounded: t.radius.md,
-                                    child: Text("No tasks in this column", color: c.text_muted, size: 11.5),
+                                    child: Text(
+                                        "No tasks in this column",
+                                        color: c.text_muted,
+                                        size: 11.5,
+                                    ),
                                 )
                             }
                             for (task_i, task) in tasks.iter().enumerate() {
@@ -463,14 +457,25 @@ impl DocsApp {
                                                             _ => BadgeTone::Accent,
                                                         },
                                                     ),
-                                                    Avatar(task.assignee, size: ControlSize::Sm, status: AvatarStatus::Online),
+                                                    Avatar(
+                                                        task.assignee,
+                                                        size: ControlSize::Sm,
+                                                        status: AvatarStatus::Online,
+                                                    ),
                                                 ],
                                             ),
-                                            Text(task.title, size: t.type_scale.small, weight: Medium),
+                                            Text(
+                                                task.title,
+                                                size: t.type_scale.small,
+                                                weight: Medium,
+                                            ),
                                             ProgressBar(
                                                 160.0,
                                                 arena
-                                                    .animate_spring(0x4B41_4E42_0000_0000 ^ (task_i as u64), task.progress)
+                                                    .animate_spring(
+                                                        0x4B41_4E42_0000_0000 ^ (task_i as u64),
+                                                        task.progress,
+                                                    )
                                                     .clamp(0.0, 1.0),
                                             ),
                                             Row(
@@ -479,7 +484,11 @@ impl DocsApp {
                                                 justify_between,
                                                 gap: 6.0,
                                                 children: [
-                                                    Text(task.assignee, color: c.text_muted, size: 10.5),
+                                                    Text(
+                                                        task.assignee,
+                                                        color: c.text_muted,
+                                                        size: 10.5,
+                                                    ),
                                                     Row(
                                                         gap: 4.0,
                                                         children: [
@@ -494,7 +503,11 @@ impl DocsApp {
                                                             }
                                                             if task.col < 2 {
                                                                 Button(
-                                                                    if task.col == 0 { "Start" } else { "Ship" },
+                                                                    if task.col == 0 {
+                                                                        "Start"
+                                                                    } else {
+                                                                        "Ship"
+                                                                    },
                                                                     trailing_icon: IconKind::ArrowRight,
                                                                     variant: ButtonVariant::Outline,
                                                                     size: ControlSize::Sm,
@@ -524,8 +537,39 @@ impl DocsApp {
                 border: (1.0, c.border),
                 rounded: t.radius.lg,
                 children: [
-                    board_hdr,
-                    LayoutGrid::responsive((preview_w - 32.0).max(240.0), 230.0, 3, cols).gap(t.space.md),
+                    Row(
+                        wrap,
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: 8.0,
+                        children: [
+                            Column(
+                                gap: 2.0,
+                                children: [
+                                    Text(
+                                        "Sprint 24 — GPU Core",
+                                        size: t.type_scale.label,
+                                        weight: SemiBold,
+                                    ),
+                                    Text(
+                                        "Move any card left or right between columns or add a new sprint task.",
+                                        color: c.text_muted,
+                                        size: t.type_scale.caption,
+                                    ),
+                                ],
+                            ),
+                            Button(
+                                "+ New Task",
+                                leading_icon: IconKind::Plus,
+                                variant: ButtonVariant::Primary,
+                                size: ControlSize::Sm,
+                                on_click: set(5, 12, added + 1),
+                            ),
+                        ],
+                    ),
+                    LayoutGrid::responsive((preview_w - 32.0).max(240.0), 230.0, 3, cols)
+                        .gap(t.space.md),
                 ],
             )
         );

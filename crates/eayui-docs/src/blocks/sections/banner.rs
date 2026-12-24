@@ -6,14 +6,9 @@
 
 use crate::DocsApp;
 use crate::blocks::catalog::{BlockCategory, BlockEntry, STD_FAQ_RESPONSIVE, STD_FAQ_THEME};
-use crate::blocks::navbar::{
-    ROUTES, bar, brand, flag, group, key, link, page_stub, pick, set, stage, toggle,
-};
-use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind};
-use eayui_core::{
-    CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_no_wrap,
-    text_semibold,
-};
+use crate::blocks::navbar::{ROUTES, bar, brand, flag, key, link, page_stub, pick, set, toggle};
+use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind, ui};
+use eayui_core::{CursorStyle, EayTheme, NodeId, Rgba, UiArena};
 
 #[path = "banner_more.rs"]
 mod more;
@@ -71,7 +66,7 @@ pub(super) fn render(app: &DocsApp, arena: &mut UiArena, index: usize, w: f32) -
     let t = &app.theme;
     let narrow = w < 640.0;
     let dismissed = flag(arena, index, 0, false);
-    let kids = match index {
+    let kids: Vec<NodeId> = match index {
         290 => return Some(floating(arena, t, index)),
         288 | 289 | 291 => {
             let top = if dismissed {
@@ -92,25 +87,19 @@ pub(super) fn render(app: &DocsApp, arena: &mut UiArena, index: usize, w: f32) -
         292..=295 => more::render(arena, t, index, narrow, dismissed),
         _ => return None,
     };
-    Some(stage(arena, t, kids))
+    Some(ui!(arena, t =>
+        Column(
+            w_full,
+            rounded: t.radius.lg,
+            border: (1.0, t.colors.border),
+            bg: t.colors.canvas,
+            clip,
+            children: [..kids],
+        )
+    ))
 }
 
 // ── Shared pieces ───────────────────────────────────────────────────────────
-
-/// Small button wired to `action`.
-pub(super) fn act_btn(
-    arena: &mut UiArena,
-    t: &EayTheme,
-    label: &str,
-    variant: ButtonVariant,
-    action: impl Into<eayui_core::Action>,
-) -> NodeId {
-    Button::new(label)
-        .size(ControlSize::Sm)
-        .variant(variant)
-        .on_click(action)
-        .build(arena, t)
-}
 
 /// Site header shown under each banner; `store` replaces the CTA with a store chip.
 pub(super) fn header(
@@ -121,95 +110,82 @@ pub(super) fn header(
 ) -> NodeId {
     let logo = brand(arena, t, "Ledgerly", IconKind::Layers);
     let active = pick(arena, index, 31, 3, 0);
-    let links: Vec<NodeId> = ROUTES[..3]
-        .iter()
-        .enumerate()
-        .map(|(i, l)| link(arena, t, l, i == active, set(index, 31, i)))
-        .collect();
-    let nav = group(arena, 2.0, links);
+    let nav = ui!(arena, t =>
+        Row(
+            items_center,
+            gap: 2.0,
+            children: [
+                for (i, l) in ROUTES[..3].iter().enumerate() {
+                    link(arena, t, l, i == active, set(index, 31, i))
+                }
+            ],
+        )
+    );
     let right = match store {
         Some(s) => {
             let c = &t.colors;
-            let ic = Icon::new(IconKind::Globe)
-                .size(13.0)
-                .color(c.text_muted)
-                .build(arena, t);
-            let l = text_medium(arena, s, c.text, 12.0);
-            div()
-                .row()
-                .items_center()
-                .gap(6.0)
-                .px(10.0)
-                .py(5.0)
-                .rounded(t.radius.full)
-                .border(1.0, c.border)
-                .children([ic, l])
-                .build(arena)
+            ui!(arena, t =>
+                Row(
+                    items_center,
+                    gap: 6.0,
+                    px: 10.0,
+                    py: 5.0,
+                    rounded: t.radius.full,
+                    border: (1.0, c.border),
+                    children: [
+                        Icon(IconKind::Globe, size: 13.0, color: c.text_muted),
+                        Text(s, color: c.text, size: 12.0, weight: Medium),
+                    ],
+                )
+            )
         }
-        None => Button::new("Sign in")
-            .size(ControlSize::Sm)
-            .variant(ButtonVariant::Ghost)
-            .build(arena, t),
+        None => ui!(arena, t =>
+            Button("Sign in", size: ControlSize::Sm, variant: ButtonVariant::Ghost)
+        ),
     };
     bar(arena, t, vec![logo, nav, right])
 }
 
-/// Banner strip: wraps on narrow widths, content left, actions right.
-pub(super) fn strip(arena: &mut UiArena, bg: Rgba, kids: Vec<NodeId>) -> NodeId {
-    div()
-        .row()
-        .wrap()
-        .w_full()
-        .items_center()
-        .justify_between()
-        .gap(10.0)
-        .px(16.0)
-        .py(9.0)
-        .bg(bg)
-        .children(kids)
-        .build(arena)
-}
-
 /// Dismiss `×` for banner `index` in `color`.
 pub(super) fn close(arena: &mut UiArena, t: &EayTheme, index: usize, color: Rgba) -> NodeId {
-    let ic = Icon::new(IconKind::Close)
-        .size(14.0)
-        .color(color)
-        .build(arena, t);
-    div()
-        .row()
-        .items_center()
-        .justify_center()
-        .w(26.0)
-        .h(26.0)
-        .rounded(t.radius.sm)
-        .hover_bg(t.colors.hover)
-        .cursor(CursorStyle::Pointer)
-        .on_click(toggle(index, 0))
-        .child(ic)
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            items_center,
+            justify_center,
+            w: 26.0,
+            h: 26.0,
+            rounded: t.radius.sm,
+            hover_bg: t.colors.hover,
+            cursor: CursorStyle::Pointer,
+            on_click: toggle(index, 0),
+            child: Icon(IconKind::Close, size: 14.0, color: color),
+        )
+    )
 }
 
 /// One-line placeholder left after dismissing, with a restore link.
 pub(super) fn restore(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
     let c = &t.colors;
-    let l = text(arena, "Banner dismissed.", c.text_muted, 12.0);
-    let r = text_medium(arena, "Show it again", c.accent, 12.0);
-    let r = div()
-        .row()
-        .cursor(CursorStyle::Pointer)
-        .on_click(toggle(index, 0))
-        .child(r)
-        .build(arena);
-    let row = group(arena, 8.0, vec![l, r]);
-    div()
-        .row()
-        .w_full()
-        .justify_center()
-        .py(8.0)
-        .bg(c.elevated)
-        .child(row)
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            w_full,
+            justify_center,
+            py: 8.0,
+            bg: c.elevated,
+            child: Row(
+                items_center,
+                gap: 8.0,
+                children: [
+                    Text("Banner dismissed.", color: c.text_muted, size: 12.0),
+                    Row(
+                        cursor: CursorStyle::Pointer,
+                        on_click: toggle(index, 0),
+                        child: Text("Show it again", color: c.accent, size: 12.0, weight: Medium),
+                    ),
+                ],
+            ),
+        )
+    )
 }
 
 /// Icon + message group.
@@ -220,16 +196,18 @@ pub(super) fn message(
     msg: &str,
     color: Rgba,
 ) -> NodeId {
-    let ic = Icon::new(icon).size(15.0).color(color).build(arena, t);
-    let m = text_medium(arena, msg, color, 12.5);
-    div()
-        .row()
-        .items_center()
-        .gap(8.0)
-        .shrink(1.0)
-        .min_w(0.0)
-        .children([ic, m])
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            items_center,
+            gap: 8.0,
+            shrink: 1.0,
+            min_w: 0.0,
+            children: [
+                Icon(icon, size: 15.0, color: color),
+                Text(msg, color: color, size: 12.5, weight: Medium),
+            ],
+        )
+    )
 }
 
 // ── 288..=291 ───────────────────────────────────────────────────────────────
@@ -249,97 +227,134 @@ fn countdown(arena: &mut UiArena, t: &EayTheme, index: usize, narrow: bool) -> N
         (left % 60, "s"),
     ];
     let fg = c.canvas;
-    let cells: Vec<NodeId> = parts
-        .iter()
-        .map(|(v, u)| {
-            let n = text_mono(arena, format!("{v:02}"), fg, 13.0);
-            let tile = div()
-                .row()
-                .px(5.0)
-                .py(2.0)
-                .rounded(4.0)
-                .bg(fg.with_alpha(0.14))
-                .child(n)
-                .build(arena);
-            let unit = text(arena, *u, fg.with_alpha(0.7), 11.0);
-            group(arena, 3.0, vec![tile, unit])
-        })
-        .collect();
-    let clock = group(arena, 6.0, cells);
     let msg_s = if narrow {
         "Winter sale · 30% off"
     } else {
         "Winter sale · 30% off annual plans ends in"
     };
-    let msg = message(arena, t, IconKind::Tag, msg_s, fg);
-    let left_g = div()
-        .row()
-        .wrap()
-        .items_center()
-        .gap(12.0)
-        .children([msg, clock])
-        .build(arena);
-    let shop = Button::new("Shop the sale")
-        .size(ControlSize::Sm)
-        .variant(ButtonVariant::Secondary)
-        .build(arena, t);
-    let x = close(arena, t, index, fg.with_alpha(0.7));
-    let right = group(arena, 6.0, vec![shop, x]);
-    strip(arena, c.text, vec![left_g, right])
+    ui!(arena, t =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            justify_between,
+            gap: 10.0,
+            px: 16.0,
+            py: 9.0,
+            bg: c.text,
+            children: [
+                Row(
+                    wrap,
+                    items_center,
+                    gap: 12.0,
+                    children: [
+                        message(arena, t, IconKind::Tag, msg_s, fg),
+                        Row(
+                            items_center,
+                            gap: 6.0,
+                            children: [
+                                for (v, u) in parts.iter() {
+                                    Row(
+                                        items_center,
+                                        gap: 3.0,
+                                        children: [
+                                            Row(
+                                                px: 5.0,
+                                                py: 2.0,
+                                                rounded: 4.0,
+                                                bg: fg.with_alpha(0.14),
+                                                child: Text(
+                                                    format!("{v:02}"),
+                                                    color: fg,
+                                                    size: 13.0,
+                                                    family: Mono,
+                                                ),
+                                            ),
+                                            Text(*u, color: fg.with_alpha(0.7), size: 11.0),
+                                        ],
+                                    )
+                                }
+                            ],
+                        ),
+                    ],
+                ),
+                Row(
+                    items_center,
+                    gap: 6.0,
+                    children: [
+                        Button(
+                            "Shop the sale",
+                            size: ControlSize::Sm,
+                            variant: ButtonVariant::Secondary,
+                        ),
+                        close(arena, t, index, fg.with_alpha(0.7)),
+                    ],
+                ),
+            ],
+        )
+    )
 }
 
 fn launch(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
     let c = &t.colors;
     let fg = c.on_accent;
-    let tag = text_semibold(arena, "NEW", c.accent, 10.5);
-    let tag = div()
-        .row()
-        .px(6.0)
-        .py(1.0)
-        .rounded(t.radius.full)
-        .bg(fg)
-        .child(tag)
-        .build(arena);
-    let m = text_medium(
-        arena,
-        "Ledgerly 2 is here: realtime sync for every table.",
-        fg,
-        12.5,
-    );
-    let msg = div()
-        .row()
-        .items_center()
-        .gap(8.0)
-        .shrink(1.0)
-        .min_w(0.0)
-        .children([tag, m])
-        .build(arena);
-    let more_l = text_medium(arena, "Read the launch post  →", fg, 12.0);
-    let more_l = text_no_wrap(arena, more_l);
-    let more = div()
-        .row()
-        .px(10.0)
-        .py(4.0)
-        .rounded(t.radius.full)
-        .border(1.0, fg.with_alpha(0.5))
-        .hover_bg(fg.with_alpha(0.12))
-        .cursor(CursorStyle::Pointer)
-        .child(more_l)
-        .build(arena);
-    let x = close(arena, t, index, fg.with_alpha(0.8));
-    let right = group(arena, 6.0, vec![more, x]);
-    div()
-        .row()
-        .wrap()
-        .w_full()
-        .items_center()
-        .justify_between()
-        .gap(10.0)
-        .px(16.0)
-        .py(10.0)
-        .bg_linear(100.0, c.accent, c.info)
-        .children([msg, right])
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            justify_between,
+            gap: 10.0,
+            px: 16.0,
+            py: 10.0,
+            bg_linear: (100.0, c.accent, c.info),
+            children: [
+                Row(
+                    items_center,
+                    gap: 8.0,
+                    shrink: 1.0,
+                    min_w: 0.0,
+                    children: [
+                        Row(
+                            px: 6.0,
+                            py: 1.0,
+                            rounded: t.radius.full,
+                            bg: fg,
+                            child: Text("NEW", color: c.accent, size: 10.5, weight: SemiBold),
+                        ),
+                        Text(
+                            "Ledgerly 2 is here: realtime sync for every table.",
+                            color: fg,
+                            size: 12.5,
+                            weight: Medium,
+                        ),
+                    ],
+                ),
+                Row(
+                    items_center,
+                    gap: 6.0,
+                    children: [
+                        Row(
+                            px: 10.0,
+                            py: 4.0,
+                            rounded: t.radius.full,
+                            border: (1.0, fg.with_alpha(0.5)),
+                            hover_bg: fg.with_alpha(0.12),
+                            cursor: CursorStyle::Pointer,
+                            child: Text(
+                                "Read the launch post  →",
+                                color: fg,
+                                size: 12.0,
+                                weight: Medium,
+                                no_wrap,
+                            ),
+                        ),
+                        close(arena, t, index, fg.with_alpha(0.8)),
+                    ],
+                ),
+            ],
+        )
+    )
 }
 
 fn floating(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
@@ -349,28 +364,18 @@ fn floating(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
     let mut kids = vec![header(arena, t, index, None), page_stub(arena, t, 230.0)];
     if dismissed {
         kids.insert(0, restore(arena, t, index));
-        return stage(arena, t, kids);
+        return ui!(arena, t =>
+            Column(
+                w_full,
+                rounded: t.radius.lg,
+                border: (1.0, c.border),
+                bg: c.canvas,
+                clip,
+                children: [..kids],
+            )
+        );
     }
     let rise = arena.animate_spring(key(index, 2), 1.0);
-    let ic = Icon::new(if installed {
-        IconKind::CircleCheck
-    } else {
-        IconKind::Download
-    })
-    .size(18.0)
-    .color(if installed { c.success } else { c.accent })
-    .build(arena, t);
-    let tile = div()
-        .row()
-        .items_center()
-        .justify_center()
-        .w(38.0)
-        .h(38.0)
-        .shrink_0()
-        .rounded(t.radius.md)
-        .bg(c.accent_subtle)
-        .child(ic)
-        .build(arena);
     let (h, s) = if installed {
         ("Desktop app installed", "Open it from your dock any time.")
     } else {
@@ -379,43 +384,77 @@ fn floating(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
             "Faster search, offline notes, native shortcuts.",
         )
     };
-    let h = text_semibold(arena, h, c.text, 13.0);
-    let s = text(arena, s, c.text_muted, 12.0);
-    let copy = div()
-        .col()
-        .grow(1.0)
-        .min_w(0.0)
-        .gap(2.0)
-        .children([h, s])
-        .build(arena);
-    let install = act_btn(
-        arena,
-        t,
-        if installed { "Undo" } else { "Install" },
-        ButtonVariant::Primary,
-        toggle(index, 1),
+    let card = ui!(arena, t =>
+        Row(
+            absolute,
+            inset: (None, Some(16.0), Some(16.0), Some(16.0)),
+            z_index: 10,
+            wrap,
+            items_center,
+            gap: 12.0,
+            p: 12.0,
+            rounded: t.radius.lg,
+            bg: c.elevated,
+            border: (1.0, c.border),
+            shadow_lg,
+            opacity: rise.clamp(0.0, 1.0),
+            translate: (0.0, (1.0 - rise) * 16.0),
+            children: [
+                Row(
+                    items_center,
+                    justify_center,
+                    w: 38.0,
+                    h: 38.0,
+                    shrink_0,
+                    rounded: t.radius.md,
+                    bg: c.accent_subtle,
+                    child: Icon(
+                        if installed { IconKind::CircleCheck } else { IconKind::Download },
+                        size: 18.0,
+                        color: if installed { c.success } else { c.accent },
+                    ),
+                ),
+                Column(
+                    grow: 1.0,
+                    min_w: 0.0,
+                    gap: 2.0,
+                    children: [
+                        Text(h, color: c.text, size: 13.0, weight: SemiBold),
+                        Text(s, color: c.text_muted, size: 12.0),
+                    ],
+                ),
+                Row(
+                    items_center,
+                    gap: 6.0,
+                    children: [
+                        Button(
+                            "Not now",
+                            size: ControlSize::Sm,
+                            variant: ButtonVariant::Ghost,
+                            on_click: toggle(index, 0),
+                        ),
+                        Button(
+                            if installed { "Undo" } else { "Install" },
+                            size: ControlSize::Sm,
+                            variant: ButtonVariant::Primary,
+                            on_click: toggle(index, 1),
+                        ),
+                    ],
+                ),
+            ],
+        )
     );
-    let later = act_btn(arena, t, "Not now", ButtonVariant::Ghost, toggle(index, 0));
-    let acts = group(arena, 6.0, vec![later, install]);
-    let card = div()
-        .absolute()
-        .inset(None, Some(16.0), Some(16.0), Some(16.0))
-        .z_index(10)
-        .row()
-        .wrap()
-        .items_center()
-        .gap(12.0)
-        .p(12.0)
-        .rounded(t.radius.lg)
-        .bg(c.elevated)
-        .border(1.0, c.border)
-        .shadow_lg()
-        .opacity(rise.clamp(0.0, 1.0))
-        .translate(0.0, (1.0 - rise) * 16.0)
-        .children([tile, copy, acts])
-        .build(arena);
     kids.push(card);
-    stage(arena, t, kids)
+    ui!(arena, t =>
+        Column(
+            w_full,
+            rounded: t.radius.lg,
+            border: (1.0, c.border),
+            bg: c.canvas,
+            clip,
+            children: [..kids],
+        )
+    )
 }
 
 const SEV: [(&str, IconKind); 4] = [
@@ -438,25 +477,42 @@ fn incident(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
     let c = &t.colors;
     let sev = pick(arena, index, 1, SEV.len(), 0);
     let tone = [c.info, c.warning, c.danger, c.success][sev];
-    let msg = message(arena, t, SEV[sev].1, SEV[sev].0, c.text);
-    let msg = div()
-        .row()
-        .items_center()
-        .gap(8.0)
-        .shrink(1.0)
-        .min_w(0.0)
-        .children([div().w(3.0).h(18.0).rounded(2.0).bg(tone).build(arena), msg])
-        .build(arena);
-    let cycle = act_btn(
-        arena,
-        t,
-        "Cycle severity",
-        ButtonVariant::Ghost,
-        set(index, 1, (sev + 1) % SEV.len()),
-    );
-    let page = text_medium(arena, "Status page →", tone, 12.0);
-    let page = text_no_wrap(arena, page);
-    let x = close(arena, t, index, c.text_muted);
-    let right = group(arena, 8.0, vec![cycle, page, x]);
-    strip(arena, tone.with_alpha(0.12), vec![msg, right])
+    ui!(arena, t =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            justify_between,
+            gap: 10.0,
+            px: 16.0,
+            py: 9.0,
+            bg: tone.with_alpha(0.12),
+            children: [
+                Row(
+                    items_center,
+                    gap: 8.0,
+                    shrink: 1.0,
+                    min_w: 0.0,
+                    children: [
+                        Container(w: 3.0, h: 18.0, rounded: 2.0, bg: tone),
+                        message(arena, t, SEV[sev].1, SEV[sev].0, c.text),
+                    ],
+                ),
+                Row(
+                    items_center,
+                    gap: 8.0,
+                    children: [
+                        Button(
+                            "Cycle severity",
+                            size: ControlSize::Sm,
+                            variant: ButtonVariant::Ghost,
+                            on_click: set(index, 1, (sev + 1) % SEV.len()),
+                        ),
+                        Text("Status page →", color: tone, size: 12.0, weight: Medium, no_wrap),
+                        close(arena, t, index, c.text_muted),
+                    ],
+                ),
+            ],
+        )
+    )
 }

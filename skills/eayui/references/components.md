@@ -48,7 +48,7 @@ All components live in `eayui_components` (most re-exported at the crate root) a
 - **Status & Notifications:** `AlertBanner`, `Toast`, `ToastManager` (queue, six positions, timeouts that pause on hover and focus, `update` for loading→success, render above dialogs), `Sonner`, `NotificationCenter`, `Spinner`, `Status`, `SpotlightTour` (`TourStep`, multi-step onboarding coachmark card with progress bar & completion state), `PulseRings` (live / recording beacon)
 
 ### Builder-only components & indexed actions
-Only `ImageLightbox` (its `build` returns `Option<NodeId>`) and closure-based helpers like `Presence` lack `UiMount`; call `.build(..)` and pass the `NodeId` into `children: [...]`.
+Only `ImageLightbox` and `AvatarDetailPopup` (their `build` returns `Option<NodeId>`) and closure-based helpers like `Presence` lack `UiMount`; call `.build(..)` and pass the `NodeId` into `children: [...]`.
 Authoring inputs, media preview and spatial tools are mostly **controlled**: the app owns all state (value, focus, selection, zoom) and passes it in every frame. Indexed controls take a message constructor that receives the item index, so no id range is reserved by hand. The app matches on its own `Msg` in `update`:
 
 ```rust

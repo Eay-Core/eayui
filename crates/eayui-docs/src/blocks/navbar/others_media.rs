@@ -1,14 +1,9 @@
 //! Players and clocks, App toolbars, Shops and services, Calls to action (`241..=244`).
 
-use super::super::{
-    bar, brand, btn, flag, group, icon_btn, key, link, page_stub, pick, set, toggle,
-};
+use super::super::{bar, brand, flag, icon_btn, key, link, page_stub, pick, set, toggle};
 use super::{dropdown, menu_row, meter};
-use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind};
-use eayui_core::{
-    CursorStyle, EayTheme, NodeId, UiArena, auto_drag_action, auto_step_action, div, text,
-    text_medium, text_mono, text_no_wrap, text_semibold,
-};
+use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind, ui};
+use eayui_core::{CursorStyle, EayTheme, NodeId, UiArena, auto_drag_action, auto_step_action};
 
 /// Formats seconds as `m:ss`.
 fn clock(secs: u32) -> String {
@@ -29,23 +24,19 @@ fn round_btn(
     } else {
         c.text_secondary
     };
-    let glyph = Icon::new(icon).size(14.0).color(col).build(arena, t);
-    let mut b = div()
-        .row()
-        .items_center()
-        .justify_center()
-        .w(30.0)
-        .h(30.0)
-        .rounded(99.0)
-        .cursor(CursorStyle::Pointer)
-        .on_click(action)
-        .child(glyph);
-    b = if primary {
-        b.bg(c.accent)
-    } else {
-        b.hover_bg(c.hover)
-    };
-    b.build(arena)
+    ui!(arena, t =>
+        Row(
+            items_center,
+            justify_center,
+            w: 30.0,
+            h: 30.0,
+            rounded: 99.0,
+            cursor: CursorStyle::Pointer,
+            on_click: action,
+            if primary { bg: c.accent } else { hover_bg: c.hover },
+            child: Icon(icon, size: 14.0, color: col),
+        )
+    )
 }
 
 pub(super) fn player(
@@ -82,107 +73,120 @@ pub(super) fn player(
         arena.set_auto_ratio(rk, ratio);
     }
     let (title, artist, len) = TRACKS[cur];
-
-    let note = Icon::new(IconKind::Music)
-        .size(16.0)
-        .color(c.on_accent)
-        .build(arena, t);
-    let art = div()
-        .row()
-        .items_center()
-        .justify_center()
-        .w(38.0)
-        .h(38.0)
-        .shrink_0()
-        .rounded(t.radius.sm)
-        .bg_linear(135.0, c.accent, c.danger)
-        .child(note)
-        .build(arena);
-    let tt = text_semibold(arena, title, c.text, 13.0);
-    let at = text(arena, artist, c.text_muted, 11.5);
-    let meta = div()
-        .col()
-        .gap(2.0)
-        .children([text_no_wrap(arena, tt), text_no_wrap(arena, at)])
-        .build(arena);
-    let now = group(arena, 10.0, vec![art, meta]);
-
-    let prev = round_btn(
-        arena,
-        t,
-        IconKind::SkipBack,
-        false,
-        set(index, 2, (cur + n - 1) % n),
+    let now = ui!(arena, t =>
+        Row(
+            items_center,
+            gap: 10.0,
+            children: [
+                Row(
+                    items_center,
+                    justify_center,
+                    w: 38.0,
+                    h: 38.0,
+                    shrink_0,
+                    rounded: t.radius.sm,
+                    bg_linear: (135.0, c.accent, c.danger),
+                    child: Icon(IconKind::Music, size: 16.0, color: c.on_accent),
+                ),
+                Column(
+                    gap: 2.0,
+                    children: [
+                        Text(title, color: c.text, size: 13.0, weight: SemiBold, no_wrap),
+                        Text(artist, color: c.text_muted, size: 11.5, no_wrap),
+                    ],
+                ),
+            ],
+        )
     );
-    let pp = round_btn(
-        arena,
-        t,
-        if playing {
-            IconKind::Pause
-        } else {
-            IconKind::Play
-        },
-        true,
-        toggle(index, 0),
+    let center = ui!(arena, t =>
+        Column(
+            items_center,
+            gap: 4.0,
+            children: [
+                Row(
+                    items_center,
+                    gap: 6.0,
+                    children: [
+                        round_btn(
+                            arena,
+                            t,
+                            IconKind::SkipBack,
+                            false,
+                            set(index, 2, (cur + n - 1) % n),
+                        ),
+                        round_btn(
+                            arena,
+                            t,
+                            if playing {
+                                IconKind::Pause
+                            } else {
+                                IconKind::Play
+                            },
+                            true,
+                            toggle(index, 0),
+                        ),
+                        round_btn(
+                            arena,
+                            t,
+                            IconKind::SkipForward,
+                            false,
+                            set(index, 2, (cur + 1) % n),
+                        ),
+                    ],
+                ),
+                Row(
+                    items_center,
+                    gap: 8.0,
+                    w: if compact { 150.0 } else { 300.0 },
+                    children: [
+                        Text(
+                            clock((ratio * len as f32) as u32),
+                            color: c.text_muted,
+                            size: 10.5,
+                            family: Mono,
+                        ),
+                        Row(
+                            items_center,
+                            grow: 1.0,
+                            h: 14.0,
+                            cursor: CursorStyle::Pointer,
+                            on_drag: eayui_core::Action::from_id(auto_drag_action(rk)),
+                            children: [
+                                // Scrubber: drag anywhere on the track to seek.
+                                Container(
+                                    h: 4.0,
+                                    grow: ratio.max(0.001),
+                                    rounded: 2.0,
+                                    bg: c.accent,
+                                ),
+                                Container(w: 10.0, h: 10.0, rounded: 99.0, bg: c.text),
+                                Container(
+                                    h: 4.0,
+                                    grow: (1.0 - ratio).max(0.001),
+                                    rounded: 2.0,
+                                    bg: c.elevated,
+                                ),
+                            ],
+                        ),
+                        Text(clock(len), color: c.text_muted, size: 10.5, family: Mono),
+                    ],
+                ),
+            ],
+        )
     );
-    let next = round_btn(
-        arena,
-        t,
-        IconKind::SkipForward,
-        false,
-        set(index, 2, (cur + 1) % n),
-    );
-    let controls = group(arena, 6.0, vec![prev, pp, next]);
-
-    // Scrubber: drag anywhere on the track to seek.
-    let fill = div()
-        .h(4.0)
-        .grow(ratio.max(0.001))
-        .rounded(2.0)
-        .bg(c.accent)
-        .build(arena);
-    let knob = div().w(10.0).h(10.0).rounded(99.0).bg(c.text).build(arena);
-    let rest = div()
-        .h(4.0)
-        .grow((1.0 - ratio).max(0.001))
-        .rounded(2.0)
-        .bg(c.elevated)
-        .build(arena);
-    let track = div()
-        .row()
-        .items_center()
-        .grow(1.0)
-        .h(14.0)
-        .cursor(CursorStyle::Pointer)
-        .on_drag(eayui_core::Action::from_id(auto_drag_action(rk)))
-        .children([fill, knob, rest])
-        .build(arena);
-    let el = text_mono(
-        arena,
-        clock((ratio * len as f32) as u32),
-        c.text_muted,
-        10.5,
-    );
-    let total = text_mono(arena, clock(len), c.text_muted, 10.5);
-    let scrub = div()
-        .row()
-        .items_center()
-        .gap(8.0)
-        .w(if compact { 150.0 } else { 300.0 })
-        .children([el, track, total])
-        .build(arena);
-    let center = div()
-        .col()
-        .items_center()
-        .gap(4.0)
-        .children([controls, scrub])
-        .build(arena);
 
     let mut kids = vec![now, center];
     if !compact {
-        let vol = icon_btn(arena, t, IconKind::Volume2, None);
-        let fav = icon_btn(arena, t, IconKind::Heart, None);
-        kids.push(group(arena, 2.0, vec![fav, vol]));
+        kids.push(ui!(arena, t =>
+            Row(
+                items_center,
+                gap: 2.0,
+                children: [
+                    icon_btn(arena, t, IconKind::Heart, None),
+                    icon_btn(arena, t, IconKind::Volume2, None),
+                ],
+            )
+        ));
     }
     let top = bar(arena, t, kids);
     vec![top, page_stub(arena, t, 140.0)]
@@ -204,94 +208,113 @@ pub(super) fn app_toolbar(
     let open = flag(arena, index, 0, false);
     let zk = key(index, 4);
     let zoom = arena.auto_int(zk, 100, 50, 200);
-
-    let doc_icon = Icon::new(IconKind::FileText)
-        .size(16.0)
-        .color(c.accent)
-        .build(arena, t);
-    let name = text_semibold(arena, "Q3 Roadmap", c.text, 13.0);
-    let name = text_no_wrap(arena, name);
-    let title = group(arena, 8.0, vec![doc_icon, name]);
-
-    // Only "File" opens a menu; the others are plain links in this demo.
-    let mut menus = Vec::new();
-    for (i, m) in MENUS.iter().enumerate().take(if compact { 2 } else { 4 }) {
-        if i == 0 {
-            let trig = link(arena, t, m, open, toggle(index, 0));
-            let items: Vec<NodeId> = FILE_ITEMS
-                .iter()
-                .map(|(l, ic)| menu_row(arena, t, l, Some(*ic), false, toggle(index, 0)))
-                .collect();
-            menus.push(dropdown(arena, t, trig, open, items, 180.0));
-        } else {
-            menus.push(link(arena, t, m, false, toggle(index, 0)));
-        }
-    }
-    let menus = group(arena, 0.0, menus);
-    let left = group(arena, 10.0, vec![title, menus]);
-
-    let mut fmt = Vec::new();
-    for (slot, ic) in [
-        (1u64, IconKind::Bold),
-        (2, IconKind::Italic),
-        (3, IconKind::Underline),
-    ] {
-        let on = flag(arena, index, slot, slot == 1);
-        let g = Icon::new(ic)
-            .size(14.0)
-            .color(if on { c.accent } else { c.text_secondary })
-            .build(arena, t);
-        fmt.push(
-            div()
-                .row()
-                .items_center()
-                .justify_center()
-                .w(28.0)
-                .h(28.0)
-                .rounded(t.radius.sm)
-                .bg(if on {
-                    c.accent_subtle
-                } else {
-                    c.surface.with_alpha(0.0)
-                })
-                .hover_bg(c.hover)
-                .cursor(CursorStyle::Pointer)
-                .on_click(toggle(index, slot))
-                .child(g)
-                .build(arena),
-        );
-    }
-    let fmt = div()
-        .row()
-        .gap(2.0)
-        .p(2.0)
-        .rounded(t.radius.md)
-        .border(1.0, c.border)
-        .children(fmt)
-        .build(arena);
-
-    let minus = icon_btn(
-        arena,
-        t,
-        IconKind::Minus,
-        Some(eayui_core::Action::from_id(auto_step_action(zk, -10))),
+    let left = ui!(arena, t =>
+        Row(
+            items_center,
+            gap: 10.0,
+            children: [
+                Row(
+                    items_center,
+                    gap: 8.0,
+                    children: [
+                        Icon(IconKind::FileText, size: 16.0, color: c.accent),
+                        Text("Q3 Roadmap", color: c.text, size: 13.0, weight: SemiBold, no_wrap),
+                    ],
+                ),
+                Row(
+                    items_center,
+                    gap: 0.0,
+                    children: [
+                        // Only "File" opens a menu; the others are plain links in this demo.
+                        for (i, m) in MENUS.iter().enumerate().take(if compact { 2 } else { 4 }) {
+                            if i == 0 {
+                                let trig = link(arena, t, m, open, toggle(index, 0));
+                                let items: Vec<NodeId> = FILE_ITEMS
+                                    .iter()
+                                    .map(|(l, ic)| {
+                                        menu_row(arena, t, l, Some(*ic), false, toggle(index, 0))
+                                    })
+                                    .collect();
+                                dropdown(arena, t, trig, open, items, 180.0)
+                            } else {
+                                link(arena, t, m, false, toggle(index, 0))
+                            }
+                        }
+                    ],
+                ),
+            ],
+        )
     );
-    let pct = text_mono(arena, format!("{zoom}%"), c.text_secondary, 11.0);
-    let pct = div().row().w(38.0).justify_center().child(pct).build(arena);
-    let plus = icon_btn(
-        arena,
-        t,
-        IconKind::Plus,
-        Some(eayui_core::Action::from_id(auto_step_action(zk, 10))),
+    let right = ui!(arena, t =>
+        Row(
+            items_center,
+            gap: 8.0,
+            children: [
+                Row(
+                    gap: 2.0,
+                    p: 2.0,
+                    rounded: t.radius.md,
+                    border: (1.0, c.border),
+                    children: [
+                        for (slot, ic) in [
+                            (1u64, IconKind::Bold),
+                            (2, IconKind::Italic),
+                            (3, IconKind::Underline),
+                        ] {
+                            let on = flag(arena, index, slot, slot == 1);
+                            Row(
+                                items_center,
+                                justify_center,
+                                w: 28.0,
+                                h: 28.0,
+                                rounded: t.radius.sm,
+                                bg: if on { c.accent_subtle } else { c.surface.with_alpha(0.0) },
+                                hover_bg: c.hover,
+                                cursor: CursorStyle::Pointer,
+                                on_click: toggle(index, slot),
+                                child: Icon(
+                                    ic,
+                                    size: 14.0,
+                                    color: if on { c.accent } else { c.text_secondary },
+                                ),
+                            )
+                        }
+                    ],
+                ),
+                if !compact {
+                    Row(
+                        items_center,
+                        gap: 0.0,
+                        children: [
+                            icon_btn(
+                                arena,
+                                t,
+                                IconKind::Minus,
+                                Some(eayui_core::Action::from_id(auto_step_action(zk, -10))),
+                            ),
+                            Row(
+                                w: 38.0,
+                                justify_center,
+                                child: Text(
+                                    format!("{zoom}%"),
+                                    color: c.text_secondary,
+                                    size: 11.0,
+                                    family: Mono,
+                                ),
+                            ),
+                            icon_btn(
+                                arena,
+                                t,
+                                IconKind::Plus,
+                                Some(eayui_core::Action::from_id(auto_step_action(zk, 10))),
+                            ),
+                        ],
+                    )
+                }
+                Button("Share", size: ControlSize::Sm, variant: ButtonVariant::Primary),
+            ],
+        )
     );
-    let zoom_ctl = group(arena, 0.0, vec![minus, pct, plus]);
-    let share = btn(arena, t, "Share", ButtonVariant::Primary);
-    let mut right = vec![fmt];
-    if !compact {
-        right.push(zoom_ctl);
-    }
-    right.push(share);
-    let right = group(arena, 8.0, right);
     let top = bar(arena, t, vec![left, right]);
     vec![top, page_stub(arena, t, 160.0)]
 }
@@ -313,107 +336,114 @@ pub(super) fn storefront(
     let liked = flag(arena, index, 1, false);
     let ck = key(index, 2);
     let cart = arena.auto_int(ck, 2, 0, 99);
-
-    // Utility strip with the delivery location.
-    let pin = Icon::new(IconKind::MapPin)
-        .size(12.0)
-        .color(c.text_muted)
-        .build(arena, t);
-    let loc = text(arena, "Deliver to · Lisbon 1100", c.text_muted, 11.5);
-    let promo = text(arena, "Free delivery over €40", c.text_muted, 11.5);
-    let loc = text_no_wrap(arena, loc);
-    let strip_l = group(arena, 6.0, vec![pin, loc]);
-    let strip = div()
-        .row()
-        .w_full()
-        .justify_between()
-        .px(16.0)
-        .py(5.0)
-        .bg(c.elevated)
-        .children([strip_l, text_no_wrap(arena, promo)])
-        .build(arena);
-
-    let b = brand(arena, t, "Basil & Co", IconKind::Store);
-    let cats: Vec<NodeId> = CATS
-        .iter()
-        .enumerate()
-        .take(if compact { 2 } else { 4 })
-        .map(|(i, l)| link(arena, t, l, i == cat, set(index, 0, i)))
-        .collect();
-    let cats = group(arena, 2.0, cats);
-    let search = icon_btn(arena, t, IconKind::Search, None);
-    let heart = Icon::new(IconKind::Heart)
-        .size(15.0)
-        .color(if liked { c.danger } else { c.text_secondary })
-        .build(arena, t);
-    let heart = div()
-        .row()
-        .items_center()
-        .justify_center()
-        .w(30.0)
-        .h(30.0)
-        .rounded(t.radius.sm)
-        .hover_bg(c.hover)
-        .cursor(CursorStyle::Pointer)
-        .on_click(toggle(index, 1))
-        .child(heart)
-        .build(arena);
-    let cart_icon = Icon::new(IconKind::ShoppingCart)
-        .size(14.0)
-        .color(c.on_accent)
-        .build(arena, t);
-    let count = text_mono(arena, cart.to_string(), c.on_accent, 11.0);
-    let cart_btn = div()
-        .row()
-        .items_center()
-        .gap(6.0)
-        .px(10.0)
-        .py(6.0)
-        .rounded(t.radius.full)
-        .bg(c.accent)
-        .children([cart_icon, count])
-        .build(arena);
-    let right = group(arena, 4.0, vec![search, heart, cart_btn]);
-    let left = group(arena, 14.0, vec![b, cats]);
+    let strip = ui!(arena, t =>
+        Row(
+            w_full,
+            justify_between,
+            px: 16.0,
+            py: 5.0,
+            bg: c.elevated,
+            children: [
+                Row(
+                    items_center,
+                    gap: 6.0,
+                    children: [
+                        // Utility strip with the delivery location.
+                        Icon(IconKind::MapPin, size: 12.0, color: c.text_muted),
+                        Text("Deliver to · Lisbon 1100", color: c.text_muted, size: 11.5, no_wrap),
+                    ],
+                ),
+                Text("Free delivery over €40", color: c.text_muted, size: 11.5, no_wrap),
+            ],
+        )
+    );
+    let right = ui!(arena, t =>
+        Row(
+            items_center,
+            gap: 4.0,
+            children: [
+                icon_btn(arena, t, IconKind::Search, None),
+                Row(
+                    items_center,
+                    justify_center,
+                    w: 30.0,
+                    h: 30.0,
+                    rounded: t.radius.sm,
+                    hover_bg: c.hover,
+                    cursor: CursorStyle::Pointer,
+                    on_click: toggle(index, 1),
+                    child: Icon(
+                        IconKind::Heart,
+                        size: 15.0,
+                        color: if liked { c.danger } else { c.text_secondary },
+                    ),
+                ),
+                Row(
+                    items_center,
+                    gap: 6.0,
+                    px: 10.0,
+                    py: 6.0,
+                    rounded: t.radius.full,
+                    bg: c.accent,
+                    children: [
+                        Icon(IconKind::ShoppingCart, size: 14.0, color: c.on_accent),
+                        Text(cart.to_string(), color: c.on_accent, size: 11.0, family: Mono),
+                    ],
+                ),
+            ],
+        )
+    );
+    let left = ui!(arena, t =>
+        Row(
+            items_center,
+            gap: 14.0,
+            children: [
+                brand(arena, t, "Basil & Co", IconKind::Store),
+                Row(
+                    items_center,
+                    gap: 2.0,
+                    children: [
+                        for (i, l) in CATS.iter().enumerate().take(if compact { 2 } else { 4 }) {
+                            link(arena, t, l, i == cat, set(index, 0, i))
+                        }
+                    ],
+                ),
+            ],
+        )
+    );
     let main = bar(arena, t, vec![left, right]);
-
-    // Products: "Add" bumps the cart counter in the header.
-    let cards: Vec<NodeId> = ITEMS
-        .iter()
-        .map(|(name, price)| {
-            let img = div()
-                .w_full()
-                .h(54.0)
-                .rounded(t.radius.sm)
-                .bg(c.elevated)
-                .build(arena);
-            let n = text_medium(arena, *name, c.text, 12.5);
-            let p = text_mono(arena, *price, c.text_muted, 11.5);
-            let add = Button::new("Add to cart")
-                .size(ControlSize::Sm)
-                .variant(ButtonVariant::Outline)
-                .on_click(eayui_core::Action::from_id(auto_step_action(ck, 1)))
-                .build(arena, t);
-            div()
-                .col()
-                .grow(1.0)
-                .basis_0()
-                .gap(6.0)
-                .p(10.0)
-                .rounded(t.radius.md)
-                .border(1.0, c.border)
-                .bg(c.surface)
-                .children([img, text_no_wrap(arena, n), p, add])
-                .build(arena)
-        })
-        .collect();
-    let grid = div()
-        .row()
-        .w_full()
-        .gap(10.0)
-        .p(16.0)
-        .children(cards)
-        .build(arena);
+    let grid = ui!(arena, t =>
+        Row(
+            w_full,
+            gap: 10.0,
+            p: 16.0,
+            children: [
+                // Products: "Add" bumps the cart counter in the header.
+                for (name, price) in &ITEMS {
+                    Column(
+                        grow: 1.0,
+                        basis_0,
+                        gap: 6.0,
+                        p: 10.0,
+                        rounded: t.radius.md,
+                        border: (1.0, c.border),
+                        bg: c.surface,
+                        children: [
+                            Container(w_full, h: 54.0, rounded: t.radius.sm, bg: c.elevated),
+                            Text(*name, color: c.text, size: 12.5, weight: Medium, no_wrap),
+                            Text(*price, color: c.text_muted, size: 11.5, family: Mono),
+                            Button(
+                                "Add to cart",
+                                size: ControlSize::Sm,
+                                variant: ButtonVariant::Outline,
+                                on_click: eayui_core::Action::from_id(auto_step_action(ck, 1)),
+                            ),
+                        ],
+                    )
+                }
+            ],
+        )
+    );
     vec![strip, main, grid]
 }
 
@@ -421,51 +451,79 @@ pub(super) fn cta(arena: &mut UiArena, t: &EayTheme, index: usize, compact: bool
     let c = &t.colors;
     let hidden = flag(arena, index, 0, false);
     let b = brand(arena, t, "Larkspur", IconKind::Rocket);
-    let mut right = Vec::new();
-    if hidden {
-        right.push(link(arena, t, "Show trial", false, toggle(index, 0)));
-    } else {
-        let clock_i = Icon::new(IconKind::Clock)
-            .size(13.0)
-            .color(c.warning)
-            .build(arena, t);
-        let days = text_medium(arena, "9 days left", c.text, 12.5);
-        let days = text_no_wrap(arena, days);
-        let head = group(arena, 6.0, vec![clock_i, days]);
-        let m = meter(
-            arena,
-            t,
-            if compact { 80.0 } else { 120.0 },
-            5.0 / 14.0,
-            c.warning,
-        );
-        let trial = div().col().gap(4.0).children([head, m]).build(arena);
-        let up = btn(arena, t, "Upgrade", ButtonVariant::Primary);
-        let close = icon_btn(arena, t, IconKind::Close, Some(toggle(index, 0)));
-        let panel = div()
-            .row()
-            .items_center()
-            .gap(12.0)
-            .pl(12.0)
-            .pr(4.0)
-            .py(4.0)
-            .rounded(t.radius.full)
-            .bg(c.warning.with_alpha(0.08))
-            .border(1.0, c.warning.with_alpha(0.35))
-            .children([trial, up, close])
-            .build(arena);
-        right.push(panel);
-    }
     let mut kids = vec![b];
     if !compact {
-        let links: Vec<NodeId> = ["Dashboard", "Reports", "Team"]
-            .iter()
-            .enumerate()
-            .map(|(i, l)| link(arena, t, l, i == 0, toggle(index, 1)))
-            .collect();
-        kids.push(group(arena, 2.0, links));
+        kids.push(ui!(arena, t =>
+            Row(
+                items_center,
+                gap: 2.0,
+                children: [
+                    for (i, l) in ["Dashboard", "Reports", "Team"].iter().enumerate() {
+                        link(arena, t, l, i == 0, toggle(index, 1))
+                    }
+                ],
+            )
+        ));
     }
-    kids.push(group(arena, 6.0, right));
+    kids.push(ui!(arena, t =>
+        Row(
+            items_center,
+            gap: 6.0,
+            children: [
+                if hidden {
+                    link(arena, t, "Show trial", false, toggle(index, 0))
+                } else {
+                    let panel = ui!(arena, t =>
+                        Row(
+                            items_center,
+                            gap: 12.0,
+                            pl: 12.0,
+                            pr: 4.0,
+                            py: 4.0,
+                            rounded: t.radius.full,
+                            bg: c.warning.with_alpha(0.08),
+                            border: (1.0, c.warning.with_alpha(0.35)),
+                            children: [
+                                Column(
+                                    gap: 4.0,
+                                    children: [
+                                        Row(
+                                            items_center,
+                                            gap: 6.0,
+                                            children: [
+                                                Icon(IconKind::Clock, size: 13.0, color: c.warning),
+                                                Text(
+                                                    "9 days left",
+                                                    color: c.text,
+                                                    size: 12.5,
+                                                    weight: Medium,
+                                                    no_wrap,
+                                                ),
+                                            ],
+                                        ),
+                                        meter(
+                                            arena,
+                                            t,
+                                            if compact { 80.0 } else { 120.0 },
+                                            5.0 / 14.0,
+                                            c.warning,
+                                        ),
+                                    ],
+                                ),
+                                Button(
+                                    "Upgrade",
+                                    size: ControlSize::Sm,
+                                    variant: ButtonVariant::Primary,
+                                ),
+                                icon_btn(arena, t, IconKind::Close, Some(toggle(index, 0))),
+                            ],
+                        )
+                    );
+                    panel
+                }
+            ],
+        )
+    ));
     let top = bar(arena, t, kids);
     vec![top, page_stub(arena, t, 150.0)]
 }

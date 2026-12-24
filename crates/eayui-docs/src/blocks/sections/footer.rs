@@ -6,12 +6,9 @@
 
 use crate::DocsApp;
 use crate::blocks::catalog::{BlockCategory, BlockEntry, STD_FAQ_RESPONSIVE, STD_FAQ_THEME};
-use crate::blocks::navbar::{brand, flag, group, key, page_stub, pick, set, spread, stage, toggle};
-use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind};
-use eayui_core::{
-    BorderSides, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono,
-    text_no_wrap, text_semibold,
-};
+use crate::blocks::navbar::{brand, flag, key, page_stub, pick, set, toggle};
+use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind, ui};
+use eayui_core::{BorderSides, CursorStyle, EayTheme, NodeId, UiArena};
 
 #[path = "footer_more.rs"]
 mod more;
@@ -83,59 +80,53 @@ pub(super) fn render(app: &DocsApp, arena: &mut UiArena, index: usize, w: f32) -
     let foot = match index {
         262 => sitemap_newsletter(arena, t, index, narrow),
         263 => locale_currency(arena, t, index, narrow),
-        264 => accordion(arena, t, index, narrow),
+        264 => more::accordion(arena, t, index, narrow),
         265 => big_wordmark(arena, t, w),
         266 => social_wall(arena, t, index, narrow),
         267..=271 => more::render(arena, t, index, narrow),
         _ => return None,
     };
-    let page = page_stub(arena, t, 90.0);
-    Some(stage(arena, t, vec![page, foot]))
+    Some(ui!(arena, t =>
+        Column(
+            w_full,
+            rounded: t.radius.lg,
+            border: (1.0, t.colors.border),
+            bg: t.colors.canvas,
+            clip,
+            children: [page_stub(arena, t, 90.0), foot],
+        )
+    ))
 }
 
 // ── Shared footer pieces ────────────────────────────────────────────────────
 
-/// Small button wired to `action`.
-pub(super) fn act_btn(
-    arena: &mut UiArena,
-    t: &EayTheme,
-    label: &str,
-    variant: ButtonVariant,
-    action: impl Into<eayui_core::Action>,
-) -> NodeId {
-    Button::new(label)
-        .size(ControlSize::Sm)
-        .variant(variant)
-        .on_click(action)
-        .build(arena, t)
-}
-
-/// Column heading.
-pub(super) fn heading(arena: &mut UiArena, t: &EayTheme, s: &str) -> NodeId {
-    let h = text_semibold(arena, s, t.colors.text, 12.5);
-    text_no_wrap(arena, h)
-}
-
 /// Muted footer link with hover brighten.
 pub(super) fn foot_link(arena: &mut UiArena, t: &EayTheme, s: &str) -> NodeId {
     let c = &t.colors;
-    let l = text(arena, s, c.text_muted, 12.5);
-    let l = text_no_wrap(arena, l);
-    div()
-        .row()
-        .py(2.0)
-        .rounded(t.radius.sm)
-        .hover_bg(c.hover)
-        .cursor(CursorStyle::Pointer)
-        .child(l)
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            py: 2.0,
+            rounded: t.radius.sm,
+            hover_bg: c.hover,
+            cursor: CursorStyle::Pointer,
+            child: Text(s, color: c.text_muted, size: 12.5, no_wrap),
+        )
+    )
 }
 
 /// Heading + four links.
 pub(super) fn link_col(arena: &mut UiArena, t: &EayTheme, title: &str, links: &[&str]) -> NodeId {
-    let mut kids = vec![heading(arena, t, title)];
-    kids.extend(links.iter().map(|l| foot_link(arena, t, l)));
-    div().col().gap(8.0).children(kids).build(arena)
+    ui!(arena, t =>
+        Column(
+            gap: 8.0,
+            children: [
+                Text(title, color: t.colors.text, size: 12.5, weight: SemiBold, no_wrap),
+                for l in links.iter() {
+                    foot_link(arena, t, l)
+                }
+            ],
+        )
+    )
 }
 
 /// Lays `kids` out in rows of `n` equal columns.
@@ -144,18 +135,19 @@ pub(super) fn grid(arena: &mut UiArena, kids: Vec<NodeId>, n: usize, gap: f32) -
     let mut rows = Vec::new();
     let mut it = kids.into_iter().peekable();
     while it.peek().is_some() {
-        let cells: Vec<NodeId> = (0..n)
-            .map(|_| {
-                let cell = div().col().grow(1.0).basis_0().min_w(0.0);
-                match it.next() {
-                    Some(k) => cell.child(k).build(arena),
-                    None => cell.build(arena),
-                }
-            })
-            .collect();
-        rows.push(div().row().w_full().gap(gap).children(cells).build(arena));
+        rows.push(ui!(arena =>
+            Row(
+                w_full,
+                gap: gap,
+                children: [
+                    for _ in 0..n {
+                        Column(grow: 1.0, basis_0, min_w: 0.0, children: [..it.next()])
+                    }
+                ],
+            )
+        ));
     }
-    div().col().w_full().gap(gap).children(rows).build(arena)
+    ui!(arena => Column(w_full, gap: gap, children: [..rows]))
 }
 
 /// The four sitemap columns as a responsive grid.
@@ -164,62 +156,52 @@ pub(super) fn sitemap(arena: &mut UiArena, t: &EayTheme, narrow: bool) -> NodeId
     grid(arena, cols, if narrow { 2 } else { 4 }, 20.0)
 }
 
-/// Footer surface with a top hairline.
-pub(super) fn shell(arena: &mut UiArena, t: &EayTheme, kids: Vec<NodeId>) -> NodeId {
-    let c = &t.colors;
-    div()
-        .col()
-        .w_full()
-        .p(24.0)
-        .gap(22.0)
-        .bg(c.surface)
-        .border_sides(BorderSides::only(1.0, 0.0, 0.0, 0.0, c.border))
-        .children(kids)
-        .build(arena)
-}
-
 /// Copyright line + right-hand extras, above a hairline.
 pub(super) fn bottom(arena: &mut UiArena, t: &EayTheme, right: Vec<NodeId>) -> NodeId {
     let c = &t.colors;
-    let copy = text(arena, "© 2026 Northbeam Labs", c.text_muted, 12.0);
-    let copy = text_no_wrap(arena, copy);
-    let r = group(arena, 10.0, right);
-    let row = div()
-        .row()
-        .wrap()
-        .w_full()
-        .items_center()
-        .justify_between()
-        .gap(10.0)
-        .children([copy, r])
-        .build(arena);
-    div()
-        .col()
-        .w_full()
-        .pt(14.0)
-        .border_sides(BorderSides::only(1.0, 0.0, 0.0, 0.0, c.border))
-        .child(row)
-        .build(arena)
+    ui!(arena, t =>
+        Column(
+            w_full,
+            pt: 14.0,
+            border_sides: BorderSides::only(1.0, 0.0, 0.0, 0.0, c.border),
+            child: Row(
+                wrap,
+                w_full,
+                items_center,
+                justify_between,
+                gap: 10.0,
+                children: [
+                    Text("© 2026 Northbeam Labs", color: c.text_muted, size: 12.0, no_wrap),
+                    Row(items_center, gap: 10.0, children: [..right]),
+                ],
+            ),
+        )
+    )
 }
 
 /// Side-by-side on wide screens, stacked when `narrow`.
 pub(super) fn split(arena: &mut UiArena, narrow: bool, a: NodeId, b: NodeId) -> NodeId {
-    let wrap_a = div()
-        .col()
-        .grow(if narrow { 0.0 } else { 1.0 })
-        .basis_0()
-        .min_w(0.0);
-    let a = wrap_a.child(a).build(arena);
-    let b = div()
-        .col()
-        .grow(if narrow { 0.0 } else { 2.0 })
-        .basis_0()
-        .min_w(0.0)
-        .child(b)
-        .build(arena);
-    let mut d = div().w_full().gap(28.0).children([a, b]);
-    d = if narrow { d.col() } else { d.row() };
-    d.build(arena)
+    ui!(arena =>
+        Container(
+            w_full,
+            gap: 28.0,
+            if narrow { col } else { row },
+            children: [
+                Column(
+                    grow: if narrow { 0.0 } else { 1.0 },
+                    basis_0,
+                    min_w: 0.0,
+                    child: a,
+                ),
+                Column(
+                    grow: if narrow { 0.0 } else { 2.0 },
+                    basis_0,
+                    min_w: 0.0,
+                    child: b,
+                ),
+            ],
+        )
+    )
 }
 
 // ── 262..=266 ───────────────────────────────────────────────────────────────
@@ -227,64 +209,72 @@ pub(super) fn split(arena: &mut UiArena, narrow: bool, a: NodeId, b: NodeId) -> 
 fn sitemap_newsletter(arena: &mut UiArena, t: &EayTheme, index: usize, narrow: bool) -> NodeId {
     let c = &t.colors;
     let subscribed = flag(arena, index, 0, false);
-    let logo = brand(arena, t, "Northbeam", IconKind::Compass);
-    let blurb = text(
-        arena,
-        "Field notes on building calm software. Once a month, no noise.",
-        c.text_muted,
-        12.5,
+    let left = ui!(arena, t =>
+        Column(
+            gap: 12.0,
+            children: [
+                brand(arena, t, "Northbeam", IconKind::Compass),
+                Text(
+                    "Field notes on building calm software. Once a month, no noise.",
+                    color: c.text_muted,
+                    size: 12.5,
+                ),
+                if subscribed {
+                    Row(
+                        items_center,
+                        gap: 8.0,
+                        children: [
+                            Icon(IconKind::CircleCheck, size: 15.0, color: c.success),
+                            Text("You're on the list.", color: c.text, size: 12.5, weight: Medium),
+                            Row(
+                                cursor: CursorStyle::Pointer,
+                                on_click: toggle(index, 0),
+                                child: Text("Undo", color: c.accent, size: 12.5),
+                            ),
+                        ],
+                    )
+                } else {
+                    Row(
+                        w_full,
+                        gap: 8.0,
+                        children: [
+                            Row(
+                                grow: 1.0,
+                                min_w: 0.0,
+                                items_center,
+                                px: 10.0,
+                                h: 32.0,
+                                rounded: t.radius.md,
+                                bg: c.canvas,
+                                border: (1.0, c.border),
+                                child: Text("you@company.com", color: c.text_muted, size: 12.5),
+                            ),
+                            Button(
+                                "Subscribe",
+                                size: ControlSize::Sm,
+                                variant: ButtonVariant::Primary,
+                                on_click: toggle(index, 0),
+                            ),
+                        ],
+                    )
+                }
+            ],
+        )
     );
-    let signup = if subscribed {
-        let ok = Icon::new(IconKind::CircleCheck)
-            .size(15.0)
-            .color(c.success)
-            .build(arena, t);
-        let msg = text_medium(arena, "You're on the list.", c.text, 12.5);
-        let undo = text(arena, "Undo", c.accent, 12.5);
-        let undo = div()
-            .row()
-            .cursor(CursorStyle::Pointer)
-            .on_click(toggle(index, 0))
-            .child(undo)
-            .build(arena);
-        group(arena, 8.0, vec![ok, msg, undo])
-    } else {
-        let ph = text(arena, "you@company.com", c.text_muted, 12.5);
-        let field = div()
-            .row()
-            .grow(1.0)
-            .min_w(0.0)
-            .items_center()
-            .px(10.0)
-            .h(32.0)
-            .rounded(t.radius.md)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .child(ph)
-            .build(arena);
-        let go = act_btn(
-            arena,
-            t,
-            "Subscribe",
-            ButtonVariant::Primary,
-            toggle(index, 0),
-        );
-        div()
-            .row()
-            .w_full()
-            .gap(8.0)
-            .children([field, go])
-            .build(arena)
-    };
-    let left = div()
-        .col()
-        .gap(12.0)
-        .children([logo, blurb, signup])
-        .build(arena);
     let links = sitemap(arena, t, narrow);
-    let top = split(arena, narrow, left, links);
-    let b = bottom(arena, t, vec![]);
-    shell(arena, t, vec![top, b])
+    ui!(arena, t =>
+        Column(
+            w_full,
+            p: 24.0,
+            gap: 22.0,
+            bg: c.surface,
+            border_sides: BorderSides::only(1.0, 0.0, 0.0, 0.0, c.border),
+            children: [
+                split(arena, narrow, left, links),
+                bottom(arena, t, vec![]),
+            ],
+        )
+    )
 }
 
 const LANGS: [&str; 4] = ["English", "Deutsch", "日本語", "Español"];
@@ -303,182 +293,161 @@ fn picker(
     let c = &t.colors;
     let s = pick(arena, index, slot, 20, 0);
     let (open, val) = (s >= 10, (s % 10).min(opts.len() - 1));
-    let ic = Icon::new(icon)
-        .size(13.0)
-        .color(c.text_muted)
-        .build(arena, t);
-    let lbl = text_medium(arena, opts[val], c.text, 12.0);
-    let lbl = text_no_wrap(arena, lbl);
-    let chev = Icon::new(IconKind::ChevronDown)
-        .size(11.0)
-        .color(c.text_muted)
-        .build(arena, t);
-    let chev = div()
-        .row()
-        .rotate(if open { 180.0 } else { 0.0 })
-        .child(chev)
-        .build(arena);
-    let chip = div()
-        .row()
-        .items_center()
-        .gap(6.0)
-        .px(10.0)
-        .h(30.0)
-        .rounded(t.radius.md)
-        .border(1.0, if open { c.accent } else { c.border })
-        .hover_bg(c.hover)
-        .cursor(CursorStyle::Pointer)
-        .on_click(set(index, slot, if open { val } else { val + 10 }))
-        .children([ic, lbl, chev])
-        .build(arena);
-    let mut kids = vec![chip];
-    if open {
-        let rows: Vec<NodeId> = opts
-            .iter()
-            .enumerate()
-            .map(|(i, o)| {
-                let on = i == val;
-                let l = text(arena, *o, if on { c.text } else { c.text_secondary }, 12.0);
-                let l = text_no_wrap(arena, l);
-                let tick = Icon::new(IconKind::Check)
-                    .size(12.0)
-                    .color(if on {
-                        c.accent
-                    } else {
-                        c.surface.with_alpha(0.0)
-                    })
-                    .build(arena, t);
-                div()
-                    .row()
-                    .items_center()
-                    .justify_between()
-                    .gap(12.0)
-                    .px(8.0)
-                    .py(5.0)
-                    .rounded(t.radius.sm)
-                    .hover_bg(c.hover)
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(set(index, slot, i))
-                    .children([l, tick])
-                    .build(arena)
-            })
-            .collect();
-        kids.push(
-            div()
-                .absolute()
-                .inset(None, None, Some(36.0), Some(0.0))
-                .z_index(20)
-                .col()
-                .w(150.0)
-                .p(4.0)
-                .rounded(t.radius.md)
-                .bg(c.elevated)
-                .border(1.0, c.border)
-                .shadow_md()
-                .children(rows)
-                .build(arena),
-        );
-    }
-    div().col().children(kids).build(arena)
+    ui!(arena, t =>
+        Column(
+            children: [
+                Row(
+                    items_center,
+                    gap: 6.0,
+                    px: 10.0,
+                    h: 30.0,
+                    rounded: t.radius.md,
+                    border: (1.0, if open { c.accent } else { c.border }),
+                    hover_bg: c.hover,
+                    cursor: CursorStyle::Pointer,
+                    on_click: set(index, slot, if open { val } else { val + 10 }),
+                    children: [
+                        Icon(icon, size: 13.0, color: c.text_muted),
+                        Text(opts[val], color: c.text, size: 12.0, weight: Medium, no_wrap),
+                        Row(
+                            rotate: if open { 180.0 } else { 0.0 },
+                            child: Icon(IconKind::ChevronDown, size: 11.0, color: c.text_muted),
+                        ),
+                    ],
+                ),
+                if open {
+                    Column(
+                        absolute,
+                        inset: (None, None, Some(36.0), Some(0.0)),
+                        z_index: 20,
+                        w: 150.0,
+                        p: 4.0,
+                        rounded: t.radius.md,
+                        bg: c.elevated,
+                        border: (1.0, c.border),
+                        shadow_md,
+                        children: [
+                            for (i, o) in opts.iter().enumerate() {
+                                let on = i == val;
+                                Row(
+                                    items_center,
+                                    justify_between,
+                                    gap: 12.0,
+                                    px: 8.0,
+                                    py: 5.0,
+                                    rounded: t.radius.sm,
+                                    hover_bg: c.hover,
+                                    cursor: CursorStyle::Pointer,
+                                    on_click: set(index, slot, i),
+                                    children: [
+                                        Text(
+                                            *o,
+                                            color: if on { c.text } else { c.text_secondary },
+                                            size: 12.0,
+                                            no_wrap,
+                                        ),
+                                        Icon(
+                                            IconKind::Check,
+                                            size: 12.0,
+                                            color: if on {
+                                                c.accent
+                                            } else {
+                                                c.surface.with_alpha(0.0)
+                                            },
+                                        ),
+                                    ],
+                                )
+                            }
+                        ],
+                    )
+                }
+            ],
+        )
+    )
 }
 
 fn locale_currency(arena: &mut UiArena, t: &EayTheme, index: usize, narrow: bool) -> NodeId {
     let c = &t.colors;
-    let logo = brand(arena, t, "Northbeam", IconKind::Compass);
-    let tag = text(arena, "Ships to 40 countries.", c.text_muted, 12.5);
-    let left = div().col().gap(10.0).children([logo, tag]).build(arena);
+    let left = ui!(arena, t =>
+        Column(
+            gap: 10.0,
+            children: [
+                brand(arena, t, "Northbeam", IconKind::Compass),
+                Text("Ships to 40 countries.", color: c.text_muted, size: 12.5),
+            ],
+        )
+    );
     let links = sitemap(arena, t, narrow);
-    let top = split(arena, narrow, left, links);
     let lang = picker(arena, t, index, 1, IconKind::Globe, &LANGS);
     let cur = picker(arena, t, index, 2, IconKind::DollarSign, &CURRENCIES);
-    let b = bottom(arena, t, vec![lang, cur]);
-    shell(arena, t, vec![top, b])
-}
-
-fn accordion(arena: &mut UiArena, t: &EayTheme, index: usize, narrow: bool) -> NodeId {
-    let c = &t.colors;
-    let logo = brand(arena, t, "Northbeam", IconKind::Compass);
-    if !narrow {
-        let hint = text(
-            arena,
-            "Switch the preview to Mobile to fold these columns.",
-            c.text_muted,
-            12.0,
-        );
-        let links = sitemap(arena, t, false);
-        let b = bottom(arena, t, vec![]);
-        return shell(arena, t, vec![logo, links, hint, b]);
-    }
-    let mut kids = vec![logo];
-    for (i, (h, links)) in COLS.iter().enumerate() {
-        let slot = 4 + i as u64;
-        let open = flag(arena, index, slot, i == 0);
-        let title = heading(arena, t, h);
-        let chev = Icon::new(IconKind::ChevronDown)
-            .size(13.0)
-            .color(c.text_muted)
-            .build(arena, t);
-        let spin = arena.animate_spring(key(index, 12 + i as u64), if open { 180.0 } else { 0.0 });
-        let chev = div().row().rotate(spin).child(chev).build(arena);
-        let head = div()
-            .row()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .py(10.0)
-            .cursor(CursorStyle::Pointer)
-            .on_click(toggle(index, slot))
-            .children([title, chev])
-            .build(arena);
-        let body = arena.collapsible_box(key(index, 20 + i as u64), open, |a| {
-            let items: Vec<NodeId> = links.iter().map(|l| foot_link(a, t, l)).collect();
-            div().col().gap(8.0).pb(10.0).children(items).build(a)
-        });
-        let mut sec = vec![head];
-        sec.extend(body);
-        kids.push(
-            div()
-                .col()
-                .w_full()
-                .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border))
-                .children(sec)
-                .build(arena),
-        );
-    }
-    kids.push(bottom(arena, t, vec![]));
-    shell(arena, t, kids)
+    ui!(arena, t =>
+        Column(
+            w_full,
+            p: 24.0,
+            gap: 22.0,
+            bg: c.surface,
+            border_sides: BorderSides::only(1.0, 0.0, 0.0, 0.0, c.border),
+            children: [
+                split(arena, narrow, left, links),
+                bottom(arena, t, vec![lang, cur]),
+            ],
+        )
+    )
 }
 
 fn big_wordmark(arena: &mut UiArena, t: &EayTheme, w: f32) -> NodeId {
     let c = &t.colors;
-    let links: Vec<NodeId> = ["Work", "Studio", "Journal", "Contact"]
-        .iter()
-        .map(|l| foot_link(arena, t, l))
-        .collect();
-    let nav = group(arena, 18.0, links);
-    let up = Icon::new(IconKind::ArrowUp)
-        .size(13.0)
-        .color(c.text)
-        .build(arena, t);
-    let up_l = text_medium(arena, "Back to top", c.text, 12.0);
-    let top_btn = div()
-        .row()
-        .items_center()
-        .gap(6.0)
-        .px(10.0)
-        .py(6.0)
-        .rounded(t.radius.full)
-        .border(1.0, c.border)
-        .hover_bg(c.hover)
-        .cursor(CursorStyle::Pointer)
-        .children([up, up_l])
-        .build(arena);
-    let row = spread(arena, vec![nav, top_btn]);
     let size = (w / 5.2).clamp(48.0, 150.0);
-    let mark = text_semibold(arena, "northbeam", c.text.with_alpha(0.92), size);
-    let mark = text_no_wrap(arena, mark);
-    let b = bottom(arena, t, vec![]);
-    shell(arena, t, vec![row, mark, b])
+    ui!(arena, t =>
+        Column(
+            w_full,
+            p: 24.0,
+            gap: 22.0,
+            bg: c.surface,
+            border_sides: BorderSides::only(1.0, 0.0, 0.0, 0.0, c.border),
+            children: [
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    gap: 12.0,
+                    children: [
+                        Row(
+                            items_center,
+                            gap: 18.0,
+                            children: [
+                                for l in ["Work", "Studio", "Journal", "Contact"].iter() {
+                                    foot_link(arena, t, l)
+                                }
+                            ],
+                        ),
+                        Row(
+                            items_center,
+                            gap: 6.0,
+                            px: 10.0,
+                            py: 6.0,
+                            rounded: t.radius.full,
+                            border: (1.0, c.border),
+                            hover_bg: c.hover,
+                            cursor: CursorStyle::Pointer,
+                            children: [
+                                Icon(IconKind::ArrowUp, size: 13.0, color: c.text),
+                                Text("Back to top", color: c.text, size: 12.0, weight: Medium),
+                            ],
+                        ),
+                    ],
+                ),
+                Text(
+                    "northbeam",
+                    color: c.text.with_alpha(0.92),
+                    size: size,
+                    weight: SemiBold,
+                    no_wrap,
+                ),
+                bottom(arena, t, vec![]),
+            ],
+        )
+    )
 }
 
 const SOCIALS: [(IconKind, &str, &str, u32); 4] = [
@@ -506,43 +475,67 @@ fn social_wall(arena: &mut UiArena, t: &EayTheme, index: usize, narrow: bool) ->
         .map(|(i, (icon, name, desc, count))| {
             let slot = 4 + i as u64;
             let on = flag(arena, index, slot, false);
-            let ic = Icon::new(*icon).size(16.0).color(c.accent).build(arena, t);
-            let n = text_semibold(arena, *name, c.text, 13.0);
-            let d = text(arena, *desc, c.text_muted, 12.0);
-            let cnt = text_mono(
-                arena,
-                format!("{} followers", count + u32::from(on)),
-                c.text_secondary,
-                11.0,
-            );
             let variant = if on {
                 ButtonVariant::Secondary
             } else {
                 ButtonVariant::Outline
             };
-            let f = act_btn(
-                arena,
-                t,
-                if on { "Following" } else { "Follow" },
-                variant,
-                toggle(index, slot),
-            );
-            let foot = spread(arena, vec![cnt, f]);
-            div()
-                .col()
-                .gap(6.0)
-                .p(14.0)
-                .rounded(t.radius.lg)
-                .border(1.0, if on { c.accent } else { c.border })
-                .bg(c.canvas)
-                .children([ic, n, d, foot])
-                .build(arena)
+            ui!(arena, t =>
+                Column(
+                    gap: 6.0,
+                    p: 14.0,
+                    rounded: t.radius.lg,
+                    border: (1.0, if on { c.accent } else { c.border }),
+                    bg: c.canvas,
+                    children: [
+                        Icon(*icon, size: 16.0, color: c.accent),
+                        Text(*name, color: c.text, size: 13.0, weight: SemiBold),
+                        Text(*desc, color: c.text_muted, size: 12.0),
+                        Row(
+                            w_full,
+                            items_center,
+                            justify_between,
+                            gap: 12.0,
+                            children: [
+                                Text(
+                                    format!("{} followers", count + u32::from(on)),
+                                    color: c.text_secondary,
+                                    size: 11.0,
+                                    family: Mono,
+                                ),
+                                Button(
+                                    if on { "Following" } else { "Follow" },
+                                    size: ControlSize::Sm,
+                                    variant: variant,
+                                    on_click: toggle(index, slot),
+                                ),
+                            ],
+                        ),
+                    ],
+                )
+            )
         })
         .collect();
-    let wall = grid(arena, cards, if narrow { 1 } else { 4 }, 12.0);
-    let h = heading(arena, t, "Find us around the web");
-    let b = bottom(arena, t, vec![]);
-    shell(arena, t, vec![h, wall, b])
+    ui!(arena, t =>
+        Column(
+            w_full,
+            p: 24.0,
+            gap: 22.0,
+            bg: c.surface,
+            border_sides: BorderSides::only(1.0, 0.0, 0.0, 0.0, c.border),
+            children: [
+                Text(
+                    "Find us around the web",
+                    color: c.text,
+                    size: 12.5,
+                    weight: SemiBold,
+                    no_wrap,
+                ),
+                grid(arena, cards, if narrow { 1 } else { 4 }, 12.0),
+                bottom(arena, t, vec![]),
+            ],
+        )
+    )
 }
 
 #[cfg(test)]

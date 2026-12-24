@@ -7,9 +7,9 @@ use crate::blocks::navbar::{ask, ask_each, asked, list, pick, put, put_list, set
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, DataTable, QueryBuilder, QueryCombinator,
     QueryOperator, QueryRule, Sparkline, SparklineTone, SparklineVariant, TableCell, TableColumn,
-    TableRow, format_query_sql,
+    TableRow, format_query_sql, ui,
 };
-use eayui_core::{NodeId, UiArena, div, text, text_bold, text_mono, text_semibold};
+use eayui_core::{NodeId, UiArena};
 
 struct AccountRow {
     account: &'static str,
@@ -224,42 +224,6 @@ impl DocsApp {
 
         let preview = arena.with_viewport_width(preview_w, |arena| {
             let compact = arena.is_compact();
-            let kpi_card = |arena: &mut UiArena,
-                            title: &str,
-                            value: String,
-                            series: &[f32],
-                            tone: SparklineTone|
-             -> NodeId {
-                let spark = Sparkline::new(series)
-                    .variant(SparklineVariant::Area)
-                    .tone(tone)
-                    .size(92.0, 28.0)
-                    .build(arena, t);
-                div()
-                    .row()
-                    .grow(1.0)
-                    .min_w(if compact { 200.0 } else { 180.0 })
-                    .items_center()
-                    .justify_between()
-                    .gap(8.0)
-                    .p(12.0)
-                    .bg(c.surface)
-                    .border(1.0, c.border)
-                    .rounded(t.radius.md)
-                    .children([
-                        div()
-                            .col()
-                            .gap(2.0)
-                            .children([
-                                text(arena, title, c.text_muted, t.type_scale.caption),
-                                text_bold(arena, value, c.text, 18.0),
-                            ])
-                            .build(arena),
-                        spark,
-                    ])
-                    .build(arena)
-            };
-
             let anim_mrr = arena.animate_spring(0xB20_0001, total_mrr as f32).max(0.0);
             let anim_seats = arena
                 .animate_spring(0xB20_0002, total_seats as f32)
@@ -270,48 +234,26 @@ impl DocsApp {
             let seats_trend = [140.0, 165.0, 180.0, 210.0, 240.0, anim_seats];
             let avg_trend = [2.4, 2.8, 3.1, 3.4, 3.9, (anim_avg / 1000.0).max(0.5)];
 
-            let kpis = div()
-                .row()
-                .wrap()
-                .w_full()
-                .gap(10.0)
-                .children([
-                    kpi_card(
-                        arena,
-                        "Matched MRR",
-                        format!("${}", anim_mrr.round() as u32),
-                        &mrr_trend,
-                        SparklineTone::Accent,
-                    ),
-                    kpi_card(
-                        arena,
-                        "Matched Seats",
-                        format!("{} seats", anim_seats.round() as u32),
-                        &seats_trend,
-                        SparklineTone::Success,
-                    ),
-                    kpi_card(
-                        arena,
-                        "Avg Deal MRR",
-                        format!("${}", anim_avg.round() as u32),
-                        &avg_trend,
-                        SparklineTone::Warning,
-                    ),
-                ])
-                .build(arena);
-
-            let qb = QueryBuilder::new(combinator, &rules)
-                .title("Live Revenue Segment Filter")
-                .match_count(matched.len())
-                .copied_sql(copied)
-                .on_toggle_combinator(ask(INDEX, 3, 0))
-                .on_toggle_rule(ask_each(INDEX, 4))
-                .on_cycle_op(ask_each(INDEX, 5))
-                .on_remove_rule(ask_each(INDEX, 6))
-                .on_add_rule(ask(INDEX, 7, 0))
-                .on_clear_all(ask(INDEX, 8, 0))
-                .on_copy_sql(copy)
-                .build(arena, t);
+            let kpis = [
+                (
+                    "Matched MRR",
+                    format!("${}", anim_mrr.round() as u32),
+                    mrr_trend,
+                    SparklineTone::Accent,
+                ),
+                (
+                    "Matched Seats",
+                    format!("{} seats", anim_seats.round() as u32),
+                    seats_trend,
+                    SparklineTone::Success,
+                ),
+                (
+                    "Avg Deal MRR",
+                    format!("${}", anim_avg.round() as u32),
+                    avg_trend,
+                    SparklineTone::Warning,
+                ),
+            ];
 
             let cols = if compact {
                 vec![
@@ -330,80 +272,133 @@ impl DocsApp {
                 ]
             };
 
+            let small = t.type_scale.small;
             let rows: Vec<TableRow<'_>> = matched
                 .iter()
                 .map(|r| {
-                    let cells: Vec<TableCell<'_>> = if compact {
-                        vec![
-                            TableCell::node(
-                                text_semibold(arena, r.account, c.text, t.type_scale.small),
-                                r.account,
-                            ),
-                            TableCell::node(
-                                Badge::new(r.plan).tone(BadgeTone::Accent).build(arena, t),
-                                r.plan,
-                            ),
-                            TableCell::node(
-                                text_mono(arena, format!("${}", r.mrr), c.text, t.type_scale.small),
-                                format!("{:06}", r.mrr),
-                            ),
-                        ]
-                    } else {
-                        let status_tone = match r.status {
-                            "active" => BadgeTone::Success,
-                            "trial" => BadgeTone::Info,
-                            _ => BadgeTone::Warning,
-                        };
-                        vec![
-                            TableCell::node(
-                                text_semibold(arena, r.account, c.text, t.type_scale.small),
-                                r.account,
-                            ),
-                            TableCell::node(
-                                Badge::new(r.plan).tone(BadgeTone::Accent).build(arena, t),
-                                r.plan,
-                            ),
-                            TableCell::node(
-                                text_mono(arena, r.region, c.text_muted, t.type_scale.caption),
-                                r.region,
-                            ),
-                            TableCell::node(
-                                text_mono(arena, r.seats.to_string(), c.text, t.type_scale.small),
-                                format!("{:04}", r.seats),
-                            ),
-                            TableCell::node(
-                                text_mono(arena, format!("${}", r.mrr), c.text, t.type_scale.small),
-                                format!("{:06}", r.mrr),
-                            ),
-                            TableCell::node(
-                                Badge::new(r.status).tone(status_tone).build(arena, t),
-                                r.status,
-                            ),
-                        ]
+                    let account = ui!(arena, t =>
+                        Text(r.account, color: c.text, size: small, weight: SemiBold)
+                    );
+                    let plan = ui!(arena, t => Badge(r.plan, tone: BadgeTone::Accent));
+                    let mrr = ui!(arena, t =>
+                        Text(format!("${}", r.mrr), color: c.text, size: small, family: Mono)
+                    );
+                    let account = TableCell::node(account, r.account);
+                    let plan = TableCell::node(plan, r.plan);
+                    let mrr = TableCell::node(mrr, format!("{:06}", r.mrr));
+                    if compact {
+                        return TableRow::new(vec![account, plan, mrr]);
+                    }
+                    let tone = match r.status {
+                        "active" => BadgeTone::Success,
+                        "trial" => BadgeTone::Info,
+                        _ => BadgeTone::Warning,
                     };
-                    TableRow::new(cells)
+                    let region = ui!(arena, t =>
+                        Text(
+                            r.region,
+                            color: c.text_muted,
+                            size: t.type_scale.caption,
+                            family: Mono,
+                        )
+                    );
+                    let seats = ui!(arena, t =>
+                        Text(r.seats.to_string(), color: c.text, size: small, family: Mono)
+                    );
+                    let status = ui!(arena, t => Badge(r.status, tone: tone));
+                    TableRow::new(vec![
+                        account,
+                        plan,
+                        TableCell::node(region, r.region),
+                        TableCell::node(seats, format!("{:04}", r.seats)),
+                        mrr,
+                        TableCell::node(status, r.status),
+                    ])
                 })
                 .collect();
-
-            let table_raw = DataTable::new(cols, rows)
-                .compact(true)
-                .empty_message("No customer accounts match the current query rules.")
-                .build(arena, t);
             let table_key =
                 ((matched.len() as u64) << 24) ^ (total_mrr as u64) ^ ((combinator as u64) << 40);
-            let table = AnimatedSwitcher::new(0xB20_0010, table_key, table_raw)
-                .preset(AnimatePreset::Fade)
-                .motion(t.motion)
-                .build(arena);
 
-            div()
-                .col()
-                .w_full()
-                .gap(12.0)
-                .p(14.0)
-                .bg(c.canvas)
-                .children([kpis, qb, table])
-                .build(arena)
+            ui!(arena, t =>
+                Column(
+                    w_full,
+                    gap: 12.0,
+                    p: 14.0,
+                    bg: c.canvas,
+                    children: [
+                        Row(
+                            wrap,
+                            w_full,
+                            gap: 10.0,
+                            children: [
+                                for (title, value, trend, tone) in kpis {
+                                    Row(
+                                        grow: 1.0,
+                                        min_w: if compact { 200.0 } else { 180.0 },
+                                        items_center,
+                                        justify_between,
+                                        gap: 8.0,
+                                        p: 12.0,
+                                        bg: c.surface,
+                                        border: (1.0, c.border),
+                                        rounded: t.radius.md,
+                                        children: [
+                                            Column(
+                                                gap: 2.0,
+                                                children: [
+                                                    Text(
+                                                        title,
+                                                        color: c.text_muted,
+                                                        size: t.type_scale.caption,
+                                                    ),
+                                                    Text(
+                                                        value,
+                                                        color: c.text,
+                                                        size: 18.0,
+                                                        weight: Bold,
+                                                    ),
+                                                ],
+                                            ),
+                                            Sparkline(
+                                                &trend,
+                                                variant: SparklineVariant::Area,
+                                                tone: tone,
+                                                size: (92.0, 28.0),
+                                            ),
+                                        ],
+                                    )
+                                }
+                            ],
+                        ),
+                        QueryBuilder(
+                            combinator,
+                            &rules,
+                            title: "Live Revenue Segment Filter",
+                            match_count: matched.len(),
+                            copied_sql: copied,
+                            on_toggle_combinator: ask(INDEX, 3, 0),
+                            on_toggle_rule: ask_each(INDEX, 4),
+                            on_cycle_op: ask_each(INDEX, 5),
+                            on_remove_rule: ask_each(INDEX, 6),
+                            on_add_rule: ask(INDEX, 7, 0),
+                            on_clear_all: ask(INDEX, 8, 0),
+                            on_copy_sql: copy,
+                        ),
+                        AnimatedSwitcher(
+                            0xB20_0010,
+                            table_key,
+                            DataTable(
+                                cols,
+                                rows,
+                                compact: true,
+                                empty_message: "No customer accounts match the current query rules.",
+                            ),
+                            preset: AnimatePreset::Fade,
+                            motion: t.motion,
+                        ),
+                    ],
+                )
+            )
         });
 
         self.block_frame(

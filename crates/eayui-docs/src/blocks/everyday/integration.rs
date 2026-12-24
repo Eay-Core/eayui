@@ -3,6 +3,7 @@
 use super::carousel::clock;
 use super::*;
 use eayui_components::Switch;
+use eayui_components::ui;
 
 pub(super) const FAMILY: Family = &[
     (
@@ -120,12 +121,19 @@ fn apps(arena: &mut UiArena, cx: &Cx) -> NodeId {
 
     let sub = format!("{} of {} connected", linked.count_ones(), APPS.len());
     let title = heading(arena, t, "Apps", &sub, 21.0);
-    let kinds = KINDS
-        .iter()
-        .enumerate()
-        .map(|(k, s)| chip(arena, t, s, k == kind, set(cx.i, 0, k)))
-        .collect();
-    let kinds = wrapped(arena, 6.0, kinds);
+    let kinds = ui!(arena, t =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            gap: 6.0,
+            children: [
+                for (k, s) in KINDS.iter().enumerate() {
+                    chip(arena, t, s, k == kind, set(cx.i, 0, k))
+                }
+            ],
+        )
+    );
     let mut lines = Vec::new();
     for line in shown.chunks(if cx.narrow() { 1 } else { 2 }) {
         let mut pair = Vec::new();
@@ -135,58 +143,91 @@ fn apps(arena: &mut UiArena, cx: &Cx) -> NodeId {
             let words = two_lines(arena, t, app.name, app.what);
             let mut kids = vec![icon, words];
             if linked & (1 << k) != 0 {
-                kids.push(
-                    Icon::new(IconKind::CircleCheck)
-                        .size(17.0)
-                        .color(c.success)
-                        .build(arena, t),
-                );
+                kids.push(ui!(arena, t =>
+                    Icon(IconKind::CircleCheck, size: 17.0, color: c.success)
+                ));
             }
             let act = set(cx.i, 2, k);
-            let card = choice(arena, t, (app.name, k == now), kids, act);
-            pair.push(column(arena, 1.0, 0.0, vec![card]));
+            pair.push(ui!(arena, t =>
+                Column(
+                    grow: 1.0,
+                    basis_0,
+                    min_w: 0.0,
+                    gap: 0.0,
+                    children: [
+                        choice(arena, t, (app.name, k == now), kids, act),
+                    ],
+                )
+            ));
         }
         if pair.len() == 1 && !cx.narrow() {
-            pair.push(column(arena, 1.0, 0.0, Vec::new()));
+            pair.push(ui!(arena, t => Column(grow: 1.0, basis_0, min_w: 0.0, gap: 0.0)));
         }
-        lines.push(row(arena, 10.0, pair));
+        lines.push(ui!(arena, t => Row(w_full, items_center, gap: 10.0, children: [..pair])));
     }
-    let lines = div().col().w_full().gap(10.0).children(lines).build(arena);
+    let lines = ui!(arena, t => Column(w_full, gap: 10.0, children: [..lines]));
 
     let app = &APPS[now];
     let on = linked & (1 << now) != 0;
     let icon = tile(arena, t, app.icon, Rgba::hex(app.color), 48.0);
-    let state = if on {
-        badge(arena, t, "Connected", BadgeTone::Success)
-    } else {
-        badge(arena, t, "Not connected", BadgeTone::Neutral)
-    };
-    let top = spread(arena, vec![icon, state]);
-    let name = heading(arena, t, app.name, app.what, 18.0);
-    let mut kids = vec![top, name];
     let rights = [
         (IconKind::Check, c.success, app.may[0]),
         (IconKind::Check, c.success, app.may[1]),
         (IconKind::Close, c.danger, app.never),
     ];
-    for (icon, color, words) in rights {
-        let icon = Icon::new(icon).size(15.0).color(color).build(arena, t);
-        let words = text(arena, words, c.text_secondary, 13.0);
-        let words = column(arena, 1.0, 0.0, vec![words]);
-        kids.push(row(arena, 10.0, vec![icon, words]));
-    }
     let label = if on { "Disconnect" } else { "Connect" };
-    let act = Button::new(label)
-        .variant(if on {
-            ButtonVariant::Outline
-        } else {
-            ButtonVariant::Primary
-        })
-        .full_width(true)
-        .on_click(set(cx.i, 1, linked ^ (1 << now)))
-        .build(arena, t);
-    kids.push(act);
-    let card = panel(arena, t, 14.0, kids);
+    let card = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 14.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    gap: 12.0,
+                    children: [
+                        icon,
+                        if on {
+                            Badge("Connected", tone: BadgeTone::Success)
+                        } else {
+                            Badge("Not connected", tone: BadgeTone::Neutral)
+                        }
+                    ],
+                ),
+                heading(arena, t, app.name, app.what, 18.0),
+                for (icon, color, words) in rights {
+                    Row(
+                        w_full,
+                        items_center,
+                        gap: 10.0,
+                        children: [
+                            Icon(icon, size: 15.0, color: color),
+                            Column(
+                                grow: 1.0,
+                                basis_0,
+                                min_w: 0.0,
+                                gap: 0.0,
+                                children: [
+                                    Text(words, color: c.text_secondary, size: 13.0),
+                                ],
+                            ),
+                        ],
+                    )
+                }
+                Button(
+                    label,
+                    variant: if on { ButtonVariant::Outline } else { ButtonVariant::Primary },
+                    full_width: true,
+                    on_click: set(cx.i, 1, linked ^ (1 << now)),
+                ),
+            ],
+        )
+    );
     let body = split(arena, cx, (vec![lines], 1.7), (vec![card], 1.0));
     page(arena, cx, vec![title, kinds, body])
 }
@@ -219,24 +260,40 @@ fn recipe(arena: &mut UiArena, cx: &Cx) -> NodeId {
     }
     let at = clock(arena, cx, 3, RUN) / RUN;
     let runs = flag(arena, cx.i, 3, false);
-
-    let title = heading(
-        arena,
-        t,
-        "When and then",
-        &format!("When {}, {}.", WHEN[when].1, THEN[then].1),
-        21.0,
+    let top = ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            gap: 14.0,
+            children: [
+                Column(
+                    grow: 1.0,
+                    basis_0,
+                    min_w: 0.0,
+                    gap: 0.0,
+                    children: [
+                        heading(
+                            arena,
+                            t,
+                            "When and then",
+                            &format!("When {}, {}.", WHEN[when].1, THEN[then].1),
+                            21.0,
+                        ),
+                    ],
+                ),
+                Container(
+                    shrink_0,
+                    child: Switch("On", on, on_click: toggle(cx.i, 2)),
+                ),
+            ],
+        )
     );
-    let title = column(arena, 1.0, 0.0, vec![title]);
-    let switch = Switch::new("On", on)
-        .on_click(toggle(cx.i, 2))
-        .build(arena, t);
-    let switch = div().shrink_0().child(switch).build(arena);
-    let top = row(arena, 14.0, vec![title, switch]);
 
     let mut part =
         |label: &str, slot: u64, now: usize, list: [(usize, &str, &str); 3], lit: bool| {
-            let label = mono(arena, t, label);
+            let label = ui!(arena, t =>
+                Text(label, color: c.text_muted, size: 11.0, family: Mono, no_wrap)
+            );
             let mut kids = vec![label];
             for (k, (app, what, _)) in list.iter().enumerate() {
                 let app = &APPS[*app];
@@ -252,10 +309,28 @@ fn recipe(arena: &mut UiArena, cx: &Cx) -> NodeId {
             } else {
                 IconKind::CircleDot
             };
-            let icon = Icon::new(icon).size(15.0).color(color).build(arena, t);
-            let found = text(arena, found, color, 12.0);
-            kids.push(row(arena, 8.0, vec![icon, found]));
-            panel(arena, t, 10.0, kids)
+            kids.push(ui!(arena, t =>
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 8.0,
+                    children: [
+                        Icon(icon, size: 15.0, color: color),
+                        Text(found, color: color, size: 12.0),
+                    ],
+                )
+            ));
+            ui!(arena, t =>
+                Column(
+                    w_full,
+                    p: 16.0,
+                    gap: 10.0,
+                    rounded: t.radius.lg,
+                    bg: c.surface,
+                    border: (1.0, c.border),
+                    children: [..kids],
+                )
+            )
         };
     let first = part("WHEN", 0, when, WHEN, at >= 0.25);
     let second = part("THEN", 1, then, THEN, at >= 1.0);
@@ -267,38 +342,63 @@ fn recipe(arena: &mut UiArena, cx: &Cx) -> NodeId {
         let near = (1.0 - (share - spark).abs() * 5.0).clamp(0.0, 1.0);
         let near = if runs && at >= 0.25 { near } else { 0.0 };
         let side = 4.0 + 5.0 * near;
-        let dot = div()
-            .w(side)
-            .h(side)
-            .rounded(side / 2.0)
-            .bg(if lit { c.success } else { c.border_strong })
-            .build(arena);
         let (w, h) = if across { (9.0, 9.0) } else { (9.0, 7.0) };
-        div()
-            .row()
-            .w(w)
-            .h(h)
-            .items_center()
-            .justify_center()
-            .child(dot)
-            .build(arena)
+        ui!(arena, t =>
+            Row(
+                w: w,
+                h: h,
+                items_center,
+                justify_center,
+                child: Container(
+                    w: side,
+                    h: side,
+                    rounded: side / 2.0,
+                    bg: if lit { c.success } else { c.border_strong },
+                ),
+            )
+        )
     };
     let body = if cx.narrow() {
-        let dots: Vec<NodeId> = (0..5).map(|k| dot(arena, k as f32 / 4.0, false)).collect();
-        let wire = div()
-            .col()
-            .w_full()
-            .items_center()
-            .children(dots)
-            .build(arena);
-        let kids = [first, wire, second];
-        div().col().w_full().gap(6.0).children(kids).build(arena)
+        ui!(arena, t =>
+            Column(
+                w_full,
+                gap: 6.0,
+                children: [
+                    first,
+                    Column(
+                        w_full,
+                        items_center,
+                        children: [
+                            for k in 0..5 {
+                                dot(arena, k as f32 / 4.0, false)
+                            }
+                        ],
+                    ),
+                    second,
+                ],
+            )
+        )
     } else {
-        let dots: Vec<NodeId> = (0..7).map(|k| dot(arena, k as f32 / 6.0, true)).collect();
-        let wire = group(arena, 1.0, dots);
-        let first = column(arena, 1.0, 0.0, vec![first]);
-        let second = column(arena, 1.0, 0.0, vec![second]);
-        row(arena, 12.0, vec![first, wire, second])
+        ui!(arena, t =>
+            Row(
+                w_full,
+                items_center,
+                gap: 12.0,
+                children: [
+                    Column(grow: 1.0, basis_0, min_w: 0.0, gap: 0.0, children: [first]),
+                    Row(
+                        items_center,
+                        gap: 1.0,
+                        children: [
+                            for k in 0..7 {
+                                dot(arena, k as f32 / 6.0, true)
+                            }
+                        ],
+                    ),
+                    Column(grow: 1.0, basis_0, min_w: 0.0, gap: 0.0, children: [second]),
+                ],
+            )
+        )
     };
     let note = match (runs, at >= 1.0, on) {
         (true, ..) => "Trying it with real data, nothing is sent",
@@ -307,13 +407,23 @@ fn recipe(arena: &mut UiArena, cx: &Cx) -> NodeId {
         (_, _, true) => "On, but never tested",
         _ => "Test it before you switch it on",
     };
-    let note = muted(arena, t, note);
-    let test = Button::new(if runs { "Testing" } else { "Test it" })
-        .leading_icon(IconKind::Play)
-        .size(ButtonSize::Sm)
-        .disabled(runs)
-        .on_click(toggle(cx.i, 3))
-        .build(arena, t);
-    let foot = spread(arena, vec![note, test]);
+    let foot = ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            justify_between,
+            gap: 12.0,
+            children: [
+                Text(note, color: c.text_muted, size: 12.0),
+                Button(
+                    if runs { "Testing" } else { "Test it" },
+                    leading_icon: IconKind::Play,
+                    size: ButtonSize::Sm,
+                    disabled: runs,
+                    on_click: toggle(cx.i, 3),
+                ),
+            ],
+        )
+    );
     page(arena, cx, vec![top, body, foot])
 }

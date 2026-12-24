@@ -1,9 +1,11 @@
 //! Showcase app blocks: API key settings and onboarding checklist.
 
-use super::{act_toggle, is_on, sc_bar_spring, sc_check_item, sc_switch_row};
+use super::{act_toggle, is_on, sc_bar_spring, sc_check_item};
 use crate::DocsApp;
-use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, ControlSize, IconKind};
-use eayui_core::{NodeId, UiArena, div, text, text_medium, text_mono, text_semibold};
+use eayui_components::{
+    Badge, BadgeTone, Button, ButtonVariant, ControlSize, IconKind, Switch, ui,
+};
+use eayui_core::{NodeId, UiArena};
 
 impl DocsApp {
     /// #54 `settings-api-keys` — API token management, key rotation & webhook toggles.
@@ -41,88 +43,106 @@ impl DocsApp {
             ),
         ];
 
-        let key_rows: Vec<NodeId> = keys
-            .iter()
-            .map(|&(name, val, seen)| {
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .items_center()
-                    .justify_between()
-                    .gap(8.0)
-                    .px(12.0)
-                    .py(10.0)
-                    .rounded(t.radius.md)
-                    .bg(c.surface)
-                    .border(1.0, c.border)
-                    .children([
-                        div()
-                            .col()
-                            .gap(2.0)
-                            .children([
-                                text_medium(arena, name, c.text, 12.5),
-                                text_mono(arena, val, c.accent, 11.0),
-                            ])
-                            .build(arena),
-                        text(arena, seen, c.text_muted, 11.0),
-                    ])
-                    .build(arena)
-            })
-            .collect();
-
-        let body = div()
-            .col()
-            .w_full()
-            .gap(14.0)
-            .p(20.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .justify_between()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        div()
-                            .col()
-                            .gap(2.0)
-                            .children([
-                                text_semibold(arena, "API Keys & Signing Secrets", c.text, 16.0),
-                                text(arena, "Scoped bearer credentials for CI builds and telemetry ingestion.", c.text_muted, 11.5),
-                            ])
-                            .build(arena),
-                        Button::new(if revealed { "Mask Tokens" } else { "Reveal Tokens" })
-                            .variant(ButtonVariant::Outline)
-                            .size(ControlSize::Sm)
-                            .leading_icon(IconKind::KeyRound)
-                            .on_click(act_toggle(54, 1))
-                            .build(arena, t),
-                    ])
-                    .build(arena),
-                div().col().w_full().gap(8.0).children(key_rows).build(arena),
-                sc_switch_row(
-                    arena,
-                    t,
-                    "Signed Webhook Delivery (HMAC-SHA256)",
-                    "Attach X-Eay-Signature headers to every deployment event.",
-                    webhooks_on,
-                    act_toggle(54, 0),
-                ),
-                sc_switch_row(
-                    arena,
-                    t,
-                    "Enforce Static IP Allowlist",
-                    "Reject API requests outside configured corporate CIDR blocks.",
-                    ip_allow,
-                    act_toggle(54, 2),
-                ),
-            ])
-            .build(arena);
+        let body = ui!(arena, t =>
+            Column(
+                w_full,
+                gap: 14.0,
+                p: 20.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                children: [
+                    Row(
+                        wrap,
+                        w_full,
+                        justify_between,
+                        items_center,
+                        gap: 8.0,
+                        children: [
+                            Column(
+                                gap: 2.0,
+                                children: [
+                                    Text(
+                                        "API Keys & Signing Secrets",
+                                        color: c.text,
+                                        size: 16.0,
+                                        weight: SemiBold,
+                                    ),
+                                    Text(
+                                        "Scoped bearer credentials for CI builds and telemetry ingestion.",
+                                        color: c.text_muted,
+                                        size: 11.5,
+                                    ),
+                                ],
+                            ),
+                            Button(
+                                if revealed { "Mask Tokens" } else { "Reveal Tokens" },
+                                variant: ButtonVariant::Outline,
+                                size: ControlSize::Sm,
+                                leading_icon: IconKind::KeyRound,
+                                on_click: act_toggle(54, 1),
+                            ),
+                        ],
+                    ),
+                    Column(
+                        w_full,
+                        gap: 8.0,
+                        children: [
+                            for &(name, val, seen) in keys.iter() {
+                                Row(
+                                    wrap,
+                                    w_full,
+                                    items_center,
+                                    justify_between,
+                                    gap: 8.0,
+                                    px: 12.0,
+                                    py: 10.0,
+                                    rounded: t.radius.md,
+                                    bg: c.surface,
+                                    border: (1.0, c.border),
+                                    children: [
+                                        Column(
+                                            gap: 2.0,
+                                            children: [
+                                                Text(
+                                                    name,
+                                                    color: c.text,
+                                                    size: 12.5,
+                                                    weight: Medium,
+                                                ),
+                                                Text(
+                                                    val,
+                                                    color: c.accent,
+                                                    size: 11.0,
+                                                    family: Mono,
+                                                ),
+                                            ],
+                                        ),
+                                        Text(seen, color: c.text_muted, size: 11.0),
+                                    ],
+                                )
+                            }
+                        ],
+                    ),
+                    Switch(
+                        "Signed Webhook Delivery (HMAC-SHA256)",
+                        webhooks_on,
+                        description: "Attach X-Eay-Signature headers to every deployment event.",
+                        card: true,
+                        full_width: true,
+                        on_click: act_toggle(54, 0),
+                    ),
+                    Switch(
+                        "Enforce Static IP Allowlist",
+                        ip_allow,
+                        description: "Reject API requests outside configured corporate CIDR blocks.",
+                        card: true,
+                        full_width: true,
+                        on_click: act_toggle(54, 2),
+                    ),
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,
@@ -158,47 +178,60 @@ impl DocsApp {
         let done_count = (0..5u8).filter(|&b| is_on(arena, 55, b)).count();
         let pct = done_count as f32 / STEPS.len() as f32;
 
-        let items: Vec<NodeId> = STEPS
-            .iter()
-            .enumerate()
-            .map(|(i, &lbl)| {
-                let done = is_on(arena, 55, i as u8);
-                sc_check_item(arena, t, lbl, done, act_toggle(55, i as u8))
-            })
-            .collect();
-
-        let body = div()
-            .col()
-            .w_full()
-            .gap(14.0)
-            .p(20.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                div()
-                    .row()
-                    .w_full()
-                    .justify_between()
-                    .items_center()
-                    .children([
-                        div()
-                            .col()
-                            .gap(2.0)
-                            .children([
-                                text_semibold(arena, "Workspace Quickstart Checklist", c.text, 16.0),
-                                text(arena, "Click any step to mark progress — live completion updates automatically.", c.text_muted, 11.5),
-                            ])
-                            .build(arena),
-                        Badge::new(format!("{done_count}/{} Complete", STEPS.len()))
-                            .tone(if done_count == STEPS.len() { BadgeTone::Success } else { BadgeTone::Accent })
-                            .build(arena, t),
-                    ])
-                    .build(arena),
-                sc_bar_spring(arena, t, 0xA55_0001, 8.0, pct.max(0.04)),
-                div().col().w_full().gap(6.0).children(items).build(arena),
-            ])
-            .build(arena);
+        let body = ui!(arena, t =>
+            Column(
+                w_full,
+                gap: 14.0,
+                p: 20.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                children: [
+                    Row(
+                        w_full,
+                        justify_between,
+                        items_center,
+                        children: [
+                            Column(
+                                gap: 2.0,
+                                children: [
+                                    Text(
+                                        "Workspace Quickstart Checklist",
+                                        color: c.text,
+                                        size: 16.0,
+                                        weight: SemiBold,
+                                    ),
+                                    Text(
+                                        "Click any step to mark progress — live completion updates automatically.",
+                                        color: c.text_muted,
+                                        size: 11.5,
+                                    ),
+                                ],
+                            ),
+                            Badge(
+                                format!("{done_count}/{} Complete", STEPS.len()),
+                                tone: if done_count == STEPS.len() {
+                                    BadgeTone::Success
+                                } else {
+                                    BadgeTone::Accent
+                                },
+                            ),
+                        ],
+                    ),
+                    sc_bar_spring(arena, t, 0xA55_0001, 8.0, pct.max(0.04)),
+                    Column(
+                        w_full,
+                        gap: 6.0,
+                        children: [
+                            for (i, &lbl) in STEPS.iter().enumerate() {
+                                let done = is_on(arena, 55, i as u8);
+                                sc_check_item(arena, t, lbl, done, act_toggle(55, i as u8))
+                            }
+                        ],
+                    ),
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,

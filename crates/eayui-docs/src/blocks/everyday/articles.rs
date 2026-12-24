@@ -1,6 +1,7 @@
 //! Articles: a journal front page and a reading view.
 
 use super::*;
+use eayui_components::ui;
 
 pub(super) const FAMILY: Family = &[
     (
@@ -86,19 +87,11 @@ const STORIES: [(usize, &str, &str, &str, u8); 6] = [
 fn journal(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);
     let topic = pick(arena, cx.i, 0, TOPICS.len(), 0);
-    let chips = (0..TOPICS.len())
-        .map(|k| chip(arena, t, TOPICS[k], topic == k, set(cx.i, 0, k)))
-        .collect();
     let mut found = (0..STORIES.len()).filter(|&k| topic == 0 || STORIES[k].0 == topic);
     let lead = found.next().unwrap_or(0);
     let rest: Vec<usize> = found.take(4).collect();
 
     let (kind, title, summary, author, minutes) = STORIES[lead];
-    let who = [
-        face(arena, t, author, 26.0),
-        two_lines(arena, t, author, &format!("{minutes} min read")),
-        save(arena, cx, lead),
-    ];
     let left = vec![
         scenery(
             arena,
@@ -106,21 +99,43 @@ fn journal(arena: &mut UiArena, cx: &Cx) -> NodeId {
             if cx.narrow() { 170.0 } else { 236.0 },
             t.radius.lg,
         ),
-        badge(arena, t, TOPICS[kind], BadgeTone::Accent),
-        text_semibold(arena, title, c.text, 22.0),
-        text(arena, summary, c.text_secondary, 13.5),
-        row(arena, 10.0, who.to_vec()),
+        ui!(arena, t => Badge(TOPICS[kind], tone: BadgeTone::Accent)),
+        ui!(arena, t => Text(title, color: c.text, size: 22.0, weight: SemiBold)),
+        ui!(arena, t => Text(summary, color: c.text_secondary, size: 13.5)),
+        ui!(arena, t =>
+            Row(
+                w_full,
+                items_center,
+                gap: 10.0,
+                children: [
+                    Avatar(author, custom_size: 26.0),
+                    two_lines(arena, t, author, &format!("{minutes} min read")),
+                    save(arena, cx, lead),
+                ],
+            )
+        ),
     ];
-    let mut right = vec![text_medium(arena, "More to read", c.text_muted, 12.0)];
+    let mut right = vec![ui!(arena, t =>
+        Text("More to read", color: c.text_muted, size: 12.0, weight: Medium)
+    )];
     for k in rest {
         let (_, title, _, author, minutes) = STORIES[k];
-        let art = scenery(arena, k, 54.0, t.radius.md);
-        let kids = vec![
-            div().w(72.0).shrink_0().child(art).build(arena),
-            two_lines(arena, t, title, &format!("{author} · {minutes} min")),
-            save(arena, cx, k),
-        ];
-        right.push(row(arena, 12.0, kids));
+        right.push(ui!(arena, t =>
+            Row(
+                w_full,
+                items_center,
+                gap: 12.0,
+                children: [
+                    Container(
+                        w: 72.0,
+                        shrink_0,
+                        child: scenery(arena, k, 54.0, t.radius.md),
+                    ),
+                    two_lines(arena, t, title, &format!("{author} · {minutes} min")),
+                    save(arena, cx, k),
+                ],
+            )
+        ));
         right.push(rule(arena, t));
     }
     let kids = vec![
@@ -131,7 +146,19 @@ fn journal(arena: &mut UiArena, cx: &Cx) -> NodeId {
             "Stories about making, moving and eating well. New on Thursdays.",
             26.0,
         ),
-        wrapped(arena, 8.0, chips),
+        ui!(arena, t =>
+            Row(
+                wrap,
+                w_full,
+                items_center,
+                gap: 8.0,
+                children: [
+                    for k in 0..TOPICS.len() {
+                        chip(arena, t, TOPICS[k], topic == k, set(cx.i, 0, k))
+                    }
+                ],
+            )
+        ),
         split(arena, cx, (left, 1.25), (right, 1.0)),
     ];
     page(arena, cx, kids)
@@ -140,16 +167,15 @@ fn journal(arena: &mut UiArena, cx: &Cx) -> NodeId {
 /// Bookmark toggle of story `k`.
 fn save(arena: &mut UiArena, cx: &Cx, k: usize) -> NodeId {
     let on = flag(arena, cx.i, 8 + k as u64, k == 1);
-    Button::new(if on { "Saved" } else { "Save" })
-        .variant(if on {
-            ButtonVariant::Secondary
-        } else {
-            ButtonVariant::Ghost
-        })
-        .size(ButtonSize::Xs)
-        .leading_icon(IconKind::Bookmark)
-        .on_click(toggle(cx.i, 8 + k as u64))
-        .build(arena, cx.t)
+    ui!(arena, cx.t =>
+        Button(
+            if on { "Saved" } else { "Save" },
+            variant: if on { ButtonVariant::Secondary } else { ButtonVariant::Ghost },
+            size: ButtonSize::Xs,
+            leading_icon: IconKind::Bookmark,
+            on_click: toggle(cx.i, 8 + k as u64),
+        )
+    )
 }
 
 const PARTS: [(&str, &str); 3] = [
@@ -172,53 +198,71 @@ fn reader(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let size = pick(arena, cx.i, 0, 3, 1);
     let part = pick(arena, cx.i, 1, PARTS.len(), 0);
     let body = [13.5, 15.0, 17.5][size];
-    let sizes = eayui_components::SegmentedControl::new(
-        ["Small", "Normal", "Large"]
-            .iter()
-            .enumerate()
-            .map(|(k, l)| eayui_components::SegmentOption::new(l, set(cx.i, 0, k))),
-        size,
-    )
-    .size(eayui_components::SegmentedSize::Sm)
-    .build(arena, t);
-
-    let mut contents = vec![text_medium(arena, "In this story", c.text_muted, 12.0)];
-    for (k, (name, _)) in PARTS.iter().enumerate() {
-        contents.push(super::super::navbar::link(
-            arena,
-            t,
-            name,
-            part == k,
-            set(cx.i, 1, k),
-        ));
-    }
-    let author = vec![
-        face(arena, t, "Tobias Wren", 34.0),
-        two_lines(arena, t, "Tobias Wren", "Writes about tools and sound"),
-    ];
-    let author = row(arena, 10.0, author);
     let left = vec![
-        div().col().gap(4.0).children(contents).build(arena),
-        panel(arena, t, 10.0, vec![author]),
-        muted(arena, t, "Text size"),
-        div().row().child(sizes).build(arena),
+        ui!(arena, t =>
+            Column(
+                gap: 4.0,
+                children: [
+                    Text("In this story", color: c.text_muted, size: 12.0, weight: Medium),
+                    for (k, (name, _)) in PARTS.iter().enumerate() {
+                        super::super::navbar::link(arena, t, name, part == k, set(cx.i, 1, k))
+                    }
+                ],
+            )
+        ),
+        ui!(arena, t =>
+            Column(
+                w_full,
+                p: 16.0,
+                gap: 10.0,
+                rounded: t.radius.lg,
+                bg: c.surface,
+                border: (1.0, c.border),
+                children: [
+                    Row(
+                        w_full,
+                        items_center,
+                        gap: 10.0,
+                        children: [
+                            Avatar("Tobias Wren", custom_size: 34.0),
+                            two_lines(arena, t, "Tobias Wren", "Writes about tools and sound"),
+                        ],
+                    ),
+                ],
+            )
+        ),
+        ui!(arena, t => Text("Text size", color: c.text_muted, size: 12.0)),
+        ui!(arena, t =>
+            Row(
+                child: eayui_components::SegmentedControl::new(
+                    ["Small", "Normal", "Large"]
+                        .iter()
+                        .enumerate()
+                        .map(|(k, l)| eayui_components::SegmentOption::new(l, set(cx.i, 0, k))),
+                    size,
+                )
+                .size(eayui_components::SegmentedSize::Sm),
+            )
+        ),
     ];
 
     let mut right = vec![
-        badge(arena, t, "Craft", BadgeTone::Accent),
-        text_semibold(
-            arena,
-            "How a bell founder tunes by ear",
-            c.text,
-            body + 11.0,
+        ui!(arena, t => Badge("Craft", tone: BadgeTone::Accent)),
+        ui!(arena, t =>
+            Text(
+                "How a bell founder tunes by ear",
+                color: c.text,
+                size: body + 11.0,
+                weight: SemiBold,
+            )
         ),
         scenery(arena, 4, 150.0, t.radius.lg),
     ];
     for (k, (name, copy)) in PARTS.iter().enumerate() {
         let on = part == k;
         let ink = if on { c.text } else { c.text_secondary };
-        right.push(text_semibold(arena, *name, c.text, body + 2.0));
-        right.push(text(arena, *copy, ink, body));
+        right.push(ui!(arena, t => Text(*name, color: c.text, size: body + 2.0, weight: SemiBold)));
+        right.push(ui!(arena, t => Text(*copy, color: ink, size: body)));
     }
     let kids = vec![split(arena, cx, (left, 0.5), (right, 1.2))];
     page(arena, cx, kids)

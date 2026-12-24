@@ -1,7 +1,7 @@
 //! Release notes: a filtered stream and a page for one version.
 
 use super::*;
-use eayui_components::{Checkbox, SegmentOption, SegmentedControl};
+use eayui_components::{Checkbox, SegmentOption, SegmentedControl, ui};
 
 pub(super) const FAMILY: Family = &[
     (
@@ -77,9 +77,6 @@ fn stream(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let shown: Vec<bool> = (0..KINDS.len())
         .map(|k| flag(arena, cx.i, k as u64, true))
         .collect();
-    let chips = (0..KINDS.len())
-        .map(|k| chip(arena, t, KINDS[k].0, shown[k], toggle(cx.i, k as u64)))
-        .collect();
     let mut kids = vec![
         heading(
             arena,
@@ -88,55 +85,82 @@ fn stream(arena: &mut UiArena, cx: &Cx) -> NodeId {
             "Larder, the recipe box that remembers.",
             24.0,
         ),
-        wrapped(arena, 8.0, chips),
+        ui!(arena, t =>
+            Row(
+                wrap,
+                w_full,
+                items_center,
+                gap: 8.0,
+                children: [
+                    for k in 0..KINDS.len() {
+                        chip(arena, t, KINDS[k].0, shown[k], toggle(cx.i, k as u64))
+                    }
+                ],
+            )
+        ),
     ];
     for (version, date, headline, lines) in RELEASES {
-        let mut body = vec![text_semibold(arena, headline, c.text, 16.0)];
+        let mut body = vec![ui!(arena, t =>
+            Text(headline, color: c.text, size: 16.0, weight: SemiBold)
+        )];
         for (kind, line) in lines.iter().filter(|(kind, _)| shown[*kind]) {
             let (label, tone) = KINDS[*kind];
-            let tag = badge(arena, t, label, tone);
-            let tag = div().row().w(62.0).shrink_0().child(tag).build(arena);
-            let line = text(arena, *line, c.text_secondary, 13.5);
-            let line = column(arena, 1.0, 0.0, vec![line]);
-            body.push(row(arena, 8.0, vec![tag, line]));
+            body.push(ui!(arena, t =>
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 8.0,
+                    children: [
+                        Row(w: 62.0, shrink_0, child: Badge(label, tone: tone)),
+                        Column(
+                            grow: 1.0,
+                            basis_0,
+                            min_w: 0.0,
+                            gap: 0.0,
+                            children: [
+                                Text(*line, color: c.text_secondary, size: 13.5),
+                            ],
+                        ),
+                    ],
+                )
+            ));
         }
         if body.len() == 1 {
             continue;
         }
-        let when = [
-            text_semibold(arena, version, c.text, 15.0),
-            muted(arena, t, date),
-        ];
-        let when = div()
-            .col()
-            .w(56.0)
-            .shrink_0()
-            .gap(2.0)
-            .children(when)
-            .build(arena);
-        let rail = div()
-            .col()
-            .grow(1.0)
-            .basis_0()
-            .min_w(0.0)
-            .gap(10.0)
-            .pl(18.0)
-            .pb(8.0)
-            .border_sides(eayui_core::BorderSides::only(0.0, 0.0, 0.0, 2.0, c.border))
-            .children(body)
-            .build(arena);
-        kids.push(
-            div()
-                .row()
-                .w_full()
-                .items_stretch()
-                .gap(12.0)
-                .children([when, rail])
-                .build(arena),
-        );
+        kids.push(ui!(arena, t =>
+            Row(
+                w_full,
+                items_stretch,
+                gap: 12.0,
+                children: [
+                    Column(
+                        w: 56.0,
+                        shrink_0,
+                        gap: 2.0,
+                        children: [
+                            Text(version, color: c.text, size: 15.0, weight: SemiBold),
+                            Text(date, color: c.text_muted, size: 12.0),
+                        ],
+                    ),
+                    Column(
+                        grow: 1.0,
+                        basis_0,
+                        min_w: 0.0,
+                        gap: 10.0,
+                        pl: 18.0,
+                        pb: 8.0,
+                        border_sides: eayui_core::BorderSides::only(0.0, 0.0, 0.0, 2.0, c.border),
+                        children: [..body],
+                    ),
+                ],
+            )
+        ));
     }
     if shown.iter().all(|s| !s) {
-        kids.push(muted(arena, t, "Turn on a filter to see changes."));
+        kids.push(ui!(arena, t =>
+            Text("Turn on a filter to see changes.", color: c.text_muted, size: 12.0)
+        ));
     }
     page(arena, cx, kids)
 }
@@ -186,53 +210,54 @@ fn upgrade(arena: &mut UiArena, cx: &Cx) -> NodeId {
         .iter()
         .enumerate()
         .map(|(k, u)| SegmentOption::new(u.0, set(cx.i, 0, k)));
-    let tabs = SegmentedControl::new(tabs, at).build(arena, t);
     let mut left = 0;
     let mut kids = vec![
         heading(arena, t, &format!("Move to Larder {version}"), note, 20.0),
-        div().row().child(tabs).build(arena),
+        ui!(arena, t => Row(child: SegmentedControl(tabs, at))),
     ];
     for (k, (title, sub)) in steps.iter().enumerate() {
         let slot = (4 + at * 4 + k) as u64;
         let on = flag(arena, cx.i, slot, k == 0);
         left += usize::from(!on);
-        kids.push(
+        kids.push(ui!(arena, t =>
             Checkbox::from_bool(on)
                 .label(*title)
                 .description(*sub)
                 .card(true)
                 .full_width(true)
                 .on_click(toggle(cx.i, slot))
-                .build(arena, t),
-        );
+        ));
     }
-    let command = text_mono(
-        arena,
-        format!("larder upgrade --to {}", version.replace(' ', "-")),
-        c.text,
-        12.5,
-    );
-    kids.push(
-        div()
-            .row()
-            .w_full()
-            .p(12.0)
-            .rounded(t.radius.md)
-            .bg(c.elevated)
-            .child(command)
-            .build(arena),
-    );
+    kids.push(ui!(arena, t =>
+        Row(
+            w_full,
+            p: 12.0,
+            rounded: t.radius.md,
+            bg: c.elevated,
+            child: Text(
+                format!("larder upgrade --to {}", version.replace(' ', "-")),
+                color: c.text,
+                size: 12.5,
+                family: Mono,
+            ),
+        )
+    ));
     let label = match left {
         0 => "Ready to upgrade".to_string(),
         1 => "One step left".to_string(),
         n => format!("{n} steps left"),
     };
-    kids.push(
-        Button::new(label)
-            .full_width(true)
-            .disabled(left > 0)
-            .build(arena, t),
+    kids.push(ui!(arena, t => Button(label, full_width: true, disabled: left > 0)));
+    let card = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 14.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [..kids],
+        )
     );
-    let card = panel(arena, t, 14.0, kids);
     over_page(arena, cx, 500.0, card)
 }

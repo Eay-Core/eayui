@@ -6,11 +6,10 @@ use crate::blocks::catalog::BlockCategory;
 use crate::blocks::catalog::{BLOCKS, BlockEntry, block_matches_query};
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, SegmentOption,
-    SegmentedControl, SegmentedSize, Separator,
+    SegmentedControl, SegmentedSize, Separator, ui,
 };
 use eayui_core::{
-    AccessRole, Accessible, Action, CursorStyle, NodeId, UiArena, auto_set_action, div, text,
-    text_bold, text_medium, text_mono, text_no_wrap, text_semibold,
+    AccessRole, Accessible, Action, CursorStyle, NodeId, UiArena, auto_set_action, text_no_wrap,
 };
 
 /// Blocks of one category on the full gallery page.
@@ -69,116 +68,105 @@ impl DocsApp {
             }
             salt |= (cat.index() as u64 + 1) << 8;
         }
-
-        let mut header_left = Vec::new();
-        if !self.blocks.sidebar_open && arena.viewport_width >= 820.0 {
-            header_left.push(
-                div()
-                    .row()
-                    .w(28.0)
-                    .h(28.0)
-                    .shrink_0()
-                    .items_center()
-                    .justify_center()
-                    .rounded(t.radius.sm)
-                    .border(1.0, c.border)
-                    .hover_bg(c.hover)
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::ExplorerBlockMsg::BlocksToggleSidebar,
-                    ))
-                    .child(
-                        Icon::new(IconKind::PanelLeftOpen)
-                            .size(14.0)
-                            .color(c.text_muted)
-                            .build(arena, t),
-                    )
-                    .build(arena),
-            );
-        }
         let heading_str = active_cat.map_or_else(
             || "All Blocks".to_string(),
             |cat| format!("{} Blocks", cat.label()),
         );
-        header_left.push(text_bold(arena, heading_str, c.text, 30.0));
-        header_left.push(
-            Badge::new(format!("{} templates", matching.len()))
-                .tone(BadgeTone::Accent)
-                .build(arena, t),
-        );
-        if active_cat.is_some() {
-            header_left.push(
-                Button::new(format!("Show all {}", BLOCKS.len()))
-                    .variant(ButtonVariant::Outline)
-                    .size(ControlSize::Sm)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::ExplorerBlockMsg::BlocksShowAll,
-                    ))
-                    .build(arena, t),
-            );
-        }
-
-        let title = div()
-            .row()
-            .wrap()
-            .items_center()
-            .gap(10.0)
-            .children(header_left)
-            .build(arena);
         let views = View::ALL.iter().enumerate().map(|(i, (_, label, icon))| {
             let set = Action::from_id(auto_set_action(VIEW_KEY, i as u16));
             SegmentOption::new(label, set).icon(*icon)
         });
-        let views = SegmentedControl::new(views, view as usize)
-            .size(SegmentedSize::Sm)
-            .build(arena, t);
-        let title_row = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .gap(10.0)
-            .children([title, views])
-            .build(arena);
-        let subtitle = text(
-            arena,
-            "Screens and sections to copy into your app. Each one works: open it to try it, resize it and take its code.",
-            c.text_muted,
-            14.0,
+        let title_row = ui!(arena, t =>
+            Row(
+                wrap,
+                w_full,
+                items_center,
+                justify_between,
+                gap: 10.0,
+                children: [
+                    Row(
+                        wrap,
+                        items_center,
+                        gap: 10.0,
+                        children: [
+                            if !self.blocks.sidebar_open && arena.viewport_width >= 820.0 {
+                                Row(
+                                    w: 28.0,
+                                    h: 28.0,
+                                    shrink_0,
+                                    items_center,
+                                    justify_center,
+                                    rounded: t.radius.sm,
+                                    border: (1.0, c.border),
+                                    hover_bg: c.hover,
+                                    cursor: CursorStyle::Pointer,
+                                    on_click: crate::Msg::from(
+                                        crate::block_msg::ExplorerBlockMsg::BlocksToggleSidebar,
+                                    ),
+                                    child: Icon(
+                                        IconKind::PanelLeftOpen,
+                                        size: 14.0,
+                                        color: c.text_muted,
+                                    ),
+                                )
+                            }
+                            Text(heading_str, color: c.text, size: 30.0, weight: Bold),
+                            Badge(format!("{} templates", matching.len()), tone: BadgeTone::Accent),
+                            if active_cat.is_some() {
+                                Button(
+                                    format!("Show all {}", BLOCKS.len()),
+                                    variant: ButtonVariant::Outline,
+                                    size: ControlSize::Sm,
+                                    on_click: crate::Msg::from(
+                                        crate::block_msg::ExplorerBlockMsg::BlocksShowAll,
+                                    ),
+                                )
+                            }
+                        ],
+                    ),
+                    SegmentedControl(views, view as usize, size: SegmentedSize::Sm),
+                ],
+            )
+        );
+        let subtitle = ui!(arena, t =>
+            Text(
+                "Screens and sections to copy into your app. Each one works: open it to try it, resize it and take its code.",
+                color: c.text_muted,
+                size: 14.0,
+            )
         );
 
         let mut sections = vec![title_row, subtitle];
         sections.extend(chips);
         sections.push(Separator::horizontal().build(arena, t));
         if matching.is_empty() {
-            sections.push(
-                div()
-                    .col()
-                    .w_full()
-                    .items_center()
-                    .gap(10.0)
-                    .py(36.0)
-                    .rounded(t.radius.lg)
-                    .bg(c.surface)
-                    .border(1.0, c.border)
-                    .children([
-                        text_semibold(
-                            arena,
+            sections.push(ui!(arena, t =>
+                Column(
+                    w_full,
+                    items_center,
+                    gap: 10.0,
+                    py: 36.0,
+                    rounded: t.radius.lg,
+                    bg: c.surface,
+                    border: (1.0, c.border),
+                    children: [
+                        Text(
                             format!("No blocks found for \"{}\"", query),
-                            c.text,
-                            15.0,
+                            color: c.text,
+                            size: 15.0,
+                            weight: SemiBold,
                         ),
-                        Button::new("Clear filter")
-                            .variant(ButtonVariant::Outline)
-                            .size(ControlSize::Sm)
-                            .on_click(crate::Msg::from(
+                        Button(
+                            "Clear filter",
+                            variant: ButtonVariant::Outline,
+                            size: ControlSize::Sm,
+                            on_click: crate::Msg::from(
                                 crate::block_msg::ExplorerBlockMsg::BlocksClearSearch,
-                            ))
-                            .build(arena, t),
-                    ])
-                    .build(arena),
-            );
+                            ),
+                        ),
+                    ],
+                )
+            ));
         } else {
             // The full gallery shows the start of each category, a category shows all of its
             // blocks by subgroup. Subgroups of one block each, and search results, share a grid.
@@ -216,13 +204,7 @@ impl DocsApp {
             }
         }
 
-        div()
-            .col()
-            .w_full()
-            .gap(16.0)
-            .pb(48.0)
-            .children(sections)
-            .build(arena)
+        ui!(arena, t => Column(w_full, gap: 16.0, pb: 48.0, children: [..sections]))
     }
 
     /// A category heading, with a way to see all of its blocks when some are `hidden`.
@@ -255,24 +237,26 @@ impl DocsApp {
         end: Option<NodeId>,
     ) -> NodeId {
         let c = &self.theme.colors;
-        let name = text_semibold(arena, name, c.text, 18.0);
-        let count = text_mono(arena, count.to_string(), c.text_muted, 12.0);
-        let label = div()
-            .row()
-            .items_center()
-            .gap(8.0)
-            .children([name, count])
-            .build(arena);
-        div()
-            .row()
-            .w_full()
-            .h(32.0)
-            .mt(12.0)
-            .items_center()
-            .justify_between()
-            .child(label)
-            .children(end)
-            .build(arena)
+        ui!(arena =>
+            Row(
+                w_full,
+                h: 32.0,
+                mt: 12.0,
+                items_center,
+                justify_between,
+                children: [
+                    Row(
+                        items_center,
+                        gap: 8.0,
+                        children: [
+                            Text(name, color: c.text, size: 18.0, weight: SemiBold),
+                            Text(count.to_string(), color: c.text_muted, size: 12.0, family: Mono),
+                        ],
+                    ),
+                    ..end,
+                ],
+            )
+        )
     }
 
     /// Chips that narrow category `cat` to one subgroup, and the chosen one.
@@ -293,40 +277,43 @@ impl DocsApp {
         let key = SUBGROUP_KEY + cat.index() as u64;
         let active = arena.auto_int(key, 0, 0, groups.len() as i64) as usize;
         let all = std::iter::once(("All", blocks.len()));
-        let chips: Vec<NodeId> = all
-            .chain(groups.iter().copied())
-            .enumerate()
-            .map(|(i, (name, count))| {
-                let on = i == active;
-                let color = if on { c.text } else { c.text_secondary };
-                let label = text_medium(arena, name, color, 12.0);
-                let count = text_mono(arena, count.to_string(), c.text_muted, 11.0);
-                let access = Accessible::new(AccessRole::Button, name).selected(on);
-                div()
-                    .row()
-                    .shrink_0()
-                    .items_center()
-                    .gap(6.0)
-                    .px(12.0)
-                    .py(6.0)
-                    .rounded(t.radius.full)
-                    .bg(if on { c.elevated } else { c.surface })
-                    .border(1.0, if on { c.border_strong } else { c.border })
-                    .hover_bg(c.hover)
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(Action::from_id(auto_set_action(key, i as u16)))
-                    .accessible(access)
-                    .children([text_no_wrap(arena, label), count])
-                    .build(arena)
-            })
-            .collect();
-        let row = div()
-            .row()
-            .wrap()
-            .w_full()
-            .gap(8.0)
-            .children(chips)
-            .build(arena);
+        let row = ui!(arena, t =>
+            Row(
+                wrap,
+                w_full,
+                gap: 8.0,
+                children: [
+                    for (i, (name, count)) in all.chain(groups.iter().copied()).enumerate() {
+                        let on = i == active;
+                        let color = if on { c.text } else { c.text_secondary };
+                        let access = Accessible::new(AccessRole::Button, name).selected(on);
+                        Row(
+                            shrink_0,
+                            items_center,
+                            gap: 6.0,
+                            px: 12.0,
+                            py: 6.0,
+                            rounded: t.radius.full,
+                            bg: if on { c.elevated } else { c.surface },
+                            border: (1.0, if on { c.border_strong } else { c.border }),
+                            hover_bg: c.hover,
+                            cursor: CursorStyle::Pointer,
+                            on_click: Action::from_id(auto_set_action(key, i as u16)),
+                            accessible: access,
+                            children: [
+                                Text(name, color: color, size: 12.0, weight: Medium, no_wrap),
+                                Text(
+                                    count.to_string(),
+                                    color: c.text_muted,
+                                    size: 11.0,
+                                    family: Mono,
+                                ),
+                            ],
+                        )
+                    }
+                ],
+            )
+        );
         let chosen = active.checked_sub(1).map(|i| (i, groups[i].0));
         (Some(row), chosen)
     }
@@ -362,19 +349,11 @@ impl DocsApp {
                 .map(|b| self.render_block_overview_card(arena, b, size, live, small))
                 .collect();
             while kids.len() < cols {
-                kids.push(div().grow(1.0).basis(0.0).min_w(0.0).build(arena));
+                kids.push(ui!(arena => Container(grow: 1.0, basis: 0.0, min_w: 0.0)));
             }
-            rows.push(
-                div()
-                    .row()
-                    .w_full()
-                    .gap(GAP)
-                    .anchor(anchor)
-                    .children(kids)
-                    .build(arena),
-            );
+            rows.push(ui!(arena => Row(w_full, gap: GAP, anchor: anchor, children: [..kids])));
         }
-        div().col().w_full().gap(GAP).children(rows).build(arena)
+        ui!(arena => Column(w_full, gap: GAP, children: [..rows]))
     }
 
     fn render_block_overview_card(
@@ -386,49 +365,56 @@ impl DocsApp {
         small: bool,
     ) -> NodeId {
         let c = &self.theme.colors;
-        let picture = self.render_block_miniature(arena, b, size, live);
-        let subgroup = text(arena, b.subgroup, c.text_muted, 11.5);
+        let subgroup = ui!(arena => Text(b.subgroup, color: c.text_muted, size: 11.5));
         let words = if small {
-            [text_medium(arena, b.short_name, c.text, 13.0), subgroup]
+            [
+                ui!(arena => Text(b.short_name, color: c.text, size: 13.0, weight: Medium)),
+                subgroup,
+            ]
         } else {
-            let title = text_semibold(arena, b.title, c.text, 14.0);
-            let title = div().grow(1.0).min_w(0.0).child(title).build(arena);
-            let head = div()
-                .row()
-                .w_full()
-                .items_center()
-                .gap(10.0)
-                .children([title, text_no_wrap(arena, subgroup)])
-                .build(arena);
-            [head, text(arena, b.summary, c.text_muted, 12.5)]
+            let head = ui!(arena =>
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 10.0,
+                    children: [
+                        Container(
+                            grow: 1.0,
+                            min_w: 0.0,
+                            child: Text(b.title, color: c.text, size: 14.0, weight: SemiBold),
+                        ),
+                        text_no_wrap(arena, subgroup),
+                    ],
+                )
+            );
+            [
+                head,
+                ui!(arena => Text(b.summary, color: c.text_muted, size: 12.5)),
+            ]
         };
-        let words = div()
-            .col()
-            .w_full()
-            .gap(4.0)
-            .px(4.0)
-            .pb(4.0)
-            .children(words)
-            .build(arena);
-        div()
-            .col()
-            .grow(1.0)
-            .basis(0.0)
-            .min_w(0.0)
-            .gap(10.0)
-            .p(CARD_PAD)
-            .rounded(self.theme.radius.lg)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .hover_bg(c.elevated)
-            .hover_lift(2.0)
-            .cursor(CursorStyle::Pointer)
-            .on_click(crate::Msg::from(
-                crate::block_msg::ExplorerBlockMsg::BlocksSelectBase(b.index),
-            ))
-            .accessible(Accessible::new(AccessRole::Button, b.title))
-            .children([picture, words])
-            .build(arena)
+        ui!(arena =>
+            Column(
+                grow: 1.0,
+                basis: 0.0,
+                min_w: 0.0,
+                gap: 10.0,
+                p: CARD_PAD,
+                rounded: self.theme.radius.lg,
+                bg: c.surface,
+                border: (1.0, c.border),
+                hover_bg: c.elevated,
+                hover_lift: 2.0,
+                cursor: CursorStyle::Pointer,
+                on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksSelectBase(
+                    b.index,
+                )),
+                accessible: Accessible::new(AccessRole::Button, b.title),
+                children: [
+                    self.render_block_miniature(arena, b, size, live),
+                    Column(w_full, gap: 4.0, px: 4.0, pb: 4.0, children: [..words]),
+                ],
+            )
+        )
     }
 
     /// One line per block, without pictures.
@@ -439,39 +425,40 @@ impl DocsApp {
             if !rows.is_empty() {
                 rows.push(Separator::horizontal().build(arena, t));
             }
-            let title = text_medium(arena, b.title, c.text, 13.5);
-            let subgroup = text(arena, b.subgroup, c.text_muted, 12.0);
-            let title = div().grow(1.0).min_w(0.0).child(title).build(arena);
-            let arrow = Icon::new(IconKind::ChevronRight)
-                .size(14.0)
-                .color(c.text_muted)
-                .build(arena, t);
-            rows.push(
-                div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .gap(10.0)
-                    .px(14.0)
-                    .py(11.0)
-                    .hover_bg(c.elevated)
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::ExplorerBlockMsg::BlocksSelectBase(b.index),
-                    ))
-                    .accessible(Accessible::new(AccessRole::Button, b.title))
-                    .children([title, text_no_wrap(arena, subgroup), arrow])
-                    .build(arena),
-            );
+            rows.push(ui!(arena, t =>
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 10.0,
+                    px: 14.0,
+                    py: 11.0,
+                    hover_bg: c.elevated,
+                    cursor: CursorStyle::Pointer,
+                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksSelectBase(
+                        b.index,
+                    )),
+                    accessible: Accessible::new(AccessRole::Button, b.title),
+                    children: [
+                        Container(
+                            grow: 1.0,
+                            min_w: 0.0,
+                            child: Text(b.title, color: c.text, size: 13.5, weight: Medium),
+                        ),
+                        Text(b.subgroup, color: c.text_muted, size: 12.0, no_wrap),
+                        Icon(IconKind::ChevronRight, size: 14.0, color: c.text_muted),
+                    ],
+                )
+            ));
         }
-        div()
-            .col()
-            .w_full()
-            .rounded(t.radius.lg)
-            .clip()
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .children(rows)
-            .build(arena)
+        ui!(arena, t =>
+            Column(
+                w_full,
+                rounded: t.radius.lg,
+                clip,
+                bg: c.surface,
+                border: (1.0, c.border),
+                children: [..rows],
+            )
+        )
     }
 }

@@ -12,10 +12,8 @@ pub(crate) mod offcanvas;
 pub(crate) mod right_side;
 
 use crate::blocks::catalog::{BlockCategory, BlockEntry};
-use eayui_components::{Icon, IconKind};
-use eayui_core::{
-    CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap, text_semibold,
-};
+use eayui_components::{Icon, IconKind, ui};
+use eayui_core::{CursorStyle, EayTheme, NodeId, UiArena};
 
 const SV_FAQ_THEME: (&str, &str) = (
     "How do these sidebar variants adapt to Liquid Glass and NamedTheme presets?",
@@ -134,26 +132,25 @@ pub(in crate::blocks::sidebar) fn pill_btn(
     action: impl Into<eayui_core::Action>,
 ) -> NodeId {
     let c = &t.colors;
-    let lbl = text_medium(
-        arena,
-        label,
-        if active { c.text } else { c.text_muted },
-        11.5,
-    );
-    let mut btn = div()
-        .row()
-        .items_center()
-        .px(9.0)
-        .py(4.5)
-        .rounded(t.radius.sm)
-        .hover_bg(c.elevated)
-        .cursor(CursorStyle::Pointer)
-        .on_click(action)
-        .child(text_no_wrap(arena, lbl));
-    if active {
-        btn = btn.bg(c.elevated).border(1.0, c.border);
-    }
-    btn.build(arena)
+    ui!(arena, t =>
+        Row(
+            items_center,
+            px: 9.0,
+            py: 4.5,
+            rounded: t.radius.sm,
+            hover_bg: c.elevated,
+            cursor: CursorStyle::Pointer,
+            on_click: action,
+            if active { bg: c.elevated, border: (1.0, c.border) },
+            child: Text(
+                label,
+                color: if active { c.text } else { c.text_muted },
+                size: 11.5,
+                weight: Medium,
+                no_wrap,
+            ),
+        )
+    )
 }
 
 pub(in crate::blocks::sidebar) fn icon_toggle_btn(
@@ -163,25 +160,21 @@ pub(in crate::blocks::sidebar) fn icon_toggle_btn(
     action: impl Into<eayui_core::Action>,
 ) -> NodeId {
     let c = &t.colors;
-    div()
-        .row()
-        .w(26.0)
-        .h(26.0)
-        .shrink_0()
-        .items_center()
-        .justify_center()
-        .rounded(t.radius.sm)
-        .border(1.0, c.border)
-        .hover_bg(c.elevated)
-        .cursor(CursorStyle::Pointer)
-        .on_click(action)
-        .child(
-            Icon::new(icon)
-                .size(13.5)
-                .color(c.text_muted)
-                .build(arena, t),
+    ui!(arena, t =>
+        Row(
+            w: 26.0,
+            h: 26.0,
+            shrink_0,
+            items_center,
+            justify_center,
+            rounded: t.radius.sm,
+            border: (1.0, c.border),
+            hover_bg: c.elevated,
+            cursor: CursorStyle::Pointer,
+            on_click: action,
+            child: Icon(icon, size: 13.5, color: c.text_muted),
         )
-        .build(arena)
+    )
 }
 
 pub(in crate::blocks::sidebar) fn mini_metric(
@@ -192,20 +185,21 @@ pub(in crate::blocks::sidebar) fn mini_metric(
     sub: &str,
 ) -> NodeId {
     let c = &t.colors;
-    div()
-        .col()
-        .grow(1.0)
-        .basis(0.0)
-        .min_w(130.0)
-        .gap(4.0)
-        .p(12.0)
-        .rounded(t.radius.md)
-        .bg(c.surface)
-        .border(1.0, c.border)
-        .children([
-            text(arena, k, c.text_muted, 11.0),
-            text_semibold(arena, v, c.text, 16.0),
-            text(arena, sub, c.text_muted, 10.5),
-        ])
-        .build(arena)
+    ui!(arena, t =>
+        Column(
+            grow: 1.0,
+            basis: 0.0,
+            min_w: 130.0,
+            gap: 4.0,
+            p: 12.0,
+            rounded: t.radius.md,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Text(k, color: c.text_muted, size: 11.0),
+                Text(v, color: c.text, size: 16.0, weight: SemiBold),
+                Text(sub, color: c.text_muted, size: 10.5),
+            ],
+        )
+    )
 }

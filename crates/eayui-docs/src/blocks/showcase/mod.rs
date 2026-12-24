@@ -6,6 +6,7 @@ mod app_blocks_a;
 mod app_blocks_b;
 mod app_entries;
 mod command_stats;
+mod control_center;
 mod cta;
 mod empty_states;
 mod features_faq;
@@ -14,17 +15,15 @@ mod marketing_entries;
 mod nav_banners;
 mod pricing_billing;
 mod settings_onboarding;
+mod stats;
 mod testimonials;
 
 use crate::DocsApp;
 use crate::blocks::catalog::BlockEntry;
 use crate::blocks::explorer::BlockMeta;
 use crate::blocks::navbar::{flag, pick, set, toggle};
-use eayui_components::{Checkbox, Switch};
-use eayui_core::{
-    Action, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap,
-    text_semibold,
-};
+use eayui_components::{Checkbox, ui};
+use eayui_core::{Action, CursorStyle, EayTheme, NodeId, UiArena};
 
 /// The selected tab or filter of `block`.
 fn tab(arena: &mut UiArena, block: usize) -> usize {
@@ -138,28 +137,28 @@ pub(super) fn sc_pill(
             if active { 1.0 } else { 0.0 },
         )
         .clamp(0.0, 1.0);
-    let lbl = text_medium(
-        arena,
-        label,
-        if active { c.text } else { c.text_muted },
-        11.5,
-    );
-    let mut b = div()
-        .row()
-        .items_center()
-        .px(10.0)
-        .py(5.0)
-        .rounded(t.radius.sm)
-        .hover_bg(c.elevated)
-        .cursor(CursorStyle::Pointer)
-        .on_click(action)
-        .child(text_no_wrap(arena, lbl));
-    if sp > 0.02 {
-        b = b
-            .bg(c.elevated.with_alpha(sp))
-            .border(1.0, c.border_strong.with_alpha(sp));
-    }
-    b.build(arena)
+    ui!(arena, t =>
+        Row(
+            items_center,
+            px: 10.0,
+            py: 5.0,
+            rounded: t.radius.sm,
+            hover_bg: c.elevated,
+            cursor: CursorStyle::Pointer,
+            on_click: action,
+            if sp > 0.02 {
+                bg: c.elevated.with_alpha(sp),
+                border: (1.0, c.border_strong.with_alpha(sp)),
+            },
+            child: Text(
+                label,
+                color: if active { c.text } else { c.text_muted },
+                size: 11.5,
+                weight: Medium,
+                no_wrap,
+            ),
+        )
+    )
 }
 
 pub(super) fn sc_metric(
@@ -170,38 +169,23 @@ pub(super) fn sc_metric(
     delta: &str,
 ) -> NodeId {
     let c = &t.colors;
-    div()
-        .col()
-        .grow(1.0)
-        .basis(0.0)
-        .min_w(130.0)
-        .gap(4.0)
-        .p(14.0)
-        .rounded(t.radius.md)
-        .bg(c.surface)
-        .border(1.0, c.border)
-        .children([
-            text(arena, label, c.text_muted, 11.0),
-            text_semibold(arena, value, c.text, 18.0),
-            text(arena, delta, c.accent, 11.0),
-        ])
-        .build(arena)
-}
-
-pub(super) fn sc_switch_row(
-    arena: &mut UiArena,
-    t: &EayTheme,
-    title: &str,
-    desc: &str,
-    on: bool,
-    action: Action,
-) -> NodeId {
-    Switch::new(title, on)
-        .description(desc)
-        .card(true)
-        .full_width(true)
-        .on_click(action)
-        .build(arena, t)
+    ui!(arena, t =>
+        Column(
+            grow: 1.0,
+            basis: 0.0,
+            min_w: 130.0,
+            gap: 4.0,
+            p: 14.0,
+            rounded: t.radius.md,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Text(label, color: c.text_muted, size: 11.0),
+                Text(value, color: c.text, size: 18.0, weight: SemiBold),
+                Text(delta, color: c.accent, size: 11.0),
+            ],
+        )
+    )
 }
 
 pub(super) fn sc_check_item(
@@ -224,23 +208,18 @@ pub(super) fn sc_bar(arena: &mut UiArena, t: &EayTheme, h: f32, pct: f32) -> Nod
     let c = &t.colors;
     let fill = pct.clamp(0.0, 1.0);
     let rem = (1.0 - fill).max(0.0);
-    div()
-        .row()
-        .w_full()
-        .h(h)
-        .rounded(t.radius.full)
-        .bg(c.elevated)
-        .children([
-            div()
-                .grow(fill)
-                .basis(0.0)
-                .h(h)
-                .rounded(t.radius.full)
-                .bg(c.accent)
-                .build(arena),
-            div().grow(rem).basis(0.0).h(h).build(arena),
-        ])
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            w_full,
+            h: h,
+            rounded: t.radius.full,
+            bg: c.elevated,
+            children: [
+                Container(grow: fill, basis: 0.0, h: h, rounded: t.radius.full, bg: c.accent),
+                Container(grow: rem, basis: 0.0, h: h),
+            ],
+        )
+    )
 }
 
 pub(super) fn sc_bar_spring(

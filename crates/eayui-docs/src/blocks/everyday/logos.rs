@@ -2,6 +2,7 @@
 
 use super::*;
 use eayui_components::Marquee;
+use eayui_components::ui;
 use eayui_core::{Canvas, CanvasPainter};
 
 pub(super) const FAMILY: Family = &[
@@ -151,113 +152,154 @@ fn wall(arena: &mut UiArena, cx: &Cx) -> NodeId {
         "Eight places that switched. Tap one to hear why.",
         21.0,
     );
-    let mut lines = Vec::new();
     let all: Vec<usize> = (0..FIRMS.len()).collect();
-    for line in all.chunks(if cx.narrow() { 2 } else { 4 }) {
-        let mut cells = Vec::new();
-        for &k in line {
-            let on = k == now;
-            let lit = arena.animate_spring(key(cx.i, 1 + k as u64), f32::from(on));
-            let lit = lit.clamp(0.0, 1.0);
-            let color = c.text_muted.lerp(Rgba::hex(FIRMS[k].1), lit);
-            let sign = mark(arena, k, 26.0, color);
-            let name = text_semibold(arena, FIRMS[k].0, c.text_muted.lerp(c.text, lit), 15.0);
-            let name = text_no_wrap(arena, name);
-            cells.push(
-                div()
-                    .row()
-                    .grow(1.0)
-                    .basis_0()
-                    .min_w(0.0)
-                    .h(84.0)
-                    .items_center()
-                    .justify_center()
-                    .gap(10.0)
-                    .rounded(t.radius.lg)
-                    .bg(c.surface)
-                    .border(1.0, c.border.lerp(Rgba::hex(FIRMS[k].1), lit))
-                    .hover_bg(c.hover)
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(set(cx.i, 0, k))
-                    .accessible(Accessible::new(AccessRole::Button, FIRMS[k].0).selected(on))
-                    .children([sign, name])
-                    .build(arena),
-            );
-        }
-        lines.push(row(arena, 12.0, cells));
-    }
-    let lines = div().col().w_full().gap(12.0).children(lines).build(arena);
+    let lines = ui!(arena, t =>
+        Column(
+            w_full,
+            gap: 12.0,
+            children: [
+                for line in all.chunks(if cx.narrow() { 2 } else { 4 }) {
+                    Row(
+                        w_full,
+                        items_center,
+                        gap: 12.0,
+                        children: [
+                            for &k in line {
+                                let on = k == now;
+                                let lit =
+                                    arena.animate_spring(key(cx.i, 1 + k as u64), f32::from(on));
+                                let lit = lit.clamp(0.0, 1.0);
+                                let color = c.text_muted.lerp(Rgba::hex(FIRMS[k].1), lit);
+                                Row(
+                                    grow: 1.0,
+                                    basis_0,
+                                    min_w: 0.0,
+                                    h: 84.0,
+                                    items_center,
+                                    justify_center,
+                                    gap: 10.0,
+                                    rounded: t.radius.lg,
+                                    bg: c.surface,
+                                    border: (1.0, c.border.lerp(Rgba::hex(FIRMS[k].1), lit)),
+                                    hover_bg: c.hover,
+                                    cursor: CursorStyle::Pointer,
+                                    on_click: set(cx.i, 0, k),
+                                    accessible: Accessible::new(AccessRole::Button, FIRMS[k].0).selected(on),
+                                    children: [
+                                        mark(arena, k, 26.0, color),
+                                        Text(
+                                            FIRMS[k].0,
+                                            color: c.text_muted.lerp(c.text, lit),
+                                            size: 15.0,
+                                            weight: SemiBold,
+                                            no_wrap,
+                                        ),
+                                    ],
+                                )
+                            }
+                        ],
+                    )
+                }
+            ],
+        )
+    );
     let (firm, _, who, words) = FIRMS[now];
-    let words = text_medium(arena, format!("“{words}”"), c.text, 18.0);
     let name = who.split(',').next().unwrap_or(who);
-    let avatar = face(arena, t, name, 34.0);
-    let who = two_lines(arena, t, who, firm);
-    let who = row(arena, 12.0, vec![avatar, who]);
-    let voice = div()
-        .col()
-        .w_full()
-        .min_h(if cx.narrow() { 170.0 } else { 104.0 })
-        .justify_between()
-        .gap(16.0)
-        .children([words, who])
-        .build(arena);
+    let voice = ui!(arena, t =>
+        Column(
+            w_full,
+            min_h: if cx.narrow() { 170.0 } else { 104.0 },
+            justify_between,
+            gap: 16.0,
+            children: [
+                Text(format!("“{words}”"), color: c.text, size: 18.0, weight: Medium),
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 12.0,
+                    children: [
+                        Avatar(name, custom_size: 34.0),
+                        two_lines(arena, t, who, firm),
+                    ],
+                ),
+            ],
+        )
+    );
     page(arena, cx, vec![title, lines, voice])
 }
 
 fn strip(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);
     let held = flag(arena, cx.i, 0, false);
-    let title = heading(
-        arena,
-        t,
-        "Lit by the same hands",
-        "Shops, ferries, studios and one flower stall",
-        21.0,
+    let top = ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            gap: 12.0,
+            children: [
+                Column(
+                    grow: 1.0,
+                    basis_0,
+                    min_w: 0.0,
+                    gap: 0.0,
+                    children: [
+                        heading(
+                            arena,
+                            t,
+                            "Lit by the same hands",
+                            "Shops, ferries, studios and one flower stall",
+                            21.0,
+                        ),
+                    ],
+                ),
+                Button(
+                    if held { "Go on" } else { "Hold" },
+                    leading_icon: if held { IconKind::Play } else { IconKind::Pause },
+                    variant: ButtonVariant::Outline,
+                    size: ButtonSize::Sm,
+                    on_click: toggle(cx.i, 0),
+                ),
+            ],
+        )
     );
-    let title = column(arena, 1.0, 0.0, vec![title]);
-    let hold = Button::new(if held { "Go on" } else { "Hold" })
-        .leading_icon(if held {
-            IconKind::Play
-        } else {
-            IconKind::Pause
-        })
-        .variant(ButtonVariant::Outline)
-        .size(ButtonSize::Sm)
-        .on_click(toggle(cx.i, 0))
-        .build(arena, t);
-    let top = row(arena, 12.0, vec![title, hold]);
     let line = |arena: &mut UiArena, slot: u64, from: usize, back: bool| {
-        Marquee::new(key(cx.i, slot), move |arena: &mut UiArena, t: &EayTheme| {
-            let c = &t.colors;
-            let firms = (0..FIRMS.len())
-                .map(|k| {
-                    let k = (k + from) % FIRMS.len();
-                    let sign = mark(arena, k, 24.0, Rgba::hex(FIRMS[k].1));
-                    let name = text_semibold(arena, FIRMS[k].0, c.text, 15.0);
-                    let name = text_no_wrap(arena, name);
-                    div()
-                        .row()
-                        .shrink_0()
-                        .h(64.0)
-                        .px(22.0)
-                        .items_center()
-                        .gap(10.0)
-                        .rounded(t.radius.full)
-                        .bg(c.surface)
-                        .border(1.0, c.border)
-                        .children([sign, name])
-                        .build(arena)
-                })
-                .collect();
-            group(arena, 12.0, firms)
-        })
-        .gap(12.0)
-        .speed(34.0)
-        .reverse(back)
-        .paused(held)
-        .build(arena, t)
+        ui!(arena, t =>
+            Marquee(
+                key(cx.i, slot),
+                move |arena: &mut UiArena, t: &EayTheme| {
+                    let c = &t.colors;
+                    let firms: Vec<NodeId> = (0..FIRMS.len())
+                        .map(|k| {
+                            let k = (k + from) % FIRMS.len();
+                            let sign = mark(arena, k, 24.0, Rgba::hex(FIRMS[k].1));
+                            let name = ui!(arena, t =>
+                                Text(FIRMS[k].0, color: c.text, size: 15.0, weight: SemiBold)
+                            );
+                            let name = text_no_wrap(arena, name);
+                            ui!(arena, t =>
+                                Row(
+                                    shrink_0,
+                                    h: 64.0,
+                                    px: 22.0,
+                                    items_center,
+                                    gap: 10.0,
+                                    rounded: t.radius.full,
+                                    bg: c.surface,
+                                    border: (1.0, c.border),
+                                    children: [sign, name],
+                                )
+                            )
+                        })
+                        .collect();
+                    ui!(arena, t => Row(items_center, gap: 12.0, children: [..firms]))
+                },
+                gap: 12.0,
+                speed: 34.0,
+                reverse: back,
+                paused: held,
+            )
+        )
     };
-    let lines = [line(arena, 1, 0, false), line(arena, 2, 4, true)];
     // The ends fade into the page.
     let fade = |arena: &mut UiArena, left: bool| {
         let (clear, full) = (c.canvas.with_alpha(0.0), c.canvas);
@@ -267,15 +309,31 @@ fn strip(arena: &mut UiArena, cx: &Cx) -> NodeId {
         } else {
             (None, Some(0.0))
         };
-        div()
-            .absolute()
-            .inset(Some(0.0), r, Some(0.0), l)
-            .w(if cx.narrow() { 36.0 } else { 90.0 })
-            .bg_gradient(Gradient::linear_stops(90.0, &stops))
-            .build(arena)
+        ui!(arena, t =>
+            Container(
+                absolute,
+                inset: (Some(0.0), r, Some(0.0), l),
+                w: if cx.narrow() { 36.0 } else { 90.0 },
+                bg_gradient: Gradient::linear_stops(90.0, &stops),
+            )
+        )
     };
-    let lines = div().col().w_full().gap(12.0).children(lines).build(arena);
-    let ends = [fade(arena, true), fade(arena, false)];
-    let lines = div().w_full().child(lines).children(ends).build(arena);
+    let lines = ui!(arena, t =>
+        Container(
+            w_full,
+            children: [
+                Column(
+                    w_full,
+                    gap: 12.0,
+                    children: [
+                        line(arena, 1, 0, false),
+                        line(arena, 2, 4, true),
+                    ],
+                ),
+                fade(arena, true),
+                fade(arena, false),
+            ],
+        )
+    );
     page(arena, cx, vec![top, lines])
 }

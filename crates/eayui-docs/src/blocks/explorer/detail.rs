@@ -3,8 +3,8 @@
 
 use crate::blocks::catalog::{BLOCKS, BlockEntry, find_block_by_index};
 use crate::{ANCHOR_BLK_PREVIEW, DocsApp};
-use eayui_components::{Badge, BadgeTone, Icon, IconKind};
-use eayui_core::{CursorStyle, NodeId, UiArena, div, text, text_bold, text_no_wrap};
+use eayui_components::{Badge, BadgeTone, Icon, IconKind, ui};
+use eayui_core::{CursorStyle, NodeId, UiArena};
 
 pub(crate) use super::sections::install_copy_payload;
 
@@ -30,153 +30,145 @@ impl DocsApp {
         let c = &t.colors;
         let max_stage_w = (avail_w - 34.0).max(300.0);
 
-        // 1. Breadcrumb + Sidebar Reopen + Prev/Next circular arrows
-        let mut crumb_kids: Vec<NodeId> = Vec::new();
-        if !self.blocks.sidebar_open && arena.viewport_width >= 820.0 {
-            let reopen = div()
-                .row()
-                .w(28.0)
-                .h(28.0)
-                .shrink_0()
-                .items_center()
-                .justify_center()
-                .rounded(t.radius.sm)
-                .border(1.0, c.border)
-                .hover_bg(c.hover)
-                .cursor(CursorStyle::Pointer)
-                .on_click(crate::Msg::from(
-                    crate::block_msg::ExplorerBlockMsg::BlocksToggleSidebar,
-                ))
-                .child(
-                    Icon::new(IconKind::PanelLeftOpen)
-                        .size(14.0)
-                        .color(c.text_muted)
-                        .build(arena, t),
-                )
-                .build(arena);
-            crumb_kids.push(reopen);
-        }
-        let b_lbl = text(arena, "Blocks", c.text_muted, 12.0);
-        let b_link = div()
-            .row()
-            .px(4.0)
-            .py(2.0)
-            .rounded(t.radius.sm)
-            .hover_bg(c.hover)
-            .cursor(CursorStyle::Pointer)
-            .on_click(crate::Msg::from(
-                crate::block_msg::ExplorerBlockMsg::BlocksShowAll,
-            ))
-            .child(text_no_wrap(arena, b_lbl))
-            .build(arena);
-        let sep1 = text(arena, "/", c.text_muted, 12.0);
-        let cat_lbl = text(arena, entry.category.label(), c.text_muted, 12.0);
-        crumb_kids.extend([b_link, sep1, text_no_wrap(arena, cat_lbl)]);
-        let sep_sub = text(arena, "/", c.text_muted, 12.0);
-        let sub_lbl = text(arena, entry.subgroup, c.text_muted, 12.0);
-        crumb_kids.extend([sep_sub, text_no_wrap(arena, sub_lbl)]);
-        let sep2 = text(arena, "/", c.text_muted, 12.0);
-        let slug_badge = Badge::new(entry.slug)
-            .tone(BadgeTone::Neutral)
-            .build(arena, t);
-        crumb_kids.extend([sep2, slug_badge]);
-
-        let crumbs = div()
-            .row()
-            .wrap()
-            .items_center()
-            .gap(6.0)
-            .children(crumb_kids)
-            .build(arena);
-
         let nav_arrow = |arena: &mut UiArena, ic: IconKind, act: crate::Msg| -> NodeId {
-            div()
-                .row()
-                .w(30.0)
-                .h(30.0)
-                .shrink_0()
-                .items_center()
-                .justify_center()
-                .rounded(t.radius.full)
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .hover_bg(c.hover)
-                .cursor(CursorStyle::Pointer)
-                .on_click(act)
-                .child(Icon::new(ic).size(14.0).color(c.text_muted).build(arena, t))
-                .build(arena)
+            ui!(arena, t =>
+                Row(
+                    w: 30.0,
+                    h: 30.0,
+                    shrink_0,
+                    items_center,
+                    justify_center,
+                    rounded: t.radius.full,
+                    bg: c.surface,
+                    border: (1.0, c.border),
+                    hover_bg: c.hover,
+                    cursor: CursorStyle::Pointer,
+                    on_click: act,
+                    child: Icon(ic, size: 14.0, color: c.text_muted),
+                )
+            )
         };
-        let prev_next = div()
-            .row()
-            .items_center()
-            .gap(6.0)
-            .children([
-                nav_arrow(
-                    arena,
-                    IconKind::ChevronLeft,
-                    crate::Msg::Block(crate::BlockMsg::Explorer(
-                        crate::block_msg::ExplorerBlockMsg::BlocksPrev,
-                    )),
-                ),
-                nav_arrow(
-                    arena,
-                    IconKind::ChevronRight,
-                    crate::Msg::Block(crate::BlockMsg::Explorer(
-                        crate::block_msg::ExplorerBlockMsg::BlocksNext,
-                    )),
-                ),
-            ])
-            .build(arena);
-
-        let top_meta = div()
-            .row()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .gap(t.space.sm)
-            .child(crumbs)
-            .children((arena.viewport_width >= 820.0).then_some(prev_next))
-            .build(arena);
-
-        // 2. Hero Title & Description
-        let title_col = div()
-            .col()
-            .w_full()
-            .gap(8.0)
-            .children([
-                text_bold(arena, entry.title, c.text, 30.0),
-                div()
-                    .max_w(700.0)
-                    .child(text(arena, entry.summary, c.text_muted, 14.5))
-                    .build(arena),
-            ])
-            .build(arena);
+        let prev_next = ui!(arena, t =>
+            Row(
+                items_center,
+                gap: 6.0,
+                children: [
+                    nav_arrow(
+                        arena,
+                        IconKind::ChevronLeft,
+                        crate::Msg::Block(crate::BlockMsg::Explorer(
+                            crate::block_msg::ExplorerBlockMsg::BlocksPrev,
+                        )),
+                    ),
+                    nav_arrow(
+                        arena,
+                        IconKind::ChevronRight,
+                        crate::Msg::Block(crate::BlockMsg::Explorer(
+                            crate::block_msg::ExplorerBlockMsg::BlocksNext,
+                        )),
+                    ),
+                ],
+            )
+        );
 
         // 4. Preview / Code Live Stage (anchored for TOC)
         let block_stage = self.render_block_by_index(arena, entry.index, max_stage_w, 0);
-        let preview_sec = div()
-            .col()
-            .w_full()
-            .anchor(ANCHOR_BLK_PREVIEW)
-            .child(block_stage)
-            .build(arena);
-
-        let install_sec = self.render_block_install_section(arena, entry);
-        let overview_sec = self.render_block_overview_section(arena, entry);
-        let faq_sec = self.render_block_faq_section(arena, entry);
-        let related_sec = self.render_block_related_section(arena, entry, avail_w);
 
         let toc_menu =
             (arena.viewport_width < crate::blocks::TOC_MIN_W).then(|| self.render_toc_menu(arena));
 
-        div()
-            .col()
-            .w_full()
-            .gap(26.0)
-            .pb(48.0)
-            .children([top_meta, title_col])
-            .children(toc_menu)
-            .children([preview_sec, install_sec, overview_sec, faq_sec, related_sec])
-            .build(arena)
+        ui!(arena, t =>
+            Column(
+                w_full,
+                gap: 26.0,
+                pb: 48.0,
+                children: [
+                    Row(
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: t.space.sm,
+                        children: [
+                            Row(
+                                wrap,
+                                items_center,
+                                gap: 6.0,
+                                children: [
+                                    // 1. Breadcrumb + Sidebar Reopen + Prev/Next circular arrows
+                                    if !self.blocks.sidebar_open && arena.viewport_width >= 820.0 {
+                                        let reopen = ui!(arena, t =>
+                                            Row(
+                                                w: 28.0,
+                                                h: 28.0,
+                                                shrink_0,
+                                                items_center,
+                                                justify_center,
+                                                rounded: t.radius.sm,
+                                                border: (1.0, c.border),
+                                                hover_bg: c.hover,
+                                                cursor: CursorStyle::Pointer,
+                                                on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksToggleSidebar),
+                                                child: Icon(
+                                                    IconKind::PanelLeftOpen,
+                                                    size: 14.0,
+                                                    color: c.text_muted,
+                                                ),
+                                            )
+                                        );
+                                        reopen
+                                    }
+                                    Row(
+                                        px: 4.0,
+                                        py: 2.0,
+                                        rounded: t.radius.sm,
+                                        hover_bg: c.hover,
+                                        cursor: CursorStyle::Pointer,
+                                        on_click: crate::Msg::from(
+                                            crate::block_msg::ExplorerBlockMsg::BlocksShowAll,
+                                        ),
+                                        child: Text(
+                                            "Blocks",
+                                            color: c.text_muted,
+                                            size: 12.0,
+                                            no_wrap,
+                                        ),
+                                    ),
+                                    Text("/", color: c.text_muted, size: 12.0),
+                                    Text(
+                                        entry.category.label(),
+                                        color: c.text_muted,
+                                        size: 12.0,
+                                        no_wrap,
+                                    ),
+                                    Text("/", color: c.text_muted, size: 12.0),
+                                    Text(entry.subgroup, color: c.text_muted, size: 12.0, no_wrap),
+                                    Text("/", color: c.text_muted, size: 12.0),
+                                    Badge(entry.slug, tone: BadgeTone::Neutral),
+                                ],
+                            ),
+                            ..(arena.viewport_width >= 820.0).then_some(prev_next),
+                        ],
+                    ),
+                    // 2. Hero Title & Description
+                    Column(
+                        w_full,
+                        gap: 8.0,
+                        children: [
+                            Text(entry.title, color: c.text, size: 30.0, weight: Bold),
+                            Container(
+                                max_w: 700.0,
+                                child: Text(entry.summary, color: c.text_muted, size: 14.5),
+                            ),
+                        ],
+                    ),
+                    ..toc_menu,
+                    Column(w_full, anchor: ANCHOR_BLK_PREVIEW, child: block_stage),
+                    self.render_block_install_section(arena, entry),
+                    self.render_block_overview_section(arena, entry),
+                    self.render_block_faq_section(arena, entry),
+                    self.render_block_related_section(arena, entry, avail_w),
+                ],
+            )
+        )
     }
 }

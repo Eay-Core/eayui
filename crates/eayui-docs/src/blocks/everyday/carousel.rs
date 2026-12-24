@@ -2,6 +2,7 @@
 
 use super::chat::round;
 use super::*;
+use eayui_components::ui;
 
 pub(super) const FAMILY: Family = &[
     (
@@ -53,68 +54,72 @@ fn fan(arena: &mut UiArena, cx: &Cx) -> NodeId {
     // The farthest card is drawn first.
     let mut order: Vec<usize> = (0..TRIPS.len()).collect();
     order.sort_by(|a, b| (*b as f32 - at).abs().total_cmp(&(*a as f32 - at).abs()));
-    let cards: Vec<NodeId> = order
-        .into_iter()
-        .map(|k| {
-            let off = k as f32 - at;
-            let far = off.abs().min(3.0);
-            let (w, h) = (front * (1.0 - 0.13 * far), tall * (1.0 - 0.13 * far));
-            // Each step out moves the card less than the one before.
-            let shift = off.signum() * (1.0 - (-far * 0.75).exp()) * stage_w * 0.42;
-            let (title, place, length, seed) = TRIPS[k];
-            let view = scenery(arena, seed, h, t.radius.lg);
-            let words = [
-                text_semibold(arena, title, Rgba::hex(0xFFFFFF), 16.0),
-                text(
-                    arena,
-                    format!("{place}, {length}"),
-                    Rgba::hex(0xE8E8EE),
-                    12.0,
-                ),
-            ];
-            let words = div()
-                .col()
-                .absolute()
-                .inset(None, Some(0.0), Some(0.0), Some(0.0))
-                .p(14.0)
-                .gap(2.0)
-                .bg_gradient(Gradient::linear_stops(
-                    180.0,
-                    &[Rgba::hex(0).with_alpha(0.0), Rgba::hex(0).with_alpha(0.62)],
-                ))
-                .opacity((1.0 - far).max(0.0))
-                .children(words)
-                .build(arena);
-            let shade = div()
-                .absolute()
-                .inset_all(0.0)
-                .bg(c.canvas.with_alpha((far * 0.32).min(0.75)))
-                .build(arena);
-            div()
-                .absolute()
-                .inset(
-                    Some((tall - h) / 2.0),
-                    None,
-                    None,
-                    Some((stage_w - w) / 2.0 + shift),
-                )
-                .w(w)
-                .h(h)
-                .rounded(t.radius.lg)
-                .clip()
-                .box_shadow(t.shadow.md)
-                .cursor(CursorStyle::Pointer)
-                .on_click(set(cx.i, 0, k))
-                .accessible(Accessible::new(AccessRole::Button, title).selected(k == now))
-                .children([view, shade, words])
-                .build(arena)
-        })
-        .collect();
-    let mut deck = div().w(stage_w).h(tall + 16.0).children(cards);
-    if cx.narrow() {
-        deck = deck.clip();
-    }
-    let deck = deck.build(arena);
+    let deck = ui!(arena, t =>
+        Container(
+            w: stage_w,
+            h: tall + 16.0,
+            if cx.narrow() { clip },
+            children: [
+                for k in order.into_iter() {
+                    let off = k as f32 - at;
+                    let far = off.abs().min(3.0);
+                    let (w, h) = (front * (1.0 - 0.13 * far), tall * (1.0 - 0.13 * far));
+                    // Each step out moves the card less than the one before.
+                    let shift = off.signum() * (1.0 - (-far * 0.75).exp()) * stage_w * 0.42;
+                    let (title, place, length, seed) = TRIPS[k];
+                    Container(
+                        absolute,
+                        inset: (
+                            Some((tall - h) / 2.0),
+                            None,
+                            None,
+                            Some((stage_w - w) / 2.0 + shift),
+                        ),
+                        w: w,
+                        h: h,
+                        rounded: t.radius.lg,
+                        clip,
+                        box_shadow: t.shadow.md,
+                        cursor: CursorStyle::Pointer,
+                        on_click: set(cx.i, 0, k),
+                        accessible: Accessible::new(AccessRole::Button, title).selected(k == now),
+                        children: [
+                            scenery(arena, seed, h, t.radius.lg),
+                            Container(
+                                absolute,
+                                inset_all: 0.0,
+                                bg: c.canvas.with_alpha((far * 0.32).min(0.75)),
+                            ),
+                            Column(
+                                absolute,
+                                inset: (None, Some(0.0), Some(0.0), Some(0.0)),
+                                p: 14.0,
+                                gap: 2.0,
+                                bg_gradient: Gradient::linear_stops(
+                                    180.0,
+                                    &[Rgba::hex(0).with_alpha(0.0), Rgba::hex(0).with_alpha(0.62)],
+                                ),
+                                opacity: (1.0 - far).max(0.0),
+                                children: [
+                                    Text(
+                                        title,
+                                        color: Rgba::hex(0xFFFFFF),
+                                        size: 16.0,
+                                        weight: SemiBold,
+                                    ),
+                                    Text(
+                                        format!("{place}, {length}"),
+                                        color: Rgba::hex(0xE8E8EE),
+                                        size: 12.0,
+                                    ),
+                                ],
+                            ),
+                        ],
+                    )
+                }
+            ],
+        )
+    );
     let step = |arena: &mut UiArena, icon, label, to: usize| {
         let live = to != now;
         let look = if live {
@@ -124,47 +129,40 @@ fn fan(arena: &mut UiArena, cx: &Cx) -> NodeId {
         };
         round(arena, t, (icon, label), look, set(cx.i, 0, to))
     };
-    let back = step(
-        arena,
-        IconKind::ChevronLeft,
-        "Previous trip",
-        now.saturating_sub(1),
+    let bar = ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            justify_center,
+            gap: 18.0,
+            children: [
+                step(arena, IconKind::ChevronLeft, "Previous trip", now.saturating_sub(1)),
+                Row(
+                    items_center,
+                    gap: 7.0,
+                    children: [
+                        for k in 0..TRIPS.len() {
+                            let near = 1.0 - (k as f32 - at).abs().min(1.0);
+                            Row(
+                                h: 24.0,
+                                items_center,
+                                cursor: CursorStyle::Pointer,
+                                on_click: set(cx.i, 0, k),
+                                tab_stop: (false,),
+                                child: Container(
+                                    w: 7.0 + 15.0 * near,
+                                    h: 7.0,
+                                    rounded: 3.5,
+                                    bg: c.border_strong.lerp(c.accent, near),
+                                ),
+                            )
+                        }
+                    ],
+                ),
+                step(arena, IconKind::ChevronRight, "Next trip", (now + 1).min(TRIPS.len() - 1)),
+            ],
+        )
     );
-    let next = step(
-        arena,
-        IconKind::ChevronRight,
-        "Next trip",
-        (now + 1).min(TRIPS.len() - 1),
-    );
-    let dots = (0..TRIPS.len())
-        .map(|k| {
-            let near = 1.0 - (k as f32 - at).abs().min(1.0);
-            let dot = div()
-                .w(7.0 + 15.0 * near)
-                .h(7.0)
-                .rounded(3.5)
-                .bg(c.border_strong.lerp(c.accent, near))
-                .build(arena);
-            div()
-                .row()
-                .h(24.0)
-                .items_center()
-                .cursor(CursorStyle::Pointer)
-                .on_click(set(cx.i, 0, k))
-                .tab_stop(false)
-                .child(dot)
-                .build(arena)
-        })
-        .collect();
-    let dots = group(arena, 7.0, dots);
-    let bar = div()
-        .row()
-        .w_full()
-        .items_center()
-        .justify_center()
-        .gap(18.0)
-        .children([back, dots, next])
-        .build(arena);
     let title = heading(
         arena,
         t,
@@ -172,12 +170,7 @@ fn fan(arena: &mut UiArena, cx: &Cx) -> NodeId {
         "Five short trips, picked by people who went.",
         21.0,
     );
-    let deck = div()
-        .row()
-        .w_full()
-        .justify_center()
-        .child(deck)
-        .build(arena);
+    let deck = ui!(arena, t => Row(w_full, justify_center, child: deck));
     page(arena, cx, vec![title, deck, bar])
 }
 
@@ -227,100 +220,122 @@ fn stories(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let now = ((at / STAY) as usize).min(STORIES.len() - 1);
     let (title, words, seed) = STORIES[now];
     let tall = 520.0;
-
-    let bars = (0..STORIES.len())
-        .map(|k| {
-            let full = (at / STAY - k as f32).clamp(0.0, 1.0);
-            let part = |arena: &mut UiArena, grow: f32, alpha: f32| {
-                let part = div().grow(grow).basis_0().h_full();
-                part.bg(white.with_alpha(alpha)).build(arena)
-            };
-            let parts = [part(arena, full, 0.95), part(arena, 1.0 - full, 0.28)];
-            div()
-                .row()
-                .grow(1.0)
-                .basis_0()
-                .h(3.0)
-                .rounded(1.5)
-                .clip()
-                .children(parts)
-                .build(arena)
-        })
-        .collect();
-    let bars = row(arena, 4.0, bars);
-    let who = [
-        text_medium(arena, "Greta Falk", white, 13.0),
-        text(
-            arena,
-            format!("{} of {}", now + 1, STORIES.len()),
-            white.with_alpha(0.75),
-            11.0,
-        ),
-    ];
-    let who = div().col().grow(1.0).children(who).build(arena);
-    let hold = round(
-        arena,
-        t,
-        if playing {
-            (IconKind::Pause, "Hold")
-        } else {
-            (IconKind::Play, "Play")
-        },
-        (white, Rgba::hex(0).with_alpha(0.35)),
-        toggle(cx.i, 0),
-    );
-    let avatar = face(arena, t, "Greta Falk", 34.0);
-    let head = row(arena, 10.0, vec![avatar, who, hold]);
-    let top = div()
-        .col()
-        .absolute()
-        .inset(Some(0.0), Some(0.0), None, Some(0.0))
-        .p(14.0)
-        .gap(12.0)
-        .children([bars, head])
-        .build(arena);
-    let words = [
-        text_semibold(arena, title, white, 24.0),
-        text(arena, words, white.with_alpha(0.85), 14.0),
-    ];
-    let foot = div()
-        .col()
-        .absolute()
-        .inset(None, Some(0.0), Some(0.0), Some(0.0))
-        .p(20.0)
-        .pt(60.0)
-        .gap(6.0)
-        .bg_gradient(Gradient::linear_stops(
-            180.0,
-            &[Rgba::hex(0).with_alpha(0.0), Rgba::hex(0).with_alpha(0.66)],
-        ))
-        .children(words)
-        .build(arena);
     let half = |arena: &mut UiArena, label, to: usize| {
-        div()
-            .grow(1.0)
-            .h_full()
-            .on_click(set(cx.i, 6, to + 1))
-            .accessible(Accessible::new(AccessRole::Button, label))
-            .build(arena)
+        ui!(arena, t =>
+            Container(
+                grow: 1.0,
+                h_full,
+                on_click: set(cx.i, 6, to + 1),
+                accessible: Accessible::new(AccessRole::Button, label),
+            )
+        )
     };
-    let halves = [
-        half(arena, "Picture before", now.saturating_sub(1)),
-        half(arena, "Next picture", (now + 1).min(STORIES.len() - 1)),
-    ];
-    let halves = div()
-        .row()
-        .absolute()
-        .inset(Some(70.0), Some(0.0), Some(0.0), Some(0.0))
-        .children(halves)
-        .build(arena);
-    let view = scenery(arena, seed, tall, 0.0);
-    let phone = div()
-        .w_full()
-        .h(tall)
-        .rounded(24.0)
-        .clip()
-        .children([view, foot, halves, top])
-        .build(arena);
+    let phone = ui!(arena, t =>
+        Container(
+            w_full,
+            h: tall,
+            rounded: 24.0,
+            clip,
+            children: [
+                scenery(arena, seed, tall, 0.0),
+                Column(
+                    absolute,
+                    inset: (None, Some(0.0), Some(0.0), Some(0.0)),
+                    p: 20.0,
+                    pt: 60.0,
+                    gap: 6.0,
+                    bg_gradient: Gradient::linear_stops(
+                        180.0,
+                        &[Rgba::hex(0).with_alpha(0.0), Rgba::hex(0).with_alpha(0.66)],
+                    ),
+                    children: [
+                        Text(title, color: white, size: 24.0, weight: SemiBold),
+                        Text(words, color: white.with_alpha(0.85), size: 14.0),
+                    ],
+                ),
+                Row(
+                    absolute,
+                    inset: (Some(70.0), Some(0.0), Some(0.0), Some(0.0)),
+                    children: [
+                        half(arena, "Picture before", now.saturating_sub(1)),
+                        half(arena, "Next picture", (now + 1).min(STORIES.len() - 1)),
+                    ],
+                ),
+                Column(
+                    absolute,
+                    inset: (Some(0.0), Some(0.0), None, Some(0.0)),
+                    p: 14.0,
+                    gap: 12.0,
+                    children: [
+                        Row(
+                            w_full,
+                            items_center,
+                            gap: 4.0,
+                            children: [
+                                for k in 0..STORIES.len() {
+                                    let full = (at / STAY - k as f32).clamp(0.0, 1.0);
+                                    let part =
+                                        |arena: &mut UiArena, grow: f32, alpha: f32| ui!(arena, t =>
+                                            Container(
+                                                grow: grow,
+                                                basis_0,
+                                                h_full,
+                                                bg: white.with_alpha(alpha),
+                                            )
+                                        );
+                                    Row(
+                                        grow: 1.0,
+                                        basis_0,
+                                        h: 3.0,
+                                        rounded: 1.5,
+                                        clip,
+                                        children: [
+                                            part(arena, full, 0.95),
+                                            part(arena, 1.0 - full, 0.28),
+                                        ],
+                                    )
+                                }
+                            ],
+                        ),
+                        Row(
+                            w_full,
+                            items_center,
+                            gap: 10.0,
+                            children: [
+                                Avatar("Greta Falk", custom_size: 34.0),
+                                Column(
+                                    grow: 1.0,
+                                    children: [
+                                        Text(
+                                            "Greta Falk",
+                                            color: white,
+                                            size: 13.0,
+                                            weight: Medium,
+                                        ),
+                                        Text(
+                                            format!("{} of {}", now + 1, STORIES.len()),
+                                            color: white.with_alpha(0.75),
+                                            size: 11.0,
+                                        ),
+                                    ],
+                                ),
+                                round(
+                                    arena,
+                                    t,
+                                    if playing {
+                                        (IconKind::Pause, "Hold")
+                                    } else {
+                                        (IconKind::Play, "Play")
+                                    },
+                                    (white, Rgba::hex(0).with_alpha(0.35)),
+                                    toggle(cx.i, 0),
+                                ),
+                            ],
+                        ),
+                    ],
+                ),
+            ],
+        )
+    );
     over_page(arena, cx, 330.0, phone)
 }

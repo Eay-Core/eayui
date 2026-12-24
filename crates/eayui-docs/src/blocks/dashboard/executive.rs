@@ -47,55 +47,6 @@ impl DocsApp {
         let show_sidebar = preview_w >= 620.0;
 
         let collapsed = flag(arena, 0, 1, false);
-        let side = ui!(arena, t =>
-            Sidebar(
-                [
-                    SidebarGroup::new(
-                        "",
-                        [
-                            SidebarItem::new("Dashboard", page == 0, set(0, 0, 0)).icon(IconKind::Grid),
-                            SidebarItem::new("Lifecycle", page == 1, set(0, 0, 1))
-                                .icon(IconKind::ChevronRight),
-                            SidebarItem::new("Analytics", page == 2, set(0, 0, 2))
-                                .icon(IconKind::Sparkles),
-                            SidebarItem::new("Projects", page == 3, set(0, 0, 3))
-                                .icon(IconKind::Folder)
-                                .badge("4"),
-                            SidebarItem::new("Team", page == 4, set(0, 0, 4)).icon(IconKind::Plus),
-                        ],
-                    ),
-                    SidebarGroup::new(
-                        "Documents",
-                        [
-                            SidebarItem::new("Data Library", page == 5, set(0, 0, 5))
-                                .icon(IconKind::File),
-                            SidebarItem::new("Reports", page == 6, set(0, 0, 6))
-                                .icon(IconKind::Check),
-                        ],
-                    ),
-                ],
-                id: 501,
-                width: 205.0,
-                resizable: true,
-                min_width: 176.0,
-                max_width: 300.0,
-                collapsed: collapsed,
-                header: Button(
-                    if collapsed { "+" } else { "+ Quick Create" },
-                    variant: ButtonVariant::Primary,
-                    size: ControlSize::Sm,
-                    full_width: true,
-                    on_click: set(0, 4, created + 1),
-                ),
-                footer: UserTile(
-                    "nannndev",
-                    subtitle: "github.com/Eay-Core/eayui",
-                    status: AvatarStatus::Online,
-                    compact: collapsed,
-                    on_click: set(0, 0, 0),
-                ),
-            )
-        );
 
         let active_title = DASH_NAV_NAMES[page % DASH_NAV_NAMES.len()];
         let nav = ui!(arena, t =>
@@ -186,56 +137,45 @@ impl DocsApp {
                 )
             )
         });
-        let table_raw = ui!(arena, t =>
-            DataTable(
-                [
-                    TableColumn::new("Header").sortable(sorted_by(0)),
-                    TableColumn::new("Section")
-                        .width(if compact { 76.0 } else { 96.0 })
-                        .sortable(sorted_by(1)),
-                    TableColumn::new("Status")
-                        .width(88.0)
-                        .align(ColumnAlign::Center)
-                        .sortable(sorted_by(2)),
-                    TableColumn::new("Target")
-                        .width(64.0)
-                        .align(ColumnAlign::Right)
-                        .sortable(sorted_by(3)),
-                    TableColumn::new("Reviewer").width(if compact { 82.0 } else { 112.0 }),
-                ],
-                rows,
-                sort: (sort / 2, if sort.is_multiple_of(2) { SortDirection::Asc } else { SortDirection::Desc }),
-                selectable: (all_selected, set(0, 5, if all_selected { 0 } else { 0xFF })),
-                compact: true,
-                pagination: (table_page, 4, set(0, 7, table_page - 1), set(0, 7, table_page + 1)),
-            )
-        );
-        let table_anim = AnimatedSwitcher::new(
-            0xD454_7AB1,
-            ((page as u64) << 4) | (filter as u64),
-            table_raw,
-        )
-        .preset(AnimatePreset::Fade)
-        .distance(6.0)
-        .motion(t.motion)
-        .build(arena);
 
         let content = ui!(arena, t =>
             Column(
                 w_full,
                 gap: t.space.md,
                 children: [
-                    if let Some(tn) = toast_node { tn }
+                    if let Some(tn) = toast_node {
+                        tn
+                    }
                     // `LayoutGrid::responsive` is a plain call, so its tiles need their own `ui!`.
                     LayoutGrid::responsive(
                         content_w,
                         170.0,
                         4,
                         [
-                            ui!(arena, t => StatTile("Total Revenue", "$45,231.89", tag: ("+12.5%", BadgeTone::Success))),
-                            ui!(arena, t => StatTile("New Customers", "1,234", tag: ("-4.2%", BadgeTone::Warning))),
-                            ui!(arena, t => StatTile("Active Accounts", "45,678", tag: ("+18.4%", BadgeTone::Success))),
-                            ui!(arena, t => StatTile("Growth Rate", "4.8%", tag: ("Steady", BadgeTone::Accent))),
+                            ui!(arena, t =>
+                                StatTile(
+                                    "Total Revenue",
+                                    "$45,231.89",
+                                    tag: ("+12.5%", BadgeTone::Success),
+                                )
+                            ),
+                            ui!(arena, t =>
+                                StatTile(
+                                    "New Customers",
+                                    "1,234",
+                                    tag: ("-4.2%", BadgeTone::Warning),
+                                )
+                            ),
+                            ui!(arena, t =>
+                                StatTile(
+                                    "Active Accounts",
+                                    "45,678",
+                                    tag: ("+18.4%", BadgeTone::Success),
+                                )
+                            ),
+                            ui!(arena, t =>
+                                StatTile("Growth Rate", "4.8%", tag: ("Steady", BadgeTone::Accent))
+                            ),
                         ],
                     )
                     .gap(t.space.sm),
@@ -257,7 +197,11 @@ impl DocsApp {
                                     Column(
                                         gap: 2.0,
                                         children: [
-                                            Text("Total Visitors", size: t.type_scale.small, weight: SemiBold),
+                                            Text(
+                                                "Total Visitors",
+                                                size: t.type_scale.small,
+                                                weight: SemiBold,
+                                            ),
                                             Text(
                                                 "Hover anywhere on the plot for spring tooltips",
                                                 color: c.text_muted,
@@ -269,10 +213,16 @@ impl DocsApp {
                                         wrap,
                                         gap: 6.0,
                                         children: [
-                                            for (i, lbl) in ["Last 3 months", "Last 30 days", "Last 7 days"].into_iter().enumerate() {
+                                            for (i, lbl) in ["Last 3 months", "Last 30 days", "Last 7 days"]
+                                                .into_iter()
+                                                .enumerate() {
                                                 Button(
                                                     lbl,
-                                                    variant: if range == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
+                                                    variant: if range == i {
+                                                        ButtonVariant::Primary
+                                                    } else {
+                                                        ButtonVariant::Outline
+                                                    },
                                                     size: ControlSize::Sm,
                                                     on_click: set(0, 2, i),
                                                 )
@@ -301,7 +251,9 @@ impl DocsApp {
                         wrap,
                         gap: 6.0,
                         children: [
-                            for (i, lbl) in ["All Sections", "Done", "In Process"].into_iter().enumerate() {
+                            for (i, lbl) in ["All Sections", "Done", "In Process"]
+                                .into_iter()
+                                .enumerate() {
                                 let active = filter == i;
                                 Row(
                                     items_center,
@@ -324,14 +276,110 @@ impl DocsApp {
                             }
                         ],
                     ),
-                    table_anim,
+                    AnimatedSwitcher(
+                        0xD454_7AB1,
+                        ((page as u64) << 4) | (filter as u64),
+                        DataTable(
+                            [
+                                TableColumn::new("Header").sortable(sorted_by(0)),
+                                TableColumn::new("Section")
+                                    .width(if compact { 76.0 } else { 96.0 })
+                                    .sortable(sorted_by(1)),
+                                TableColumn::new("Status")
+                                    .width(88.0)
+                                    .align(ColumnAlign::Center)
+                                    .sortable(sorted_by(2)),
+                                TableColumn::new("Target")
+                                    .width(64.0)
+                                    .align(ColumnAlign::Right)
+                                    .sortable(sorted_by(3)),
+                                TableColumn::new("Reviewer").width(if compact {
+                                    82.0
+                                } else {
+                                    112.0
+                                }),
+                            ],
+                            rows,
+                            sort: (
+                                sort / 2,
+                                if sort.is_multiple_of(2) {
+                                    SortDirection::Asc
+                                } else {
+                                    SortDirection::Desc
+                                },
+                            ),
+                            selectable: (all_selected, set(0, 5, if all_selected { 0 } else { 0xFF })),
+                            compact: true,
+                            pagination: (
+                                table_page,
+                                4,
+                                set(0, 7, table_page - 1),
+                                set(0, 7, table_page + 1),
+                            ),
+                        ),
+                        preset: AnimatePreset::Fade,
+                        distance: 6.0,
+                        motion: t.motion,
+                    ),
                 ],
             )
         );
 
         let preview = ui!(arena, t =>
             if show_sidebar {
-                AppShell(side, nav, content)
+                AppShell(
+                    Sidebar(
+                        [
+                            SidebarGroup::new(
+                                "",
+                                [
+                                    SidebarItem::new("Dashboard", page == 0, set(0, 0, 0))
+                                        .icon(IconKind::Grid),
+                                    SidebarItem::new("Lifecycle", page == 1, set(0, 0, 1))
+                                        .icon(IconKind::ChevronRight),
+                                    SidebarItem::new("Analytics", page == 2, set(0, 0, 2))
+                                        .icon(IconKind::Sparkles),
+                                    SidebarItem::new("Projects", page == 3, set(0, 0, 3))
+                                        .icon(IconKind::Folder)
+                                        .badge("4"),
+                                    SidebarItem::new("Team", page == 4, set(0, 0, 4))
+                                        .icon(IconKind::Plus),
+                                ],
+                            ),
+                            SidebarGroup::new(
+                                "Documents",
+                                [
+                                    SidebarItem::new("Data Library", page == 5, set(0, 0, 5))
+                                        .icon(IconKind::File),
+                                    SidebarItem::new("Reports", page == 6, set(0, 0, 6))
+                                        .icon(IconKind::Check),
+                                ],
+                            ),
+                        ],
+                        id: 501,
+                        width: 205.0,
+                        resizable: true,
+                        min_width: 176.0,
+                        max_width: 300.0,
+                        collapsed: collapsed,
+                        header: Button(
+                            if collapsed { "+" } else { "+ Quick Create" },
+                            variant: ButtonVariant::Primary,
+                            size: ControlSize::Sm,
+                            full_width: true,
+                            on_click: set(0, 4, created + 1),
+                        ),
+                        footer: UserTile(
+                            "nannndev",
+                            subtitle: "github.com/Eay-Core/eayui",
+                            status: AvatarStatus::Online,
+                            compact: collapsed,
+                            on_click: set(0, 0, 0),
+                        ),
+                    ),
+                    nav,
+                    content,
+                )
             } else {
                 Column(w_full, gap: t.space.sm, children: [nav, content])
             }

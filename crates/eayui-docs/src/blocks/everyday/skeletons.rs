@@ -2,7 +2,7 @@
 
 use super::carousel::clock;
 use super::*;
-use eayui_components::{Skeleton, Sparkline, Switch};
+use eayui_components::{Skeleton, Sparkline, Switch, ui};
 
 pub(super) const FAMILY: Family = &[
     (
@@ -60,16 +60,13 @@ const POSTS: [(&str, &str, &str, usize); 3] = [
 
 /// A grey bar as tall as a line of text of `size`, with the bar in its middle.
 fn line(arena: &mut UiArena, t: &EayTheme, (width, size): (f32, f32), moves: bool) -> NodeId {
-    let bar = Skeleton::line(width)
-        .height(size * 0.72)
-        .animate(moves)
-        .build(arena, t);
-    div()
-        .row()
-        .h(size * t.font.line_height)
-        .items_center()
-        .child(bar)
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            h: size * t.font.line_height,
+            items_center,
+            child: Skeleton::line(width).height(size * 0.72).animate(moves),
+        )
+    )
 }
 
 fn feed(arena: &mut UiArena, cx: &Cx) -> NodeId {
@@ -82,62 +79,103 @@ fn feed(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let there = at >= length;
     let shown = arena.animate_spring(key(cx.i, 3), f32::from(there));
     let shown = if there { shown.clamp(0.0, 1.0) } else { 1.0 };
-
-    let title = heading(arena, t, "From the workshop", "Three new posts", 20.0);
-    let title = column(arena, 1.0, 0.0, vec![title]);
     let label = if runs { "Loading" } else { "Load again" };
-    let load = Button::new(label)
-        .leading_icon(IconKind::RefreshCw)
-        .variant(ButtonVariant::Outline)
-        .size(ButtonSize::Sm)
-        .disabled(runs)
-        .on_click(toggle(cx.i, 0))
-        .build(arena, t);
-    let mut kids = vec![row(arena, 12.0, vec![title, load])];
-    for (name, when, words, seed) in POSTS {
-        let (who, lines, art, body) = if there {
-            let words = text(arena, words, c.text_secondary, 13.0);
-            (
-                face(arena, t, name, 38.0),
-                [
-                    text_medium(arena, name, c.text, 13.0),
-                    text(arena, when, c.text_muted, 11.5),
-                ],
-                scenery(arena, seed, 150.0, t.radius.md),
-                vec![words],
-            )
-        } else {
-            let mut art = Skeleton::block(100.0, 150.0)
-                .full_width()
-                .radius(t.radius.md);
-            art = art.animate(runs);
-            // Two lines where the text takes two.
-            let mut body = vec![line(
-                arena,
-                t,
-                (if cx.narrow() { 236.0 } else { 372.0 }, 13.0),
-                runs,
-            )];
-            if cx.narrow() {
-                body.push(line(arena, t, (128.0, 13.0), runs));
-            }
-            (
-                Skeleton::circle(38.0).animate(runs).build(arena, t),
-                [
-                    line(arena, t, (104.0, 13.0), runs),
-                    line(arena, t, (78.0, 11.5), runs),
-                ],
-                art.build(arena, t),
-                body,
-            )
-        };
-        let lines = div().col().grow(1.0).gap(2.0).children(lines).build(arena);
-        let head = row(arena, 12.0, vec![who, lines]);
-        let body = div().col().w_full().children(body).build(arena);
-        let post = panel(arena, t, 12.0, vec![head, art, body]);
-        kids.push(div().w_full().opacity(shown).child(post).build(arena));
-    }
-    let list = div().col().w_full().gap(16.0).children(kids).build(arena);
+    let list = ui!(arena, t =>
+        Column(
+            w_full,
+            gap: 16.0,
+            children: [
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 12.0,
+                    children: [
+                        Column(
+                            grow: 1.0,
+                            basis_0,
+                            min_w: 0.0,
+                            gap: 0.0,
+                            children: [
+                                heading(arena, t, "From the workshop", "Three new posts", 20.0),
+                            ],
+                        ),
+                        Button(
+                            label,
+                            leading_icon: IconKind::RefreshCw,
+                            variant: ButtonVariant::Outline,
+                            size: ButtonSize::Sm,
+                            disabled: runs,
+                            on_click: toggle(cx.i, 0),
+                        ),
+                    ],
+                ),
+                for (name, when, words, seed) in POSTS {
+                    let (who, lines, art, body) = if there {
+                        let words = ui!(arena, t =>
+                            Text(words, color: c.text_secondary, size: 13.0)
+                        );
+                        (
+                            ui!(arena, t => Avatar(name, custom_size: 38.0)),
+                            [ui!(arena, t => Text(name, color: c.text, size: 13.0, weight: Medium)), ui!(arena, t =>
+                                Text(when, color: c.text_muted, size: 11.5)
+                            )],
+                            scenery(arena, seed, 150.0, t.radius.md),
+                            vec![words],
+                        )
+                    } else {
+                        let mut art = Skeleton::block(100.0, 150.0)
+                            .full_width()
+                            .radius(t.radius.md);
+                        art = art.animate(runs);
+                        // Two lines where the text takes two.
+                        let mut body = vec![line(
+                            arena,
+                            t,
+                            (if cx.narrow() { 236.0 } else { 372.0 }, 13.0),
+                            runs,
+                        )];
+                        if cx.narrow() {
+                            body.push(line(arena, t, (128.0, 13.0), runs));
+                        }
+                        (
+                            Skeleton::circle(38.0).animate(runs).build(arena, t),
+                            [
+                                line(arena, t, (104.0, 13.0), runs),
+                                line(arena, t, (78.0, 11.5), runs),
+                            ],
+                            art.build(arena, t),
+                            body,
+                        )
+                    };
+                    Container(
+                        w_full,
+                        opacity: shown,
+                        child: Column(
+                            w_full,
+                            p: 16.0,
+                            gap: 12.0,
+                            rounded: t.radius.lg,
+                            bg: c.surface,
+                            border: (1.0, c.border),
+                            children: [
+                                Row(
+                                    w_full,
+                                    items_center,
+                                    gap: 12.0,
+                                    children: [
+                                        who,
+                                        Column(grow: 1.0, gap: 2.0, children: [..lines]),
+                                    ],
+                                ),
+                                art,
+                                Column(w_full, children: [..body]),
+                            ],
+                        ),
+                    )
+                }
+            ],
+        )
+    );
     over_page(arena, cx, 480.0, list)
 }
 
@@ -175,8 +213,10 @@ fn in_parts(arena: &mut UiArena, cx: &Cx) -> NodeId {
 
     let name = if there(0) {
         vec![
-            text_semibold(arena, "Good morning, Ida", c.text, 21.0),
-            text(arena, "Thursday, and the kiln is warm", c.text_muted, 13.0),
+            ui!(arena, t =>
+                Text("Good morning, Ida", color: c.text, size: 21.0, weight: SemiBold)
+            ),
+            ui!(arena, t => Text("Thursday, and the kiln is warm", color: c.text_muted, size: 13.0)),
         ]
     } else {
         vec![
@@ -184,104 +224,189 @@ fn in_parts(arena: &mut UiArena, cx: &Cx) -> NodeId {
             line(arena, t, (200.0, 13.0), runs),
         ]
     };
-    let name = column(arena, 1.0, 5.0, name);
-    let load = Button::new(if runs { "Loading" } else { "Load again" })
-        .leading_icon(IconKind::RefreshCw)
-        .variant(ButtonVariant::Outline)
-        .size(ButtonSize::Sm)
-        .disabled(runs)
-        .on_click(toggle(cx.i, 0))
-        .build(arena, t);
-    let top = row(arena, 12.0, vec![name, load]);
-
-    let mut tiles = Vec::new();
-    for (label, value) in NUMBERS {
-        let label = muted(arena, t, label);
-        let value = if there(1) {
-            text_semibold(arena, value, c.text, 19.0)
-        } else {
-            line(arena, t, (60.0, 19.0), runs)
-        };
-        let tile = panel(arena, t, 4.0, vec![label, value]);
-        tiles.push(column(arena, 1.0, 0.0, vec![tile]));
-    }
-    let tiles = row(arena, if cx.narrow() { 8.0 } else { 14.0 }, tiles);
+    let top = ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            gap: 12.0,
+            children: [
+                Column(grow: 1.0, basis_0, min_w: 0.0, gap: 5.0, children: [..name]),
+                Button(
+                    if runs { "Loading" } else { "Load again" },
+                    leading_icon: IconKind::RefreshCw,
+                    variant: ButtonVariant::Outline,
+                    size: ButtonSize::Sm,
+                    disabled: runs,
+                    on_click: toggle(cx.i, 0),
+                ),
+            ],
+        )
+    );
+    let tiles = ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            gap: if cx.narrow() { 8.0 } else { 14.0 },
+            children: [
+                for (label, value) in NUMBERS {
+                    Column(
+                        grow: 1.0,
+                        basis_0,
+                        min_w: 0.0,
+                        gap: 0.0,
+                        children: [
+                            Column(
+                                w_full,
+                                p: 16.0,
+                                gap: 4.0,
+                                rounded: t.radius.lg,
+                                bg: c.surface,
+                                border: (1.0, c.border),
+                                children: [
+                                    Text(label, color: c.text_muted, size: 12.0),
+                                    if there(1) {
+                                        Text(value, color: c.text, size: 19.0, weight: SemiBold)
+                                    } else {
+                                        line(arena, t, (60.0, 19.0), runs)
+                                    }
+                                ],
+                            ),
+                        ],
+                    )
+                }
+            ],
+        )
+    );
 
     let wide = if cx.narrow() {
         cx.w - 64.0
     } else {
         ((cx.w - 82.0) * 1.25 / 2.25 - 34.0).floor()
     };
-    let label = text_medium(arena, "Last twelve days", c.text, 13.0);
-    let chart = if there(2) {
-        Sparkline::new(&WEEK).size(wide, 132.0).build(arena, t)
-    } else {
-        Skeleton::block(wide, 132.0).animate(runs).build(arena, t)
-    };
-    let chart = panel(arena, t, 12.0, vec![label, chart]);
-
-    let mut rows = vec![text_medium(arena, "Newest orders", c.text, 13.0)];
-    for (who, what, sum) in SALES {
-        let kids = if there(3) {
-            let who_face = face(arena, t, who, 32.0);
-            let words = two_lines(arena, t, who, what);
-            vec![who_face, words, mono(arena, t, sum)]
-        } else {
-            let lines = vec![
-                line(arena, t, (92.0, 13.0), runs),
-                line(arena, t, (76.0, 11.5), runs),
-            ];
-            vec![
-                Skeleton::circle(32.0).animate(runs).build(arena, t),
-                column(arena, 1.0, 2.0, lines),
-                line(arena, t, (30.0, 11.0), runs),
-            ]
-        };
-        rows.push(row(arena, 12.0, kids));
-    }
-    let rows = panel(arena, t, 12.0, rows);
+    let label = ui!(arena, t =>
+        Text("Last twelve days", color: c.text, size: 13.0, weight: Medium)
+    );
+    let chart = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 12.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                label,
+                if there(2) {
+                    Sparkline(&WEEK, size: (wide, 132.0))
+                } else {
+                    Skeleton::block(wide, 132.0).animate(runs)
+                }
+            ],
+        )
+    );
+    let rows = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 12.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Text("Newest orders", color: c.text, size: 13.0, weight: Medium),
+                for (who, what, sum) in SALES {
+                    let kids = if there(3) {
+                        let who_face = ui!(arena, t => Avatar(who, custom_size: 32.0));
+                        let words = two_lines(arena, t, who, what);
+                        vec![who_face, words, ui!(arena, t =>
+                            Text(sum, color: c.text_muted, size: 11.0, family: Mono, no_wrap)
+                        )]
+                    } else {
+                        vec![
+                            Skeleton::circle(32.0).animate(runs).build(arena, t),
+                            ui!(arena, t =>
+                                Column(
+                                    grow: 1.0,
+                                    basis_0,
+                                    min_w: 0.0,
+                                    gap: 2.0,
+                                    children: [
+                                        line(arena, t, (92.0, 13.0), runs),
+                                        line(arena, t, (76.0, 11.5), runs),
+                                    ],
+                                )
+                            ),
+                            line(arena, t, (30.0, 11.0), runs),
+                        ]
+                    };
+                    Row(w_full, items_center, gap: 12.0, children: [..kids])
+                }
+            ],
+        )
+    );
     let body = split(arena, cx, (vec![chart], 1.25), (vec![rows], 1.0));
-
-    // One bar for each part, as long as the part took.
-    let mut bars = Vec::new();
-    for (k, (label, secs)) in PARTS.iter().enumerate() {
-        let part = |arena: &mut UiArena, grow: f32, color: Rgba| {
-            let part = div().grow(grow).basis_0().h_full().bg(color);
-            part.build(arena)
-        };
-        let far = at.min(*secs) / end;
-        let color = if there(k) { c.success } else { c.accent };
-        let parts = [part(arena, far, color), part(arena, 1.0 - far, c.elevated)];
-        let label = muted(arena, t, label);
-        let label = div().w(62.0).shrink_0().child(label).build(arena);
-        let bar = div()
-            .row()
-            .grow(1.0)
-            .basis_0()
-            .h(5.0)
-            .rounded(2.5)
-            .clip()
-            .children(parts)
-            .build(arena);
-        let took = if there(k) {
-            format!("{:.1} s", secs * factor)
-        } else {
-            "…".to_string()
-        };
-        let took = mono(arena, t, took);
-        let took = div()
-            .row()
-            .w(38.0)
-            .shrink_0()
-            .justify_end()
-            .child(took)
-            .build(arena);
-        bars.push(row(arena, 12.0, vec![label, bar, took]));
-    }
-    let switch = Switch::new("Slow connection", slow)
-        .on_click(toggle(cx.i, 3))
-        .build(arena, t);
-    bars.push(div().row().child(switch).build(arena));
-    let bars = panel(arena, t, 10.0, bars);
+    let bars = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 10.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                // One bar for each part, as long as the part took.
+                for (k, (label, secs)) in PARTS.iter().enumerate() {
+                    let part = |arena: &mut UiArena, grow: f32, color: Rgba| { ui!(arena, t =>
+                        Container(grow: grow, basis_0, h_full, bg: color)
+                    ) };
+                    let far = at.min(*secs) / end;
+                    let color = if there(k) { c.success } else { c.accent };
+                    let took = if there(k) {
+                        format!("{:.1} s", secs * factor)
+                    } else {
+                        "…".to_string()
+                    };
+                    Row(
+                        w_full,
+                        items_center,
+                        gap: 12.0,
+                        children: [
+                            Container(
+                                w: 62.0,
+                                shrink_0,
+                                child: Text(*label, color: c.text_muted, size: 12.0),
+                            ),
+                            Row(
+                                grow: 1.0,
+                                basis_0,
+                                h: 5.0,
+                                rounded: 2.5,
+                                clip,
+                                children: [
+                                    part(arena, far, color),
+                                    part(arena, 1.0 - far, c.elevated),
+                                ],
+                            ),
+                            Row(
+                                w: 38.0,
+                                shrink_0,
+                                justify_end,
+                                child: Text(
+                                    took,
+                                    color: c.text_muted,
+                                    size: 11.0,
+                                    family: Mono,
+                                    no_wrap,
+                                ),
+                            ),
+                        ],
+                    )
+                }
+                Row(
+                    child: Switch("Slow connection", slow, on_click: toggle(cx.i, 3)),
+                ),
+            ],
+        )
+    );
     page(arena, cx, vec![top, tiles, body, bars])
 }

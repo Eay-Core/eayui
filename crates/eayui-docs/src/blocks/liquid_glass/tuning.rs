@@ -2,10 +2,8 @@
 //! Overview: sliders scale every liquid-glass surface at once (applied after
 //! the scene is built, so widgets keep using their plain presets).
 
-use eayui_components::{Button, ButtonVariant, ControlSize, IconKind, LiquidGlass, Slider};
-use eayui_core::{
-    EayTheme, NodeId, UiArena, auto_drag_action, auto_toggle_action, div, text, text_semibold,
-};
+use eayui_components::{Button, ButtonVariant, ControlSize, IconKind, LiquidGlass, Slider, ui};
+use eayui_core::{EayTheme, NodeId, UiArena, auto_drag_action, auto_toggle_action};
 
 const K: u64 = 0x6C51_0040;
 const OPEN: u64 = K;
@@ -111,96 +109,98 @@ impl Tune {
 pub(super) fn tuning_bar(arena: &mut UiArena, theme: &EayTheme, tune: Tune) -> NodeId {
     let c = &theme.colors;
     let open = arena.auto_bool(OPEN, false);
-    let toggle = Button::new(if open {
-        "Hide glass settings"
-    } else {
-        "Adjust glass"
-    })
-    .leading_icon(IconKind::Sliders)
-    .variant(if open {
-        ButtonVariant::Primary
-    } else {
-        ButtonVariant::Outline
-    })
-    .size(ControlSize::Sm)
-    .on_click(eayui_core::Action::from_id(auto_toggle_action(OPEN)))
-    .build(arena, theme);
-    let hint = text(
-        arena,
-        "Tune refraction, dispersion, blur and rim for every glass surface below.",
-        c.text_muted,
-        12.0,
+    let head = ui!(arena, theme =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            gap: 12.0,
+            children: [
+                Button(
+                    if open { "Hide glass settings" } else { "Adjust glass" },
+                    leading_icon: IconKind::Sliders,
+                    variant: if open { ButtonVariant::Primary } else { ButtonVariant::Outline },
+                    size: ControlSize::Sm,
+                    on_click: eayui_core::Action::from_id(auto_toggle_action(OPEN)),
+                ),
+                Text(
+                    "Tune refraction, dispersion, blur and rim for every glass surface below.",
+                    color: c.text_muted,
+                    size: 12.0,
+                ),
+            ],
+        )
     );
-    let head = div()
-        .row()
-        .wrap()
-        .w_full()
-        .items_center()
-        .gap(12.0)
-        .children([toggle, hint])
-        .build(arena);
     if !open {
         return head;
     }
-    let knobs: Vec<NodeId> = KNOBS
-        .iter()
-        .enumerate()
-        .map(|(i, &(name, min, max, _))| {
-            Slider::new(tune.k[i], min, max)
-                .label(name)
-                .width(200.0)
-                .on_change(eayui_core::Action::from_id(auto_drag_action(
-                    SLIDER + i as u64,
-                )))
-                .build(arena, theme)
-        })
-        .collect();
-    let light = Button::new(if tune.light {
-        "Light glass"
-    } else {
-        "Dark glass"
-    })
-    .variant(ButtonVariant::Secondary)
-    .size(ControlSize::Sm)
-    .on_click(eayui_core::Action::from_id(auto_toggle_action(LIGHT)))
-    .build(arena, theme);
-    let reset = Button::new("Reset")
-        .variant(ButtonVariant::Ghost)
-        .size(ControlSize::Sm)
-        .on_click(eayui_core::Action::from_id(auto_toggle_action(RESET)))
-        .build(arena, theme);
-    let title = text_semibold(arena, "Glass settings", c.text, 13.0);
-    let actions = div().row().gap(8.0).children([light, reset]).build(arena);
-    let top = div()
-        .row()
-        .w_full()
-        .items_center()
-        .justify_between()
-        .children([title, actions])
-        .build(arena);
-    let grid = div()
-        .row()
-        .wrap()
-        .w_full()
-        .gap(20.0)
-        .children(knobs)
-        .build(arena);
-    let panel = div()
-        .col()
-        .w_full()
-        .p(16.0)
-        .gap(14.0)
-        .rounded(theme.radius.lg)
-        .bg(c.surface)
-        .border(1.0, c.border)
-        .children([top, grid])
-        .build(arena);
-    div()
-        .col()
-        .w_full()
-        .gap(10.0)
-        .children([head, panel])
-        .build(arena)
+    ui!(arena, theme =>
+        Column(
+            w_full,
+            gap: 10.0,
+            children: [
+                head,
+                Column(
+                    w_full,
+                    p: 16.0,
+                    gap: 14.0,
+                    rounded: theme.radius.lg,
+                    bg: c.surface,
+                    border: (1.0, c.border),
+                    children: [
+                        Row(
+                            w_full,
+                            items_center,
+                            justify_between,
+                            children: [
+                                Text("Glass settings", color: c.text, size: 13.0, weight: SemiBold),
+                                Row(
+                                    gap: 8.0,
+                                    children: [
+                                        Button(
+                                            if tune.light { "Light glass" } else { "Dark glass" },
+                                            variant: ButtonVariant::Secondary,
+                                            size: ControlSize::Sm,
+                                            on_click: eayui_core::Action::from_id(auto_toggle_action(
+                                                LIGHT,
+                                            )),
+                                        ),
+                                        Button(
+                                            "Reset",
+                                            variant: ButtonVariant::Ghost,
+                                            size: ControlSize::Sm,
+                                            on_click: eayui_core::Action::from_id(auto_toggle_action(
+                                                RESET,
+                                            )),
+                                        ),
+                                    ],
+                                ),
+                            ],
+                        ),
+                        Row(
+                            wrap,
+                            w_full,
+                            gap: 20.0,
+                            children: [
+                                for (i, &(name, min, max, _)) in KNOBS.iter().enumerate() {
+                                    Slider(
+                                        tune.k[i],
+                                        min,
+                                        max,
+                                        label: name,
+                                        width: 200.0,
+                                        on_change: eayui_core::Action::from_id(auto_drag_action(
+                                            SLIDER + i as u64,
+                                        )),
+                                    )
+                                }
+                            ],
+                        ),
+                    ],
+                ),
+            ],
+        )
+    )
 }
 
 /// Body of the glass-mode Overview bento card: title, Reset, and one
@@ -212,34 +212,41 @@ pub(crate) fn tuning_card_body(
     width: f32,
 ) -> Vec<NodeId> {
     let c = &theme.colors;
-    let title = text_semibold(arena, "Liquid glass", c.text, 15.0);
-    let reset = Button::new("Reset")
-        .variant(ButtonVariant::Ghost)
-        .size(ControlSize::Sm)
-        .on_click(eayui_core::Action::from_id(auto_toggle_action(RESET)))
-        .build(arena, theme);
-    let top = div()
-        .row()
-        .w_full()
-        .items_center()
-        .justify_between()
-        .children([title, reset])
-        .build(arena);
-    let hint = text(
-        arena,
-        "Tunes every glass card and the floating appbar. Saved in this browser.",
-        c.text_muted,
-        12.5,
+    let top = ui!(arena, theme =>
+        Row(
+            w_full,
+            items_center,
+            justify_between,
+            children: [
+                Text("Liquid glass", color: c.text, size: 15.0, weight: SemiBold),
+                Button(
+                    "Reset",
+                    variant: ButtonVariant::Ghost,
+                    size: ControlSize::Sm,
+                    on_click: eayui_core::Action::from_id(auto_toggle_action(RESET)),
+                ),
+            ],
+        )
+    );
+    let hint = ui!(arena, theme =>
+        Text(
+            "Tunes every glass card and the floating appbar. Saved in this browser.",
+            color: c.text_muted,
+            size: 12.5,
+        )
     );
     let mut out = vec![top, hint];
     out.extend(KNOBS.iter().enumerate().map(|(i, &(name, min, max, _))| {
-        Slider::new(tune.k[i], min, max)
-            .label(name)
-            .width(width)
-            .on_change(eayui_core::Action::from_id(auto_drag_action(
-                SLIDER + i as u64,
-            )))
-            .build(arena, theme)
+        ui!(arena, theme =>
+            Slider(
+                tune.k[i],
+                min,
+                max,
+                label: name,
+                width: width,
+                on_change: eayui_core::Action::from_id(auto_drag_action(SLIDER + i as u64)),
+            )
+        )
     }));
     out
 }

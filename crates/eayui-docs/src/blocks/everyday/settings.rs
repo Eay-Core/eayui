@@ -1,8 +1,8 @@
-//! Settings: appearance with a live preview, a notification grid, security and team roles.
+//! Settings: appearance with a live preview, a notification grid and security.
 
 use super::*;
 use eayui_components::{
-    ProgressBar, RadioGroup, RadioItem, SegmentOption, SegmentedControl, Switch,
+    ProgressBar, RadioGroup, RadioItem, SegmentOption, SegmentedControl, Switch, ui,
 };
 use eayui_core::RadiusScale;
 
@@ -65,7 +65,7 @@ pub(super) const FAMILY: Family = &[
             "The list of rights changes with the role, so nobody has to look up what an editor is.",
             &["avatar", "segmented-control", "badge"],
         ),
-        roles,
+        super::settings_roles::roles,
     ),
 ];
 
@@ -106,47 +106,54 @@ fn appearance(arena: &mut UiArena, cx: &Cx) -> NodeId {
             .iter()
             .enumerate()
             .map(|(k, n)| SegmentOption::new(n, set(cx.i, slot, k)));
-        SegmentedControl::new(options, on)
-            .full_width(true)
-            .build(arena, t)
+        ui!(arena, t => SegmentedControl(options, on, full_width: true))
     };
-    let dots = ACCENTS
-        .iter()
-        .enumerate()
-        .map(|(k, (name, hex))| {
-            let on = k == accent;
-            let color = Rgba::hex(*hex);
-            let dot = div().w(24.0).h(24.0).rounded(12.0).bg(color).build(arena);
-            div()
-                .row()
-                .p(3.0)
-                .rounded(t.radius.full)
-                .border(2.0, if on { color } else { color.with_alpha(0.0) })
-                .cursor(CursorStyle::Pointer)
-                .on_click(set(cx.i, 1, k))
-                .accessible(Accessible::new(AccessRole::Button, *name).selected(on))
-                .child(dot)
-                .build(arena)
-        })
-        .collect();
     let left = vec![
         heading(arena, t, "Appearance", "Only you see these.", 20.0),
-        text_medium(arena, "Mode", c.text, 13.0),
+        ui!(arena, t => Text("Mode", color: c.text, size: 13.0, weight: Medium)),
         seg(arena, ["Light", "Dark", "System"], 0, mode),
-        text_medium(
-            arena,
-            format!("Accent: {}", ACCENTS[accent].0),
-            c.text,
-            13.0,
+        ui!(arena, t =>
+            Text(
+                format!("Accent: {}", ACCENTS[accent].0),
+                color: c.text,
+                size: 13.0,
+                weight: Medium,
+            )
         ),
-        wrapped(arena, 6.0, dots),
-        text_medium(arena, "Corners", c.text, 13.0),
+        ui!(arena, t =>
+            Row(
+                wrap,
+                w_full,
+                items_center,
+                gap: 6.0,
+                children: [
+                    for (k, (name, hex)) in ACCENTS.iter().enumerate() {
+                        let on = k == accent;
+                        let color = Rgba::hex(*hex);
+                        Row(
+                            p: 3.0,
+                            rounded: t.radius.full,
+                            border: (2.0, if on { color } else { color.with_alpha(0.0) }),
+                            cursor: CursorStyle::Pointer,
+                            on_click: set(cx.i, 1, k),
+                            accessible: Accessible::new(AccessRole::Button, *name).selected(on),
+                            child: Container(w: 24.0, h: 24.0, rounded: 12.0, bg: color),
+                        )
+                    }
+                ],
+            )
+        ),
+        ui!(arena, t => Text("Corners", color: c.text, size: 13.0, weight: Medium)),
         seg(arena, ["Sharp", "Soft", "Round"], 2, corner),
-        Switch::new("Less motion", calm)
-            .description("Turns off slides and bounces")
-            .full_width(true)
-            .on_click(toggle(cx.i, 3))
-            .build(arena, t),
+        ui!(arena, t =>
+            Switch(
+                "Less motion",
+                calm,
+                description: "Turns off slides and bounces",
+                full_width: true,
+                on_click: toggle(cx.i, 3),
+            )
+        ),
     ];
     let inner = if cx.narrow() {
         cx.w - 104.0
@@ -161,59 +168,86 @@ fn appearance(arena: &mut UiArena, cx: &Cx) -> NodeId {
 /// A small app drawn with the chosen theme.
 fn sample(arena: &mut UiArena, look: &EayTheme, calm: bool, inner: f32) -> NodeId {
     let c = &look.colors;
-    let top = vec![
-        tile(arena, look, IconKind::Leaf, c.accent, 34.0),
-        two_lines(arena, look, "Greenhouse", "4 beds, 21 °C"),
-        badge(arena, look, "Watered", BadgeTone::Accent),
-    ];
-    let water = vec![
-        two_lines(arena, look, "Tomatoes", "Dry in about two days"),
-        mono(arena, look, "62%"),
-    ];
-    let ends = vec![
-        Button::new("Later")
-            .variant(ButtonVariant::Outline)
-            .size(ButtonSize::Sm)
-            .build(arena, look),
-        Button::new("Water now")
-            .size(ButtonSize::Sm)
-            .build(arena, look),
-    ];
     let motion = if calm {
         "Motion is off"
     } else {
         "Motion is on"
     };
-    let foot = muted(arena, look, motion);
-    let ends = group(arena, 8.0, ends);
-    let kids = vec![
-        row(arena, 12.0, top),
-        div()
-            .w_full()
-            .h(84.0)
-            .rounded(look.radius.md)
-            .bg_gradient(Gradient::linear_stops(
-                120.0,
-                &[c.accent.with_alpha(0.85), c.accent.with_alpha(0.25)],
-            ))
-            .build(arena),
-        row(arena, 12.0, water),
-        ProgressBar::new(inner, 0.62).build(arena, look),
-        Switch::new("Open the roof", true)
-            .description("When it is warmer than 26 °C")
-            .full_width(true)
-            .build(arena, look),
-        spread(arena, vec![foot, ends]),
-    ];
-    let card = panel(arena, look, 14.0, kids);
-    div()
-        .w_full()
-        .p(18.0)
-        .rounded(look.radius.lg)
-        .bg(c.canvas)
-        .border(1.0, c.border)
-        .child(card)
-        .build(arena)
+    ui!(arena, look =>
+        Container(
+            w_full,
+            p: 18.0,
+            rounded: look.radius.lg,
+            bg: c.canvas,
+            border: (1.0, c.border),
+            child: Column(
+                w_full,
+                p: 16.0,
+                gap: 14.0,
+                rounded: look.radius.lg,
+                bg: c.surface,
+                border: (1.0, c.border),
+                children: [
+                    Row(
+                        w_full,
+                        items_center,
+                        gap: 12.0,
+                        children: [
+                            tile(arena, look, IconKind::Leaf, c.accent, 34.0),
+                            two_lines(arena, look, "Greenhouse", "4 beds, 21 °C"),
+                            Badge("Watered", tone: BadgeTone::Accent),
+                        ],
+                    ),
+                    Container(
+                        w_full,
+                        h: 84.0,
+                        rounded: look.radius.md,
+                        bg_gradient: Gradient::linear_stops(
+                            120.0,
+                            &[c.accent.with_alpha(0.85), c.accent.with_alpha(0.25)],
+                        ),
+                    ),
+                    Row(
+                        w_full,
+                        items_center,
+                        gap: 12.0,
+                        children: [
+                            two_lines(arena, look, "Tomatoes", "Dry in about two days"),
+                            Text("62%", color: c.text_muted, size: 11.0, family: Mono, no_wrap),
+                        ],
+                    ),
+                    ProgressBar(inner, 0.62),
+                    Switch(
+                        "Open the roof",
+                        true,
+                        description: "When it is warmer than 26 °C",
+                        full_width: true,
+                    ),
+                    Row(
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: 12.0,
+                        children: [
+                            Text(motion, color: c.text_muted, size: 12.0),
+                            Row(
+                                items_center,
+                                gap: 8.0,
+                                children: [
+                                    Button(
+                                        "Later",
+                                        variant: ButtonVariant::Outline,
+                                        size: ButtonSize::Sm,
+                                    ),
+                                    Button("Water now", size: ButtonSize::Sm),
+                                ],
+                            ),
+                        ],
+                    ),
+                ],
+            ),
+        )
+    )
 }
 
 const EVENTS: [(&str, &str, [bool; 3]); 5] = [
@@ -250,68 +284,61 @@ fn channels(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let col = if cx.narrow() { 44.0 } else { 72.0 };
     let quiet = pick(arena, cx.i, 0, 4, 2);
     let mut counts = [0; 3];
-
-    let mut head = vec![div().grow(1.0).build(arena)];
-    for (_, name) in ways {
-        let name = muted(arena, t, name);
-        head.push(
-            div()
-                .row()
-                .w(col)
-                .shrink_0()
-                .justify_center()
-                .child(name)
-                .build(arena),
-        );
-    }
-    let mut rows = vec![row(arena, 6.0, head)];
+    let mut rows = vec![ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            gap: 6.0,
+            children: [
+                Container(grow: 1.0),
+                for (_, name) in ways {
+                    Row(
+                        w: col,
+                        shrink_0,
+                        justify_center,
+                        child: Text(name, color: c.text_muted, size: 12.0),
+                    )
+                }
+            ],
+        )
+    )];
     for (e, (title, sub, start)) in EVENTS.iter().enumerate() {
         let mut kids = vec![two_lines(arena, t, title, sub)];
         for (w, (icon, way)) in ways.iter().enumerate() {
             let slot = 4 + (e * 3 + w) as u64;
             let on = flag(arena, cx.i, slot, start[w]);
             counts[w] += usize::from(on);
-            let glyph = Icon::new(*icon)
-                .size(16.0)
-                .color(if on { c.on_accent } else { c.text_muted })
-                .build(arena, t);
-            let cell = div()
-                .row()
-                .w(36.0)
-                .h(36.0)
-                .items_center()
-                .justify_center()
-                .rounded(t.radius.md)
-                .bg(if on { c.accent } else { c.elevated })
-                .cursor(CursorStyle::Pointer)
-                .press_effect(toggle(cx.i, slot))
-                .on_click(toggle(cx.i, slot))
-                .accessible(
-                    Accessible::new(AccessRole::Button, format!("{title} by {way}")).selected(on),
+            kids.push(ui!(arena, t =>
+                Row(
+                    w: col,
+                    shrink_0,
+                    justify_center,
+                    child: Row(
+                        w: 36.0,
+                        h: 36.0,
+                        items_center,
+                        justify_center,
+                        rounded: t.radius.md,
+                        bg: if on { c.accent } else { c.elevated },
+                        cursor: CursorStyle::Pointer,
+                        press_effect: toggle(cx.i, slot),
+                        on_click: toggle(cx.i, slot),
+                        accessible: Accessible::new(AccessRole::Button, format!("{title} by {way}"))
+                            .selected(on),
+                        child: Icon(
+                            *icon,
+                            size: 16.0,
+                            color: if on { c.on_accent } else { c.text_muted },
+                        ),
+                    ),
                 )
-                .child(glyph)
-                .build(arena);
-            kids.push(
-                div()
-                    .row()
-                    .w(col)
-                    .shrink_0()
-                    .justify_center()
-                    .child(cell)
-                    .build(arena),
-            );
+            ));
         }
         rows.push(rule(arena, t));
-        rows.push(row(arena, 6.0, kids));
+        rows.push(ui!(arena, t => Row(w_full, items_center, gap: 6.0, children: [..kids])));
     }
-    let table = panel(arena, t, 10.0, rows);
 
     let hours = ["Never", "Evenings", "Nights", "Weekends"];
-    let chips = hours
-        .iter()
-        .enumerate()
-        .map(|(k, h)| chip(arena, t, h, k == quiet, set(cx.i, 0, k)))
-        .collect();
     let when = [
         "at any hour",
         "but not after 18:00",
@@ -319,31 +346,42 @@ fn channels(arena: &mut UiArena, cx: &Cx) -> NodeId {
         "but not on Saturday and Sunday",
     ][quiet];
     let [push, email, texts] = counts;
-    let kids = vec![
-        heading(
-            arena,
-            t,
-            "Notifications",
-            "Choose what reaches you, and how.",
-            20.0,
-        ),
-        table,
-        text_medium(arena, "Quiet time", c.text, 13.0),
-        wrapped(arena, 8.0, chips),
-        text(
-            arena,
-            format!("{push} kinds by push, {email} by email and {texts} by text, {when}."),
-            c.text_secondary,
-            13.0,
-        ),
-    ];
-    let body = div()
-        .col()
-        .w_full()
-        .max_w(680.0)
-        .gap(16.0)
-        .children(kids)
-        .build(arena);
+    let body = ui!(arena, t =>
+        Column(
+            w_full,
+            max_w: 680.0,
+            gap: 16.0,
+            children: [
+                heading(arena, t, "Notifications", "Choose what reaches you, and how.", 20.0),
+                Column(
+                    w_full,
+                    p: 16.0,
+                    gap: 10.0,
+                    rounded: t.radius.lg,
+                    bg: c.surface,
+                    border: (1.0, c.border),
+                    children: [..rows],
+                ),
+                Text("Quiet time", color: c.text, size: 13.0, weight: Medium),
+                Row(
+                    wrap,
+                    w_full,
+                    items_center,
+                    gap: 8.0,
+                    children: [
+                        for (k, h) in hours.iter().enumerate() {
+                            chip(arena, t, h, k == quiet, set(cx.i, 0, k))
+                        }
+                    ],
+                ),
+                Text(
+                    format!("{push} kinds by push, {email} by email and {texts} by text, {when}."),
+                    color: c.text_secondary,
+                    size: 13.0,
+                ),
+            ],
+        )
+    );
     page(arena, cx, vec![body])
 }
 
@@ -375,40 +413,42 @@ fn security(arena: &mut UiArena, cx: &Cx) -> NodeId {
             continue;
         }
         stranger |= k == 3;
-        let mut kids = vec![
-            tile(
-                arena,
-                t,
-                icon,
-                if k == 3 { c.warning } else { c.accent },
-                36.0,
-            ),
-            two_lines(arena, t, name, place),
-        ];
-        kids.push(if k == 0 {
-            badge(arena, t, "This one", BadgeTone::Success)
-        } else {
-            button(
-                arena,
-                t,
-                "Sign out",
-                ButtonVariant::Ghost,
-                toggle(cx.i, slot),
+        devices.push(ui!(arena, t =>
+            Row(
+                w_full,
+                items_center,
+                gap: 12.0,
+                children: [
+                    tile(arena, t, icon, if k == 3 { c.warning } else { c.accent }, 36.0),
+                    two_lines(arena, t, name, place),
+                    if k == 0 {
+                        Badge("This one", tone: BadgeTone::Success)
+                    } else {
+                        Button(
+                            "Sign out",
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::Sm,
+                            on_click: toggle(cx.i, slot),
+                        )
+                    }
+                ],
             )
-        });
-        devices.push(row(arena, 12.0, kids));
+        ));
     }
     if devices.len() > 1 {
         devices.push(rule(arena, t));
-        devices.push(button(
-            arena,
-            t,
-            "Sign out of all the others",
-            ButtonVariant::Outline,
-            toggle(cx.i, 2),
+        devices.push(ui!(arena, t =>
+            Button(
+                "Sign out of all the others",
+                variant: ButtonVariant::Outline,
+                size: ButtonSize::Sm,
+                on_click: toggle(cx.i, 2),
+            )
         ));
     } else {
-        devices.push(muted(arena, t, "Only this device is signed in."));
+        devices.push(ui!(arena, t =>
+            Text("Only this device is signed in.", color: c.text_muted, size: 12.0)
+        ));
     }
 
     let points = 40 + 35 * i32::from(second) + 25 * i32::from(!stranger);
@@ -421,42 +461,84 @@ fn security(arena: &mut UiArena, cx: &Cx) -> NodeId {
             "Next: sign out of the library computer.",
         ),
     };
-    let title = text_semibold(arena, format!("{points} of 100"), c.text, 18.0);
-    let word = badge(arena, t, word, tone);
     let half = if cx.narrow() {
         cx.w - 68.0
     } else {
         (cx.w - 82.0) * 0.5 - 34.0
     };
-    let score = vec![
-        spread(arena, vec![title, word]),
-        ProgressBar::new(half.max(120.0), points as f32 / 100.0)
-            .animated(key(cx.i, 20))
-            .build(arena, t),
-        muted(arena, t, next),
+    let left = vec![
+        ui!(arena, t =>
+            Column(
+                w_full,
+                p: 16.0,
+                gap: 12.0,
+                rounded: t.radius.lg,
+                bg: c.surface,
+                border: (1.0, c.border),
+                children: [
+                    Row(
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: 12.0,
+                        children: [
+                            Text(
+                                format!("{points} of 100"),
+                                color: c.text,
+                                size: 18.0,
+                                weight: SemiBold,
+                            ),
+                            Badge(word, tone: tone),
+                        ],
+                    ),
+                    ProgressBar(half.max(120.0), points as f32 / 100.0, animated: key(cx.i, 20)),
+                    Text(next, color: c.text_muted, size: 12.0),
+                ],
+            )
+        ),
+        ui!(arena, t =>
+            Column(
+                w_full,
+                p: 16.0,
+                gap: 14.0,
+                rounded: t.radius.lg,
+                bg: c.surface,
+                border: (1.0, c.border),
+                children: [
+                    Switch(
+                        "Ask for a second step",
+                        second,
+                        description: "After the password, on new devices",
+                        full_width: true,
+                        on_click: toggle(cx.i, 0),
+                    ),
+                    if second {
+                        let ways = [
+                            ("Authenticator app", "A code that changes every 30 seconds"),
+                            ("Security key", "Plug it in or hold it to the phone"),
+                            ("Text message", "Fine as a spare, not as the only way"),
+                        ];
+                        let items = ways.iter().enumerate().map(|(k, (name, sub))| {
+                            RadioItem::new(*name, set(cx.i, 1, k)).description(*sub)
+                        });
+                        rule(arena, t),
+                        RadioGroup(items, Some(how)),
+                    }
+                ],
+            )
+        ),
     ];
-    let mut step = vec![
-        Switch::new("Ask for a second step", second)
-            .description("After the password, on new devices")
-            .full_width(true)
-            .on_click(toggle(cx.i, 0))
-            .build(arena, t),
-    ];
-    if second {
-        let ways = [
-            ("Authenticator app", "A code that changes every 30 seconds"),
-            ("Security key", "Plug it in or hold it to the phone"),
-            ("Text message", "Fine as a spare, not as the only way"),
-        ];
-        let items = ways
-            .iter()
-            .enumerate()
-            .map(|(k, (name, sub))| RadioItem::new(*name, set(cx.i, 1, k)).description(*sub));
-        step.push(rule(arena, t));
-        step.push(RadioGroup::new(items, Some(how)).build(arena, t));
-    }
-    let left = vec![panel(arena, t, 12.0, score), panel(arena, t, 14.0, step)];
-    let right = vec![panel(arena, t, 12.0, devices)];
+    let right = vec![ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 12.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [..devices],
+        )
+    )];
     let kids = vec![
         heading(
             arena,
@@ -466,93 +548,6 @@ fn security(arena: &mut UiArena, cx: &Cx) -> NodeId {
             20.0,
         ),
         split(arena, cx, (left, 1.0), (right, 1.0)),
-    ];
-    page(arena, cx, kids)
-}
-
-const TEAM: [(&str, &str, usize); 4] = [
-    ("Noor Haddad", "Founder", 0),
-    ("Elias Brandt", "Illustration", 1),
-    ("Sari Wulandari", "Writing", 1),
-    ("Otto Lind", "Accounting", 2),
-];
-const ROLES: [&str; 3] = ["Owner", "Editor", "Reader"];
-/// `(right, the last role that has it)`.
-const RIGHTS: [(&str, usize); 6] = [
-    ("Read everything", 2),
-    ("Write comments", 2),
-    ("Change pages", 1),
-    ("Publish", 1),
-    ("Invite people", 0),
-    ("See and pay bills", 0),
-];
-
-fn roles(arena: &mut UiArena, cx: &Cx) -> NodeId {
-    let (t, c) = (cx.t, &cx.t.colors);
-    let who = pick(arena, cx.i, 0, TEAM.len(), 1);
-    let have: Vec<usize> = TEAM
-        .iter()
-        .enumerate()
-        .map(|(k, m)| pick(arena, cx.i, 4 + k as u64, ROLES.len(), m.2))
-        .collect();
-    let mut left = Vec::new();
-    for (k, (name, job, _)) in TEAM.iter().enumerate() {
-        let tone = [BadgeTone::Accent, BadgeTone::Info, BadgeTone::Neutral][have[k]];
-        let kids = vec![
-            face(arena, t, name, 34.0),
-            two_lines(arena, t, name, job),
-            badge(arena, t, ROLES[have[k]], tone),
-        ];
-        left.push(choice(arena, t, (name, k == who), kids, set(cx.i, 0, k)));
-    }
-    let role = have[who];
-    let last_owner = role == 0 && have.iter().filter(|r| **r == 0).count() == 1;
-    let name = TEAM[who].0;
-    let first = name.split(' ').next().unwrap_or(name);
-    let options = ROLES
-        .iter()
-        .enumerate()
-        .map(|(k, r)| SegmentOption::new(r, set(cx.i, 4 + who as u64, k)));
-    let mut right = vec![
-        heading(
-            arena,
-            t,
-            &format!(
-                "{first} is {} {}",
-                ["an", "an", "a"][role],
-                ROLES[role].to_lowercase()
-            ),
-            if last_owner {
-                "The only owner. Choose another one before changing this."
-            } else {
-                "Changes count from the next page they open."
-            },
-            17.0,
-        ),
-        SegmentedControl::new(options, role)
-            .full_width(true)
-            .disabled(last_owner)
-            .build(arena, t),
-        rule(arena, t),
-    ];
-    for (label, least) in RIGHTS {
-        let ok = role <= least;
-        let (icon, color) = if ok {
-            (IconKind::Check, c.success)
-        } else {
-            (IconKind::Minus, c.text_muted)
-        };
-        let kids = vec![
-            Icon::new(icon).size(16.0).color(color).build(arena, t),
-            text(arena, label, if ok { c.text } else { c.text_muted }, 13.0),
-        ];
-        right.push(row(arena, 10.0, kids));
-    }
-    let card = panel(arena, t, 12.0, right);
-    let left = vec![div().col().w_full().gap(8.0).children(left).build(arena)];
-    let kids = vec![
-        heading(arena, t, "Team", "Four people share this workspace.", 20.0),
-        split(arena, cx, (left, 1.0), (vec![card], 1.0)),
     ];
     page(arena, cx, kids)
 }

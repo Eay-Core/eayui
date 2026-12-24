@@ -3,7 +3,7 @@
 use super::*;
 use eayui_components::{
     AttachmentState, Checkbox, Dropzone, DropzoneFile, SegmentOption, SegmentedControl,
-    SegmentedSize,
+    SegmentedSize, ui,
 };
 
 pub(super) const FAMILY: Family = &[
@@ -60,21 +60,15 @@ fn queue(arena: &mut UiArena, cx: &Cx) -> NodeId {
         key(cx.i, 0),
         ((step + 1) % 5) as u16,
     ));
-    let zone = Dropzone::new("Drop files here, or browse", more)
-        .subtitle("JPG, PNG or PDF, up to 20 MB each")
-        .files(files)
-        .build(arena, t);
+    let zone = ui!(arena, t =>
+        Dropzone(
+            "Drop files here, or browse",
+            more,
+            subtitle: "JPG, PNG or PDF, up to 20 MB each",
+            files: files,
+        )
+    );
     let done = if step == 4 { 2 } else { 1 };
-    let foot = vec![
-        text(arena, format!("{done} of 3 uploaded"), c.text_muted, 12.5),
-        button(
-            arena,
-            t,
-            "Continue",
-            ButtonVariant::Primary,
-            Action::from_id(eayui_core::AUTO_ACTION),
-        ),
-    ];
     let kids = vec![
         heading(
             arena,
@@ -84,7 +78,23 @@ fn queue(arena: &mut UiArena, cx: &Cx) -> NodeId {
             20.0,
         ),
         zone,
-        spread(arena, foot),
+        ui!(arena, t =>
+            Row(
+                w_full,
+                items_center,
+                justify_between,
+                gap: 12.0,
+                children: [
+                    Text(format!("{done} of 3 uploaded"), color: c.text_muted, size: 12.5),
+                    Button(
+                        "Continue",
+                        variant: ButtonVariant::Primary,
+                        size: ButtonSize::Sm,
+                        on_click: Action::from_id(eayui_core::AUTO_ACTION),
+                    ),
+                ],
+            )
+        ),
     ];
     page(arena, cx, kids)
 }
@@ -117,61 +127,79 @@ fn shelf(arena: &mut UiArena, cx: &Cx) -> NodeId {
         .iter()
         .enumerate()
         .map(|(k, (l, icon))| SegmentOption::new(l, set(cx.i, 0, k)).icon(*icon));
-    let views = SegmentedControl::new(views, usize::from(list))
-        .size(SegmentedSize::Sm)
-        .build(arena, t);
-    let title = text_semibold(arena, "Bistro Marlow", c.text, 20.0);
-    let mut kids = vec![spread(arena, vec![title, views])];
+    let mut kids = vec![ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            justify_between,
+            gap: 12.0,
+            children: [
+                Text("Bistro Marlow", color: c.text, size: 20.0, weight: SemiBold),
+                SegmentedControl(views, usize::from(list), size: SegmentedSize::Sm),
+            ],
+        )
+    )];
 
     let items: Vec<NodeId> = FILES
         .iter()
         .enumerate()
         .map(|(k, (name, icon, kb, when))| {
             let act = toggle(cx.i, 2 + k as u64);
-            let check = Checkbox::from_bool(on[k]).on_click(act).build(arena, t);
             let sub = format!("{} · {when}", size(*kb));
             let tint = if on[k] { c.accent } else { c.text_muted };
-            let base = div()
-                .rounded(t.radius.md)
-                .bg(if on[k] { c.accent_subtle } else { c.surface })
-                .border(1.0, if on[k] { c.accent } else { c.border })
-                .hover_bg(c.hover)
-                .cursor(CursorStyle::Pointer)
-                .layout_key(key(cx.i, 16 + k as u64))
-                .on_click(act);
-            if list {
-                let kids = [
-                    check,
-                    tile(arena, t, *icon, tint, 30.0),
-                    two_lines(arena, t, name, &sub),
-                ];
-                base.row()
-                    .w_full()
-                    .items_center()
-                    .gap(12.0)
-                    .p(9.0)
-                    .children(kids)
-                    .build(arena)
-            } else {
-                let icon = tile(arena, t, *icon, tint, 40.0);
-                let top = spread(arena, vec![icon, check]);
-                let name = text_medium(arena, *name, c.text, 13.0);
-                let sub = muted(arena, t, &sub);
-                base.col()
-                    .grow(1.0)
-                    .basis(118.0)
-                    .min_w(110.0)
-                    .gap(8.0)
-                    .p(12.0)
-                    .children([top, name, sub])
-                    .build(arena)
-            }
+            ui!(arena, t =>
+                Container(
+                    rounded: t.radius.md,
+                    bg: if on[k] { c.accent_subtle } else { c.surface },
+                    border: (1.0, if on[k] { c.accent } else { c.border }),
+                    hover_bg: c.hover,
+                    cursor: CursorStyle::Pointer,
+                    layout_key: key(cx.i, 16 + k as u64),
+                    on_click: act,
+                    if list {
+                        row,
+                        w_full,
+                        items_center,
+                        gap: 12.0,
+                        p: 9.0,
+                    } else {
+                        col,
+                        grow: 1.0,
+                        basis: 118.0,
+                        min_w: 110.0,
+                        gap: 8.0,
+                        p: 12.0,
+                    },
+                    children: [
+                        if list {
+                            Checkbox::from_bool(on[k]).on_click(act),
+                            tile(arena, t, *icon, tint, 30.0),
+                            two_lines(arena, t, name, &sub),
+                        } else {
+                            Row(
+                                w_full,
+                                items_center,
+                                justify_between,
+                                gap: 12.0,
+                                children: [
+                                    tile(arena, t, *icon, tint, 40.0),
+                                    Checkbox::from_bool(on[k]).on_click(act),
+                                ],
+                            ),
+                            Text(*name, color: c.text, size: 13.0, weight: Medium),
+                            Text(&sub, color: c.text_muted, size: 12.0),
+                        }
+                    ],
+                )
+            )
         })
         .collect();
     kids.push(if list {
-        div().col().w_full().gap(6.0).children(items).build(arena)
+        ui!(arena, t => Column(w_full, gap: 6.0, children: [..items]))
     } else {
-        wrapped(arena, 10.0, items)
+        ui!(arena, t =>
+            Row(wrap, w_full, items_center, gap: 10.0, children: [..items])
+        )
     });
 
     let count = on.iter().filter(|x| **x).count();
@@ -186,25 +214,36 @@ fn shelf(arena: &mut UiArena, cx: &Cx) -> NodeId {
     } else {
         format!("{count} selected · {}", size(total))
     };
-    let mut foot = vec![text(arena, label, c.text_secondary, 12.5)];
-    if count > 0 {
-        let nothing = Action::from_id(eayui_core::AUTO_ACTION);
-        let acts = vec![
-            button(arena, t, "Move", ButtonVariant::Ghost, nothing),
-            button(arena, t, "Download", ButtonVariant::Outline, nothing),
-        ];
-        foot.push(group(arena, 6.0, acts));
-    }
     kids.push(rule(arena, t));
-    kids.push(
-        div()
-            .row()
-            .w_full()
-            .min_h(32.0)
-            .items_center()
-            .justify_between()
-            .children(foot)
-            .build(arena),
-    );
+    kids.push(ui!(arena, t =>
+        Row(
+            w_full,
+            min_h: 32.0,
+            items_center,
+            justify_between,
+            children: [
+                Text(label, color: c.text_secondary, size: 12.5),
+                if count > 0 {
+                    let nothing = Action::from_id(eayui_core::AUTO_ACTION);
+                    let acts = vec![ui!(arena, t =>
+                        Button(
+                            "Move",
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::Sm,
+                            on_click: nothing,
+                        )
+                    ), ui!(arena, t =>
+                        Button(
+                            "Download",
+                            variant: ButtonVariant::Outline,
+                            size: ButtonSize::Sm,
+                            on_click: nothing,
+                        )
+                    )];
+                    Row(items_center, gap: 6.0, children: [..acts])
+                }
+            ],
+        )
+    ));
     page(arena, cx, kids)
 }

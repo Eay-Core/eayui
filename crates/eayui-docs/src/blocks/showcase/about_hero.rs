@@ -7,9 +7,10 @@ use super::{act_tab, act_toggle, is_on, sc_metric, sc_pill, tab};
 use crate::DocsApp;
 use crate::blocks::navbar::{pick, set};
 use eayui_components::{
-    AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize, IconKind,
+    AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize,
+    IconKind, ui,
 };
-use eayui_core::{BorderSides, CursorStyle, NodeId, UiArena, div, text, text_mono, text_semibold};
+use eayui_core::{BorderSides, CursorStyle, NodeId, UiArena};
 
 impl DocsApp {
     /// #30 `about-statement` — Editorial bold statement with highlight marker & 3 commitments.
@@ -28,101 +29,108 @@ impl DocsApp {
         let highlight_bg = c.elevated.lerp(c.accent.with_alpha(0.22), accent_t);
         let highlight_fg = c.text.lerp(c.accent, accent_t);
 
-        let pillars: Vec<NodeId> = [
-            (
-                "Repairable",
-                "Every GPU primitive ships with readable Rust source and zero hidden macros.",
-            ),
-            (
-                "Traceable",
-                "Deterministic Taffy layout trees and explicit frame-time budgets down to 0.4 ms.",
-            ),
-            (
-                "Portable",
-                "Compile the exact same UI tree to Metal, Vulkan, DX12, and browser WebGPU.",
-            ),
-        ]
-        .iter()
-        .map(|&(h, d)| {
-            div()
-                .col()
-                .grow(1.0)
-                .basis(0.0)
-                .min_w(165.0)
-                .gap(6.0)
-                .p(16.0)
-                .rounded(t.radius.md)
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .children([
-                    text_semibold(arena, h, c.text, 14.0),
-                    text(arena, d, c.text_muted, 12.0),
-                ])
-                .build(arena)
-        })
-        .collect();
-
-        let body = div()
-            .col()
-            .w_full()
-            .gap(22.0)
-            .p(28.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                div()
-                    .row()
-                    .w_full()
-                    .justify_between()
-                    .items_center()
-                    .children([
-                        Badge::new("Manifesto").tone(BadgeTone::Neutral).build(arena, t),
-                        sc_pill(
-                            arena,
-                            t,
-                            if accent_marker { "Marker: Accent" } else { "Marker: Subtle" },
-                            accent_marker,
-                            act_toggle(30, 0),
-                        ),
-                    ])
-                    .build(arena),
-                div()
-                    .col()
-                    .w_full()
-                    .items_center()
-                    .gap(8.0)
-                    .py(12.0)
-                    .children([
-                        text_semibold(arena, "An interface should", c.text, 28.0),
-                        div()
-                            .row()
-                            .px(14.0)
-                            .py(4.0)
-                            .rounded(t.radius.md)
-                            .bg(highlight_bg)
-                            .border(1.0, c.border)
-                            .child(text_semibold(arena, "outlast its first frame.", highlight_fg, 28.0))
-                            .build(arena),
-                        text(
-                            arena,
-                            "Pure Rust rendering without DOM drift, stylesheet bloat, or Electron memory overhead.",
-                            c.text_muted,
-                            13.0,
-                        ),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .gap(12.0)
-                    .pt(14.0)
-                    .border_sides(BorderSides::only(1.0, 0.0, 0.0, 0.0, c.border))
-                    .children(pillars)
-                    .build(arena),
-            ])
-            .build(arena);
+        let body = ui!(arena, t =>
+            Column(
+                w_full,
+                gap: 22.0,
+                p: 28.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                children: [
+                    Row(
+                        w_full,
+                        justify_between,
+                        items_center,
+                        children: [
+                            Badge("Manifesto", tone: BadgeTone::Neutral),
+                            sc_pill(
+                                arena,
+                                t,
+                                if accent_marker {
+                                    "Marker: Accent"
+                                } else {
+                                    "Marker: Subtle"
+                                },
+                                accent_marker,
+                                act_toggle(30, 0),
+                            ),
+                        ],
+                    ),
+                    Column(
+                        w_full,
+                        items_center,
+                        gap: 8.0,
+                        py: 12.0,
+                        children: [
+                            Text(
+                                "An interface should",
+                                color: c.text,
+                                size: 28.0,
+                                weight: SemiBold,
+                            ),
+                            Row(
+                                px: 14.0,
+                                py: 4.0,
+                                rounded: t.radius.md,
+                                bg: highlight_bg,
+                                border: (1.0, c.border),
+                                child: Text(
+                                    "outlast its first frame.",
+                                    color: highlight_fg,
+                                    size: 28.0,
+                                    weight: SemiBold,
+                                ),
+                            ),
+                            Text(
+                                "Pure Rust rendering without DOM drift, stylesheet bloat, or Electron memory overhead.",
+                                color: c.text_muted,
+                                size: 13.0,
+                            ),
+                        ],
+                    ),
+                    Row(
+                        wrap,
+                        w_full,
+                        gap: 12.0,
+                        pt: 14.0,
+                        border_sides: BorderSides::only(1.0, 0.0, 0.0, 0.0, c.border),
+                        children: [
+                            for &(h, d) in [
+                                (
+                                    "Repairable",
+                                    "Every GPU primitive ships with readable Rust source and zero hidden macros.",
+                                ),
+                                (
+                                    "Traceable",
+                                    "Deterministic Taffy layout trees and explicit frame-time budgets down to 0.4 ms.",
+                                ),
+                                (
+                                    "Portable",
+                                    "Compile the exact same UI tree to Metal, Vulkan, DX12, and browser WebGPU.",
+                                ),
+                            ]
+                            .iter() {
+                                Column(
+                                    grow: 1.0,
+                                    basis: 0.0,
+                                    min_w: 165.0,
+                                    gap: 6.0,
+                                    p: 16.0,
+                                    rounded: t.radius.md,
+                                    bg: c.surface,
+                                    border: (1.0, c.border),
+                                    children: [
+                                        Text(h, color: c.text, size: 14.0, weight: SemiBold),
+                                        Text(d, color: c.text_muted, size: 12.0),
+                                    ],
+                                )
+                            }
+                        ],
+                    ),
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,
@@ -169,109 +177,128 @@ impl DocsApp {
             ),
         ];
 
-        let filter_pills: Vec<NodeId> = ["All Team", "Engineering", "Design"]
-            .iter()
-            .enumerate()
-            .map(|(i, &lbl)| sc_pill(arena, t, lbl, dept == i, act_tab(31, i)))
-            .collect();
-
-        let cards: Vec<NodeId> = MEMBERS
-            .iter()
-            .filter(|m| dept == 0 || m.3 == dept)
-            .map(|&(init, name, role, _, city)| {
-                div()
-                    .row()
-                    .grow(1.0)
-                    .basis(0.0)
-                    .min_w(210.0)
-                    .items_center()
-                    .gap(12.0)
-                    .p(14.0)
-                    .rounded(t.radius.md)
-                    .bg(c.surface)
-                    .border(1.0, c.border)
-                    .children([
-                        div()
-                            .row()
-                            .w(38.0)
-                            .h(38.0)
-                            .shrink_0()
-                            .items_center()
-                            .justify_center()
-                            .rounded(t.radius.full)
-                            .bg(c.elevated)
-                            .border(1.0, c.border_strong)
-                            .child(text_semibold(arena, init, c.text, 12.0))
-                            .build(arena),
-                        div()
-                            .col()
-                            .grow(1.0)
-                            .min_w(0.0)
-                            .gap(2.0)
-                            .children([
-                                text_semibold(arena, name, c.text, 13.0),
-                                text(arena, role, c.text_muted, 11.5),
-                                text_mono(arena, city, c.accent, 10.0),
-                            ])
-                            .build(arena),
-                    ])
-                    .build(arena)
-            })
-            .collect();
-
-        let body = div()
-            .col()
-            .w_full()
-            .gap(16.0)
-            .p(22.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .justify_between()
-                    .items_center()
-                    .gap(10.0)
-                    .children([
-                        div()
-                            .col()
-                            .gap(3.0)
-                            .children([
-                                text_semibold(
-                                    arena,
-                                    "Built by systems engineers & designers",
-                                    c.text,
-                                    17.0,
-                                ),
-                                text(
-                                    arena,
-                                    "Distributed across 6 cities shipping 120 FPS Rust UI.",
-                                    c.text_muted,
-                                    12.5,
-                                ),
-                            ])
-                            .build(arena),
-                        div().row().gap(4.0).children(filter_pills).build(arena),
-                    ])
-                    .build(arena),
-                {
-                    let grid = div()
-                        .row()
-                        .wrap()
-                        .w_full()
-                        .gap(10.0)
-                        .children(cards)
-                        .build(arena);
-                    AnimatedSwitcher::new(0xA31_0001, dept as u64, grid)
-                        .preset(AnimatePreset::Fade)
-                        .motion(t.motion)
-                        .build(arena)
-                },
-            ])
-            .build(arena);
+        let body = ui!(arena, t =>
+            Column(
+                w_full,
+                gap: 16.0,
+                p: 22.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                children: [
+                    Row(
+                        wrap,
+                        w_full,
+                        justify_between,
+                        items_center,
+                        gap: 10.0,
+                        children: [
+                            Column(
+                                gap: 3.0,
+                                children: [
+                                    Text(
+                                        "Built by systems engineers & designers",
+                                        color: c.text,
+                                        size: 17.0,
+                                        weight: SemiBold,
+                                    ),
+                                    Text(
+                                        "Distributed across 6 cities shipping 120 FPS Rust UI.",
+                                        color: c.text_muted,
+                                        size: 12.5,
+                                    ),
+                                ],
+                            ),
+                            Row(
+                                gap: 4.0,
+                                children: [
+                                    for (i, &lbl) in ["All Team", "Engineering", "Design"].iter().enumerate() {
+                                        sc_pill(arena, t, lbl, dept == i, act_tab(31, i))
+                                    }
+                                ],
+                            ),
+                        ],
+                    ),
+                    {
+                        {
+                            let grid = ui!(arena, t =>
+                                Row(
+                                    wrap,
+                                    w_full,
+                                    gap: 10.0,
+                                    children: [
+                                        for &(init, name, role, _, city) in MEMBERS.iter().filter(|m| dept == 0 || m.3 == dept) {
+                                            Row(
+                                                grow: 1.0,
+                                                basis: 0.0,
+                                                min_w: 210.0,
+                                                items_center,
+                                                gap: 12.0,
+                                                p: 14.0,
+                                                rounded: t.radius.md,
+                                                bg: c.surface,
+                                                border: (1.0, c.border),
+                                                children: [
+                                                    Row(
+                                                        w: 38.0,
+                                                        h: 38.0,
+                                                        shrink_0,
+                                                        items_center,
+                                                        justify_center,
+                                                        rounded: t.radius.full,
+                                                        bg: c.elevated,
+                                                        border: (1.0, c.border_strong),
+                                                        child: Text(
+                                                            init,
+                                                            color: c.text,
+                                                            size: 12.0,
+                                                            weight: SemiBold,
+                                                        ),
+                                                    ),
+                                                    Column(
+                                                        grow: 1.0,
+                                                        min_w: 0.0,
+                                                        gap: 2.0,
+                                                        children: [
+                                                            Text(
+                                                                name,
+                                                                color: c.text,
+                                                                size: 13.0,
+                                                                weight: SemiBold,
+                                                            ),
+                                                            Text(
+                                                                role,
+                                                                color: c.text_muted,
+                                                                size: 11.5,
+                                                            ),
+                                                            Text(
+                                                                city,
+                                                                color: c.accent,
+                                                                size: 10.0,
+                                                                family: Mono,
+                                                            ),
+                                                        ],
+                                                    ),
+                                                ],
+                                            )
+                                        }
+                                    ],
+                                )
+                            );
+                            ui!(arena, t =>
+                                AnimatedSwitcher(
+                                    0xA31_0001,
+                                    dept as u64,
+                                    grid,
+                                    preset: AnimatePreset::Fade,
+                                    motion: t.motion,
+                                )
+                            )
+                        }
+                    },
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,
@@ -299,73 +326,84 @@ impl DocsApp {
         let copy = set(32, 1, 1);
         arena.copy_on_action(copy.id(), "cargo add eayui-components");
 
-        let body = div()
-            .col()
-            .w_full()
-            .items_center()
-            .gap(18.0)
-            .p(28.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                Badge::new("New · Liquid Glass and floating bars")
-                    .tone(BadgeTone::Accent)
-                    .build(arena, t),
-                text_semibold(arena, "Build GPU-native UI in pure Rust.", c.text, 28.0),
-                text(
-                    arena,
-                    "Accessible widgets, a Flutter-style ui! macro DSL, and WebGPU/Metal parity with zero HTML or CSS.",
-                    c.text_muted,
-                    13.5,
-                ),
-                div()
-                    .row()
-                    .wrap()
-                    .items_center()
-                    .gap(10.0)
-                    .children([
-                        Button::new("Get Started")
-                            .variant(ButtonVariant::Primary)
-                            .size(ControlSize::Md)
-                            .leading_icon(IconKind::Rocket)
-                            .on_click(act_toggle(32, 1))
-                            .build(arena, t),
-                        div()
-                            .row()
-                            .items_center()
-                            .gap(10.0)
-                            .px(14.0)
-                            .py(8.5)
-                            .rounded(t.radius.md)
-                            .bg(c.surface)
-                            .border(1.0, c.border_strong)
-                            .hover_bg(c.elevated)
-                            .cursor(CursorStyle::Pointer)
-                            .on_click(copy)
-                            .children([
-                                text_mono(arena, "$ cargo add eayui-components", c.text, 12.0),
-                                Badge::new(if copied { "Copied" } else { "Copy" })
-                                    .tone(if copied { BadgeTone::Success } else { BadgeTone::Neutral })
-                                    .build(arena, t),
-                            ])
-                            .build(arena),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .gap(10.0)
-                    .pt(8.0)
-                    .children([
-                        sc_metric(arena, t, "Frame Budget", "0.42 ms", "120 FPS steady"),
-                        sc_metric(arena, t, "Components", "161", "Zero HTML / DOM"),
-                        sc_metric(arena, t, "Targets", "Native + WASM", "Single Rust crate"),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
+        let body = ui!(arena, t =>
+            Column(
+                w_full,
+                items_center,
+                gap: 18.0,
+                p: 28.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                children: [
+                    Badge("New · Liquid Glass and floating bars", tone: BadgeTone::Accent),
+                    Text(
+                        "Build GPU-native UI in pure Rust.",
+                        color: c.text,
+                        size: 28.0,
+                        weight: SemiBold,
+                    ),
+                    Text(
+                        "Accessible widgets, a Flutter-style ui! macro DSL, and WebGPU/Metal parity with zero HTML or CSS.",
+                        color: c.text_muted,
+                        size: 13.5,
+                    ),
+                    Row(
+                        wrap,
+                        items_center,
+                        gap: 10.0,
+                        children: [
+                            Button(
+                                "Get Started",
+                                variant: ButtonVariant::Primary,
+                                size: ControlSize::Md,
+                                leading_icon: IconKind::Rocket,
+                                on_click: act_toggle(32, 1),
+                            ),
+                            Row(
+                                items_center,
+                                gap: 10.0,
+                                px: 14.0,
+                                py: 8.5,
+                                rounded: t.radius.md,
+                                bg: c.surface,
+                                border: (1.0, c.border_strong),
+                                hover_bg: c.elevated,
+                                cursor: CursorStyle::Pointer,
+                                on_click: copy,
+                                children: [
+                                    Text(
+                                        "$ cargo add eayui-components",
+                                        color: c.text,
+                                        size: 12.0,
+                                        family: Mono,
+                                    ),
+                                    Badge(
+                                        if copied { "Copied" } else { "Copy" },
+                                        tone: if copied {
+                                            BadgeTone::Success
+                                        } else {
+                                            BadgeTone::Neutral
+                                        },
+                                    ),
+                                ],
+                            ),
+                        ],
+                    ),
+                    Row(
+                        wrap,
+                        w_full,
+                        gap: 10.0,
+                        pt: 8.0,
+                        children: [
+                            sc_metric(arena, t, "Frame Budget", "0.42 ms", "120 FPS steady"),
+                            sc_metric(arena, t, "Components", "161", "Zero HTML / DOM"),
+                            sc_metric(arena, t, "Targets", "Native + WASM", "Single Rust crate"),
+                        ],
+                    ),
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,
@@ -391,41 +429,6 @@ impl DocsApp {
         let preview_w = self.block_preview_width(arena, 33, max_w);
         let tab = tab(arena, 33) % 3;
 
-        let left = div()
-            .col()
-            .grow(1.1)
-            .basis(0.0)
-            .min_w(240.0)
-            .gap(14.0)
-            .children([
-                Badge::new("GPU Instanced").tone(BadgeTone::Accent).build(arena, t),
-                text_semibold(arena, "Ship desktop & web apps from one codebase.", c.text, 22.0),
-                text(
-                    arena,
-                    "Compose responsive workspaces, real-time charts, and Liquid Glass surfaces without touching a single line of CSS.",
-                    c.text_muted,
-                    12.5,
-                ),
-                div()
-                    .row()
-                    .wrap()
-                    .gap(8.0)
-                    .children([
-                        Button::new("Explore Blocks")
-                            .variant(ButtonVariant::Primary)
-                            .size(ControlSize::Sm)
-                            .on_click(act_tab(33, (tab + 1) % 3))
-                            .build(arena, t),
-                        Button::new("View Benchmarks")
-                            .variant(ButtonVariant::Outline)
-                            .size(ControlSize::Sm)
-                            .on_click(act_tab(33, 2))
-                            .build(arena, t),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
-
         let previews = [
             (
                 "ui! Macro DSL",
@@ -444,53 +447,114 @@ impl DocsApp {
             ),
         ];
         let (p_title, p_val, p_sub) = previews[tab];
-        let tabs: Vec<NodeId> = ["DSL", "Glass", "WASM"]
-            .iter()
-            .enumerate()
-            .map(|(i, &lbl)| sc_pill(arena, t, lbl, tab == i, act_tab(33, i)))
-            .collect();
 
-        let right = div()
-            .col()
-            .grow(1.0)
-            .basis(0.0)
-            .min_w(230.0)
-            .gap(12.0)
-            .p(16.0)
-            .rounded(t.radius.lg)
-            .bg(c.surface)
-            .border(1.0, c.border_strong)
-            .children([div().row().gap(4.0).children(tabs).build(arena), {
-                let pane = div()
-                    .col()
-                    .w_full()
-                    .gap(8.0)
-                    .children([
-                        text_semibold(arena, p_title, c.text, 16.0),
-                        text_mono(arena, p_val, c.accent, 13.0),
-                        text(arena, p_sub, c.text_muted, 12.0),
-                    ])
-                    .build(arena);
-                AnimatedSwitcher::new(0xA33_0001, tab as u64, pane)
-                    .preset(AnimatePreset::SlideUp)
-                    .distance(8.0)
-                    .motion(t.motion)
-                    .build(arena)
-            }])
-            .build(arena);
-
-        let body = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_center()
-            .gap(20.0)
-            .p(24.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([left, right])
-            .build(arena);
+        let body = ui!(arena, t =>
+            Row(
+                wrap,
+                w_full,
+                items_center,
+                gap: 20.0,
+                p: 24.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                children: [
+                    Column(
+                        grow: 1.1,
+                        basis: 0.0,
+                        min_w: 240.0,
+                        gap: 14.0,
+                        children: [
+                            Badge("GPU Instanced", tone: BadgeTone::Accent),
+                            Text(
+                                "Ship desktop & web apps from one codebase.",
+                                color: c.text,
+                                size: 22.0,
+                                weight: SemiBold,
+                            ),
+                            Text(
+                                "Compose responsive workspaces, real-time charts, and Liquid Glass surfaces without touching a single line of CSS.",
+                                color: c.text_muted,
+                                size: 12.5,
+                            ),
+                            Row(
+                                wrap,
+                                gap: 8.0,
+                                children: [
+                                    Button(
+                                        "Explore Blocks",
+                                        variant: ButtonVariant::Primary,
+                                        size: ControlSize::Sm,
+                                        on_click: act_tab(33, (tab + 1) % 3),
+                                    ),
+                                    Button(
+                                        "View Benchmarks",
+                                        variant: ButtonVariant::Outline,
+                                        size: ControlSize::Sm,
+                                        on_click: act_tab(33, 2),
+                                    ),
+                                ],
+                            ),
+                        ],
+                    ),
+                    Column(
+                        grow: 1.0,
+                        basis: 0.0,
+                        min_w: 230.0,
+                        gap: 12.0,
+                        p: 16.0,
+                        rounded: t.radius.lg,
+                        bg: c.surface,
+                        border: (1.0, c.border_strong),
+                        children: [
+                            Row(
+                                gap: 4.0,
+                                children: [
+                                    for (i, &lbl) in ["DSL", "Glass", "WASM"].iter().enumerate() {
+                                        sc_pill(arena, t, lbl, tab == i, act_tab(33, i))
+                                    }
+                                ],
+                            ),
+                            {
+                                {
+                                    let pane = ui!(arena, t =>
+                                        Column(
+                                            w_full,
+                                            gap: 8.0,
+                                            children: [
+                                                Text(
+                                                    p_title,
+                                                    color: c.text,
+                                                    size: 16.0,
+                                                    weight: SemiBold,
+                                                ),
+                                                Text(
+                                                    p_val,
+                                                    color: c.accent,
+                                                    size: 13.0,
+                                                    family: Mono,
+                                                ),
+                                                Text(p_sub, color: c.text_muted, size: 12.0),
+                                            ],
+                                        )
+                                    );
+                                    ui!(arena, t =>
+                                        AnimatedSwitcher(
+                                            0xA33_0001,
+                                            tab as u64,
+                                            pane,
+                                            preset: AnimatePreset::SlideUp,
+                                            distance: 8.0,
+                                            motion: t.motion,
+                                        )
+                                    )
+                                }
+                            },
+                        ],
+                    ),
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,

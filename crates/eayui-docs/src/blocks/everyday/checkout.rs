@@ -1,6 +1,7 @@
 //! Checkout: everything on one page, and one bill for several people.
 
 use super::*;
+use eayui_components::ui;
 
 pub(super) const FAMILY: Family = &[
     (
@@ -79,11 +80,8 @@ fn one_page(arena: &mut UiArena, cx: &Cx) -> NodeId {
         );
     }
 
-    let mut left = vec![text_semibold(
-        arena,
-        "How do they get to you?",
-        c.text,
-        15.0,
+    let mut left = vec![ui!(arena, t =>
+        Text("How do they get to you?", color: c.text, size: 15.0, weight: SemiBold)
     )];
     for (k, (title, sub, cost, icon)) in WAYS.iter().enumerate() {
         let icon = tile(arena, t, *icon, c.accent, 34.0);
@@ -92,7 +90,9 @@ fn one_page(arena: &mut UiArena, cx: &Cx) -> NodeId {
             0 => "Free".to_string(),
             n => money(*n),
         };
-        let cost = mono(arena, t, cost);
+        let cost = ui!(arena, t =>
+            Text(cost, color: c.text_muted, size: 11.0, family: Mono, no_wrap)
+        );
         let kids = vec![icon, words, cost];
         left.push(choice(arena, t, (title, k == way), kids, set(cx.i, 0, k)));
     }
@@ -101,30 +101,56 @@ fn one_page(arena: &mut UiArena, cx: &Cx) -> NodeId {
         let input = field(cx, 3, "Street and number", &street).placeholder("Mill Lane 22");
         left.push(input.build(arena, t));
     }
-    left.push(text_semibold(arena, "How do you pay?", c.text, 15.0));
-    let ways = PAY
-        .iter()
-        .enumerate()
-        .map(|(k, (s, icon))| {
-            let on = k == pay;
-            let color = if on { c.accent } else { c.text_muted };
-            let icon = Icon::new(*icon).size(17.0).color(color).build(arena, t);
-            let s = text_medium(arena, *s, c.text, 13.0);
-            let kids = vec![icon, s];
-            let act = set(cx.i, 1, k);
-            let way = choice(arena, t, (PAY[k].0, on), kids, act);
-            column(arena, 1.0, 0.0, vec![way])
-        })
-        .collect();
-    left.push(row(arena, 8.0, ways));
+    left.push(
+        ui!(arena, t => Text("How do you pay?", color: c.text, size: 15.0, weight: SemiBold)),
+    );
+    left.push(ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            gap: 8.0,
+            children: [
+                for (k, (s, icon)) in PAY.iter().enumerate() {
+                    let on = k == pay;
+                    let color = if on { c.accent } else { c.text_muted };
+                    let icon = ui!(arena, t => Icon(*icon, size: 17.0, color: color));
+                    let s = ui!(arena, t => Text(*s, color: c.text, size: 13.0, weight: Medium));
+                    let kids = vec![icon, s];
+                    let act = set(cx.i, 1, k);
+                    Column(
+                        grow: 1.0,
+                        basis_0,
+                        min_w: 0.0,
+                        gap: 0.0,
+                        children: [
+                            choice(arena, t, (PAY[k].0, on), kids, act),
+                        ],
+                    )
+                }
+            ],
+        )
+    ));
 
-    let mut sum = vec![text_semibold(arena, "Your basket", c.text, 15.0)];
+    let mut sum = vec![ui!(arena, t =>
+        Text("Your basket", color: c.text, size: 15.0, weight: SemiBold)
+    )];
     for (title, sub, cents, seed) in BASKET {
-        let art = scenery(arena, seed, 44.0, t.radius.md);
-        let art = div().w(44.0).shrink_0().child(art).build(arena);
-        let words = two_lines(arena, t, title, sub);
-        let cents = text_medium(arena, money(cents), c.text, 13.0);
-        sum.push(row(arena, 12.0, vec![art, words, cents]));
+        sum.push(ui!(arena, t =>
+            Row(
+                w_full,
+                items_center,
+                gap: 12.0,
+                children: [
+                    Container(
+                        w: 44.0,
+                        shrink_0,
+                        child: scenery(arena, seed, 44.0, t.radius.md),
+                    ),
+                    two_lines(arena, t, title, sub),
+                    Text(money(cents), color: c.text, size: 13.0, weight: Medium),
+                ],
+            )
+        ));
     }
     let input = field(cx, 4, "Discount code", &code).placeholder("Try LAMP10");
     sum.push(input.build(arena, t));
@@ -139,14 +165,32 @@ fn one_page(arena: &mut UiArena, cx: &Cx) -> NodeId {
         );
     }
     for (label, cents) in lines {
-        let label = text(arena, label, c.text_secondary, 13.0);
-        let cents = mono(arena, t, cents);
-        sum.push(spread(arena, vec![label, cents]));
+        sum.push(ui!(arena, t =>
+            Row(
+                w_full,
+                items_center,
+                justify_between,
+                gap: 12.0,
+                children: [
+                    Text(label, color: c.text_secondary, size: 13.0),
+                    Text(cents, color: c.text_muted, size: 11.0, family: Mono, no_wrap),
+                ],
+            )
+        ));
     }
     sum.push(rule(arena, t));
-    let label = text_semibold(arena, "Total", c.text, 15.0);
-    let cents = text_semibold(arena, money(total), c.text, 20.0);
-    sum.push(spread(arena, vec![label, cents]));
+    sum.push(ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            justify_between,
+            gap: 12.0,
+            children: [
+                Text("Total", color: c.text, size: 15.0, weight: SemiBold),
+                Text(money(total), color: c.text, size: 20.0, weight: SemiBold),
+            ],
+        )
+    ));
     let missing = match (name.trim(), way, street.trim()) {
         ("", ..) => Some("Add your name"),
         (_, 1.., "") => Some("Add your street"),
@@ -157,13 +201,21 @@ fn one_page(arena: &mut UiArena, cx: &Cx) -> NodeId {
         None if pay == 2 => "Order".to_string(),
         None => format!("Pay {}", money(total)),
     };
-    let go = Button::new(label)
-        .full_width(true)
-        .disabled(missing.is_some())
-        .on_click(toggle(cx.i, 5))
-        .build(arena, t);
+    let go = ui!(arena, t =>
+        Button(label, full_width: true, disabled: missing.is_some(), on_click: toggle(cx.i, 5))
+    );
     sum.push(go);
-    let sum = panel(arena, t, 14.0, sum);
+    let sum = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 14.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [..sum],
+        )
+    );
     let body = split(arena, cx, (left, 1.2), (vec![sum], 1.0));
     page(arena, cx, vec![body])
 }
@@ -224,77 +276,131 @@ fn split_bill(arena: &mut UiArena, cx: &Cx) -> NodeId {
         &format!("{} for five plates. Tap who had what.", money(bill)),
         21.0,
     );
-    let mut left = Vec::new();
-    for (k, (plate, cents, _)) in PLATES.iter().enumerate() {
-        let faces = (0..PEOPLE.len())
-            .map(|p| {
-                let on = who[k] & (1 << p) != 0;
-                let face = face(arena, t, PEOPLE[p], 30.0);
-                div()
-                    .p(2.0)
-                    .rounded(19.0)
-                    .border(
-                        2.0,
-                        if on {
-                            c.accent
-                        } else {
-                            c.accent.with_alpha(0.0)
-                        },
+    let left = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 14.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                for (k, (plate, cents, _)) in PLATES.iter().enumerate() {
+                    let faces: Vec<NodeId> = (0..PEOPLE.len())
+                        .map(|p| {
+                            let on = who[k] & (1 << p) != 0;
+                            ui!(arena, t =>
+                                Container(
+                                    p: 2.0,
+                                    rounded: 19.0,
+                                    border: (
+                                        2.0,
+                                        if on {
+                                            c.accent
+                                        } else {
+                                            c.accent.with_alpha(0.0)
+                                        },
+                                    ),
+                                    opacity: if on { 1.0 } else { 0.4 },
+                                    cursor: CursorStyle::Pointer,
+                                    on_click: set(cx.i, k as u64, who[k] ^ (1 << p)),
+                                    accessible: Accessible::new(
+                                        AccessRole::Button,
+                                        format!("{} had {plate}", PEOPLE[p]),
+                                    )
+                                    .selected(on),
+                                    child: Avatar(PEOPLE[p], custom_size: 30.0),
+                                )
+                            )
+                        })
+                        .collect();
+                    Row(
+                        w_full,
+                        items_center,
+                        gap: 10.0,
+                        children: [
+                            two_lines(arena, t, plate, &money(*cents)),
+                            Row(items_center, gap: 2.0, children: [..faces]),
+                        ],
                     )
-                    .opacity(if on { 1.0 } else { 0.4 })
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(set(cx.i, k as u64, who[k] ^ (1 << p)))
-                    .accessible(
-                        Accessible::new(AccessRole::Button, format!("{} had {plate}", PEOPLE[p]))
-                            .selected(on),
+                }
+            ],
+        )
+    );
+    let right = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 14.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    gap: 12.0,
+                    children: [
+                        Text("Tip", color: c.text, size: 13.0, weight: Medium),
+                        Row(
+                            items_center,
+                            gap: 5.0,
+                            children: [
+                                for (k, n) in TIPS.iter().enumerate() {
+                                    chip(arena, t, &format!("{n}%"), k == tip, set(cx.i, 5, k))
+                                }
+                            ],
+                        ),
+                    ],
+                ),
+                rule(arena, t),
+                for (p, name) in PEOPLE.iter().enumerate() {
+                    let paid = flag(arena, cx.i, 6 + p as u64, false);
+                    let act = if paid {
+                        ("Paid", ButtonVariant::Ghost)
+                    } else {
+                        ("Ask", ButtonVariant::Outline)
+                    };
+                    Row(
+                        w_full,
+                        items_center,
+                        gap: 12.0,
+                        children: [
+                            Avatar(*name, custom_size: 34.0),
+                            two_lines(arena, t, name, &money(owes[p])),
+                            Button(
+                                act.0,
+                                a11y_label: format!("{} {name}", act.0),
+                                variant: act.1,
+                                size: ButtonSize::Sm,
+                                on_click: toggle(cx.i, 6 + p as u64),
+                            ),
+                        ],
                     )
-                    .child(face)
-                    .build(arena)
-            })
-            .collect();
-        let faces = group(arena, 2.0, faces);
-        let words = two_lines(arena, t, plate, &money(*cents));
-        left.push(row(arena, 10.0, vec![words, faces]));
-    }
-    let left = panel(arena, t, 14.0, left);
-
-    let label = text_medium(arena, "Tip", c.text, 13.0);
-    let tips = TIPS
-        .iter()
-        .enumerate()
-        .map(|(k, n)| chip(arena, t, &format!("{n}%"), k == tip, set(cx.i, 5, k)))
-        .collect();
-    let tips = group(arena, 5.0, tips);
-    let mut right = vec![spread(arena, vec![label, tips]), rule(arena, t)];
-    for (p, name) in PEOPLE.iter().enumerate() {
-        let paid = flag(arena, cx.i, 6 + p as u64, false);
-        let who = face(arena, t, name, 34.0);
-        let words = two_lines(arena, t, name, &money(owes[p]));
-        let act = if paid {
-            ("Paid", ButtonVariant::Ghost)
-        } else {
-            ("Ask", ButtonVariant::Outline)
-        };
-        let act = Button::new(act.0)
-            .a11y_label(format!("{} {name}", act.0))
-            .variant(act.1)
-            .size(ButtonSize::Sm)
-            .on_click(toggle(cx.i, 6 + p as u64))
-            .build(arena, t);
-        right.push(row(arena, 12.0, vec![who, words, act]));
-    }
-    right.push(rule(arena, t));
-    let label = text_semibold(arena, "Together", c.text, 14.0);
-    let sum = text_semibold(arena, money(owes.iter().sum()), c.text, 18.0);
-    right.push(spread(arena, vec![label, sum]));
-    let state = if open > 0 {
-        let s = format!("{} belongs to nobody yet", money(open));
-        badge(arena, t, &s, BadgeTone::Warning)
-    } else {
-        badge(arena, t, "Every plate has somebody", BadgeTone::Success)
-    };
-    right.push(div().row().child(state).build(arena));
-    let right = panel(arena, t, 14.0, right);
+                }
+                rule(arena, t),
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    gap: 12.0,
+                    children: [
+                        Text("Together", color: c.text, size: 14.0, weight: SemiBold),
+                        Text(money(owes.iter().sum()), color: c.text, size: 18.0, weight: SemiBold),
+                    ],
+                ),
+                Row(
+                    child: if open > 0 {
+                        let s = format!("{} belongs to nobody yet", money(open));
+                        Badge(&s, tone: BadgeTone::Warning)
+                    } else {
+                        Badge("Every plate has somebody", tone: BadgeTone::Success)
+                    },
+                ),
+            ],
+        )
+    );
     let body = split(arena, cx, (vec![left], 1.15), (vec![right], 1.0));
     page(arena, cx, vec![title, body])
 }

@@ -5,7 +5,7 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 use super::carousel::clock;
 use super::devices::{chips, finish, finishes, swatches, wall};
 use super::*;
-use eayui_components::{DeviceKind, DeviceMockup, DeviceTilt};
+use eayui_components::{DeviceKind, DeviceMockup, DeviceTilt, ui};
 use eayui_core::{Canvas, CanvasPainter};
 
 pub(super) const FAMILY: Family = &[
@@ -51,56 +51,75 @@ fn faces(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let room = cx.w - if cx.narrow() { 48.0 } else { 104.0 };
     // Two bodies side by side with the room they need to lean.
     let scale = (room / 572.0).min(1.2);
-    let watches = [(DeviceKind::Watch, 190.0), (DeviceKind::RoundWatch, 202.0)]
-        .into_iter()
-        .map(|(kind, page_w)| {
-            let round = kind == DeviceKind::RoundWatch;
-            let face = match now {
-                0 => regatta(arena, page_w, round),
-                1 => rings(arena, cx, page_w, round),
-                2 => run(arena, cx, ran),
-                _ => digits(arena, round),
-            };
-            let next = (now + 1) % FACES.len();
-            let face = div()
-                .row()
-                .w_full()
-                .h_full()
-                .items_center()
-                .justify_center()
-                .on_click(set(cx.i, 0, next))
-                .accessible(Accessible::new(AccessRole::Button, "Next face"))
-                .child(face)
-                .build(arena);
-            DeviceMockup::new(kind, face)
-                .id(key(cx.i, 20 + u64::from(round)))
-                .screen_width(page_w)
-                .screen_bg(Rgba::hex(0x050609))
-                .band(Rgba::hex(STRAPS[strap].1))
-                .finish(finish(metal))
-                .tilt(DeviceTilt::Interactive3d)
-                .scale(scale)
-                .build(arena, cx.t)
-        })
-        .collect();
-    let pair = group(arena, 0.0, watches);
+    let pair = ui!(arena, cx.t =>
+        Row(
+            items_center,
+            gap: 0.0,
+            children: [
+                for (kind, page_w) in [(DeviceKind::Watch, 190.0), (DeviceKind::RoundWatch, 202.0)].into_iter() {
+                    let round = kind == DeviceKind::RoundWatch;
+                    let next = (now + 1) % FACES.len();
+                    DeviceMockup(
+                        kind,
+                        Row(
+                            w_full,
+                            h_full,
+                            items_center,
+                            justify_center,
+                            on_click: set(cx.i, 0, next),
+                            accessible: Accessible::new(AccessRole::Button, "Next face"),
+                            child: match now {
+                                0 => regatta(arena, page_w, round),
+                                1 => rings(arena, cx, page_w, round),
+                                2 => run(arena, cx, ran),
+                                _ => digits(arena, round),
+                            },
+                        ),
+                        id: key(cx.i, 20 + u64::from(round)),
+                        screen_width: page_w,
+                        screen_bg: Rgba::hex(0x050609),
+                        band: Rgba::hex(STRAPS[strap].1),
+                        finish: finish(metal),
+                        tilt: DeviceTilt::Interactive3d,
+                        scale: scale,
+                    )
+                }
+            ],
+        )
+    );
     let stage = wall(arena, cx, strap, 0.0, vec![pair]);
 
     let picks = chips(arena, cx, 0, now, &FACES);
-    let straps = swatches(arena, cx, 1, strap, STRAPS.into_iter());
-    let metals = finishes(arena, cx, 2, metal);
-    let mut tools = vec![muted(arena, cx.t, "Strap"), straps];
-    tools.extend([muted(arena, cx.t, "Case"), metals]);
-    if now == 2 {
-        let label = if flag(arena, cx.i, 4, false) {
-            "Pause run"
-        } else {
-            "Start run"
-        };
-        let act = button(arena, cx.t, label, ButtonVariant::Primary, toggle(cx.i, 4));
-        tools.push(act);
-    }
-    let tools = wrapped(arena, 10.0, tools);
+    let tools = ui!(arena, cx.t =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            gap: 10.0,
+            children: [
+                Text("Strap", color: cx.t.colors.text_muted, size: 12.0),
+                swatches(arena, cx, 1, strap, STRAPS.into_iter()),
+                Text("Case", color: cx.t.colors.text_muted, size: 12.0),
+                finishes(arena, cx, 2, metal),
+                if now == 2 {
+                    let label = if flag(arena, cx.i, 4, false) {
+                        "Pause run"
+                    } else {
+                        "Start run"
+                    };
+                    let act = ui!(arena, cx.t =>
+                        Button(
+                            label,
+                            variant: ButtonVariant::Primary,
+                            size: ButtonSize::Sm,
+                            on_click: toggle(cx.i, 4),
+                        )
+                    );
+                    act
+                }
+            ],
+        )
+    );
     page(arena, cx, vec![picks, stage, tools])
 }
 
@@ -187,58 +206,77 @@ fn rings(arena: &mut UiArena, cx: &Cx, w: f32, round: bool) -> NodeId {
             arc(p, mid, ring, full * grown, color);
         }
     });
-    let ring = ring.style(|d| d.absolute().inset_all(0.0)).build(arena);
-    let time = text_semibold(arena, "10:09", INK, 21.0);
-    let steps = text_medium(arena, "8,214", DIM, 12.0);
-    let words = [time, steps];
-    let words = div().col().items_center().children(words).build(arena);
-    div()
-        .row()
-        .w(d)
-        .h(d)
-        .items_center()
-        .justify_center()
-        .children([ring, words])
-        .build(arena)
+    ui!(arena, cx.t =>
+        Row(
+            w: d,
+            h: d,
+            items_center,
+            justify_center,
+            children: [
+                ring.style(|d| d.absolute().inset_all(0.0)),
+                Column(
+                    items_center,
+                    children: [
+                        Text("10:09", color: INK, size: 21.0, weight: SemiBold),
+                        Text("8,214", color: DIM, size: 12.0, weight: Medium),
+                    ],
+                ),
+            ],
+        )
+    )
 }
 
 /// A run in progress, `ran` seconds in.
 fn run(arena: &mut UiArena, cx: &Cx, ran: f32) -> NodeId {
     let lime = Rgba::hex(0xC9F24B);
-    let icon = Icon::new(IconKind::Footprints).size(16.0).color(lime);
-    let icon = icon.build(arena, cx.t);
-    let name = text_medium(arena, "Harbour loop", lime, 13.0);
-    let head = group(arena, 6.0, vec![icon, name]);
     let secs = ran as u32;
     let time = format!("{:02}:{:02}", secs / 60, secs % 60);
-    let time = text_semibold(arena, time, INK, 44.0);
-    // 5:24 for a kilometre.
-    let far = text_semibold(arena, format!("{:.2} km", ran / 324.0), INK, 19.0);
     let beat = 148 + (secs / 4 % 5);
-    let heart = Icon::new(IconKind::Heart)
-        .size(14.0)
-        .color(Rgba::hex(0xFF5D73));
-    let heart = heart.build(arena, cx.t);
-    let pulse = text_medium(arena, format!("{beat}   5:24 /km"), DIM, 13.0);
-    let pulse = group(arena, 5.0, vec![heart, pulse]);
-    div()
-        .col()
-        .items_center()
-        .gap(3.0)
-        .children([head, time, far, pulse])
-        .build(arena)
+    ui!(arena, cx.t =>
+        Column(
+            items_center,
+            gap: 3.0,
+            children: [
+                Row(
+                    items_center,
+                    gap: 6.0,
+                    children: [
+                        Icon(IconKind::Footprints, size: 16.0, color: lime),
+                        Text("Harbour loop", color: lime, size: 13.0, weight: Medium),
+                    ],
+                ),
+                Text(time, color: INK, size: 44.0, weight: SemiBold),
+                // 5:24 for a kilometre.
+                Text(format!("{:.2} km", ran / 324.0), color: INK, size: 19.0, weight: SemiBold),
+                Row(
+                    items_center,
+                    gap: 5.0,
+                    children: [
+                        Icon(IconKind::Heart, size: 14.0, color: Rgba::hex(0xFF5D73)),
+                        Text(format!("{beat}   5:24 /km"), color: DIM, size: 13.0, weight: Medium),
+                    ],
+                ),
+            ],
+        )
+    )
 }
 
 fn digits(arena: &mut UiArena, round: bool) -> NodeId {
     let size = if round { 78.0 } else { 98.0 };
     let line = |arena: &mut UiArena, s: &str, color: u32| {
-        let s = text_semibold(arena, s, Rgba::hex(color), size);
         // Digits have no parts below the line, so the rows can sit close.
-        let row = div().row().h(size * 0.86).items_center().child(s);
-        row.build(arena)
+
+        ui!(arena =>
+            Row(
+                h: size * 0.86,
+                items_center,
+                child: Text(s, color: Rgba::hex(color), size: size, weight: SemiBold),
+            )
+        )
     };
-    let kids = [line(arena, "10", 0xFFB86B), line(arena, "09", 0xFF6F91)];
-    div().col().items_center().children(kids).build(arena)
+    ui!(arena =>
+        Column(items_center, children: [line(arena, "10", 0xFFB86B), line(arena, "09", 0xFF6F91)])
+    )
 }
 
 /// Sender, subject, message and time.
@@ -282,131 +320,173 @@ fn inbox(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let metal = pick(arena, cx.i, 2, 4, 1);
     // Closed, the outer screen shows this much of the 560 px page.
     let outer = 251.0;
-
-    let mut panes = Vec::new();
-    if !folded || read == 0 {
-        panes.push(mail_list(
-            arena,
-            cx,
-            if folded { outer } else { 280.0 },
-            read,
-        ));
-    }
-    if !folded || read > 0 {
-        let width = if folded { outer } else { 280.0 };
-        panes.push(message(arena, cx, width, read, folded));
-    }
-    let app = div().row().w_full().h_full().children(panes).build(arena);
     let room = cx.w - if cx.narrow() { 48.0 } else { 104.0 };
-    let device = DeviceMockup::new(DeviceKind::Foldable, app)
-        .id(key(cx.i, 20))
-        .screen_width(560.0)
-        .folded(folded)
-        .finish(finish(metal))
-        .tilt(DeviceTilt::Interactive3d)
-        .scale((room / 520.0).min(1.1))
-        .build(arena, cx.t);
+    let device = ui!(arena, cx.t =>
+        DeviceMockup(
+            DeviceKind::Foldable,
+            Row(
+                w_full,
+                h_full,
+                children: [
+                    if !folded || read == 0 {
+                        mail_list(arena, cx, if folded { outer } else { 280.0 }, read)
+                    }
+                    if !folded || read > 0 {
+                        let width = if folded { outer } else { 280.0 };
+                        message(arena, cx, width, read, folded)
+                    }
+                ],
+            ),
+            id: key(cx.i, 20),
+            screen_width: 560.0,
+            folded: folded,
+            finish: finish(metal),
+            tilt: DeviceTilt::Interactive3d,
+            scale: (room / 520.0).min(1.1),
+        )
+    );
     let tall = if cx.narrow() { 330.0 } else { 570.0 };
     let stage = wall(arena, cx, 1, tall, vec![device]);
     let label = if folded { "Unfold" } else { "Fold" };
-    let act = button(arena, cx.t, label, ButtonVariant::Primary, toggle(cx.i, 0));
-    let metals = finishes(arena, cx, 2, metal);
-    let tools = wrapped(arena, 12.0, vec![act, metals]);
+    let tools = ui!(arena, cx.t =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            gap: 12.0,
+            children: [
+                Button(
+                    label,
+                    variant: ButtonVariant::Primary,
+                    size: ButtonSize::Sm,
+                    on_click: toggle(cx.i, 0),
+                ),
+                finishes(arena, cx, 2, metal),
+            ],
+        )
+    );
     page(arena, cx, vec![stage, tools])
 }
 
 fn mail_list(arena: &mut UiArena, cx: &Cx, width: f32, read: usize) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);
-    let title = text_semibold(arena, "Inbox", c.text, 22.0);
-    let mut kids = vec![div().px(8.0).child(title).build(arena)];
-    for (k, (who, subject, _, when)) in MAIL.iter().enumerate() {
-        let photo = face(arena, t, who, 36.0);
-        let name = text_medium(arena, *who, c.text, 14.0);
-        let when = text(arena, *when, c.text_muted, 11.0);
-        let head = spread(arena, vec![name, when]);
-        let subject = text(arena, *subject, c.text_secondary, 12.5);
-        let words = [head, text_no_wrap(arena, subject)];
-        let words = column(arena, 1.0, 2.0, words.to_vec());
-        let on = read == k + 1;
-        let mut line = div()
-            .row()
-            .w_full()
-            .items_center()
-            .gap(11.0)
-            .px(8.0)
-            .py(10.0)
-            .rounded(13.0)
-            .clip()
-            .hover_bg(c.hover)
-            .cursor(CursorStyle::Pointer)
-            .on_click(set(cx.i, 1, k + 1))
-            .accessible(Accessible::new(AccessRole::Button, *who).selected(on))
-            .children([photo, words]);
-        if on {
-            line = line.bg(c.elevated);
-        }
-        kids.push(line.build(arena));
-    }
-    div()
-        .col()
-        .w(width)
-        .h_full()
-        .shrink_0()
-        .px(10.0)
-        .py(14.0)
-        .gap(4.0)
-        .children(kids)
-        .build(arena)
+    ui!(arena, t =>
+        Column(
+            w: width,
+            h_full,
+            shrink_0,
+            px: 10.0,
+            py: 14.0,
+            gap: 4.0,
+            children: [
+                Container(
+                    px: 8.0,
+                    child: Text("Inbox", color: c.text, size: 22.0, weight: SemiBold),
+                ),
+                for (k, (who, subject, _, when)) in MAIL.iter().enumerate() {
+                    let name = ui!(arena, t =>
+                        Text(*who, color: c.text, size: 14.0, weight: Medium)
+                    );
+                    let when = ui!(arena, t => Text(*when, color: c.text_muted, size: 11.0));
+                    let on = read == k + 1;
+                    Row(
+                        w_full,
+                        items_center,
+                        gap: 11.0,
+                        px: 8.0,
+                        py: 10.0,
+                        rounded: 13.0,
+                        clip,
+                        hover_bg: c.hover,
+                        cursor: CursorStyle::Pointer,
+                        on_click: set(cx.i, 1, k + 1),
+                        accessible: Accessible::new(AccessRole::Button, *who).selected(on),
+                        if on { bg: c.elevated },
+                        children: [
+                            Avatar(*who, custom_size: 36.0),
+                            Column(
+                                grow: 1.0,
+                                basis_0,
+                                min_w: 0.0,
+                                gap: 2.0,
+                                children: [
+                                    Row(
+                                        w_full,
+                                        items_center,
+                                        justify_between,
+                                        gap: 12.0,
+                                        children: [name, when],
+                                    ),
+                                    Text(*subject, color: c.text_secondary, size: 12.5, no_wrap),
+                                ],
+                            ),
+                        ],
+                    )
+                }
+            ],
+        )
+    )
 }
 
 /// Message `read`, always `width` wide: the screen covers what does not fit yet.
 fn message(arena: &mut UiArena, cx: &Cx, width: f32, read: usize, folded: bool) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);
-    let mut kids = Vec::new();
-    if folded {
-        let icon = Icon::new(IconKind::ArrowLeft).size(18.0).color(c.text);
-        let icon = icon.build(arena, t);
-        let label = text_medium(arena, "Inbox", c.text, 14.0);
-        kids.push(
-            div()
-                .row()
-                .items_center()
-                .gap(6.0)
-                .py(4.0)
-                .cursor(CursorStyle::Pointer)
-                .on_click(set(cx.i, 1, 0))
-                .accessible(Accessible::new(AccessRole::Button, "Back to the inbox"))
-                .children([icon, label])
-                .build(arena),
-        );
-    }
-    if let Some((who, subject, words, when)) = read.checked_sub(1).map(|k| MAIL[k]) {
-        let title = text_semibold(arena, subject, c.text, 20.0);
-        let photo = face(arena, t, who, 34.0);
-        let from = two_lines(arena, t, who, when);
-        let from = row(arena, 10.0, vec![photo, from]);
-        let words = text(arena, words, c.text_secondary, 14.5);
-        kids.extend([title, from, words]);
-    } else {
-        kids.push(muted(arena, t, "Pick a message to read it here."));
-    }
-    let page = div()
-        .col()
-        .w(width)
-        .h_full()
-        .shrink_0()
-        .p(20.0)
-        .gap(16.0)
-        .children(kids)
-        .build(arena);
-    div()
-        .row()
-        .grow(1.0)
-        .basis_0()
-        .min_w(0.0)
-        .h_full()
-        .clip()
-        .bg(c.surface)
-        .child(page)
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            grow: 1.0,
+            basis_0,
+            min_w: 0.0,
+            h_full,
+            clip,
+            bg: c.surface,
+            child: Column(
+                w: width,
+                h_full,
+                shrink_0,
+                p: 20.0,
+                gap: 16.0,
+                children: [
+                    if folded {
+                        let icon = Icon::new(IconKind::ArrowLeft).size(18.0).color(c.text);
+                        Row(
+                            items_center,
+                            gap: 6.0,
+                            py: 4.0,
+                            cursor: CursorStyle::Pointer,
+                            on_click: set(cx.i, 1, 0),
+                            accessible: Accessible::new(AccessRole::Button, "Back to the inbox"),
+                            children: [
+                                icon,
+                                Text("Inbox", color: c.text, size: 14.0, weight: Medium),
+                            ],
+                        )
+                    }
+                    if let Some((who, subject, words, when)) = read.checked_sub(1).map(|k| MAIL[k]) {
+                        let title = ui!(arena, t =>
+                            Text(subject, color: c.text, size: 20.0, weight: SemiBold)
+                        );
+                        let from = ui!(arena, t =>
+                            Row(
+                                w_full,
+                                items_center,
+                                gap: 10.0,
+                                children: [
+                                    Avatar(who, custom_size: 34.0),
+                                    two_lines(arena, t, who, when),
+                                ],
+                            )
+                        );
+                        let words = ui!(arena, t =>
+                            Text(words, color: c.text_secondary, size: 14.5)
+                        );
+                        title,
+                        from,
+                        words,
+                    } else {
+                        Text("Pick a message to read it here.", color: c.text_muted, size: 12.0)
+                    }
+                ],
+            ),
+        )
+    )
 }

@@ -28,7 +28,9 @@ fn check(
 #[test]
 fn every_block_shows_the_code_that_draws_it() {
     for b in BLOCKS.iter() {
-        check(b.slug, block_code(b.index), block_root(b.index));
+        let code = block_code(b.index);
+        check(b.slug, code, block_root(b.index));
+        assert!(code.main.contains("ui!("), "{}: no widget tree", b.slug);
     }
 }
 
@@ -57,7 +59,7 @@ fn helpers_and_imports_come_along() {
     assert!(parts(block_code(383)).contains(&"device-mockup"));
     assert!(!parts(component_code(ComponentId::Rating)).contains(&"rating"));
     // The shared kit is found through `use super::*`.
-    assert!(code.contains("fn stage("));
+    assert!(code.contains("fn two_lines("));
     assert!(code.contains("use eayui_core::{"));
     // Only the fields a preview reads are shown.
     let rating = &component_code(ComponentId::Rating).full;
@@ -142,4 +144,12 @@ fn the_rest_of_the_code_unfolds() {
     assert!(h.click("Show the main part only"));
     h.advance(0.1);
     assert!(shows(&h, "main part, "));
+}
+
+#[test]
+fn a_picked_arm_keeps_its_place_in_a_list() {
+    let list =
+        "[\n    match index {\n        1 => Row(a),\n        _ => Row(b),\n    }\n    Text(c),\n]";
+    let picked = super::parse::pick_arms(list, "index", &|p| p == "1");
+    assert_eq!(picked, "[\n    Row(a),\n    Text(c),\n]");
 }

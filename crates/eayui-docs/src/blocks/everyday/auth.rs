@@ -3,7 +3,7 @@
 use super::*;
 use eayui_components::{
     Checkbox, ControlState, InputOtp, PasswordInput, SegmentOption, SegmentedControl,
-    analyze_password,
+    analyze_password, ui,
 };
 use eayui_core::auto_field_action;
 
@@ -91,53 +91,67 @@ fn code(arena: &mut UiArena, cx: &Cx) -> NodeId {
     arena.truncate_auto_field(k, 6);
     let value: String = value.chars().take(6).collect();
     let left = 6 - value.len();
-
-    let otp = InputOtp::new(value, 6)
-        .separator_after(Some(3))
-        .state(ControlState {
-            focused,
-            ..ControlState::default()
-        })
-        .on_click(Action::from_id(auto_field_action(k)))
-        .build(arena, t);
     let options = WAYS
         .iter()
         .enumerate()
         .map(|(n, w)| SegmentOption::new(w.0, set(cx.i, 1, n)));
-    let ways = SegmentedControl::new(options, way)
-        .full_width(true)
-        .build(arena, t);
-    let confirm = Button::new(match left {
-        0 => "Confirm".to_string(),
-        1 => "One more digit".to_string(),
-        n => format!("{n} more digits"),
-    })
-    .full_width(true)
-    .disabled(left > 0)
-    .on_click(toggle(cx.i, 3))
-    .build(arena, t);
-    let mut kids = vec![
-        tile(arena, t, IconKind::KeyRound, c.accent, 42.0),
-        heading(arena, t, "Enter the code", WAYS[way].1, 19.0),
-        ways,
-        row(arena, 0.0, vec![otp]),
-        muted(arena, t, "Any six digits work in this demo."),
-        confirm,
-    ];
-    if way < 2 {
-        let note = match sent {
-            0 => "Nothing arrived?".to_string(),
-            1 => "A new code is on its way.".to_string(),
-            n => format!("{n} new codes sent. Use the last one."),
-        };
-        let again = Action::from_id(auto_step_action(key(cx.i, 2), 1));
-        let line = vec![
-            muted(arena, t, &note),
-            button(arena, t, "Send again", ButtonVariant::Ghost, again),
-        ];
-        kids.push(spread(arena, line));
-    }
-    let card = panel(arena, t, 16.0, kids);
+    let card = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 16.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                tile(arena, t, IconKind::KeyRound, c.accent, 42.0),
+                heading(arena, t, "Enter the code", WAYS[way].1, 19.0),
+                SegmentedControl(options, way, full_width: true),
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 0.0,
+                    children: [
+                        InputOtp(
+                            value,
+                            6,
+                            separator_after: Some(3),
+                            state: ControlState { focused, ..ControlState::default() },
+                            on_click: Action::from_id(auto_field_action(k)),
+                        ),
+                    ],
+                ),
+                Text("Any six digits work in this demo.", color: c.text_muted, size: 12.0),
+                Button(
+                    match left {
+                        0 => "Confirm".to_string(),
+                        1 => "One more digit".to_string(),
+                        n => format!("{n} more digits"),
+                    },
+                    full_width: true,
+                    disabled: left > 0,
+                    on_click: toggle(cx.i, 3),
+                ),
+                if way < 2 {
+                    let note = match sent {
+                        0 => "Nothing arrived?".to_string(),
+                        1 => "A new code is on its way.".to_string(),
+                        n => format!("{n} new codes sent. Use the last one."),
+                    };
+                    let again = Action::from_id(auto_step_action(key(cx.i, 2), 1));
+                    let line = vec![ui!(arena, t => Text(&note, color: c.text_muted, size: 12.0)), ui!(arena, t =>
+                        Button(
+                            "Send again",
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::Sm,
+                            on_click: again,
+                        )
+                    )];
+                    Row(w_full, items_center, justify_between, gap: 12.0, children: [..line])
+                }
+            ],
+        )
+    );
     over_page(arena, cx, 400.0, card)
 }
 
@@ -177,23 +191,35 @@ fn accounts(arena: &mut UiArena, cx: &Cx) -> NodeId {
                 ("Go back", again),
             );
         }
-        let who = vec![
-            face(arena, t, name, 44.0),
-            two_lines(arena, t, name, mail),
-            button(arena, t, "Switch", ButtonVariant::Ghost, back),
-        ];
-        let kids = vec![
-            row(arena, 12.0, who),
-            PasswordInput::new("")
-                .label("Password")
-                .placeholder("Anything works here")
-                .build(arena, t),
-            Button::new("Continue")
-                .full_width(true)
-                .on_click(toggle(cx.i, 2))
-                .build(arena, t),
-        ];
-        let card = panel(arena, t, 16.0, kids);
+        let card = ui!(arena, t =>
+            Column(
+                w_full,
+                p: 16.0,
+                gap: 16.0,
+                rounded: t.radius.lg,
+                bg: c.surface,
+                border: (1.0, c.border),
+                children: [
+                    Row(
+                        w_full,
+                        items_center,
+                        gap: 12.0,
+                        children: [
+                            Avatar(name, custom_size: 44.0),
+                            two_lines(arena, t, name, mail),
+                            Button(
+                                "Switch",
+                                variant: ButtonVariant::Ghost,
+                                size: ButtonSize::Sm,
+                                on_click: back,
+                            ),
+                        ],
+                    ),
+                    PasswordInput("", label: "Password", placeholder: "Anything works here"),
+                    Button("Continue", full_width: true, on_click: toggle(cx.i, 2)),
+                ],
+            )
+        );
         return over_page(arena, cx, 400.0, card);
     }
 
@@ -218,54 +244,70 @@ fn accounts(arena: &mut UiArena, cx: &Cx) -> NodeId {
             BadgeTone::Neutral
         };
         let end = if editing {
-            button(
-                arena,
-                t,
-                "Remove",
-                ButtonVariant::Danger,
-                toggle(cx.i, gone),
+            ui!(arena, t =>
+                Button(
+                    "Remove",
+                    variant: ButtonVariant::Danger,
+                    size: ButtonSize::Sm,
+                    on_click: toggle(cx.i, gone),
+                )
             )
         } else if live || !cx.narrow() {
-            badge(arena, t, note, tone)
+            ui!(arena, t => Badge(note, tone: tone))
         } else {
-            Icon::new(IconKind::ChevronRight)
-                .size(16.0)
-                .color(c.text_muted)
-                .build(arena, t)
+            ui!(arena, t => Icon(IconKind::ChevronRight, size: 16.0, color: c.text_muted))
         };
         let line = vec![
-            face(arena, t, name, 36.0),
+            ui!(arena, t => Avatar(name, custom_size: 36.0)),
             two_lines(arena, t, name, mail),
             end,
         ];
         kids.push(if editing {
-            div()
-                .row()
-                .w_full()
-                .items_center()
-                .gap(12.0)
-                .p(11.0)
-                .children(line)
-                .build(arena)
+            ui!(arena, t => Row(w_full, items_center, gap: 12.0, p: 11.0, children: [..line]))
         } else {
             choice(arena, t, (name, false), line, set(cx.i, 0, k + 1))
         });
     }
     if shown == 0 {
-        kids.push(muted(arena, t, "No accounts left on this device."));
+        kids.push(ui!(arena, t =>
+            Text("No accounts left on this device.", color: c.text_muted, size: 12.0)
+        ));
     }
     let edit = if editing { "Done" } else { "Remove an account" };
-    let end = vec![
-        button(arena, t, edit, ButtonVariant::Ghost, toggle(cx.i, 1)),
-        Button::new("Another account")
-            .variant(ButtonVariant::Outline)
-            .size(ButtonSize::Sm)
-            .leading_icon(IconKind::Plus)
-            .build(arena, t),
-    ];
     kids.push(rule(arena, t));
-    kids.push(spread(arena, end));
-    let card = panel(arena, t, 12.0, kids);
+    kids.push(ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            justify_between,
+            gap: 12.0,
+            children: [
+                Button(
+                    edit,
+                    variant: ButtonVariant::Ghost,
+                    size: ButtonSize::Sm,
+                    on_click: toggle(cx.i, 1),
+                ),
+                Button(
+                    "Another account",
+                    variant: ButtonVariant::Outline,
+                    size: ButtonSize::Sm,
+                    leading_icon: IconKind::Plus,
+                ),
+            ],
+        )
+    ));
+    let card = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 12.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [..kids],
+        )
+    );
     over_page(arena, cx, 440.0, card)
 }
 
@@ -307,33 +349,38 @@ fn new_password(arena: &mut UiArena, cx: &Cx) -> NodeId {
     if differs {
         again = again.hint("This is not the same password.");
     }
-    let kids = vec![
-        heading(
-            arena,
-            t,
-            "Choose a new password",
-            "A short sentence is easy to remember and hard to guess.",
-            19.0,
-        ),
-        PasswordInput::new(&first)
-            .label("New password")
-            .field_id(key(cx.i, 0))
-            .revealed(shown)
-            .on_toggle_reveal(toggle(cx.i, 2))
-            .show_rules(true)
-            .build(arena, t),
-        again.build(arena, t),
-        Checkbox::from_bool(everywhere)
-            .label("Sign out everywhere else")
-            .on_click(toggle(cx.i, 3))
-            .build(arena, t),
-        Button::new(label)
-            .full_width(true)
-            .disabled(!ready)
-            .on_click(toggle(cx.i, 4))
-            .build(arena, t),
-    ];
-    let card = panel(arena, t, 16.0, kids);
+    let card = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 16.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                heading(
+                    arena,
+                    t,
+                    "Choose a new password",
+                    "A short sentence is easy to remember and hard to guess.",
+                    19.0,
+                ),
+                PasswordInput(
+                    &first,
+                    label: "New password",
+                    field_id: key(cx.i, 0),
+                    revealed: shown,
+                    on_toggle_reveal: toggle(cx.i, 2),
+                    show_rules: true,
+                ),
+                again,
+                Checkbox::from_bool(everywhere)
+                    .label("Sign out everywhere else")
+                    .on_click(toggle(cx.i, 3)),
+                Button(label, full_width: true, disabled: !ready, on_click: toggle(cx.i, 4)),
+            ],
+        )
+    );
     over_page(arena, cx, 420.0, card)
 }
 
@@ -368,62 +415,65 @@ fn company(arena: &mut UiArena, cx: &Cx) -> NodeId {
             ("Go back", toggle(cx.i, 1)),
         );
     }
-    let mut kids = vec![
-        heading(
-            arena,
-            t,
-            "Sign in with your work address",
-            "We find the right way in for you.",
-            19.0,
-        ),
-        field(cx, 0, "Work address", &mail)
-            .placeholder("you@company.example")
-            .build(arena, t),
-    ];
-    if let Some((_, name, icon)) = known {
-        let line = vec![
-            tile(arena, t, *icon, c.accent, 38.0),
-            two_lines(arena, t, name, "Uses its own login page"),
-            Icon::new(IconKind::BadgeCheck)
-                .size(18.0)
-                .color(c.success)
-                .build(arena, t),
-        ];
-        let line = row(arena, 12.0, line);
-        kids.push(
-            div()
-                .w_full()
-                .p(12.0)
-                .rounded(t.radius.md)
-                .bg(c.accent_subtle)
-                .child(line)
-                .build(arena),
-        );
-    } else if domain.contains('.') {
-        kids.push(
-            PasswordInput::new("")
-                .label("Password")
-                .hint("We do not know this company, so use your password.")
-                .build(arena, t),
-        );
-    }
     let label = match known {
         Some((_, name, _)) => format!("Continue to {name}"),
         None => "Sign in".to_string(),
     };
-    kids.push(
-        Button::new(label)
-            .full_width(true)
-            .disabled(!domain.contains('.'))
-            .trailing_icon(IconKind::ArrowRight)
-            .on_click(toggle(cx.i, 1))
-            .build(arena, t),
+    let card = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 16.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                heading(
+                    arena,
+                    t,
+                    "Sign in with your work address",
+                    "We find the right way in for you.",
+                    19.0,
+                ),
+                field(cx, 0, "Work address", &mail).placeholder("you@company.example"),
+                if let Some((_, name, icon)) = known {
+                    Container(
+                        w_full,
+                        p: 12.0,
+                        rounded: t.radius.md,
+                        bg: c.accent_subtle,
+                        child: Row(
+                            w_full,
+                            items_center,
+                            gap: 12.0,
+                            children: [
+                                tile(arena, t, *icon, c.accent, 38.0),
+                                two_lines(arena, t, name, "Uses its own login page"),
+                                Icon(IconKind::BadgeCheck, size: 18.0, color: c.success),
+                            ],
+                        ),
+                    )
+                } else if domain.contains('.') {
+                    PasswordInput(
+                        "",
+                        label: "Password",
+                        hint: "We do not know this company, so use your password.",
+                    )
+                }
+                Button(
+                    label,
+                    full_width: true,
+                    disabled: !domain.contains('.'),
+                    trailing_icon: IconKind::ArrowRight,
+                    on_click: toggle(cx.i, 1),
+                ),
+                Text(
+                    "Try tidewater.example, oakrow.example or any other address.",
+                    color: c.text_muted,
+                    size: 12.0,
+                ),
+            ],
+        )
     );
-    kids.push(muted(
-        arena,
-        t,
-        "Try tidewater.example, oakrow.example or any other address.",
-    ));
-    let card = panel(arena, t, 16.0, kids);
     over_page(arena, cx, 420.0, card)
 }

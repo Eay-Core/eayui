@@ -3,6 +3,7 @@
 use super::carousel::clock;
 use super::chat::round;
 use super::*;
+use eayui_components::ui;
 
 pub(super) const FAMILY: Family = &[
     (
@@ -56,20 +57,22 @@ fn time(seconds: f32) -> String {
 /// Thin bar filled up to `share`.
 fn line(arena: &mut UiArena, t: &EayTheme, share: f32) -> NodeId {
     let part = |arena: &mut UiArena, grow: f32, color: Rgba| {
-        div().grow(grow).basis_0().h_full().bg(color).build(arena)
+        ui!(arena, t =>
+            Container(grow: grow, basis_0, h_full, bg: color)
+        )
     };
-    let parts = [
-        part(arena, share, t.colors.accent),
-        part(arena, 1.0 - share, t.colors.border),
-    ];
-    div()
-        .row()
-        .w_full()
-        .h(4.0)
-        .rounded(2.0)
-        .clip()
-        .children(parts)
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            w_full,
+            h: 4.0,
+            rounded: 2.0,
+            clip,
+            children: [
+                part(arena, share, t.colors.accent),
+                part(arena, 1.0 - share, t.colors.border),
+            ],
+        )
+    )
 }
 
 fn play_button(arena: &mut UiArena, cx: &Cx, slot: u64) -> NodeId {
@@ -98,102 +101,120 @@ fn playing(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let now = LINES.iter().rposition(|l| l.0 <= at).unwrap_or(0);
 
     let cover = scenery(arena, 2, 250.0, t.radius.lg);
-    let title = two_lines(arena, t, "Copper Windows", "Marta & the Tides");
-    let heart = round(
-        arena,
-        t,
-        (IconKind::Heart, "Love this song"),
-        if loved {
-            (c.danger, c.danger.with_alpha(0.14))
-        } else {
-            (c.text_muted, c.elevated)
-        },
-        toggle(cx.i, 7),
+    let title = ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            gap: 10.0,
+            children: [
+                two_lines(arena, t, "Copper Windows", "Marta & the Tides"),
+                round(
+                    arena,
+                    t,
+                    (IconKind::Heart, "Love this song"),
+                    if loved {
+                        (c.danger, c.danger.with_alpha(0.14))
+                    } else {
+                        (c.text_muted, c.elevated)
+                    },
+                    toggle(cx.i, 7),
+                ),
+            ],
+        )
     );
-    let title = row(arena, 10.0, vec![title, heart]);
-
-    let bar = line(arena, t, at / SONG);
-    let ticks: Vec<NodeId> = (0..TICKS)
-        .map(|k| {
-            div()
-                .grow(1.0)
-                .h_full()
-                .cursor(CursorStyle::Pointer)
-                .on_click(set(cx.i, 6, k + 1))
-                .tab_stop(false)
-                .build(arena)
-        })
-        .collect();
-    let ticks = div()
-        .row()
-        .absolute()
-        .inset_all(0.0)
-        .children(ticks)
-        .build(arena);
-    let bar = div()
-        .row()
-        .w_full()
-        .h(20.0)
-        .items_center()
-        .children([bar, ticks])
-        .build(arena);
     let (done, left) = (
-        mono(arena, t, time(at)),
-        mono(arena, t, format!("-{}", time(SONG - at))),
+        ui!(arena, t =>
+            Text(time(at), color: c.text_muted, size: 11.0, family: Mono, no_wrap)
+        ),
+        ui!(arena, t =>
+            Text(
+                format!("-{}", time(SONG - at)),
+                color: c.text_muted,
+                size: 11.0,
+                family: Mono,
+                no_wrap,
+            )
+        ),
     );
-    let times = spread(arena, vec![done, left]);
     let tick_of = |k: usize| (LINES[k].0 / SONG * TICKS as f32) as usize + 1;
     let quiet = (c.text, c.elevated);
-    let buttons = vec![
-        round(
-            arena,
-            t,
-            (IconKind::SkipBack, "Line before"),
-            quiet,
-            set(cx.i, 6, tick_of(now.saturating_sub(1))),
-        ),
-        play_button(arena, cx, 0),
-        round(
-            arena,
-            t,
-            (IconKind::SkipForward, "Next line"),
-            quiet,
-            set(cx.i, 6, tick_of((now + 1).min(LINES.len() - 1))),
-        ),
-    ];
-    let buttons = group(arena, 14.0, buttons);
-    let buttons = div()
-        .row()
-        .w_full()
-        .justify_center()
-        .child(buttons)
-        .build(arena);
-    let player = div()
-        .col()
-        .w_full()
-        .gap(6.0)
-        .children([bar, times, buttons])
-        .build(arena);
-
-    let mut words = vec![mono(arena, t, "LYRICS")];
-    for (k, (_, s)) in LINES.iter().enumerate() {
-        let near = arena.animate_spring(key(cx.i, 8 + k as u64), f32::from(k == now));
-        let color = c
-            .text_muted
-            .with_alpha(0.55)
-            .lerp(c.text, near.clamp(0.0, 1.0));
-        let s = text_semibold(arena, *s, color, 18.0);
-        words.push(
-            div()
-                .w_full()
-                .py(4.0)
-                .cursor(CursorStyle::Pointer)
-                .on_click(set(cx.i, 6, tick_of(k)))
-                .child(s)
-                .build(arena),
-        );
-    }
-    let words = div().col().w_full().gap(4.0).children(words).build(arena);
+    let player = ui!(arena, t =>
+        Column(
+            w_full,
+            gap: 6.0,
+            children: [
+                Row(
+                    w_full,
+                    h: 20.0,
+                    items_center,
+                    children: [
+                        line(arena, t, at / SONG),
+                        Row(
+                            absolute,
+                            inset_all: 0.0,
+                            children: [
+                                for k in 0..TICKS {
+                                    Container(
+                                        grow: 1.0,
+                                        h_full,
+                                        cursor: CursorStyle::Pointer,
+                                        on_click: set(cx.i, 6, k + 1),
+                                        tab_stop: (false,),
+                                    )
+                                }
+                            ],
+                        ),
+                    ],
+                ),
+                Row(w_full, items_center, justify_between, gap: 12.0, children: [done, left]),
+                Row(
+                    w_full,
+                    justify_center,
+                    child: Row(
+                        items_center,
+                        gap: 14.0,
+                        children: [
+                            round(
+                                arena,
+                                t,
+                                (IconKind::SkipBack, "Line before"),
+                                quiet,
+                                set(cx.i, 6, tick_of(now.saturating_sub(1))),
+                            ),
+                            play_button(arena, cx, 0),
+                            round(
+                                arena,
+                                t,
+                                (IconKind::SkipForward, "Next line"),
+                                quiet,
+                                set(cx.i, 6, tick_of((now + 1).min(LINES.len() - 1))),
+                            ),
+                        ],
+                    ),
+                ),
+            ],
+        )
+    );
+    let words = ui!(arena, t =>
+        Column(
+            w_full,
+            gap: 4.0,
+            children: [
+                Text("LYRICS", color: c.text_muted, size: 11.0, family: Mono, no_wrap),
+                for (k, (_, s)) in LINES.iter().enumerate() {
+                    let near = arena.animate_spring(key(cx.i, 8 + k as u64), f32::from(k == now));
+                    let color = c.text_muted.with_alpha(0.55).lerp(c.text, near.clamp(0.0, 1.0));
+                    Container(
+                        w_full,
+                        py: 4.0,
+                        cursor: CursorStyle::Pointer,
+                        on_click: set(cx.i, 6, tick_of(k)),
+                        child: Text(*s, color: color, size: 18.0, weight: SemiBold),
+                    )
+                }
+            ],
+        )
+    );
     let body = split(
         arena,
         cx,
@@ -231,64 +252,102 @@ fn library(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let runs = flag(arena, cx.i, 0, false);
 
     let title = heading(arena, t, "Your songs", "Six kept, two new this week", 21.0);
-    let moods = MOODS
-        .iter()
-        .enumerate()
-        .map(|(k, m)| chip(arena, t, m, k == mood, set(cx.i, 6, k)))
-        .collect();
-    let moods = wrapped(arena, 6.0, moods);
+    let moods = ui!(arena, t =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            gap: 6.0,
+            children: [
+                for (k, m) in MOODS.iter().enumerate() {
+                    chip(arena, t, m, k == mood, set(cx.i, 6, k))
+                }
+            ],
+        )
+    );
     let mut list = Vec::new();
     for (k, (name, artist, secs, kind, seed)) in SONGS.iter().enumerate() {
         if mood != 0 && mood != *kind {
             continue;
         }
         let on = k == song;
-        let art = scenery(arena, *seed, 40.0, 8.0);
-        let art = div().w(40.0).shrink_0().child(art).build(arena);
+        let art = ui!(arena, t =>
+            Container(
+                w: 40.0,
+                shrink_0,
+                child: scenery(arena, *seed, 40.0, 8.0),
+            )
+        );
         let words = two_lines(arena, t, name, artist);
         let mut kids = vec![art, words];
         if on {
-            let bars: Vec<NodeId> = (0..4)
-                .map(|b| {
-                    let beat = (arena.elapsed_secs * (5.0 + b as f32) + b as f32 * 1.7).sin();
-                    let h = if runs { 9.0 + 6.0 * beat } else { 4.0 };
-                    div().w(3.0).h(h).rounded(1.5).bg(c.accent).build(arena)
-                })
-                .collect();
-            let bars = div()
-                .row()
-                .h(16.0)
-                .items_end()
-                .gap(2.0)
-                .children(bars)
-                .build(arena);
+            let bars = ui!(arena, t =>
+                Row(
+                    h: 16.0,
+                    items_end,
+                    gap: 2.0,
+                    children: [
+                        for b in 0..4 {
+                            let beat =
+                                (arena.elapsed_secs * (5.0 + b as f32) + b as f32 * 1.7).sin();
+                            let h = if runs { 9.0 + 6.0 * beat } else { 4.0 };
+                            Container(w: 3.0, h: h, rounded: 1.5, bg: c.accent)
+                        }
+                    ],
+                )
+            );
             kids.push(bars);
         }
-        kids.push(mono(arena, t, time(*secs)));
+        kids.push(ui!(arena, t =>
+            Text(time(*secs), color: c.text_muted, size: 11.0, family: Mono, no_wrap)
+        ));
         list.push(choice(arena, t, (name, on), kids, set(cx.i, 7, k)));
     }
-    let list = div().col().w_full().gap(6.0).children(list).build(arena);
+    let list = ui!(arena, t => Column(w_full, gap: 6.0, children: [..list]));
 
     let (name, artist, secs, _, seed) = SONGS[song];
-    let art = scenery(arena, seed, 44.0, 10.0);
-    let art = div().w(44.0).shrink_0().child(art).build(arena);
-    let words = two_lines(arena, t, name, artist);
-    let left = mono(arena, t, format!("{} of {}", time(at), time(secs)));
-    let play = play_button(arena, cx, 0);
-    let next = round(
-        arena,
-        t,
-        (IconKind::SkipForward, "Next song"),
-        (c.text, c.elevated),
-        set(cx.i, 7, (song + 1) % SONGS.len()),
+    let mini = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 12.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 12.0,
+                    children: [
+                        Container(
+                            w: 44.0,
+                            shrink_0,
+                            child: scenery(arena, seed, 44.0, 10.0),
+                        ),
+                        two_lines(arena, t, name, artist),
+                        if !cx.narrow() {
+                            Text(
+                                format!("{} of {}", time(at), time(secs)),
+                                color: c.text_muted,
+                                size: 11.0,
+                                family: Mono,
+                                no_wrap,
+                            )
+                        }
+                        play_button(arena, cx, 0),
+                        round(
+                            arena,
+                            t,
+                            (IconKind::SkipForward, "Next song"),
+                            (c.text, c.elevated),
+                            set(cx.i, 7, (song + 1) % SONGS.len()),
+                        ),
+                    ],
+                ),
+                line(arena, t, at / secs),
+            ],
+        )
     );
-    let mut kids = vec![art, words];
-    if !cx.narrow() {
-        kids.push(left);
-    }
-    kids.extend([play, next]);
-    let controls = row(arena, 12.0, kids);
-    let bar = line(arena, t, at / secs);
-    let mini = panel(arena, t, 12.0, vec![controls, bar]);
     page(arena, cx, vec![title, moods, list, mini])
 }

@@ -81,7 +81,36 @@ impl_ui_mount!(themed:
     TreeChart<'_>, VectorFieldChart, ViolinPlot<'_>, WaffleChart<'_>, WaterfallChart<'_>,
 );
 
+impl_ui_mount!(plain:
+    ItemActions, ItemContent, ItemFooter, ItemHeader, NavigationMenuContent, PopoverContent,
+    PopoverHeader, QuestionnaireChoices, TabsContent,
+);
+
+impl_ui_mount!(themed:
+    BottomNavigationBar, DateRangePicker<'_>, DateTimePicker<'_>, Dismissible, DockPanel<'_>,
+    ExpansionTile, FieldContent, FieldGroup, FieldLegend<'_>, FieldSeparator<'_>, FieldSet,
+    FieldTitle<'_>, FloatingActionButton, GridView, InputGroupButton<'_>, InputGroupInput<'_>,
+    InputGroupText<'_>, InputGroupTextarea<'_>, Item, ItemDescription<'_>, ItemGroup, ItemMedia,
+    ItemSeparator, ItemTitle<'_>, KanbanBoard<'_>, ListView, MarkdownEditor<'_>, MasonryGrid,
+    NavigationMenuLink<'_>, NavigationMenuList, NavigationMenuTrigger<'_>, NavigationRail,
+    PageView, PopoverDescription<'_>, PopoverTitle<'_>, Questionnaire, QuestionnaireActions,
+    QuestionnaireChoice<'_>, QuestionnaireDescription<'_>, QuestionnaireError<'_>,
+    QuestionnaireInput<'_>, QuestionnaireItem, QuestionnaireNext<'_>, QuestionnairePrevious<'_>,
+    QuestionnaireProgress, QuestionnaireSkip<'_>, QuestionnaireSubmit<'_>, QuestionnaireTitle<'_>,
+    RefreshIndicator, ReorderableListView, SliverAppBar, Stack, TabsList, TabsRoot,
+    TabsTrigger<'_>, TagInput<'_>, Wrap,
+);
+
 impl<F> UiMount for VirtualList<F>
+where
+    F: FnMut(&mut UiArena, &EayTheme, usize) -> NodeId,
+{
+    fn mount(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        self.build(arena, theme)
+    }
+}
+
+impl<F> UiMount for ListViewBuilder<F>
 where
     F: FnMut(&mut UiArena, &EayTheme, usize) -> NodeId,
 {

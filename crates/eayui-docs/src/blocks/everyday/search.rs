@@ -3,6 +3,7 @@
 use super::product_cards::picture;
 use super::*;
 use eayui_components::Slider;
+use eayui_components::ui;
 use eayui_core::{TextSpan, auto_drag_action, rich_text};
 
 pub(super) const FAMILY: Family = &[
@@ -137,19 +138,7 @@ fn everything(arena: &mut UiArena, cx: &Cx) -> NodeId {
             words.iter().all(|w| all.contains(w.as_str()))
         })
         .collect();
-
-    let input = TextInput::new(&query)
-        .placeholder("Search articles, people and orders")
-        .field_id(key(cx.i, 0))
-        .build(arena, t);
     let all = format!("All {}", hits.len());
-    let mut kinds = vec![chip(arena, t, &all, only == 0, set(cx.i, 1, 0))];
-    for (k, (name, _)) in KINDS.iter().enumerate() {
-        let n = hits.iter().filter(|h| h.0 == k).count();
-        let label = format!("{name} {n}");
-        kinds.push(chip(arena, t, &label, only == k + 1, set(cx.i, 1, k + 1)));
-    }
-    let kinds = wrapped(arena, 6.0, kinds);
 
     let paint = |arena: &mut UiArena, s: &str, color: Rgba, size: f32| {
         let spans = marked(s, &words).into_iter().map(|(piece, hit)| {
@@ -165,22 +154,27 @@ fn everything(arena: &mut UiArena, cx: &Cx) -> NodeId {
     };
     let mut rows = Vec::new();
     for (kind, title, body) in hits.iter().filter(|h| only == 0 || h.0 + 1 == only) {
-        let icon = tile(arena, t, KINDS[*kind].1, c.text_secondary, 34.0);
-        let lines = vec![
-            paint(arena, title, c.text, 14.5),
-            paint(arena, body, c.text_secondary, 13.0),
-        ];
-        let lines = column(arena, 1.0, 4.0, lines);
-        rows.push(
-            div()
-                .row()
-                .w_full()
-                .items_start()
-                .gap(14.0)
-                .py(12.0)
-                .children([icon, lines])
-                .build(arena),
-        );
+        rows.push(ui!(arena, t =>
+            Row(
+                w_full,
+                items_start,
+                gap: 14.0,
+                py: 12.0,
+                children: [
+                    tile(arena, t, KINDS[*kind].1, c.text_secondary, 34.0),
+                    Column(
+                        grow: 1.0,
+                        basis_0,
+                        min_w: 0.0,
+                        gap: 4.0,
+                        children: [
+                            paint(arena, title, c.text, 14.5),
+                            paint(arena, body, c.text_secondary, 13.0),
+                        ],
+                    ),
+                ],
+            )
+        ));
         rows.push(rule(arena, t));
     }
     rows.pop();
@@ -191,36 +185,67 @@ fn everything(arena: &mut UiArena, cx: &Cx) -> NodeId {
             "The words are found elsewhere. Look at all results, or try these:"
         };
         rows.push(heading(arena, t, "Nothing found", sub, 16.0));
-        let ideas = IDEAS
-            .iter()
-            .enumerate()
-            .map(|(k, s)| chip(arena, t, s, false, set(cx.i, 2, k + 1)))
-            .collect();
-        let ideas = wrapped(arena, 6.0, ideas);
-        rows.push(div().w_full().pt(12.0).child(ideas).build(arena));
+        rows.push(ui!(arena, t =>
+            Container(
+                w_full,
+                pt: 12.0,
+                child: Row(
+                    wrap,
+                    w_full,
+                    items_center,
+                    gap: 6.0,
+                    children: [
+                        for (k, s) in IDEAS.iter().enumerate() {
+                            chip(arena, t, s, false, set(cx.i, 2, k + 1))
+                        }
+                    ],
+                ),
+            )
+        ));
     }
-    let rows = div()
-        .col()
-        .w_full()
-        .min_h(330.0)
-        .children(rows)
-        .build(arena);
-    let title = heading(
-        arena,
-        t,
-        "How can we help?",
-        "Everything we know, in one place",
-        22.0,
+    let all = ui!(arena, t =>
+        Row(
+            w_full,
+            justify_center,
+            child: Container(
+                w_full,
+                max_w: 680.0,
+                child: Column(
+                    w_full,
+                    gap: 14.0,
+                    children: [
+                        heading(
+                            arena,
+                            t,
+                            "How can we help?",
+                            "Everything we know, in one place",
+                            22.0,
+                        ),
+                        TextInput(
+                            &query,
+                            placeholder: "Search articles, people and orders",
+                            field_id: key(cx.i, 0),
+                        ),
+                        Row(
+                            wrap,
+                            w_full,
+                            items_center,
+                            gap: 6.0,
+                            children: [
+                                chip(arena, t, &all, only == 0, set(cx.i, 1, 0)),
+                                for (k, (name, _)) in KINDS.iter().enumerate() {
+                                    let n = hits.iter().filter(|h| h.0 == k).count();
+                                    let label = format!("{name} {n}");
+                                    chip(arena, t, &label, only == k + 1, set(cx.i, 1, k + 1))
+                                }
+                            ],
+                        ),
+                        Column(w_full, min_h: 330.0, children: [..rows]),
+                    ],
+                ),
+            ),
+        )
     );
-    let all = [title, input, kinds, rows];
-    let all = div().col().w_full().gap(14.0).children(all).build(arena);
-    let all = div().w_full().max_w(680.0).child(all).build(arena);
-    let all = div()
-        .row()
-        .w_full()
-        .justify_center()
-        .child(all)
-        .build(arena);
     page(arena, cx, vec![all])
 }
 
@@ -267,56 +292,90 @@ fn filters(arena: &mut UiArena, cx: &Cx) -> NodeId {
         .filter(|l| l.3 as f32 <= most)
         .collect();
     let narrowed = colors != 0 || room != 0 || most < PRICES.1;
-
-    let mut side = vec![text_semibold(arena, "Colour", c.text, 13.5)];
-    let dots = COLORS
-        .iter()
-        .enumerate()
-        .map(|(k, (name, hex))| {
-            let on = colors & (1 << k) != 0;
-            let dot = div().w(24.0).h(24.0).rounded(12.0).bg(Rgba::hex(*hex));
-            let dot = dot.build(arena);
-            div()
-                .p(3.0)
-                .rounded(17.0)
-                .border(2.0, if on { c.text } else { c.text.with_alpha(0.0) })
-                .cursor(CursorStyle::Pointer)
-                .on_click(set(cx.i, 0, colors ^ (1 << k)))
-                .accessible(Accessible::new(AccessRole::Button, *name).selected(on))
-                .child(dot)
-                .build(arena)
-        })
-        .collect();
-    side.push(wrapped(arena, 4.0, dots));
-    side.push(text_semibold(arena, "Room", c.text, 13.5));
-    let rooms = ROOMS
-        .iter()
-        .enumerate()
-        .map(|(k, s)| chip(arena, t, s, k == room, set(cx.i, 1, k)))
-        .collect();
-    side.push(wrapped(arena, 6.0, rooms));
-    let label = text_semibold(arena, "Price", c.text, 13.5);
-    let upto = mono(arena, t, format!("up to €{most:.0}"));
-    side.push(spread(arena, vec![label, upto]));
     let wide = if cx.narrow() { cx.w - 64.0 } else { 196.0 };
-    side.push(
-        Slider::new(most, PRICES.0, PRICES.1)
-            .width(wide)
-            .show_value(false)
-            .on_change(Action::from_id(auto_drag_action(price_key)))
-            .build(arena, t),
-    );
     let clear = set(cx.i, 3, 1);
-    if narrowed {
-        side.push(button(
-            arena,
-            t,
-            "Clear filters",
-            ButtonVariant::Ghost,
-            clear,
-        ));
-    }
-    let side = panel(arena, t, 14.0, side);
+    let side = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 14.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Text("Colour", color: c.text, size: 13.5, weight: SemiBold),
+                Row(
+                    wrap,
+                    w_full,
+                    items_center,
+                    gap: 4.0,
+                    children: [
+                        for (k, (name, hex)) in COLORS.iter().enumerate() {
+                            let on = colors & (1 << k) != 0;
+                            Container(
+                                p: 3.0,
+                                rounded: 17.0,
+                                border: (2.0, if on { c.text } else { c.text.with_alpha(0.0) }),
+                                cursor: CursorStyle::Pointer,
+                                on_click: set(cx.i, 0, colors ^ (1 << k)),
+                                accessible: Accessible::new(AccessRole::Button, *name).selected(on),
+                                child: Container(
+                                    w: 24.0,
+                                    h: 24.0,
+                                    rounded: 12.0,
+                                    bg: Rgba::hex(*hex),
+                                ),
+                            )
+                        }
+                    ],
+                ),
+                Text("Room", color: c.text, size: 13.5, weight: SemiBold),
+                Row(
+                    wrap,
+                    w_full,
+                    items_center,
+                    gap: 6.0,
+                    children: [
+                        for (k, s) in ROOMS.iter().enumerate() {
+                            chip(arena, t, s, k == room, set(cx.i, 1, k))
+                        }
+                    ],
+                ),
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    gap: 12.0,
+                    children: [
+                        Text("Price", color: c.text, size: 13.5, weight: SemiBold),
+                        Text(
+                            format!("up to €{most:.0}"),
+                            color: c.text_muted,
+                            size: 11.0,
+                            family: Mono,
+                            no_wrap,
+                        ),
+                    ],
+                ),
+                Slider(
+                    most,
+                    PRICES.0,
+                    PRICES.1,
+                    width: wide,
+                    show_value: false,
+                    on_change: Action::from_id(auto_drag_action(price_key)),
+                ),
+                if narrowed {
+                    Button(
+                        "Clear filters",
+                        variant: ButtonVariant::Ghost,
+                        size: ButtonSize::Sm,
+                        on_click: clear,
+                    )
+                }
+            ],
+        )
+    );
 
     let mut shelf = Vec::new();
     let columns = if cx.narrow() { 2 } else { 3 };
@@ -324,47 +383,85 @@ fn filters(arena: &mut UiArena, cx: &Cx) -> NodeId {
         let mut cells = Vec::new();
         for (name, color, _, price) in line {
             let (tint, hex) = COLORS[*color];
-            let view = picture(arena, t, Rgba::hex(hex), 128.0, 0.0);
-            let words = two_lines(arena, t, name, tint);
-            let price = text_semibold(arena, format!("€{price}"), c.text, 14.0);
-            let words = row(arena, 8.0, vec![words, price]);
-            cells.push(column(arena, 1.0, 10.0, vec![view, words]));
+            cells.push(ui!(arena, t =>
+                Column(
+                    grow: 1.0,
+                    basis_0,
+                    min_w: 0.0,
+                    gap: 10.0,
+                    children: [
+                        picture(arena, t, Rgba::hex(hex), 128.0, 0.0),
+                        Row(
+                            w_full,
+                            items_center,
+                            gap: 8.0,
+                            children: [
+                                two_lines(arena, t, name, tint),
+                                Text(
+                                    format!("€{price}"),
+                                    color: c.text,
+                                    size: 14.0,
+                                    weight: SemiBold,
+                                ),
+                            ],
+                        ),
+                    ],
+                )
+            ));
         }
         while cells.len() < columns {
-            cells.push(column(arena, 1.0, 0.0, Vec::new()));
+            cells.push(ui!(arena, t => Column(grow: 1.0, basis_0, min_w: 0.0, gap: 0.0)));
         }
-        shelf.push(row(arena, 14.0, cells));
+        shelf.push(ui!(arena, t => Row(w_full, items_center, gap: 14.0, children: [..cells])));
     }
     if left.is_empty() {
-        let icon = tile(arena, t, IconKind::Search, c.text_muted, 44.0);
-        let words = heading(
-            arena,
-            t,
-            "No lamp is all of that",
-            "Try one colour more, or a little more money.",
-            17.0,
-        );
-        let act = button(arena, t, "Start over", ButtonVariant::Primary, clear);
-        let act = div().row().child(act).build(arena);
-        shelf.push(panel(arena, t, 14.0, vec![icon, words, act]));
+        shelf.push(ui!(arena, t =>
+            Column(
+                w_full,
+                p: 16.0,
+                gap: 14.0,
+                rounded: t.radius.lg,
+                bg: c.surface,
+                border: (1.0, c.border),
+                children: [
+                    tile(arena, t, IconKind::Search, c.text_muted, 44.0),
+                    heading(
+                        arena,
+                        t,
+                        "No lamp is all of that",
+                        "Try one colour more, or a little more money.",
+                        17.0,
+                    ),
+                    Row(
+                        child: Button(
+                            "Start over",
+                            variant: ButtonVariant::Primary,
+                            size: ButtonSize::Sm,
+                            on_click: clear,
+                        ),
+                    ),
+                ],
+            )
+        ));
     }
-    let shelf = div().col().w_full().gap(18.0).children(shelf).build(arena);
+    let shelf = ui!(arena, t => Column(w_full, gap: 18.0, children: [..shelf]));
     let sub = format!("{} of {} lamps", left.len(), LAMPS.len());
     let title = heading(arena, t, "All lamps", &sub, 21.0);
     let body = if cx.narrow() {
-        let kids = [side, shelf];
-        div().col().w_full().gap(18.0).children(kids).build(arena)
+        ui!(arena, t => Column(w_full, gap: 18.0, children: [side, shelf]))
     } else {
-        let side = div().w(230.0).shrink_0().child(side).build(arena);
-        let shelf = column(arena, 1.0, 0.0, vec![shelf]);
-        div()
-            .row()
-            .w_full()
-            .min_h(420.0)
-            .items_start()
-            .gap(24.0)
-            .children([side, shelf])
-            .build(arena)
+        ui!(arena, t =>
+            Row(
+                w_full,
+                min_h: 420.0,
+                items_start,
+                gap: 24.0,
+                children: [
+                    Container(w: 230.0, shrink_0, child: side),
+                    Column(grow: 1.0, basis_0, min_w: 0.0, gap: 0.0, children: [shelf]),
+                ],
+            )
+        )
     };
     page(arena, cx, vec![title, body])
 }

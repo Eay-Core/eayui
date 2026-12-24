@@ -2,7 +2,7 @@
 //! are in [`super::chat_groups`].
 
 use super::*;
-use eayui_components::{ChatBubble, ChatRole};
+use eayui_components::{ChatBubble, ChatRole, ui};
 use eayui_core::{BorderSides, auto_toggle_action};
 
 pub(super) const FAMILY: Family = &[
@@ -71,22 +71,22 @@ pub(super) fn round(
     (fg, bg): (Rgba, Rgba),
     action: Action,
 ) -> NodeId {
-    let glyph = Icon::new(icon).size(16.0).color(fg).build(arena, t);
-    div()
-        .row()
-        .w(36.0)
-        .h(36.0)
-        .shrink_0()
-        .items_center()
-        .justify_center()
-        .rounded(18.0)
-        .bg(bg)
-        .cursor(CursorStyle::Pointer)
-        .press_effect(action)
-        .on_click(action)
-        .accessible(Accessible::new(AccessRole::Button, label))
-        .child(glyph)
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            w: 36.0,
+            h: 36.0,
+            shrink_0,
+            items_center,
+            justify_center,
+            rounded: 18.0,
+            bg: bg,
+            cursor: CursorStyle::Pointer,
+            press_effect: action,
+            on_click: action,
+            accessible: Accessible::new(AccessRole::Button, label),
+            child: Icon(icon, size: 16.0, color: fg),
+        )
+    )
 }
 
 /// The most messages the demo lets you send in one chat.
@@ -106,15 +106,26 @@ pub(super) fn composer(
         .map(|k| typed(arena, cx, slot + 1 + k as u64, ""))
         .collect();
     if sent == MOST {
-        let again = button(
-            arena,
-            t,
-            "Start over",
-            ButtonVariant::Outline,
-            set(cx.i, slot, 0),
+        return (
+            texts,
+            ui!(arena, t =>
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    gap: 12.0,
+                    children: [
+                        Text("That is all this demo keeps.", color: c.text_muted, size: 12.0),
+                        Button(
+                            "Start over",
+                            variant: ButtonVariant::Outline,
+                            size: ButtonSize::Sm,
+                            on_click: set(cx.i, slot, 0),
+                        ),
+                    ],
+                )
+            ),
         );
-        let note = muted(arena, t, "That is all this demo keeps.");
-        return (texts, spread(arena, vec![note, again]));
     }
     let next = slot + 1 + sent as u64;
     let draft = typed(arena, cx, next, "");
@@ -125,34 +136,35 @@ pub(super) fn composer(
     if sent > 0 && arena.is_auto_field_focused(key(cx.i, next - 1)) {
         arena.focus_auto_field(key(cx.i, next));
     }
-    let input = TextInput::new(&draft)
-        .placeholder(placeholder)
-        .field_id(key(cx.i, next))
-        .build(arena, t);
-    let button = if ready {
-        round(
-            arena,
-            t,
-            (IconKind::Send, "Send"),
-            (c.on_accent, c.accent),
-            send,
-        )
-    } else {
-        tile(arena, t, IconKind::Send, c.text_muted, 36.0)
-    };
-    (texts, row(arena, 8.0, vec![input, button]))
+    (
+        texts,
+        ui!(arena, t =>
+            Row(
+                w_full,
+                items_center,
+                gap: 8.0,
+                children: [
+                    TextInput(&draft, placeholder: placeholder, field_id: key(cx.i, next)),
+                    if ready {
+                        round(arena, t, (IconKind::Send, "Send"), (c.on_accent, c.accent), send)
+                    } else {
+                        tile(arena, t, IconKind::Send, c.text_muted, 36.0)
+                    }
+                ],
+            )
+        ),
+    )
 }
 
 /// Bubble as wide as its words, on the right for one's own.
 pub(super) fn bubble(arena: &mut UiArena, words: ChatBubble, t: &EayTheme, mine: bool) -> NodeId {
-    let words = words.build(arena, t);
-    let line = div().row().w_full();
-    let line = if mine {
-        line.justify_end().pl(56.0)
-    } else {
-        line.pr(56.0)
-    };
-    line.child(words).build(arena)
+    ui!(arena, t =>
+        Row(
+            w_full,
+            if mine { justify_end, pl: 56.0 } else { pr: 56.0 },
+            child: words,
+        )
+    )
 }
 
 /// Message with a face, a name and a time.
@@ -164,29 +176,34 @@ pub(super) fn said(
     extra: Option<NodeId>,
 ) -> NodeId {
     let c = &t.colors;
-    let name = text_medium(arena, who, c.text, 13.0);
-    let time = mono(arena, t, time);
-    let mut kids = vec![
-        group(arena, 8.0, vec![name, time]),
-        text(arena, words, c.text_secondary, 13.5),
-    ];
-    kids.extend(extra);
-    let face = face(arena, t, who, 32.0);
-    let body = div()
-        .col()
-        .grow(1.0)
-        .basis_0()
-        .min_w(0.0)
-        .gap(5.0)
-        .children(kids)
-        .build(arena);
-    div()
-        .row()
-        .w_full()
-        .items_start()
-        .gap(10.0)
-        .children([face, body])
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            w_full,
+            items_start,
+            gap: 10.0,
+            children: [
+                Avatar(who, custom_size: 32.0),
+                Column(
+                    grow: 1.0,
+                    basis_0,
+                    min_w: 0.0,
+                    gap: 5.0,
+                    children: [
+                        Row(
+                            items_center,
+                            gap: 8.0,
+                            children: [
+                                Text(who, color: c.text, size: 13.0, weight: Medium),
+                                Text(time, color: c.text_muted, size: 11.0, family: Mono, no_wrap),
+                            ],
+                        ),
+                        Text(words, color: c.text_secondary, size: 13.5),
+                        ..extra,
+                    ],
+                ),
+            ],
+        )
+    )
 }
 
 type Line = (
@@ -264,31 +281,38 @@ fn team(arena: &mut UiArena, cx: &Cx) -> NodeId {
             continue;
         }
         let color = if k == at { c.text } else { c.text_secondary };
-        let hash = mono(arena, t, "#");
-        let label = text_medium(arena, *name, color, 13.0);
-        let mut kids = vec![group(arena, 8.0, vec![hash, label])];
-        if *unread > 0 && k != at {
-            kids.push(badge(arena, t, &unread.to_string(), BadgeTone::Accent));
-        }
-        let line = spread(arena, kids);
-        rail.push(
-            div()
-                .w_full()
-                .px(10.0)
-                .py(8.0)
-                .rounded(t.radius.md)
-                .bg(if k == at {
-                    c.accent_subtle
-                } else {
-                    c.surface.with_alpha(0.0)
-                })
-                .hover_bg(c.hover)
-                .cursor(CursorStyle::Pointer)
-                .on_click(set(cx.i, 0, k))
-                .accessible(Accessible::new(AccessRole::Button, *name).selected(k == at))
-                .child(line)
-                .build(arena),
-        );
+        rail.push(ui!(arena, t =>
+            Container(
+                w_full,
+                px: 10.0,
+                py: 8.0,
+                rounded: t.radius.md,
+                bg: if k == at { c.accent_subtle } else { c.surface.with_alpha(0.0) },
+                hover_bg: c.hover,
+                cursor: CursorStyle::Pointer,
+                on_click: set(cx.i, 0, k),
+                accessible: Accessible::new(AccessRole::Button, *name).selected(k == at),
+                child: Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    gap: 12.0,
+                    children: [
+                        Row(
+                            items_center,
+                            gap: 8.0,
+                            children: [
+                                Text("#", color: c.text_muted, size: 11.0, family: Mono, no_wrap),
+                                Text(*name, color: color, size: 13.0, weight: Medium),
+                            ],
+                        ),
+                        if *unread > 0 && k != at {
+                            Badge(&unread.to_string(), tone: BadgeTone::Accent)
+                        }
+                    ],
+                ),
+            )
+        ));
     }
     let (name, topic, _, lines) = CHANNELS[at];
     let mut thread = vec![
@@ -304,7 +328,7 @@ fn team(arena: &mut UiArena, cx: &Cx) -> NodeId {
             chips.push(chip(arena, t, &label, on, toggle(cx.i, slot)));
             slot += 1;
         }
-        let chips = wrapped(arena, 6.0, chips);
+        let chips = ui!(arena, t => Row(wrap, w_full, items_center, gap: 6.0, children: [..chips]));
         thread.push(said(arena, t, (who, time), words, Some(chips)));
     }
     let (mine, input) = composer(arena, cx, 14 + at as u64 * 6, &format!("Write to #{name}"));
@@ -312,40 +336,61 @@ fn team(arena: &mut UiArena, cx: &Cx) -> NodeId {
         thread.push(said(arena, t, ("You", "now"), words, None));
     }
     thread.push(input);
-    let thread = div()
-        .col()
-        .grow(1.0)
-        .basis_0()
-        .min_w(0.0)
-        .p(16.0)
-        .gap(16.0)
-        .children(thread)
-        .build(arena);
+    let thread = ui!(arena, t =>
+        Column(grow: 1.0, basis_0, min_w: 0.0, p: 16.0, gap: 16.0, children: [..thread])
+    );
     if cx.narrow() {
-        let rail = wrapped(arena, 6.0, rail);
-        let rail = div().w_full().p(12.0).child(rail).build(arena);
-        let thread = div().row().w_full().child(thread).build(arena);
-        return stage(arena, t, vec![rail, thread]);
+        return ui!(arena, t =>
+            Column(
+                w_full,
+                rounded: t.radius.lg,
+                border: (1.0, c.border),
+                bg: c.canvas,
+                clip,
+                children: [
+                    Container(
+                        w_full,
+                        p: 12.0,
+                        child: Row(wrap, w_full, items_center, gap: 6.0, children: [..rail]),
+                    ),
+                    Row(w_full, child: thread),
+                ],
+            )
+        );
     }
-    let title = muted(arena, t, "Channels");
-    let title = div().px(10.0).pb(4.0).child(title).build(arena);
-    let rail = div()
-        .col()
-        .w(200.0)
-        .shrink_0()
-        .p(12.0)
-        .gap(2.0)
-        .border_sides(BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border))
-        .children([title])
-        .children(rail)
-        .build(arena);
-    let body = div()
-        .row()
-        .w_full()
-        .min_h(420.0)
-        .children([rail, thread])
-        .build(arena);
-    stage(arena, t, vec![body])
+    ui!(arena, t =>
+        Column(
+            w_full,
+            rounded: t.radius.lg,
+            border: (1.0, c.border),
+            bg: c.canvas,
+            clip,
+            children: [
+                Row(
+                    w_full,
+                    min_h: 420.0,
+                    children: [
+                        Column(
+                            w: 200.0,
+                            shrink_0,
+                            p: 12.0,
+                            gap: 2.0,
+                            border_sides: BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border),
+                            children: [
+                                Container(
+                                    px: 10.0,
+                                    pb: 4.0,
+                                    child: Text("Channels", color: c.text_muted, size: 12.0),
+                                ),
+                                ..rail,
+                            ],
+                        ),
+                        thread,
+                    ],
+                ),
+            ],
+        )
+    )
 }
 
 const BARS: usize = 34;
@@ -379,138 +424,165 @@ fn note(arena: &mut UiArena, cx: &Cx) -> NodeId {
     arena.set_auto_f32(at_key, at);
 
     let played = at / NOTE_SECS * BARS as f32;
-    let bars: Vec<NodeId> = (0..BARS)
-        .map(|k| {
-            let x = k as f32;
-            let h = 6.0 + 20.0 * ((x * 0.9).sin() * (x * 0.37 + 1.0).cos()).abs();
-            let color = c
-                .accent
-                .lerp(c.border_strong, (x - played + 0.5).clamp(0.0, 1.0));
-            let bar = div().w(3.0).h(h).rounded(1.5).bg(color).build(arena);
-            div()
-                .row()
-                .grow(1.0)
-                .basis_0()
-                .h(32.0)
-                .items_center()
-                .justify_center()
-                .cursor(CursorStyle::Pointer)
-                .on_click(set(cx.i, 2, k + 1))
-                .tab_stop(false)
-                .child(bar)
-                .build(arena)
-        })
-        .collect();
-    let wave = div()
-        .row()
-        .grow(1.0)
-        .basis_0()
-        .min_w(0.0)
-        .children(bars)
-        .build(arena);
     let (icon, label) = if playing {
         (IconKind::Pause, "Pause")
     } else {
         (IconKind::Play, "Play")
     };
-    let play = round(
-        arena,
-        t,
-        (icon, label),
-        (c.on_accent, c.accent),
-        toggle(cx.i, 0),
-    );
-    let line = row(arena, 12.0, vec![play, wave]);
-    let time = mono(arena, t, format!("0:{at:02.0} of 0:{NOTE_SECS:.0}"));
     let speeds = ["1×", "1.5×", "2×"];
-    let faster = button(
-        arena,
-        t,
-        speeds[speed],
-        ButtonVariant::Ghost,
-        set(cx.i, 1, (speed + 1) % 3),
-    );
-    let foot = spread(arena, vec![time, faster]);
-    panel(arena, t, 6.0, vec![line, foot])
+    ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 6.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 12.0,
+                    children: [
+                        round(arena, t, (icon, label), (c.on_accent, c.accent), toggle(cx.i, 0)),
+                        Row(
+                            grow: 1.0,
+                            basis_0,
+                            min_w: 0.0,
+                            children: [
+                                for k in 0..BARS {
+                                    let x = k as f32;
+                                    let h = 6.0
+                                        + 20.0 * ((x * 0.9).sin() * (x * 0.37 + 1.0).cos()).abs();
+                                    let color = c
+                                        .accent
+                                        .lerp(c.border_strong, (x - played + 0.5).clamp(0.0, 1.0));
+                                    Row(
+                                        grow: 1.0,
+                                        basis_0,
+                                        h: 32.0,
+                                        items_center,
+                                        justify_center,
+                                        cursor: CursorStyle::Pointer,
+                                        on_click: set(cx.i, 2, k + 1),
+                                        tab_stop: (false,),
+                                        child: Container(w: 3.0, h: h, rounded: 1.5, bg: color),
+                                    )
+                                }
+                            ],
+                        ),
+                    ],
+                ),
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    gap: 12.0,
+                    children: [
+                        Text(
+                            format!("0:{at:02.0} of 0:{NOTE_SECS:.0}"),
+                            color: c.text_muted,
+                            size: 11.0,
+                            family: Mono,
+                            no_wrap,
+                        ),
+                        Button(
+                            speeds[speed],
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::Sm,
+                            on_click: set(cx.i, 1, (speed + 1) % 3),
+                        ),
+                    ],
+                ),
+            ],
+        )
+    )
 }
 
 fn voice(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);
     let loved = flag(arena, cx.i, 3, false);
-    let top = vec![
-        face(arena, t, "Greta Falk", 38.0),
-        two_lines(arena, t, "Greta Falk", "On the ferry, back at six"),
-        Icon::new(IconKind::Phone)
-            .size(17.0)
-            .color(c.text_muted)
-            .build(arena, t),
-    ];
-    let top = row(arena, 12.0, top);
-    let note = note(arena, cx);
-    let views: Vec<NodeId> = (0..2)
-        .map(|k| {
-            let view = scenery(arena, 3 + k * 3, 120.0, t.radius.md);
-            div()
-                .grow(1.0)
-                .basis_0()
-                .min_w(0.0)
-                .child(view)
-                .build(arena)
-        })
-        .collect();
-    let views = row(arena, 6.0, views);
     let (icon, color) = if loved {
         (IconKind::HeartHandshake, c.danger)
     } else {
         (IconKind::Heart, c.text_muted)
     };
-    let heart = round(
-        arena,
-        t,
-        (icon, "Love these pictures"),
-        (
-            color,
-            if loved {
-                c.danger.with_alpha(0.14)
-            } else {
-                c.elevated
-            },
-        ),
-        toggle(cx.i, 3),
-    );
-    let caption = muted(
-        arena,
-        t,
-        if loved {
-            "You love these"
-        } else {
-            "Two pictures from the deck"
-        },
-    );
-    let under = spread(arena, vec![caption, heart]);
     let (mine, input) = composer(arena, cx, 16, "Write back");
-    let mut kids = vec![
-        top,
-        rule(arena, t),
-        bubble(
-            arena,
-            ChatBubble::new("How is the sea today?", ChatRole::User).timestamp("16:02"),
-            t,
-            true,
-        ),
-        note,
-        views,
-        under,
-    ];
-    for words in &mine {
-        kids.push(bubble(
-            arena,
-            ChatBubble::new(words.as_str(), ChatRole::User),
-            t,
-            true,
-        ));
-    }
-    kids.push(input);
-    let card = panel(arena, t, 12.0, kids);
+    let card = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 12.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 12.0,
+                    children: [
+                        Avatar("Greta Falk", custom_size: 38.0),
+                        two_lines(arena, t, "Greta Falk", "On the ferry, back at six"),
+                        Icon(IconKind::Phone, size: 17.0, color: c.text_muted),
+                    ],
+                ),
+                rule(arena, t),
+                bubble(
+                    arena,
+                    ChatBubble::new("How is the sea today?", ChatRole::User).timestamp("16:02"),
+                    t,
+                    true,
+                ),
+                note(arena, cx),
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 6.0,
+                    children: [
+                        for k in 0..2 {
+                            Container(
+                                grow: 1.0,
+                                basis_0,
+                                min_w: 0.0,
+                                child: scenery(arena, 3 + k * 3, 120.0, t.radius.md),
+                            )
+                        }
+                    ],
+                ),
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    gap: 12.0,
+                    children: [
+                        Text(
+                            if loved { "You love these" } else { "Two pictures from the deck" },
+                            color: c.text_muted,
+                            size: 12.0,
+                        ),
+                        round(
+                            arena,
+                            t,
+                            (icon, "Love these pictures"),
+                            (
+                                color,
+                                if loved {
+                                    c.danger.with_alpha(0.14)
+                                } else {
+                                    c.elevated
+                                },
+                            ),
+                            toggle(cx.i, 3),
+                        ),
+                    ],
+                ),
+                for words in &mine {
+                    bubble(arena, ChatBubble::new(words.as_str(), ChatRole::User), t, true)
+                }
+                input,
+            ],
+        )
+    );
     over_page(arena, cx, 420.0, card)
 }

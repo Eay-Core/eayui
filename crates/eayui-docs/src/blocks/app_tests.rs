@@ -1,7 +1,8 @@
 //! The app-like blocks keep their state in the arena: what a click does to it.
 
 use crate::{DocsApp, Msg};
-use eayui_core::{EayApp, EayTheme, NodeId, TestHarness, UiArena, div};
+use eayui_components::ui;
+use eayui_core::{EayApp, EayTheme, NodeId, TestHarness, UiArena};
 
 /// A page with one block.
 struct Page(DocsApp, usize);
@@ -14,8 +15,12 @@ impl EayApp for Page {
     }
 
     fn view(&self, arena: &mut UiArena, _: &EayTheme) -> NodeId {
-        let block = self.0.render_block_by_index(arena, self.1, 1100.0, 0);
-        div().w(1100.0).child(block).build(arena)
+        ui!(arena =>
+            Container(
+                w: 1100.0,
+                child: self.0.render_block_by_index(arena, self.1, 1100.0, 0),
+            )
+        )
     }
 }
 

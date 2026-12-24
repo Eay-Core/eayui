@@ -2,6 +2,7 @@
 
 use crate::blocks::catalog::BlockEntry;
 use crate::{DocsApp, SCROLL_MAIN};
+use eayui_components::ui;
 use eayui_core::{NodeId, UiArena, div};
 
 /// How far outside the window a card still draws its block.
@@ -60,21 +61,20 @@ impl DocsApp {
         // A short block sits in the middle, a long one shows its top.
         let key = MEASURE_KEY ^ b.index as u64;
         let tall = arena.measured_heights.get(&key).copied().unwrap_or(stage_h);
-        let measured = div().col().w_full().shrink_0().measure_height(key);
-        let measured = measured.child(block).build(arena);
-        let stage = div()
-            .absolute()
-            .inset(Some(0.0), None, None, Some(0.0))
-            .col()
-            .w(stage_w)
-            .h(stage_h)
-            .px(PAD)
-            .pt(((stage_h - tall) * 0.5).max(PAD))
-            // The stage scales around its middle, so move that to where it belongs.
-            .translate((w - stage_w) * 0.5, (h - stage_h) * 0.5)
-            .scale(scale)
-            .child(measured)
-            .build(arena);
+        let stage = ui!(arena, t =>
+            Column(
+                absolute,
+                inset: (Some(0.0), None, None, Some(0.0)),
+                w: stage_w,
+                h: stage_h,
+                px: PAD,
+                pt: ((stage_h - tall) * 0.5).max(PAD),
+                // The stage scales around its middle, so move that to where it belongs.
+                translate: ((w - stage_w) * 0.5, (h - stage_h) * 0.5),
+                scale: scale,
+                child: Column(w_full, shrink_0, measure_height: key, child: block),
+            )
+        );
         frame.child(stage).build(arena)
     }
 }

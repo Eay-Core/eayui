@@ -1,6 +1,7 @@
 //! Team: who may do what, and a directory of faces.
 
 use super::*;
+use eayui_components::ui;
 
 pub(super) const FAMILY: Family = &[
     (
@@ -58,59 +59,115 @@ fn members(arena: &mut UiArena, cx: &Cx) -> NodeId {
     );
     let mut kids = vec![title];
     if invited {
-        let note = vec![
-            tile(arena, t, IconKind::Mail, c.success, 34.0),
-            two_lines(arena, t, mail.trim(), "Invited just now, can view"),
-            button(arena, t, "Take back", ButtonVariant::Ghost, toggle(cx.i, 9)),
-        ];
-        kids.push(row(arena, 12.0, note));
+        kids.push(ui!(arena, t =>
+            Row(
+                w_full,
+                items_center,
+                gap: 12.0,
+                children: [
+                    tile(arena, t, IconKind::Mail, c.success, 34.0),
+                    two_lines(arena, t, mail.trim(), "Invited just now, can view"),
+                    Button(
+                        "Take back",
+                        variant: ButtonVariant::Ghost,
+                        size: ButtonSize::Sm,
+                        on_click: toggle(cx.i, 9),
+                    ),
+                ],
+            )
+        ));
     } else {
         arena.set_auto_field_submit(key(cx.i, 8), true, good.then(|| toggle(cx.i, 9).id()));
-        let input = TextInput::new(&mail)
-            .placeholder("name@company.com")
-            .field_id(key(cx.i, 8))
-            .build(arena, t);
-        let send = Button::new("Invite")
-            .leading_icon(IconKind::UserPlus)
-            .disabled(!good)
-            .on_click(toggle(cx.i, 9))
-            .build(arena, t);
-        kids.push(row(arena, 8.0, vec![input, send]));
+        kids.push(ui!(arena, t =>
+            Row(
+                w_full,
+                items_center,
+                gap: 8.0,
+                children: [
+                    TextInput(&mail, placeholder: "name@company.com", field_id: key(cx.i, 8)),
+                    Button(
+                        "Invite",
+                        leading_icon: IconKind::UserPlus,
+                        disabled: !good,
+                        on_click: toggle(cx.i, 9),
+                    ),
+                ],
+            )
+        ));
     }
     kids.push(rule(arena, t));
     for (k, (name, mail, role)) in MEMBERS.iter().enumerate() {
-        let who = face(arena, t, name, 36.0);
+        let who = ui!(arena, t => Avatar(*name, custom_size: 36.0));
         if gone[k] {
-            let words = two_lines(arena, t, name, "Removed, and signed out everywhere");
             let act = toggle(cx.i, 4 + k as u64);
-            let undo = button(arena, t, "Undo", ButtonVariant::Outline, act);
-            let line = row(arena, 12.0, vec![who, words, undo]);
-            kids.push(div().w_full().opacity(0.6).child(line).build(arena));
+            kids.push(ui!(arena, t =>
+                Container(
+                    w_full,
+                    opacity: 0.6,
+                    child: Row(
+                        w_full,
+                        items_center,
+                        gap: 12.0,
+                        children: [
+                            who,
+                            two_lines(arena, t, name, "Removed, and signed out everywhere"),
+                            Button(
+                                "Undo",
+                                variant: ButtonVariant::Outline,
+                                size: ButtonSize::Sm,
+                                on_click: act,
+                            ),
+                        ],
+                    ),
+                )
+            ));
             continue;
         }
         // A narrow row has no room for the whole address.
         let mail = if cx.narrow() { ROLES_OF[k] } else { mail };
-        let words = two_lines(arena, t, name, mail);
         let role = pick(arena, cx.i, k as u64, ROLES.len(), *role);
-        let mut line = vec![who, words];
-        if k == 0 {
-            line.push(badge(arena, t, "Owner", BadgeTone::Accent));
-        } else {
-            let next = set(cx.i, k as u64, (role + 1) % ROLES.len());
-            line.push(button(arena, t, ROLES[role], ButtonVariant::Outline, next));
-            line.push(
-                Button::new("")
-                    .a11y_label(format!("Remove {name}"))
-                    .leading_icon(IconKind::Trash)
-                    .variant(ButtonVariant::Ghost)
-                    .size(ButtonSize::IconSm)
-                    .on_click(toggle(cx.i, 4 + k as u64))
-                    .build(arena, t),
-            );
-        }
-        kids.push(row(arena, 10.0, line));
+        kids.push(ui!(arena, t =>
+            Row(
+                w_full,
+                items_center,
+                gap: 10.0,
+                children: [
+                    who,
+                    two_lines(arena, t, name, mail),
+                    if k == 0 {
+                        Badge("Owner", tone: BadgeTone::Accent)
+                    } else {
+                        let next = set(cx.i, k as u64, (role + 1) % ROLES.len());
+                        Button(
+                            ROLES[role],
+                            variant: ButtonVariant::Outline,
+                            size: ButtonSize::Sm,
+                            on_click: next,
+                        ),
+                        Button(
+                            "",
+                            a11y_label: format!("Remove {name}"),
+                            leading_icon: IconKind::Trash,
+                            variant: ButtonVariant::Ghost,
+                            size: ButtonSize::IconSm,
+                            on_click: toggle(cx.i, 4 + k as u64),
+                        ),
+                    }
+                ],
+            )
+        ));
     }
-    let card = panel(arena, t, 14.0, kids);
+    let card = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 14.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [..kids],
+        )
+    );
     over_page(arena, cx, 540.0, card)
 }
 
@@ -212,89 +269,116 @@ fn directory(arena: &mut UiArena, cx: &Cx) -> NodeId {
         "Eight of us, in six cities",
         21.0,
     );
-    let teams = TEAMS
-        .iter()
-        .enumerate()
-        .map(|(k, s)| chip(arena, t, s, k == team, set(cx.i, 0, k)))
-        .collect();
-    let teams = wrapped(arena, 6.0, teams);
+    let teams = ui!(arena, t =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            gap: 6.0,
+            children: [
+                for (k, s) in TEAMS.iter().enumerate() {
+                    chip(arena, t, s, k == team, set(cx.i, 0, k))
+                }
+            ],
+        )
+    );
     let mut tiles = Vec::new();
     for line in shown.chunks(if cx.narrow() { 1 } else { 2 }) {
         let mut pair = Vec::new();
         for &k in line {
             let (name, job, ..) = PEOPLE[k];
-            let who = face(arena, t, name, 40.0);
+            let who = ui!(arena, t => Avatar(name, custom_size: 40.0));
             let words = two_lines(arena, t, name, job);
-            let card = choice(
-                arena,
-                t,
-                (name, k == now),
-                vec![who, words],
-                set(cx.i, 1, k),
-            );
-            pair.push(column(arena, 1.0, 0.0, vec![card]));
+            pair.push(ui!(arena, t =>
+                Column(
+                    grow: 1.0,
+                    basis_0,
+                    min_w: 0.0,
+                    gap: 0.0,
+                    children: [
+                        choice(arena, t, (name, k == now), vec![who, words], set(cx.i, 1, k)),
+                    ],
+                )
+            ));
         }
         if pair.len() == 1 && !cx.narrow() {
-            pair.push(column(arena, 1.0, 0.0, Vec::new()));
+            pair.push(ui!(arena, t => Column(grow: 1.0, basis_0, min_w: 0.0, gap: 0.0)));
         }
-        tiles.push(row(arena, 10.0, pair));
+        tiles.push(ui!(arena, t => Row(w_full, items_center, gap: 10.0, children: [..pair])));
     }
-    let tiles = div().col().w_full().gap(10.0).children(tiles).build(arena);
+    let tiles = ui!(arena, t => Column(w_full, gap: 10.0, children: [..tiles]));
 
     let (name, job, group_of, hours, city, ask) = PEOPLE[now];
     let up = awake(hours);
     let clock = format!("{}:20 in {city}", (HOUR + hours).rem_euclid(24));
-    let mut facts = Vec::new();
-    for (icon, words) in [
-        (IconKind::Users, TEAMS[group_of].to_string()),
-        (IconKind::Clock, clock),
-        (IconKind::MessageCircle, ask.to_string()),
-    ] {
-        let icon = Icon::new(icon)
-            .size(15.0)
-            .color(c.text_muted)
-            .build(arena, t);
-        let words = text(arena, words, c.text_secondary, 13.0);
-        let words = div()
-            .grow(1.0)
-            .basis_0()
-            .min_w(0.0)
-            .child(words)
-            .build(arena);
-        facts.push(row(arena, 10.0, vec![icon, words]));
-    }
-    let facts = div().col().w_full().gap(10.0).children(facts).build(arena);
-    let state = if up {
-        badge(arena, t, "Awake", BadgeTone::Success)
-    } else {
-        badge(arena, t, "Asleep", BadgeTone::Neutral)
-    };
-    let who = face(arena, t, name, 64.0);
     let first = name.split(' ').next().unwrap_or(name);
-    let top = spread(arena, vec![who, state]);
-    let title2 = heading(arena, t, name, job, 19.0);
     let wrote = flag(arena, cx.i, 8 + now as u64, false);
-    let write = Button::new(if wrote {
-        "Said hello".to_string()
-    } else if up {
-        format!("Say hello to {first}")
-    } else {
-        format!("Leave {first} a note")
-    })
-    .leading_icon(if wrote {
-        IconKind::Check
-    } else {
-        IconKind::MessageCircle
-    })
-    .variant(if wrote {
-        ButtonVariant::Outline
-    } else {
-        ButtonVariant::Primary
-    })
-    .full_width(true)
-    .on_click(toggle(cx.i, 8 + now as u64))
-    .build(arena, t);
-    let card = panel(arena, t, 16.0, vec![top, title2, facts, write]);
+    let card = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 16.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    gap: 12.0,
+                    children: [
+                        Avatar(name, custom_size: 64.0),
+                        if up {
+                            Badge("Awake", tone: BadgeTone::Success)
+                        } else {
+                            Badge("Asleep", tone: BadgeTone::Neutral)
+                        }
+                    ],
+                ),
+                heading(arena, t, name, job, 19.0),
+                Column(
+                    w_full,
+                    gap: 10.0,
+                    children: [
+                        for (icon, words) in [
+                            (IconKind::Users, TEAMS[group_of].to_string()),
+                            (IconKind::Clock, clock),
+                            (IconKind::MessageCircle, ask.to_string()),
+                        ] {
+                            Row(
+                                w_full,
+                                items_center,
+                                gap: 10.0,
+                                children: [
+                                    Icon(icon, size: 15.0, color: c.text_muted),
+                                    Container(
+                                        grow: 1.0,
+                                        basis_0,
+                                        min_w: 0.0,
+                                        child: Text(words, color: c.text_secondary, size: 13.0),
+                                    ),
+                                ],
+                            )
+                        }
+                    ],
+                ),
+                Button(
+                    if wrote {
+                        "Said hello".to_string()
+                    } else if up {
+                        format!("Say hello to {first}")
+                    } else {
+                        format!("Leave {first} a note")
+                    },
+                    leading_icon: if wrote { IconKind::Check } else { IconKind::MessageCircle },
+                    variant: if wrote { ButtonVariant::Outline } else { ButtonVariant::Primary },
+                    full_width: true,
+                    on_click: toggle(cx.i, 8 + now as u64),
+                ),
+            ],
+        )
+    );
     let body = split(arena, cx, (vec![tiles], 1.7), (vec![card], 1.0));
     page(arena, cx, vec![title, teams, body])
 }

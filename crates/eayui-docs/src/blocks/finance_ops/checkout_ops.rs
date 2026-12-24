@@ -56,33 +56,11 @@ impl DocsApp {
 
         let ccy_code = CURRENCIES[currency].code;
 
-        let curr_input = CurrencyInput::new(amount.as_str(), currency)
-            .label("Invoice Settlement Amount")
-            .field_id(amount_field)
-            .on_currency(ask_each(16, 4))
-            .on_quick(ask_each(16, 5))
-            .build(arena, t);
-
-        let phone_input = PhoneInput::new("81299004411", country)
-            .label("Billing SMS Confirmation")
-            .on_toggle_dropdown(set(16, 7, (country + 1) % 5))
-            .build(arena, t);
-
         let qr_payload = format!("eaypay://inv/2026-0842?amount={}&ccy={ccy_code}", amount);
-        let qr_raw = QrCode::new(qr_payload.as_str())
-            .size(136.0)
-            .rounded_modules(true)
-            .label("Instant Pay QR")
-            .caption(format!("{ccy_code} {} · Zero-fee", amount))
-            .build(arena, t);
         let qr_key = ((currency as u64) << 16)
             ^ amount
                 .bytes()
                 .fold(0u64, |a, x| a.wrapping_mul(31).wrapping_add(x as u64));
-        let qr = AnimatedSwitcher::new(0xB16_0001, qr_key, qr_raw)
-            .preset(AnimatePreset::Fade)
-            .motion(t.motion)
-            .build(arena);
 
         let strokes = if signed {
             sample_signature_strokes()
@@ -94,18 +72,15 @@ impl DocsApp {
         } else {
             (preview_w - 40.0).clamp(260.0, 460.0)
         };
-        let sig = SignaturePad::new(&strokes)
-            .size(sig_w, 150.0)
-            .on_actions(ask(16, 6, 0), ask(16, 6, 0), set(16, 1, 1))
-            .build(arena, t);
 
         let toast_box = arena.collapsible_box(0xB16_0002, settled, |arena| {
-            Toast::new(
-                "Settlement Confirmed",
-                "Digital signature attached and payment receipt dispatched.",
+            ui!(arena, t =>
+                Toast(
+                    "Settlement Confirmed",
+                    "Digital signature attached and payment receipt dispatched.",
+                    tone: ToastTone::Success,
+                )
             )
-            .tone(ToastTone::Success)
-            .build(arena, t)
         });
 
         let left_form = ui!(arena, t =>
@@ -118,12 +93,28 @@ impl DocsApp {
                         items_center,
                         justify_between,
                         children: [
-                            Text("Enterprise Invoice #2026-0842", size: t.type_scale.label, weight: SemiBold),
+                            Text(
+                                "Enterprise Invoice #2026-0842",
+                                size: t.type_scale.label,
+                                weight: SemiBold,
+                            ),
                             Badge(ccy_code, tone: BadgeTone::Accent),
                         ],
                     ),
-                    curr_input,
-                    phone_input,
+                    CurrencyInput(
+                        amount.as_str(),
+                        currency,
+                        label: "Invoice Settlement Amount",
+                        field_id: amount_field,
+                        on_currency: ask_each(16, 4),
+                        on_quick: ask_each(16, 5),
+                    ),
+                    PhoneInput(
+                        "81299004411",
+                        country,
+                        label: "Billing SMS Confirmation",
+                        on_toggle_dropdown: set(16, 7, (country + 1) % 5),
+                    ),
                     Separator::horizontal(),
                     Row(
                         w_full,
@@ -138,13 +129,19 @@ impl DocsApp {
                         ],
                     ),
                     Button(
-                        if settled { "Invoice Settled & Signed" } else { "Authorize & Settle Invoice" },
+                        if settled {
+                            "Invoice Settled & Signed"
+                        } else {
+                            "Authorize & Settle Invoice"
+                        },
                         leading_icon: IconKind::Check,
                         variant: ButtonVariant::Primary,
                         full_width: true,
                         on_click: set(16, 2, usize::from(signed)),
                     ),
-                    if let Some(tb) = toast_box { tb }
+                    if let Some(tb) = toast_box {
+                        tb
+                    }
                 ],
             )
         );
@@ -166,12 +163,28 @@ impl DocsApp {
                         border: (1.0, c.border),
                         rounded: t.radius.md,
                         children: [
-                            qr,
+                            AnimatedSwitcher(
+                                0xB16_0001,
+                                qr_key,
+                                QrCode(
+                                    qr_payload.as_str(),
+                                    size: 136.0,
+                                    rounded_modules: true,
+                                    label: "Instant Pay QR",
+                                    caption: format!("{ccy_code} {} · Zero-fee", amount),
+                                ),
+                                preset: AnimatePreset::Fade,
+                                motion: t.motion,
+                            ),
                             Column(
                                 grow: 1.0,
                                 gap: 4.0,
                                 children: [
-                                    Text("Scan to Settle Instantly", size: t.type_scale.small, weight: SemiBold),
+                                    Text(
+                                        "Scan to Settle Instantly",
+                                        size: t.type_scale.small,
+                                        weight: SemiBold,
+                                    ),
                                     Text(
                                         "QR payload updates live whenever currency or amount changes.",
                                         color: c.text_muted,
@@ -183,7 +196,11 @@ impl DocsApp {
                         ],
                     ),
                     Text("Authorized Signatory", size: t.type_scale.small, weight: Medium),
-                    sig,
+                    SignaturePad(
+                        &strokes,
+                        size: (sig_w, 150.0),
+                        on_actions: (ask(16, 6, 0), ask(16, 6, 0), set(16, 1, 1)),
+                    ),
                 ],
             )
         );
@@ -272,14 +289,11 @@ impl DocsApp {
                 "=AVERAGE(C2:C3)".into(),
             ],
         ];
-        let sheet = Spreadsheet::new(&rows)
-            .active_cell(cell / 4, cell % 4)
-            .on_cell_click(set_each(17, 1))
-            .build(arena, t);
+        let sheet = ui!(arena, t =>
+            Spreadsheet(&rows, active_cell: (cell / 4, cell % 4), on_cell_click: set_each(17, 1))
+        );
 
-        let csv = CsvViewer::new(OPS_CSV)
-            .filename("cluster_telemetry.csv")
-            .build(arena, t);
+        let csv = ui!(arena, t => CsvViewer(OPS_CSV, filename: "cluster_telemetry.csv"));
 
         let p = [
             arena
@@ -315,72 +329,17 @@ impl DocsApp {
                 .milestone(true)
                 .tone(GanttTaskTone::Success),
         ];
-        let gantt = GanttBoard::new("eayui v0.15 Release Timeline", &tasks)
-            .total_days(20)
-            .today_day(9.5)
-            .selected(Some(task.min(4)))
-            .on_select(set_each(17, 2))
-            .on_advance_progress(advance)
-            .build(arena, t);
-
-        let top_bar = ui!(arena, t =>
-            Row(
-                w_full,
-                wrap,
-                items_center,
-                justify_between,
-                gap: 8.0,
-                px: 14.0,
-                py: 10.0,
-                bg: c.elevated,
-                border_bottom: (1.0, c.border),
-                children: [
-                    Row(
-                        wrap,
-                        items_center,
-                        gap: 6.0,
-                        children: [
-                            Badge("Data Ops", tone: BadgeTone::Accent),
-                            for (i, lbl) in ["All Views", "Sheet & CSV", "Gantt Roadmap"].into_iter().enumerate() {
-                                Button(
-                                    lbl,
-                                    variant: if view == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
-                                    size: ControlSize::Sm,
-                                    on_click: set(17, 0, i),
-                                )
-                            }
-                        ],
-                    ),
-                    Button(
-                        "Advance Task +15%",
-                        leading_icon: IconKind::Zap,
-                        variant: ButtonVariant::Outline,
-                        size: ControlSize::Sm,
-                        on_click: advance,
-                    ),
-                ],
+        let gantt = ui!(arena, t =>
+            GanttBoard(
+                "eayui v0.15 Release Timeline",
+                &tasks,
+                total_days: 20,
+                today_day: 9.5,
+                selected: Some(task.min(4)),
+                on_select: set_each(17, 2),
+                on_advance_progress: advance,
             )
         );
-
-        let body_raw = ui!(arena, t =>
-            Column(
-                w_full,
-                gap: 12.0,
-                p: 14.0,
-                children: [
-                    match view {
-                        1 => { sheet, csv }
-                        2 => { gantt }
-                        _ => { sheet, gantt, csv }
-                    }
-                ],
-            )
-        );
-        let body = AnimatedSwitcher::new(0xB17_0001, view as u64, body_raw)
-            .preset(AnimatePreset::SlideUp)
-            .distance(8.0)
-            .motion(t.motion)
-            .build(arena);
 
         let preview = ui!(arena, t =>
             Column(
@@ -389,7 +348,76 @@ impl DocsApp {
                 border: (1.0, c.border),
                 rounded: t.radius.lg,
                 clip,
-                children: [top_bar, body],
+                children: [
+                    Row(
+                        w_full,
+                        wrap,
+                        items_center,
+                        justify_between,
+                        gap: 8.0,
+                        px: 14.0,
+                        py: 10.0,
+                        bg: c.elevated,
+                        border_bottom: (1.0, c.border),
+                        children: [
+                            Row(
+                                wrap,
+                                items_center,
+                                gap: 6.0,
+                                children: [
+                                    Badge("Data Ops", tone: BadgeTone::Accent),
+                                    for (i, lbl) in ["All Views", "Sheet & CSV", "Gantt Roadmap"]
+                                        .into_iter()
+                                        .enumerate() {
+                                        Button(
+                                            lbl,
+                                            variant: if view == i {
+                                                ButtonVariant::Primary
+                                            } else {
+                                                ButtonVariant::Outline
+                                            },
+                                            size: ControlSize::Sm,
+                                            on_click: set(17, 0, i),
+                                        )
+                                    }
+                                ],
+                            ),
+                            Button(
+                                "Advance Task +15%",
+                                leading_icon: IconKind::Zap,
+                                variant: ButtonVariant::Outline,
+                                size: ControlSize::Sm,
+                                on_click: advance,
+                            ),
+                        ],
+                    ),
+                    AnimatedSwitcher(
+                        0xB17_0001,
+                        view as u64,
+                        Column(
+                            w_full,
+                            gap: 12.0,
+                            p: 14.0,
+                            children: [
+                                match view {
+                                    1 => {
+                                        sheet,
+                                        csv,
+                                    }
+                                    2 => gantt,
+                                    _ => {
+                                        sheet,
+                                        gantt,
+                                        csv,
+                                    }
+                                }
+                            ],
+                        ),
+                        preset: AnimatePreset::SlideUp,
+                        distance: 8.0,
+                        motion: t.motion,
+                    ),
+                ],
             )
         );
 

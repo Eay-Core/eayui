@@ -5,11 +5,10 @@
 
 use crate::DocsApp;
 use crate::blocks::catalog::{BlockCategory, BlockEntry, STD_FAQ_RESPONSIVE, STD_FAQ_THEME};
-use crate::blocks::navbar::{flag, group, key, pick, set, stage, toggle};
-use eayui_components::{Icon, IconKind};
+use crate::blocks::navbar::{flag, key, pick, set, toggle};
+use eayui_components::{Icon, IconKind, ui};
 use eayui_core::{
-    CursorStyle, EayTheme, NodeId, Rgba, UiArena, auto_drag_action, auto_step_action, div, text,
-    text_medium, text_mono, text_no_wrap, text_semibold,
+    CursorStyle, EayTheme, NodeId, Rgba, UiArena, auto_drag_action, auto_step_action,
 };
 
 #[path = "pricing_plans.rs"]
@@ -81,7 +80,16 @@ pub(super) fn render(app: &DocsApp, arena: &mut UiArena, index: usize, w: f32) -
         287 => plans::matrix(arena, t, index),
         _ => return None,
     };
-    Some(stage(arena, t, vec![body]))
+    Some(ui!(arena, t =>
+        Column(
+            w_full,
+            rounded: t.radius.lg,
+            border: (1.0, t.colors.border),
+            bg: t.colors.canvas,
+            clip,
+            children: [body],
+        )
+    ))
 }
 
 // ── Shared data & helpers ───────────────────────────────────────────────────
@@ -164,48 +172,46 @@ fn seg(
     active: usize,
 ) -> NodeId {
     let c = &t.colors;
-    let items: Vec<NodeId> = labels
-        .iter()
-        .enumerate()
-        .map(|(i, l)| {
-            let on = i == active;
-            let lbl = text_medium(arena, *l, if on { c.text } else { c.text_muted }, 12.5);
-            let lbl = text_no_wrap(arena, lbl);
-            let mut b = div()
-                .row()
-                .px(14.0)
-                .py(5.0)
-                .rounded(t.radius.full)
-                .cursor(CursorStyle::Pointer)
-                .on_click(set(index, slot, i))
-                .child(lbl);
-            if on {
-                b = b.bg(c.surface).border(1.0, c.border).shadow_sm();
-            }
-            b.build(arena)
-        })
-        .collect();
-    div()
-        .row()
-        .p(3.0)
-        .rounded(t.radius.full)
-        .bg(c.elevated)
-        .children(items)
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            p: 3.0,
+            rounded: t.radius.full,
+            bg: c.elevated,
+            children: [
+                for (i, l) in labels.iter().enumerate() {
+                    let on = i == active;
+                    Row(
+                        px: 14.0,
+                        py: 5.0,
+                        rounded: t.radius.full,
+                        cursor: CursorStyle::Pointer,
+                        on_click: set(index, slot, i),
+                        if on { bg: c.surface, border: (1.0, c.border), shadow_sm },
+                        child: Text(
+                            *l,
+                            color: if on { c.text } else { c.text_muted },
+                            size: 12.5,
+                            weight: Medium,
+                            no_wrap,
+                        ),
+                    )
+                }
+            ],
+        )
+    )
 }
 
 /// Small rounded label.
 fn tag(arena: &mut UiArena, t: &EayTheme, label: &str, fg: Rgba, bg: Rgba) -> NodeId {
-    let l = text_medium(arena, label, fg, 11.0);
-    let l = text_no_wrap(arena, l);
-    div()
-        .row()
-        .px(8.0)
-        .py(2.0)
-        .rounded(t.radius.full)
-        .bg(bg)
-        .child(l)
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            px: 8.0,
+            py: 2.0,
+            rounded: t.radius.full,
+            bg: bg,
+            child: Text(label, color: fg, size: 11.0, weight: Medium, no_wrap),
+        )
+    )
 }
 
 /// Inputs for [`tier_card`].
@@ -224,85 +230,86 @@ struct Card<'a> {
 /// Tier card; `highlight` adds an accent ring and filled CTA.
 fn tier_card(arena: &mut UiArena, t: &EayTheme, card: Card<'_>) -> NodeId {
     let c = &t.colors;
-    let name = text_semibold(arena, card.name, c.text, 14.0);
-    let head = match card.badge {
-        Some(b) => {
-            let b = tag(arena, t, b, c.on_accent, c.accent);
-            div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .children([name, b])
-                .build(arena)
-        }
-        None => name,
-    };
-    let blurb = text(arena, card.blurb, c.text_muted, 12.5);
-    let price = text_semibold(arena, card.price, c.text, 28.0);
-    let price = text_no_wrap(arena, price);
-    let period = text(arena, card.period, c.text_muted, 12.0);
-    let price_row = div()
-        .row()
-        .items_end()
-        .gap(4.0)
-        .children([price, period])
-        .build(arena);
-    let mut kids = vec![head, blurb, price_row];
-    for f in card.features {
-        let ck = Icon::new(IconKind::Check)
-            .size(13.0)
-            .color(c.success)
-            .build(arena, t);
-        let l = text(arena, *f, c.text_secondary, 12.5);
-        kids.push(group(arena, 7.0, vec![ck, l]));
-    }
+    let name = ui!(arena, t => Text(card.name, color: c.text, size: 14.0, weight: SemiBold));
     let (fg, bg) = if card.highlight {
         (c.on_accent, c.accent)
     } else {
         (c.text, c.elevated)
     };
-    let cta = text_medium(arena, card.cta, fg, 13.0);
-    let cta = text_no_wrap(arena, cta);
-    let mut b = div()
-        .row()
-        .w_full()
-        .justify_center()
-        .py(8.0)
-        .rounded(t.radius.md)
-        .bg(bg)
-        .child(cta);
-    if let Some(a) = card.action {
-        b = b.cursor(CursorStyle::Pointer).press_scale(0.98).on_click(a);
-    }
-    kids.push(div().h(4.0).build(arena));
-    kids.push(b.build(arena));
-    div()
-        .col()
-        .grow(1.0)
-        .basis_0()
-        .min_w(0.0)
-        .gap(8.0)
-        .p(18.0)
-        .rounded(t.radius.lg)
-        .bg(c.surface)
-        .border(
-            if card.highlight { 1.5 } else { 1.0 },
-            if card.highlight { c.accent } else { c.border },
+    ui!(arena, t =>
+        Column(
+            grow: 1.0,
+            basis_0,
+            min_w: 0.0,
+            gap: 8.0,
+            p: 18.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (
+                if card.highlight { 1.5 } else { 1.0 },
+                if card.highlight { c.accent } else { c.border },
+            ),
+            children: [
+                match card.badge {
+                    Some(b) => Row(
+                        w_full,
+                        items_center,
+                        justify_between,
+                        children: [
+                            name,
+                            tag(arena, t, b, c.on_accent, c.accent),
+                        ],
+                    ),
+                    None => name,
+                }
+                Text(card.blurb, color: c.text_muted, size: 12.5),
+                Row(
+                    items_end,
+                    gap: 4.0,
+                    children: [
+                        Text(card.price, color: c.text, size: 28.0, weight: SemiBold, no_wrap),
+                        Text(card.period, color: c.text_muted, size: 12.0),
+                    ],
+                ),
+                for f in card.features {
+                    Row(
+                        items_center,
+                        gap: 7.0,
+                        children: [
+                            Icon(IconKind::Check, size: 13.0, color: c.success),
+                            Text(*f, color: c.text_secondary, size: 12.5),
+                        ],
+                    )
+                }
+                Container(h: 4.0),
+                Row(
+                    w_full,
+                    justify_center,
+                    py: 8.0,
+                    rounded: t.radius.md,
+                    bg: bg,
+                    if let Some(a) = card.action {
+                        cursor: CursorStyle::Pointer,
+                        press_scale: 0.98,
+                        on_click: a,
+                    },
+                    child: Text(card.cta, color: fg, size: 13.0, weight: Medium, no_wrap),
+                ),
+            ],
         )
-        .children(kids)
-        .build(arena)
+    )
 }
 
 /// Row of cards that stacks on narrow previews.
 fn cards_row(arena: &mut UiArena, cards: Vec<NodeId>, narrow: bool) -> NodeId {
-    let row = div().w_full().gap(12.0).children(cards);
-    if narrow {
-        row.col()
-    } else {
-        row.row().items_stretch()
-    }
-    .build(arena)
+    ui!(arena =>
+        Container(
+            w_full,
+            gap: 12.0,
+            if narrow { col } else { row, items_stretch },
+            children: [..cards],
+        )
+    )
 }
 
 /// Padded section with an optional centred header.
@@ -314,24 +321,19 @@ fn section(
     mut kids: Vec<NodeId>,
 ) -> NodeId {
     let c = &t.colors;
-    let h = text_semibold(arena, title, c.text, 22.0);
-    let s = text(arena, sub, c.text_muted, 13.5);
-    let header = div()
-        .col()
-        .w_full()
-        .items_center()
-        .gap(6.0)
-        .children([h, s])
-        .build(arena);
+    let header = ui!(arena, t =>
+        Column(
+            w_full,
+            items_center,
+            gap: 6.0,
+            children: [
+                Text(title, color: c.text, size: 22.0, weight: SemiBold),
+                Text(sub, color: c.text_muted, size: 13.5),
+            ],
+        )
+    );
     kids.insert(0, header);
-    div()
-        .col()
-        .w_full()
-        .items_center()
-        .p(24.0)
-        .gap(16.0)
-        .children(kids)
-        .build(arena)
+    ui!(arena, t => Column(w_full, items_center, p: 24.0, gap: 16.0, children: [..kids]))
 }
 
 // ── Toggles and calculators ────────────────────────────────────────────────
@@ -339,16 +341,16 @@ fn section(
 fn billing_toggle(arena: &mut UiArena, t: &EayTheme, index: usize, narrow: bool) -> NodeId {
     let c = &t.colors;
     let yearly = pick(arena, index, 0, 2, 0) == 1;
-    let switch = seg(
-        arena,
-        t,
-        index,
-        0,
-        &["Monthly", "Yearly"],
-        usize::from(yearly),
+    let top = ui!(arena, t =>
+        Row(
+            items_center,
+            gap: 10.0,
+            children: [
+                seg(arena, t, index, 0, &["Monthly", "Yearly"], usize::from(yearly)),
+                tag(arena, t, "Save 20%", c.success, c.success.with_alpha(0.14)),
+            ],
+        )
     );
-    let save = tag(arena, t, "Save 20%", c.success, c.success.with_alpha(0.14));
-    let top = group(arena, 10.0, vec![switch, save]);
     let cards: Vec<NodeId> = TIERS
         .iter()
         .enumerate()

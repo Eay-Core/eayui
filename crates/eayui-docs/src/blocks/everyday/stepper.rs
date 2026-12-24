@@ -1,7 +1,7 @@
 //! Steppers: a setup that opens one step at a time, and an order on its way.
 
 use super::*;
-use eayui_components::{StepItem, StepStatus, Steps, StepsOrientation, Switch};
+use eayui_components::{StepItem, StepStatus, Steps, StepsOrientation, Switch, ui};
 
 pub(super) const FAMILY: Family = &[
     (
@@ -79,55 +79,49 @@ fn setup(arena: &mut UiArena, cx: &Cx) -> NodeId {
         &format!("Step {} of {}, about two minutes", now + 1, STEPS.len()),
         20.0,
     )];
-    kids.push(div().h(18.0).build(arena));
+    kids.push(ui!(arena, t => Container(h: 18.0)));
     for (k, title) in STEPS.iter().enumerate() {
         let (done, open) = (k < now, k == now);
-        let mark = if done {
-            Icon::new(IconKind::Check)
-                .size(14.0)
-                .color(c.on_accent)
-                .build(arena, t)
-        } else {
-            let color = if open { c.accent } else { c.text_muted };
-            text_semibold(arena, (k + 1).to_string(), color, 12.0)
-        };
-        let mark = div()
-            .row()
-            .w(28.0)
-            .h(28.0)
-            .shrink_0()
-            .items_center()
-            .justify_center()
-            .rounded(14.0)
-            .bg(if done { c.accent } else { c.surface })
-            .border(1.5, if done || open { c.accent } else { c.border })
-            .child(mark)
-            .build(arena);
-        let mut rail = vec![mark];
-        if k + 1 < STEPS.len() {
-            let full = arena.animate_spring(key(cx.i, 8 + k as u64), f32::from(done));
-            rail.push(
-                div()
-                    .w(2.0)
-                    .grow(1.0)
-                    .min_h(18.0)
-                    .bg(c.border.lerp(c.accent, full.clamp(0.0, 1.0)))
-                    .build(arena),
-            );
-        }
-        let rail = div()
-            .col()
-            .self_stretch()
-            .items_center()
-            .gap(4.0)
-            .children(rail)
-            .build(arena);
+        let rail = ui!(arena, t =>
+            Column(
+                self_stretch,
+                items_center,
+                gap: 4.0,
+                children: [
+                    Row(
+                        w: 28.0,
+                        h: 28.0,
+                        shrink_0,
+                        items_center,
+                        justify_center,
+                        rounded: 14.0,
+                        bg: if done { c.accent } else { c.surface },
+                        border: (1.5, if done || open { c.accent } else { c.border }),
+                        child: if done {
+                            Icon(IconKind::Check, size: 14.0, color: c.on_accent)
+                        } else {
+                            let color = if open { c.accent } else { c.text_muted };
+                            Text((k + 1).to_string(), color: color, size: 12.0, weight: SemiBold)
+                        },
+                    ),
+                    if k + 1 < STEPS.len() {
+                        let full = arena.animate_spring(key(cx.i, 8 + k as u64), f32::from(done));
+                        Container(
+                            w: 2.0,
+                            grow: 1.0,
+                            min_h: 18.0,
+                            bg: c.border.lerp(c.accent, full.clamp(0.0, 1.0)),
+                        )
+                    }
+                ],
+            )
+        );
 
         let color = if done || open { c.text } else { c.text_muted };
-        let head = text_medium(arena, *title, color, 14.5);
+        let head = ui!(arena, t => Text(*title, color: color, size: 14.5, weight: Medium));
         let mut body = vec![head];
         if done {
-            body.push(muted(arena, t, chosen[k]));
+            body.push(ui!(arena, t => Text(chosen[k], color: c.text_muted, size: 12.0)));
         }
         if open {
             let mut ready = true;
@@ -137,26 +131,33 @@ fn setup(arena: &mut UiArena, cx: &Cx) -> NodeId {
                     body.push(field(cx, 2, "Shop name", &name).build(arena, t));
                 }
                 1 => {
-                    let areas = AREAS
-                        .iter()
-                        .enumerate()
-                        .map(|(a, s)| chip(arena, t, s, a == area, set(cx.i, 1, a)))
-                        .collect();
-                    body.push(wrapped(arena, 6.0, areas));
+                    body.push(ui!(arena, t =>
+                        Row(
+                            wrap,
+                            w_full,
+                            items_center,
+                            gap: 6.0,
+                            children: [
+                                for (a, s) in AREAS.iter().enumerate() {
+                                    chip(arena, t, s, a == area, set(cx.i, 1, a))
+                                }
+                            ],
+                        )
+                    ));
                 }
                 2 => {
                     ready = card || cash;
                     for (slot, on, label) in [(3, card, "Card"), (4, cash, "Cash at the door")] {
-                        let sw = Switch::new(label, on)
-                            .on_click(toggle(cx.i, slot))
-                            .build(arena, t);
+                        let sw = ui!(arena, t => Switch(label, on, on_click: toggle(cx.i, slot)));
                         body.push(sw);
                     }
                 }
-                _ => body.push(muted(
-                    arena,
-                    t,
-                    "Everything is ready. Your page goes live at once.",
+                _ => body.push(ui!(arena, t =>
+                    Text(
+                        "Everything is ready. Your page goes live at once.",
+                        color: c.text_muted,
+                        size: 12.0,
+                    )
                 )),
             }
             let label = if k + 1 == STEPS.len() {
@@ -164,55 +165,64 @@ fn setup(arena: &mut UiArena, cx: &Cx) -> NodeId {
             } else {
                 "Continue"
             };
-            let next = Button::new(label)
-                .size(ButtonSize::Sm)
-                .disabled(!ready)
-                .on_click(set(cx.i, 0, k + 1))
-                .build(arena, t);
-            let mut acts = vec![next];
-            if k > 0 {
-                let back = set(cx.i, 0, k - 1);
-                acts.push(button(arena, t, "Back", ButtonVariant::Ghost, back));
-            }
-            body.push(group(arena, 8.0, acts));
+            body.push(ui!(arena, t =>
+                Row(
+                    items_center,
+                    gap: 8.0,
+                    children: [
+                        Button(
+                            label,
+                            size: ButtonSize::Sm,
+                            disabled: !ready,
+                            on_click: set(cx.i, 0, k + 1),
+                        ),
+                        if k > 0 {
+                            let back = set(cx.i, 0, k - 1);
+                            Button(
+                                "Back",
+                                variant: ButtonVariant::Ghost,
+                                size: ButtonSize::Sm,
+                                on_click: back,
+                            )
+                        }
+                    ],
+                )
+            ));
         }
-        let mut body = div()
-            .col()
-            .grow(1.0)
-            .basis_0()
-            .min_w(0.0)
-            .gap(if open { 12.0 } else { 3.0 })
-            .pt(4.0)
-            .pb(20.0)
-            .children(body);
-        if done {
-            body = body
-                .cursor(CursorStyle::Pointer)
-                .on_click(set(cx.i, 0, k))
-                .accessible(Accessible::new(
-                    AccessRole::Button,
-                    format!("Change: {title}"),
-                ));
-        }
-        let body = body.build(arena);
-        kids.push(
-            div()
-                .row()
-                .w_full()
-                .gap(14.0)
-                .children([rail, body])
-                .build(arena),
-        );
+        kids.push(ui!(arena, t =>
+            Row(
+                w_full,
+                gap: 14.0,
+                children: [
+                    rail,
+                    Column(
+                        grow: 1.0,
+                        basis_0,
+                        min_w: 0.0,
+                        gap: if open { 12.0 } else { 3.0 },
+                        pt: 4.0,
+                        pb: 20.0,
+                        if done {
+                            cursor: CursorStyle::Pointer,
+                            on_click: set(cx.i, 0, k),
+                            accessible: Accessible::new(AccessRole::Button, format!("Change: {title}")),
+                        },
+                        children: [..body],
+                    ),
+                ],
+            )
+        ));
     }
-    let card = div()
-        .col()
-        .w_full()
-        .p(22.0)
-        .rounded(t.radius.lg)
-        .bg(c.surface)
-        .border(1.0, c.border)
-        .children(kids)
-        .build(arena);
+    let card = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 22.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [..kids],
+        )
+    );
     over_page(arena, cx, 460.0, card)
 }
 
@@ -250,19 +260,26 @@ fn order(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let far = pick(arena, cx.i, 0, ORDER.len(), 2);
     let looked = pick(arena, cx.i, 1, ORDER.len() + 1, 0);
     let seen = looked.checked_sub(1).unwrap_or(far).min(far);
-    let title = heading(arena, t, "Order 2047", "Bell Lamp, clay, medium", 21.0);
-    let state = if far + 1 == ORDER.len() {
-        badge(arena, t, "Delivered", BadgeTone::Success)
-    } else {
-        badge(arena, t, "Arrives Friday", BadgeTone::Accent)
-    };
-    let title = div()
-        .grow(1.0)
-        .basis_0()
-        .min_w(0.0)
-        .child(title)
-        .build(arena);
-    let top = row(arena, 12.0, vec![title, state]);
+    let top = ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            gap: 12.0,
+            children: [
+                Container(
+                    grow: 1.0,
+                    basis_0,
+                    min_w: 0.0,
+                    child: heading(arena, t, "Order 2047", "Bell Lamp, clay, medium", 21.0),
+                ),
+                if far + 1 == ORDER.len() {
+                    Badge("Delivered", tone: BadgeTone::Success)
+                } else {
+                    Badge("Arrives Friday", tone: BadgeTone::Accent)
+                }
+            ],
+        )
+    );
     let items: Vec<StepItem> = ORDER
         .iter()
         .enumerate()
@@ -285,8 +302,19 @@ fn order(arena: &mut UiArena, cx: &Cx) -> NodeId {
     } else {
         StepsOrientation::Horizontal
     };
-    let steps = Steps::new(items).orientation(way).build(arena, t);
-    let steps = panel(arena, t, 0.0, vec![steps]);
+    let steps = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 0.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Steps(items, orientation: way),
+            ],
+        )
+    );
 
     let (name, when, words, icon) = ORDER[seen];
     let icon = tile(arena, t, icon, c.accent, 44.0);
@@ -301,16 +329,40 @@ fn order(arena: &mut UiArena, cx: &Cx) -> NodeId {
             ),
             None => ("Start over".to_string(), ButtonVariant::Outline, 0),
         };
-        kids.push(button(arena, t, &label, look, set(cx.i, 0, to)));
+        kids.push(ui!(arena, t =>
+            Button(&label, variant: look, size: ButtonSize::Sm, on_click: set(cx.i, 0, to))
+        ));
     }
     let detail = if cx.narrow() {
         let act = (kids.len() > 2).then(|| kids.remove(2));
-        let mut all = vec![row(arena, 14.0, kids)];
-        all.extend(act);
-        panel(arena, t, 14.0, all)
+        ui!(arena, t =>
+            Column(
+                w_full,
+                p: 16.0,
+                gap: 14.0,
+                rounded: t.radius.lg,
+                bg: c.surface,
+                border: (1.0, c.border),
+                children: [
+                    Row(w_full, items_center, gap: 14.0, children: [..kids]),
+                    ..act,
+                ],
+            )
+        )
     } else {
-        let line = row(arena, 14.0, kids);
-        panel(arena, t, 0.0, vec![line])
+        ui!(arena, t =>
+            Column(
+                w_full,
+                p: 16.0,
+                gap: 0.0,
+                rounded: t.radius.lg,
+                bg: c.surface,
+                border: (1.0, c.border),
+                children: [
+                    Row(w_full, items_center, gap: 14.0, children: [..kids]),
+                ],
+            )
+        )
     };
     page(arena, cx, vec![top, steps, detail])
 }

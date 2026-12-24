@@ -23,6 +23,7 @@ mod discussion;
 mod error_pages;
 mod files;
 mod forms;
+mod forms_in_place;
 mod forms_live;
 mod gallery;
 mod integration;
@@ -34,10 +35,12 @@ mod notifications;
 mod play_screens;
 mod product_cards;
 mod profile;
+mod puzzle;
 mod release_notes;
 mod reviews;
 mod search;
 mod settings;
+mod settings_roles;
 mod skeletons;
 mod stepper;
 mod store;
@@ -47,16 +50,16 @@ mod todo;
 mod wearables;
 mod web3;
 
-use super::navbar::{asked, flag, group, key, pick, set, spread, stage, toggle};
+use super::navbar::{asked, flag, key, pick, set, toggle};
 use crate::DocsApp;
 use crate::blocks::catalog::{BlockCategory, BlockEntry, STD_FAQ_RESPONSIVE, STD_FAQ_THEME};
 use eayui_components::{
     Avatar, Badge, BadgeTone, Button, ButtonSize, ButtonVariant, Icon, IconKind, Separator,
-    TextInput,
+    TextInput, ui,
 };
 use eayui_core::{
     AccessRole, Accessible, Action, CursorStyle, EayTheme, Gradient, NodeId, Rgba, UiArena,
-    auto_step_action, div, text, text_medium, text_mono, text_no_wrap, text_semibold,
+    auto_step_action, text_no_wrap,
 };
 
 /// Theme, block index and preview width a block is drawn with.
@@ -172,55 +175,41 @@ const fn entry(
 /// Bordered canvas with even padding.
 fn page(arena: &mut UiArena, cx: &Cx, kids: Vec<NodeId>) -> NodeId {
     let pad = if cx.narrow() { 16.0 } else { 28.0 };
-    let inner = div()
-        .col()
-        .w_full()
-        .p(pad)
-        .gap(20.0)
-        .children(kids)
-        .build(arena);
-    stage(arena, cx.t, vec![inner])
+    ui!(arena, cx.t =>
+        Column(
+            w_full,
+            rounded: cx.t.radius.lg,
+            border: (1.0, cx.t.colors.border),
+            bg: cx.t.colors.canvas,
+            clip,
+            children: [
+                Column(w_full, p: pad, gap: 20.0, children: [..kids]),
+            ],
+        )
+    )
 }
 
 /// The canvas with one card of at most `width` in the middle, over a dimmed page.
 fn over_page(arena: &mut UiArena, cx: &Cx, width: f32, card: NodeId) -> NodeId {
-    let card = div().w_full().max_w(width).child(card).build(arena);
-    let inner = div()
-        .row()
-        .w_full()
-        .justify_center()
-        .px(16.0)
-        .py(40.0)
-        .bg(cx.t.colors.elevated.with_alpha(0.45))
-        .child(card)
-        .build(arena);
-    stage(arena, cx.t, vec![inner])
-}
-
-/// Raised surface.
-fn panel(arena: &mut UiArena, t: &EayTheme, gap: f32, kids: Vec<NodeId>) -> NodeId {
-    div()
-        .col()
-        .w_full()
-        .p(16.0)
-        .gap(gap)
-        .rounded(t.radius.lg)
-        .bg(t.colors.surface)
-        .border(1.0, t.colors.border)
-        .children(kids)
-        .build(arena)
-}
-
-/// Column that shares its row with weight `grow`.
-fn column(arena: &mut UiArena, grow: f32, gap: f32, kids: Vec<NodeId>) -> NodeId {
-    div()
-        .col()
-        .grow(grow)
-        .basis_0()
-        .min_w(0.0)
-        .gap(gap)
-        .children(kids)
-        .build(arena)
+    ui!(arena, cx.t =>
+        Column(
+            w_full,
+            rounded: cx.t.radius.lg,
+            border: (1.0, cx.t.colors.border),
+            bg: cx.t.colors.canvas,
+            clip,
+            children: [
+                Row(
+                    w_full,
+                    justify_center,
+                    px: 16.0,
+                    py: 40.0,
+                    bg: cx.t.colors.elevated.with_alpha(0.45),
+                    child: Container(w_full, max_w: width, child: card),
+                ),
+            ],
+        )
+    )
 }
 
 /// Two parts side by side, or stacked when the preview is narrow.
@@ -232,99 +221,54 @@ fn split(
 ) -> NodeId {
     if cx.narrow() {
         let kids = left.into_iter().chain(right);
-        return div().col().w_full().gap(16.0).children(kids).build(arena);
+        return ui!(arena, cx.t => Column(w_full, gap: 16.0, children: [..kids]));
     }
-    let kids = [
-        column(arena, left_grow, 16.0, left),
-        column(arena, right_grow, 16.0, right),
-    ];
-    div()
-        .row()
-        .w_full()
-        .items_start()
-        .gap(24.0)
-        .children(kids)
-        .build(arena)
+    ui!(arena, cx.t =>
+        Row(
+            w_full,
+            items_start,
+            gap: 24.0,
+            children: [
+                Column(grow: left_grow, basis_0, min_w: 0.0, gap: 16.0, children: [..left]),
+                Column(grow: right_grow, basis_0, min_w: 0.0, gap: 16.0, children: [..right]),
+            ],
+        )
+    )
 }
 
 /// Heading with a line of muted text under it.
 fn heading(arena: &mut UiArena, t: &EayTheme, title: &str, sub: &str, size: f32) -> NodeId {
-    let kids = [
-        text_semibold(arena, title, t.colors.text, size),
-        text(arena, sub, t.colors.text_muted, 13.0),
-    ];
-    div()
-        .col()
-        .w_full()
-        .min_w(0.0)
-        .gap(5.0)
-        .children(kids)
-        .build(arena)
+    ui!(arena, t =>
+        Column(
+            w_full,
+            min_w: 0.0,
+            gap: 5.0,
+            children: [
+                Text(title, color: t.colors.text, size: size, weight: SemiBold),
+                Text(sub, color: t.colors.text_muted, size: 13.0),
+            ],
+        )
+    )
 }
 
 /// Bold line over a muted one, filling the space left in a row.
 fn two_lines(arena: &mut UiArena, t: &EayTheme, title: &str, sub: &str) -> NodeId {
-    let kids = [
-        text_medium(arena, title, t.colors.text, 13.0),
-        text(arena, sub, t.colors.text_muted, 11.5),
-    ];
-    div()
-        .col()
-        .grow(1.0)
-        .basis_0()
-        .min_w(0.0)
-        .gap(2.0)
-        .children(kids)
-        .build(arena)
-}
-
-fn row(arena: &mut UiArena, gap: f32, kids: Vec<NodeId>) -> NodeId {
-    div()
-        .row()
-        .w_full()
-        .items_center()
-        .gap(gap)
-        .children(kids)
-        .build(arena)
-}
-
-fn wrapped(arena: &mut UiArena, gap: f32, kids: Vec<NodeId>) -> NodeId {
-    div()
-        .row()
-        .wrap()
-        .w_full()
-        .items_center()
-        .gap(gap)
-        .children(kids)
-        .build(arena)
-}
-
-fn muted(arena: &mut UiArena, t: &EayTheme, s: &str) -> NodeId {
-    text(arena, s, t.colors.text_muted, 12.0)
-}
-
-/// One-line caption in the monospace face.
-fn mono(arena: &mut UiArena, t: &EayTheme, s: impl Into<String>) -> NodeId {
-    let n = text_mono(arena, s, t.colors.text_muted, 11.0);
-    text_no_wrap(arena, n)
+    ui!(arena, t =>
+        Column(
+            grow: 1.0,
+            basis_0,
+            min_w: 0.0,
+            gap: 2.0,
+            children: [
+                Text(title, color: t.colors.text, size: 13.0, weight: Medium),
+                Text(sub, color: t.colors.text_muted, size: 11.5),
+            ],
+        )
+    )
 }
 
 fn rule(arena: &mut UiArena, t: &EayTheme) -> NodeId {
     Separator::horizontal().build(arena, t)
-}
-
-fn button(
-    arena: &mut UiArena,
-    t: &EayTheme,
-    label: &str,
-    variant: ButtonVariant,
-    action: Action,
-) -> NodeId {
-    Button::new(label)
-        .variant(variant)
-        .size(ButtonSize::Sm)
-        .on_click(action)
-        .build(arena, t)
 }
 
 /// Filter pill.
@@ -335,22 +279,21 @@ fn chip(arena: &mut UiArena, t: &EayTheme, label: &str, on: bool, action: Action
     } else {
         (c.text_secondary, c.surface)
     };
-    let l = text_medium(arena, label, fg, 12.0);
-    let l = text_no_wrap(arena, l);
-    div()
-        .row()
-        .items_center()
-        .shrink_0()
-        .px(12.0)
-        .py(6.0)
-        .rounded(t.radius.full)
-        .bg(bg)
-        .border(1.0, if on { c.accent } else { c.border })
-        .cursor(CursorStyle::Pointer)
-        .press_effect(action)
-        .on_click(action)
-        .child(l)
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            items_center,
+            shrink_0,
+            px: 12.0,
+            py: 6.0,
+            rounded: t.radius.full,
+            bg: bg,
+            border: (1.0, if on { c.accent } else { c.border }),
+            cursor: CursorStyle::Pointer,
+            press_effect: action,
+            on_click: action,
+            child: Text(label, color: fg, size: 12.0, weight: Medium, no_wrap),
+        )
+    )
 }
 
 /// Row that lights up under the pointer and runs `action`; `on` marks the chosen one.
@@ -363,21 +306,22 @@ fn choice(
 ) -> NodeId {
     let c = &t.colors;
     let edge = if on { c.accent } else { c.border };
-    div()
-        .row()
-        .w_full()
-        .items_center()
-        .gap(12.0)
-        .p(10.0)
-        .rounded(t.radius.md)
-        .bg(if on { c.accent_subtle } else { c.surface })
-        .border(1.0, edge)
-        .hover_bg(c.hover)
-        .cursor(CursorStyle::Pointer)
-        .on_click(action)
-        .accessible(Accessible::new(AccessRole::Button, label).selected(on))
-        .children(kids)
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            gap: 12.0,
+            p: 10.0,
+            rounded: t.radius.md,
+            bg: if on { c.accent_subtle } else { c.surface },
+            border: (1.0, edge),
+            hover_bg: c.hover,
+            cursor: CursorStyle::Pointer,
+            on_click: action,
+            accessible: Accessible::new(AccessRole::Button, label).selected(on),
+            children: [..kids],
+        )
+    )
 }
 
 /// What is typed in the field of `slot`, which starts as `start`.
@@ -398,40 +342,43 @@ fn finished(
     (title, sub): (&str, &str),
     (again, action): (&str, Action),
 ) -> NodeId {
-    let kids = vec![
-        tile(arena, cx.t, icon, color, 46.0),
-        heading(arena, cx.t, title, sub, 18.0),
-        button(arena, cx.t, again, ButtonVariant::Outline, action),
-    ];
-    let card = panel(arena, cx.t, 14.0, kids);
+    let card = ui!(arena, cx.t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 14.0,
+            rounded: cx.t.radius.lg,
+            bg: cx.t.colors.surface,
+            border: (1.0, cx.t.colors.border),
+            children: [
+                tile(arena, cx.t, icon, color, 46.0),
+                heading(arena, cx.t, title, sub, 18.0),
+                Button(
+                    again,
+                    variant: ButtonVariant::Outline,
+                    size: ButtonSize::Sm,
+                    on_click: action,
+                ),
+            ],
+        )
+    );
     over_page(arena, cx, 420.0, card)
 }
 
 /// Icon on a soft square tile.
 fn tile(arena: &mut UiArena, t: &EayTheme, icon: IconKind, color: Rgba, side: f32) -> NodeId {
-    let glyph = Icon::new(icon)
-        .size(side * 0.46)
-        .color(color)
-        .build(arena, t);
-    div()
-        .row()
-        .items_center()
-        .justify_center()
-        .w(side)
-        .h(side)
-        .shrink_0()
-        .rounded(side * 0.28)
-        .bg(color.with_alpha(0.14))
-        .child(glyph)
-        .build(arena)
-}
-
-fn face(arena: &mut UiArena, t: &EayTheme, name: &str, px: f32) -> NodeId {
-    Avatar::new(name).custom_size(px).build(arena, t)
-}
-
-fn badge(arena: &mut UiArena, t: &EayTheme, label: &str, tone: BadgeTone) -> NodeId {
-    Badge::new(label).tone(tone).build(arena, t)
+    ui!(arena, t =>
+        Row(
+            items_center,
+            justify_center,
+            w: side,
+            h: side,
+            shrink_0,
+            rounded: side * 0.28,
+            bg: color.with_alpha(0.14),
+            child: Icon(icon, size: side * 0.46, color: color),
+        )
+    )
 }
 
 /// A painted landscape that stands in for a photo; `seed` picks its colours.
@@ -449,41 +396,38 @@ fn scenery(arena: &mut UiArena, seed: usize, height: f32, radius: f32) -> NodeId
     let [deep, mid, light] = SKIES[seed % SKIES.len()].map(Rgba::hex);
     let sun = height * 0.3;
     let hill = |arena: &mut UiArena, left: f32, right: f32, top: f32, color: Rgba| {
-        div()
-            .absolute()
-            .inset(Some(height * top), Some(right), Some(-height), Some(left))
-            .rounded(height)
-            .bg(color)
-            .build(arena)
+        ui!(arena =>
+            Container(
+                absolute,
+                inset: (Some(height * top), Some(right), Some(-height), Some(left)),
+                rounded: height,
+                bg: color,
+            )
+        )
     };
     let unit = height / 200.0;
     let shift = (seed % 3) as f32 * 26.0 * unit;
-    let kids = [
-        div()
-            .absolute()
-            .inset(Some(height * 0.2), Some(34.0 * unit + shift), None, None)
-            .w(sun)
-            .h(sun)
-            .rounded(sun)
-            .bg(light)
-            .build(arena),
-        hill(
-            arena,
-            60.0 * unit + shift,
-            -90.0 * unit,
-            0.58,
-            mid.lerp(deep, 0.45),
-        ),
-        hill(arena, -70.0 * unit, 50.0 * unit + shift, 0.7, deep),
-    ];
-    div()
-        .w_full()
-        .h(height)
-        .rounded(radius)
-        .clip()
-        .bg_gradient(Gradient::linear_stops(180.0, &[deep, mid, light]))
-        .children(kids)
-        .build(arena)
+    ui!(arena =>
+        Container(
+            w_full,
+            h: height,
+            rounded: radius,
+            clip,
+            bg_gradient: Gradient::linear_stops(180.0, &[deep, mid, light]),
+            children: [
+                Container(
+                    absolute,
+                    inset: (Some(height * 0.2), Some(34.0 * unit + shift), None, None),
+                    w: sun,
+                    h: sun,
+                    rounded: sun,
+                    bg: light,
+                ),
+                hill(arena, 60.0 * unit + shift, -90.0 * unit, 0.58, mid.lerp(deep, 0.45)),
+                hill(arena, -70.0 * unit, 50.0 * unit + shift, 0.7, deep),
+            ],
+        )
+    )
 }
 
 #[cfg(test)]

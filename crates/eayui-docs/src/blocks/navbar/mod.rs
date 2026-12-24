@@ -20,10 +20,10 @@ mod two_rows;
 
 use crate::DocsApp;
 use crate::blocks::catalog::BlockEntry;
-use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind};
+use eayui_components::{Icon, IconKind, ui};
 use eayui_core::{
-    CursorStyle, EayTheme, NodeId, UiArena, auto_set_action, auto_toggle_action, div, text,
-    text_medium, text_no_wrap, text_semibold,
+    BorderSides, CursorStyle, EayTheme, NodeId, UiArena, auto_set_action, auto_toggle_action,
+    text_no_wrap,
 };
 
 /// Appends all 45 `Navbar` entries in canonical subgroup display order.
@@ -152,30 +152,26 @@ pub(super) fn put_list(
 /// Accent tile + wordmark.
 pub(super) fn brand(arena: &mut UiArena, t: &EayTheme, name: &str, icon: IconKind) -> NodeId {
     let c = &t.colors;
-    let glyph = Icon::new(icon)
-        .size(13.0)
-        .color(c.on_accent)
-        .build(arena, t);
-    let tile = div()
-        .row()
-        .items_center()
-        .justify_center()
-        .w(24.0)
-        .h(24.0)
-        .shrink_0()
-        .rounded(7.0)
-        .bg(c.accent)
-        .child(glyph)
-        .build(arena);
-    let word = text_semibold(arena, name, c.text, 14.0);
-    let word = text_no_wrap(arena, word);
-    div()
-        .row()
-        .items_center()
-        .gap(8.0)
-        .shrink_0()
-        .children([tile, word])
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            items_center,
+            gap: 8.0,
+            shrink_0,
+            children: [
+                Row(
+                    items_center,
+                    justify_center,
+                    w: 24.0,
+                    h: 24.0,
+                    shrink_0,
+                    rounded: 7.0,
+                    bg: c.accent,
+                    child: Icon(icon, size: 13.0, color: c.on_accent),
+                ),
+                Text(name, color: c.text, size: 14.0, weight: SemiBold, no_wrap),
+            ],
+        )
+    )
 }
 
 /// Plain text link with hover wash; `active` brightens and bolds it.
@@ -188,36 +184,23 @@ pub(super) fn link(
 ) -> NodeId {
     let c = &t.colors;
     let lbl = if active {
-        text_medium(arena, label, c.text, 13.0)
+        ui!(arena, t => Text(label, color: c.text, size: 13.0, weight: Medium))
     } else {
-        text(arena, label, c.text_muted, 13.0)
+        ui!(arena, t => Text(label, color: c.text_muted, size: 13.0))
     };
-    let lbl = text_no_wrap(arena, lbl);
-    div()
-        .row()
-        .items_center()
-        .shrink_0()
-        .px(10.0)
-        .py(6.0)
-        .rounded(t.radius.sm)
-        .hover_bg(c.hover)
-        .cursor(CursorStyle::Pointer)
-        .on_click(action)
-        .child(lbl)
-        .build(arena)
-}
-
-/// Small button in `variant`.
-pub(super) fn btn(
-    arena: &mut UiArena,
-    t: &EayTheme,
-    label: &str,
-    variant: ButtonVariant,
-) -> NodeId {
-    Button::new(label)
-        .size(ControlSize::Sm)
-        .variant(variant)
-        .build(arena, t)
+    ui!(arena, t =>
+        Row(
+            items_center,
+            shrink_0,
+            px: 10.0,
+            py: 6.0,
+            rounded: t.radius.sm,
+            hover_bg: c.hover,
+            cursor: CursorStyle::Pointer,
+            on_click: action,
+            child: text_no_wrap(arena, lbl),
+        )
+    )
 }
 
 /// 30px square icon button; `action` makes it clickable.
@@ -228,107 +211,78 @@ pub(super) fn icon_btn(
     action: Option<eayui_core::Action>,
 ) -> NodeId {
     let c = &t.colors;
-    let glyph = Icon::new(icon)
-        .size(15.0)
-        .color(c.text_secondary)
-        .build(arena, t);
-    let mut b = div()
-        .row()
-        .items_center()
-        .justify_center()
-        .w(30.0)
-        .h(30.0)
-        .shrink_0()
-        .rounded(t.radius.sm)
-        .hover_bg(c.hover)
-        .child(glyph);
-    if let Some(a) = action {
-        b = b.cursor(CursorStyle::Pointer).on_click(a);
-    }
-    b.build(arena)
-}
-
-/// `left | center | right` bar row.
-pub(super) fn spread(arena: &mut UiArena, kids: Vec<NodeId>) -> NodeId {
-    div()
-        .row()
-        .w_full()
-        .items_center()
-        .justify_between()
-        .gap(12.0)
-        .children(kids)
-        .build(arena)
-}
-
-/// Horizontal group with `gap`.
-pub(super) fn group(arena: &mut UiArena, gap: f32, kids: Vec<NodeId>) -> NodeId {
-    div()
-        .row()
-        .items_center()
-        .gap(gap)
-        .children(kids)
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            items_center,
+            justify_center,
+            w: 30.0,
+            h: 30.0,
+            shrink_0,
+            rounded: t.radius.sm,
+            hover_bg: c.hover,
+            if let Some(a) = action { cursor: CursorStyle::Pointer, on_click: a },
+            child: Icon(icon, size: 15.0, color: c.text_secondary),
+        )
+    )
 }
 
 /// Skeleton page content so each navbar is shown in context.
 pub(super) fn page_stub(arena: &mut UiArena, t: &EayTheme, h: f32) -> NodeId {
     let c = &t.colors;
     let line = |arena: &mut UiArena, w: f32, hh: f32| {
-        div().w(w).h(hh).rounded(4.0).bg(c.elevated).build(arena)
+        ui!(arena, t =>
+            Container(w: w, h: hh, rounded: 4.0, bg: c.elevated)
+        )
     };
-    let title = line(arena, 220.0, 14.0);
-    let sub = line(arena, 320.0, 8.0);
-    let sub2 = line(arena, 260.0, 8.0);
-    let cards: Vec<NodeId> = (0..3)
-        .map(|_| {
-            div()
-                .grow(1.0)
-                .basis_0()
-                .h(56.0)
-                .rounded(t.radius.md)
-                .border(1.0, c.border)
-                .bg(c.surface)
-                .build(arena)
-        })
-        .collect();
-    let card_row = div().row().w_full().gap(10.0).children(cards).build(arena);
-    div()
-        .col()
-        .w_full()
-        .min_h(h)
-        .p(20.0)
-        .gap(10.0)
-        .children([title, sub, sub2, card_row])
-        .build(arena)
-}
-
-/// Rounded canvas holding a navbar and the page below it.
-pub(super) fn stage(arena: &mut UiArena, t: &EayTheme, kids: Vec<NodeId>) -> NodeId {
-    let c = &t.colors;
-    div()
-        .col()
-        .w_full()
-        .rounded(t.radius.lg)
-        .border(1.0, c.border)
-        .bg(c.canvas)
-        .clip()
-        .children(kids)
-        .build(arena)
+    ui!(arena, t =>
+        Column(
+            w_full,
+            min_h: h,
+            p: 20.0,
+            gap: 10.0,
+            children: [
+                line(arena, 220.0, 14.0),
+                line(arena, 320.0, 8.0),
+                line(arena, 260.0, 8.0),
+                Row(
+                    w_full,
+                    gap: 10.0,
+                    children: [
+                        for _ in 0..3 {
+                            Container(
+                                grow: 1.0,
+                                basis_0,
+                                h: 56.0,
+                                rounded: t.radius.md,
+                                border: (1.0, c.border),
+                                bg: c.surface,
+                            )
+                        }
+                    ],
+                ),
+            ],
+        )
+    )
 }
 
 /// Standard surface bar: padded row with a bottom hairline.
 pub(super) fn bar(arena: &mut UiArena, t: &EayTheme, kids: Vec<NodeId>) -> NodeId {
     let c = &t.colors;
-    let inner = spread(arena, kids);
-    div()
-        .row()
-        .w_full()
-        .px(16.0)
-        .py(10.0)
-        .bg(c.surface)
-        .border_sides(eayui_core::BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border))
-        .child(inner)
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            w_full,
+            px: 16.0,
+            py: 10.0,
+            bg: c.surface,
+            border_sides: eayui_core::BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border),
+            child: Row(w_full, items_center, justify_between, gap: 12.0, children: [..kids]),
+        )
+    )
+}
+
+/// Bottom hairline under a header row.
+pub(super) fn hairline(t: &EayTheme) -> BorderSides {
+    BorderSides::only(0.0, 0.0, 1.0, 0.0, t.colors.border)
 }
 
 #[cfg(test)]

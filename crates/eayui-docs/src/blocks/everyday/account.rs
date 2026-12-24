@@ -1,6 +1,7 @@
 //! Account: details that are edited where they stand, and a calm way to leave.
 
 use super::*;
+use eayui_components::ui;
 
 pub(super) const FAMILY: Family = &[
     (
@@ -66,32 +67,55 @@ fn details(arena: &mut UiArena, cx: &Cx) -> NodeId {
     }
     let open = pick(arena, cx.i, 0, 4, 0);
     let last = pick(arena, cx.i, 8, 4, 0);
-
-    let who = face(arena, t, &saved[0], 56.0);
-    let name = heading(arena, t, &saved[0], "With us since March 2021", 20.0);
-    let name = column(arena, 1.0, 0.0, vec![name]);
-    let mut kids = vec![row(arena, 14.0, vec![who, name]), rule(arena, t)];
+    let mut kids = vec![
+        ui!(arena, t =>
+            Row(
+                w_full,
+                items_center,
+                gap: 14.0,
+                children: [
+                    Avatar(&saved[0], custom_size: 56.0),
+                    Column(
+                        grow: 1.0,
+                        basis_0,
+                        min_w: 0.0,
+                        gap: 0.0,
+                        children: [
+                            heading(arena, t, &saved[0], "With us since March 2021", 20.0),
+                        ],
+                    ),
+                ],
+            )
+        ),
+        rule(arena, t),
+    ];
     for (k, (label, _, wrong)) in DETAILS.iter().enumerate() {
         if open != k + 1 {
-            let words = two_lines(arena, t, &saved[k], label);
-            let mut line = vec![words];
-            if last == k + 1 {
-                line.push(badge(arena, t, "Saved", BadgeTone::Success));
-            }
-            // One line at a time: an open one is saved or left first.
-            if open == 0 {
-                let edit = set(cx.i, 0, k + 1);
-                line.push(
-                    Button::new("Edit")
-                        .a11y_label(format!("Edit {}", label.to_lowercase()))
-                        .variant(ButtonVariant::Ghost)
-                        .size(ButtonSize::Sm)
-                        .on_click(edit)
-                        .build(arena, t),
-                );
-            }
-            let line = row(arena, 10.0, line);
-            kids.push(div().w_full().min_h(40.0).child(line).build(arena));
+            let line = ui!(arena, t =>
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 10.0,
+                    children: [
+                        two_lines(arena, t, &saved[k], label),
+                        if last == k + 1 {
+                            Badge("Saved", tone: BadgeTone::Success)
+                        }
+                        // One line at a time: an open one is saved or left first.
+                        if open == 0 {
+                            let edit = set(cx.i, 0, k + 1);
+                            Button(
+                                "Edit",
+                                a11y_label: format!("Edit {}", label.to_lowercase()),
+                                variant: ButtonVariant::Ghost,
+                                size: ButtonSize::Sm,
+                                on_click: edit,
+                            )
+                        }
+                    ],
+                )
+            );
+            kids.push(ui!(arena, t => Container(w_full, min_h: 40.0, child: line)));
             continue;
         }
         let text_now = draft[k].trim();
@@ -102,35 +126,61 @@ fn details(arena: &mut UiArena, cx: &Cx) -> NodeId {
         };
         let save = set(cx.i, 7, k + 1);
         arena.set_auto_field_submit(key(cx.i, 1 + k as u64), true, good.then(|| save.id()));
-        let input = field(cx, 1 + k as u64, label, &draft[k]).build(arena, t);
-        let note = muted(arena, t, if good { "Enter saves it" } else { wrong });
-        let back = button(
-            arena,
-            t,
-            "Cancel",
-            ButtonVariant::Ghost,
-            set(cx.i, 7, k + 4),
-        );
-        let save = Button::new("Save")
-            .size(ButtonSize::Sm)
-            .disabled(!good)
-            .on_click(save)
-            .build(arena, t);
-        let acts = group(arena, 6.0, vec![back, save]);
-        let foot = spread(arena, vec![note, acts]);
-        kids.push(
-            div()
-                .col()
-                .w_full()
-                .p(14.0)
-                .gap(12.0)
-                .rounded(t.radius.md)
-                .bg(c.elevated.with_alpha(0.6))
-                .children([input, foot])
-                .build(arena),
-        );
+        kids.push(ui!(arena, t =>
+            Column(
+                w_full,
+                p: 14.0,
+                gap: 12.0,
+                rounded: t.radius.md,
+                bg: c.elevated.with_alpha(0.6),
+                children: [
+                    field(cx, 1 + k as u64, label, &draft[k]),
+                    Row(
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: 12.0,
+                        children: [
+                            Text(
+                                if good { "Enter saves it" } else { wrong },
+                                color: c.text_muted,
+                                size: 12.0,
+                            ),
+                            Row(
+                                items_center,
+                                gap: 6.0,
+                                children: [
+                                    Button(
+                                        "Cancel",
+                                        variant: ButtonVariant::Ghost,
+                                        size: ButtonSize::Sm,
+                                        on_click: set(cx.i, 7, k + 4),
+                                    ),
+                                    Button(
+                                        "Save",
+                                        size: ButtonSize::Sm,
+                                        disabled: !good,
+                                        on_click: save,
+                                    ),
+                                ],
+                            ),
+                        ],
+                    ),
+                ],
+            )
+        ));
     }
-    let card = panel(arena, t, 14.0, kids);
+    let card = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 14.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [..kids],
+        )
+    );
     over_page(arena, cx, 480.0, card)
 }
 
@@ -169,53 +219,81 @@ fn close(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let copied = flag(arena, cx.i, 1, false);
     let name = typed(arena, cx, 2, "");
     let same = name.trim() == SHOP;
-
-    let mut kids = vec![heading(
-        arena,
-        t,
-        "Close your account",
-        "Take your time. Nothing happens before the last button.",
-        20.0,
-    )];
-    for (title, sub, icon) in GOES {
-        let icon = tile(arena, t, icon, c.text_secondary, 34.0);
-        let words = two_lines(arena, t, title, sub);
-        kids.push(row(arena, 12.0, vec![icon, words]));
-    }
-    kids.push(rule(arena, t));
-    let words = two_lines(arena, t, "A copy for you", "Photos and texts, 1.2 GB");
-    let copy = if copied {
-        badge(arena, t, "Downloaded", BadgeTone::Success)
-    } else {
-        button(
-            arena,
-            t,
-            "Download",
-            ButtonVariant::Outline,
-            toggle(cx.i, 1),
-        )
-    };
-    let copy = row(arena, 12.0, vec![words, copy]);
-    kids.push(div().w_full().min_h(36.0).child(copy).build(arena));
     let label = format!("Type {SHOP} to go on");
-    kids.push(
-        field(cx, 2, &label, &name)
-            .placeholder(SHOP)
-            .build(arena, t),
-    );
     let missing = match (copied, same) {
         (false, _) => "Take the copy first",
         (_, false) => "The name does not match yet",
         _ => "You have 14 days to come back",
     };
-    let missing = muted(arena, t, missing);
-    let go = Button::new("Close account")
-        .variant(ButtonVariant::Danger)
-        .size(ButtonSize::Sm)
-        .disabled(!(copied && same))
-        .on_click(toggle(cx.i, 0))
-        .build(arena, t);
-    kids.push(spread(arena, vec![missing, go]));
-    let card = panel(arena, t, 15.0, kids);
+    let card = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 15.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                heading(
+                    arena,
+                    t,
+                    "Close your account",
+                    "Take your time. Nothing happens before the last button.",
+                    20.0,
+                ),
+                for (title, sub, icon) in GOES {
+                    Row(
+                        w_full,
+                        items_center,
+                        gap: 12.0,
+                        children: [
+                            tile(arena, t, icon, c.text_secondary, 34.0),
+                            two_lines(arena, t, title, sub),
+                        ],
+                    )
+                }
+                rule(arena, t),
+                Container(
+                    w_full,
+                    min_h: 36.0,
+                    child: Row(
+                        w_full,
+                        items_center,
+                        gap: 12.0,
+                        children: [
+                            two_lines(arena, t, "A copy for you", "Photos and texts, 1.2 GB"),
+                            if copied {
+                                Badge("Downloaded", tone: BadgeTone::Success)
+                            } else {
+                                Button(
+                                    "Download",
+                                    variant: ButtonVariant::Outline,
+                                    size: ButtonSize::Sm,
+                                    on_click: toggle(cx.i, 1),
+                                )
+                            }
+                        ],
+                    ),
+                ),
+                field(cx, 2, &label, &name).placeholder(SHOP),
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    gap: 12.0,
+                    children: [
+                        Text(missing, color: c.text_muted, size: 12.0),
+                        Button(
+                            "Close account",
+                            variant: ButtonVariant::Danger,
+                            size: ButtonSize::Sm,
+                            disabled: !(copied && same),
+                            on_click: toggle(cx.i, 0),
+                        ),
+                    ],
+                ),
+            ],
+        )
+    );
     over_page(arena, cx, 460.0, card)
 }

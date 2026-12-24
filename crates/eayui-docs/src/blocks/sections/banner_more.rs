@@ -2,7 +2,7 @@
 //! and the shared banner snippets.
 
 use super::*;
-use eayui_components::{AnimatePreset, AnimatedSwitcher, Badge, BadgeTone};
+use eayui_components::{AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, ui};
 
 pub(super) fn render(
     arena: &mut UiArena,
@@ -59,58 +59,81 @@ fn usage(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
     } else {
         "You're close to your storage limit"
     };
-    let msg = message(arena, t, IconKind::Database, msg_s, c.text);
     let fill_w = arena.animate_spring(key(index, 2), ratio);
-    let fill = div()
-        .w(140.0 * fill_w)
-        .h(6.0)
-        .rounded(3.0)
-        .bg(tone)
-        .build(arena);
-    let track = div()
-        .row()
-        .w(140.0)
-        .h(6.0)
-        .rounded(3.0)
-        .bg(c.border)
-        .child(fill)
-        .build(arena);
-    let amount = text_mono(arena, format!("{used:.1} / 10 GB"), c.text_secondary, 11.0);
-    let meter = group(arena, 8.0, vec![track, amount]);
-    let left = div()
-        .row()
-        .wrap()
-        .items_center()
-        .gap(14.0)
-        .children([msg, meter])
-        .build(arena);
-    let upload = if n < STEPS {
-        act_btn(
-            arena,
-            t,
-            "Upload 600 MB",
-            ButtonVariant::Ghost,
-            set(index, 1, n + 1),
+    ui!(arena, t =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            justify_between,
+            gap: 10.0,
+            px: 16.0,
+            py: 9.0,
+            bg: tone.with_alpha(0.1),
+            children: [
+                Row(
+                    wrap,
+                    items_center,
+                    gap: 14.0,
+                    children: [
+                        message(arena, t, IconKind::Database, msg_s, c.text),
+                        Row(
+                            items_center,
+                            gap: 8.0,
+                            children: [
+                                Row(
+                                    w: 140.0,
+                                    h: 6.0,
+                                    rounded: 3.0,
+                                    bg: c.border,
+                                    child: Container(
+                                        w: 140.0 * fill_w,
+                                        h: 6.0,
+                                        rounded: 3.0,
+                                        bg: tone,
+                                    ),
+                                ),
+                                Text(
+                                    format!("{used:.1} / 10 GB"),
+                                    color: c.text_secondary,
+                                    size: 11.0,
+                                    family: Mono,
+                                ),
+                            ],
+                        ),
+                    ],
+                ),
+                Row(
+                    items_center,
+                    gap: 6.0,
+                    children: [
+                        if n < STEPS {
+                            Button(
+                                "Upload 600 MB",
+                                size: ControlSize::Sm,
+                                variant: ButtonVariant::Ghost,
+                                on_click: set(index, 1, n + 1),
+                            )
+                        } else {
+                            Button(
+                                "Reset demo",
+                                size: ControlSize::Sm,
+                                variant: ButtonVariant::Ghost,
+                                on_click: set(index, 1, 0),
+                            )
+                        }
+                        Button(
+                            "Upgrade",
+                            size: ControlSize::Sm,
+                            variant: ButtonVariant::Primary,
+                            on_click: set(index, 1, 0),
+                        ),
+                        close(arena, t, index, c.text_muted),
+                    ],
+                ),
+            ],
         )
-    } else {
-        act_btn(
-            arena,
-            t,
-            "Reset demo",
-            ButtonVariant::Ghost,
-            set(index, 1, 0),
-        )
-    };
-    let upgrade = act_btn(
-        arena,
-        t,
-        "Upgrade",
-        ButtonVariant::Primary,
-        set(index, 1, 0),
-    );
-    let x = close(arena, t, index, c.text_muted);
-    let right = group(arena, 6.0, vec![upload, upgrade, x]);
-    strip(arena, tone.with_alpha(0.1), vec![left, right])
+    )
 }
 
 fn region(arena: &mut UiArena, t: &EayTheme, index: usize) -> (NodeId, &'static str) {
@@ -134,16 +157,42 @@ fn region(arena: &mut UiArena, t: &EayTheme, index: usize) -> (NodeId, &'static 
     } else {
         IconKind::MapPin
     };
-    let msg = message(arena, t, icon, msg_s, c.text);
     let variant = if switched {
         ButtonVariant::Ghost
     } else {
         ButtonVariant::Primary
     };
-    let act = act_btn(arena, t, act_s, variant, toggle(index, 1));
-    let x = close(arena, t, index, c.text_muted);
-    let right = group(arena, 6.0, vec![act, x]);
-    (strip(arena, c.elevated, vec![msg, right]), store)
+    (
+        ui!(arena, t =>
+            Row(
+                wrap,
+                w_full,
+                items_center,
+                justify_between,
+                gap: 10.0,
+                px: 16.0,
+                py: 9.0,
+                bg: c.elevated,
+                children: [
+                    message(arena, t, icon, msg_s, c.text),
+                    Row(
+                        items_center,
+                        gap: 6.0,
+                        children: [
+                            Button(
+                                act_s,
+                                size: ControlSize::Sm,
+                                variant: variant,
+                                on_click: toggle(index, 1),
+                            ),
+                            close(arena, t, index, c.text_muted),
+                        ],
+                    ),
+                ],
+            )
+        ),
+        store,
+    )
 }
 
 const MSGS: [(IconKind, &str); 4] = [
@@ -186,127 +235,165 @@ fn rotating(arena: &mut UiArena, t: &EayTheme, index: usize, narrow: bool) -> No
 
     let (icon, text_s) = MSGS[shown];
     let content = message(arena, t, icon, text_s, c.text);
-    let content = AnimatedSwitcher::new(key(index, 3), shown as u64, content)
-        .preset(AnimatePreset::SlideUp)
-        .distance(6.0)
-        .motion(t.motion)
-        .build(arena);
 
     let arrow = |arena: &mut UiArena, ic: IconKind, a: eayui_core::Action| {
-        let g = Icon::new(ic)
-            .size(14.0)
-            .color(c.text_secondary)
-            .build(arena, t);
-        div()
-            .row()
-            .items_center()
-            .justify_center()
-            .w(24.0)
-            .h(24.0)
-            .rounded(t.radius.sm)
-            .hover_bg(c.hover)
-            .cursor(CursorStyle::Pointer)
-            .on_click(a)
-            .child(g)
-            .build(arena)
+        ui!(arena, t =>
+            Row(
+                items_center,
+                justify_center,
+                w: 24.0,
+                h: 24.0,
+                rounded: t.radius.sm,
+                hover_bg: c.hover,
+                cursor: CursorStyle::Pointer,
+                on_click: a,
+                child: Icon(ic, size: 14.0, color: c.text_secondary),
+            )
+        )
     };
-    let prev = arrow(arena, IconKind::ChevronLeft, go((shown + N - 1) % N));
-    let next = arrow(arena, IconKind::ChevronRight, go((shown + 1) % N));
     let pause_act = if playing {
         set(index, 1, shown + N)
     } else {
         set(index, 1, (shown + N - steps % N) % N)
     };
-    let pause = arrow(
-        arena,
-        if playing {
-            IconKind::Pause
-        } else {
-            IconKind::Play
-        },
-        pause_act,
-    );
-    let dots: Vec<NodeId> = (0..N)
-        .map(|i| {
-            let on = i == shown;
-            div()
-                .w(if on { 14.0 } else { 6.0 })
-                .h(6.0)
-                .rounded(3.0)
-                .bg(if on { c.accent } else { c.border_strong })
-                .cursor(CursorStyle::Pointer)
-                .on_click(go(i))
-                .build(arena)
-        })
-        .collect();
-    let dots = group(arena, 4.0, dots);
-    let mut controls = vec![prev];
-    if !narrow {
-        controls.push(dots);
-    }
-    controls.extend([next, pause, close(arena, t, index, c.text_muted)]);
-    let right = group(arena, 4.0, controls);
-    strip(arena, c.elevated, vec![content, right])
+    ui!(arena, t =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            justify_between,
+            gap: 10.0,
+            px: 16.0,
+            py: 9.0,
+            bg: c.elevated,
+            children: [
+                AnimatedSwitcher(
+                    key(index, 3),
+                    shown as u64,
+                    content,
+                    preset: AnimatePreset::SlideUp,
+                    distance: 6.0,
+                    motion: t.motion,
+                ),
+                Row(
+                    items_center,
+                    gap: 4.0,
+                    children: [
+                        arrow(arena, IconKind::ChevronLeft, go((shown + N - 1) % N)),
+                        if !narrow {
+                            Row(
+                                items_center,
+                                gap: 4.0,
+                                children: [
+                                    for i in 0..N {
+                                        let on = i == shown;
+                                        Container(
+                                            w: if on { 14.0 } else { 6.0 },
+                                            h: 6.0,
+                                            rounded: 3.0,
+                                            bg: if on { c.accent } else { c.border_strong },
+                                            cursor: CursorStyle::Pointer,
+                                            on_click: go(i),
+                                        )
+                                    }
+                                ],
+                            )
+                        }
+                        arrow(arena, IconKind::ChevronRight, go((shown + 1) % N)),
+                        arrow(
+                            arena,
+                            if playing {
+                                IconKind::Pause
+                            } else {
+                                IconKind::Play
+                            },
+                            pause_act,
+                        ),
+                        close(arena, t, index, c.text_muted),
+                    ],
+                ),
+            ],
+        )
+    )
 }
 
 fn beta(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
     let c = &t.colors;
     let on = flag(arena, index, 1, false);
-    let badge = Badge::new("Beta").tone(BadgeTone::Accent).build(arena, t);
     let msg_s = if on {
         "The new block editor is on for your workspace."
     } else {
         "Try the new block editor: faster, keyboard-first."
     };
-    let m = text_medium(arena, msg_s, c.text, 12.5);
-    let mut left_kids = vec![badge, m];
-    if on {
-        let fb = text_medium(arena, "Send feedback", c.accent, 12.5);
-        left_kids.push(text_no_wrap(arena, fb));
-    }
-    let left = div()
-        .row()
-        .wrap()
-        .items_center()
-        .gap(8.0)
-        .shrink(1.0)
-        .min_w(0.0)
-        .children(left_kids)
-        .build(arena);
     let knob_x = arena.animate_spring(key(index, 2), if on { 14.0 } else { 0.0 });
-    let knob = div()
-        .w(14.0)
-        .h(14.0)
-        .rounded(99.0)
-        .bg(c.on_accent)
-        .translate(knob_x, 0.0)
-        .build(arena);
-    let track = div()
-        .row()
-        .items_center()
-        .w(32.0)
-        .h(18.0)
-        .p(2.0)
-        .rounded(99.0)
-        .bg(if on { c.accent } else { c.border_strong })
-        .child(knob)
-        .build(arena);
-    let lbl = text(
-        arena,
-        if on { "Enabled" } else { "Enable" },
-        c.text_secondary,
-        12.0,
-    );
-    let switch = div()
-        .row()
-        .items_center()
-        .gap(8.0)
-        .cursor(CursorStyle::Pointer)
-        .on_click(toggle(index, 1))
-        .children([lbl, track])
-        .build(arena);
-    let x = close(arena, t, index, c.text_muted);
-    let right = group(arena, 8.0, vec![switch, x]);
     let bg = if on { c.accent_subtle } else { c.elevated };
-    strip(arena, bg, vec![left, right])
+    ui!(arena, t =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            justify_between,
+            gap: 10.0,
+            px: 16.0,
+            py: 9.0,
+            bg: bg,
+            children: [
+                Row(
+                    wrap,
+                    items_center,
+                    gap: 8.0,
+                    shrink: 1.0,
+                    min_w: 0.0,
+                    children: [
+                        Badge("Beta", tone: BadgeTone::Accent),
+                        Text(msg_s, color: c.text, size: 12.5, weight: Medium),
+                        if on {
+                            Text(
+                                "Send feedback",
+                                color: c.accent,
+                                size: 12.5,
+                                weight: Medium,
+                                no_wrap,
+                            )
+                        }
+                    ],
+                ),
+                Row(
+                    items_center,
+                    gap: 8.0,
+                    children: [
+                        Row(
+                            items_center,
+                            gap: 8.0,
+                            cursor: CursorStyle::Pointer,
+                            on_click: toggle(index, 1),
+                            children: [
+                                Text(
+                                    if on { "Enabled" } else { "Enable" },
+                                    color: c.text_secondary,
+                                    size: 12.0,
+                                ),
+                                Row(
+                                    items_center,
+                                    w: 32.0,
+                                    h: 18.0,
+                                    p: 2.0,
+                                    rounded: 99.0,
+                                    bg: if on { c.accent } else { c.border_strong },
+                                    child: Container(
+                                        w: 14.0,
+                                        h: 14.0,
+                                        rounded: 99.0,
+                                        bg: c.on_accent,
+                                        translate: (knob_x, 0.0),
+                                    ),
+                                ),
+                            ],
+                        ),
+                        close(arena, t, index, c.text_muted),
+                    ],
+                ),
+            ],
+        )
+    )
 }

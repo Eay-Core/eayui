@@ -87,8 +87,10 @@ impl DocsApp {
                 } else {
                     format!("${:.0}", anim_price.round())
                 };
-                let sel_lift = arena
-                    .animate_spring(0x5052_494C_0000_0000 ^ (i as u64), if is_sel { -4.0 } else { 0.0 });
+                let sel_lift = arena.animate_spring(
+                    0x5052_494C_0000_0000 ^ (i as u64),
+                    if is_sel { -4.0 } else { 0.0 },
+                );
                 ui!(arena, t =>
                     Column(
                         w_full,
@@ -98,7 +100,13 @@ impl DocsApp {
                         bg: if is_sel { c.elevated } else { c.surface },
                         border: (
                             if is_sel || popular { 1.5 } else { 1.0 },
-                            if is_sel { c.accent } else if popular { c.border_strong } else { c.border },
+                            if is_sel {
+                                c.accent
+                            } else if popular {
+                                c.border_strong
+                            } else {
+                                c.border
+                            },
                         ),
                         rounded: t.radius.lg,
                         translate: (0.0, sel_lift),
@@ -125,7 +133,11 @@ impl DocsApp {
                                         children: [
                                             Text(price_str, size: 28.0, weight: Bold),
                                             Text(
-                                                if yearly { "/ seat / mo (billed yearly)" } else { "/ seat / mo" },
+                                                if yearly {
+                                                    "/ seat / mo (billed yearly)"
+                                                } else {
+                                                    "/ seat / mo"
+                                                },
                                                 color: c.text_muted,
                                                 size: 11.0,
                                             ),
@@ -141,8 +153,16 @@ impl DocsApp {
                                                     items_center,
                                                     gap: 6.0,
                                                     children: [
-                                                        Icon(IconKind::Check, size: 12.0, color: c.accent),
-                                                        Text(f, color: c.text_secondary, size: 11.5),
+                                                        Icon(
+                                                            IconKind::Check,
+                                                            size: 12.0,
+                                                            color: c.accent,
+                                                        ),
+                                                        Text(
+                                                            f,
+                                                            color: c.text_secondary,
+                                                            size: 11.5,
+                                                        ),
                                                     ],
                                                 )
                                             }
@@ -152,7 +172,11 @@ impl DocsApp {
                             ),
                             Button(
                                 if is_sel { "Selected Plan" } else { "Choose Plan" },
-                                variant: if is_sel || popular { ButtonVariant::Primary } else { ButtonVariant::Outline },
+                                variant: if is_sel || popular {
+                                    ButtonVariant::Primary
+                                } else {
+                                    ButtonVariant::Outline
+                                },
                                 size: ControlSize::Sm,
                                 full_width: true,
                                 on_click: set(6, 1, i),
@@ -188,7 +212,11 @@ impl DocsApp {
                             Column(
                                 gap: 2.0,
                                 children: [
-                                    Text("Simple, Predictable Pricing", size: t.type_scale.heading, weight: SemiBold),
+                                    Text(
+                                        "Simple, Predictable Pricing",
+                                        size: t.type_scale.heading,
+                                        weight: SemiBold,
+                                    ),
                                     Text(
                                         "Toggle annual billing to watch prices interpolate smoothly via spring physics.",
                                         color: c.text_muted,
@@ -201,7 +229,11 @@ impl DocsApp {
                                 gap: 8.0,
                                 children: [
                                     Switch(
-                                        if yearly { "Annual Billing (Save 20%)" } else { "Monthly Billing" },
+                                        if yearly {
+                                            "Annual Billing (Save 20%)"
+                                        } else {
+                                            "Monthly Billing"
+                                        },
                                         yearly,
                                         size: ControlSize::Sm,
                                         on_click: toggle(6, 0),
@@ -211,7 +243,8 @@ impl DocsApp {
                             ),
                         ],
                     ),
-                    LayoutGrid::responsive((preview_w - 32.0).max(240.0), 220.0, 3, cards).gap(t.space.md),
+                    LayoutGrid::responsive((preview_w - 32.0).max(240.0), 220.0, 3, cards)
+                        .gap(t.space.md),
                     Row(
                         wrap,
                         w_full,
@@ -224,12 +257,20 @@ impl DocsApp {
                         border: (1.0, c.border),
                         rounded: t.radius.md,
                         children: [
-                            Text(format!("Selected: {sel_name} Plan"), size: t.type_scale.small, weight: Medium),
+                            Text(
+                                format!("Selected: {sel_name} Plan"),
+                                size: t.type_scale.small,
+                                weight: Medium,
+                            ),
                             Text(
                                 format!(
                                     "${:.0}/mo • {}",
                                     sel_price,
-                                    if yearly { "Annual cycle" } else { "Monthly cycle" }
+                                    if yearly {
+                                        "Annual cycle"
+                                    } else {
+                                        "Monthly cycle"
+                                    }
                                 ),
                                 color: c.text_muted,
                                 size: 11.5,
@@ -294,27 +335,32 @@ impl DocsApp {
             year,
             TIME_SLOTS[time]
         );
-
-        let cal_raw = ui!(arena, t =>
-            Calendar(
-                year,
-                month,
-                selected_day: Some(day),
-                today: Some(10),
-                booked_days: [5, 6, 12, 19, 25],
-                time_zone: "UTC+7 (Asia/Jakarta)",
-                on_navigate: (ask(7, 4, 0), ask(7, 4, 1)),
-                on_select_day: ask_each(7, 5),
+        let cal = ui!(arena, t =>
+            AnimatedSwitcher(
+                0xB00C_4101,
+                (year as u64) * 16 + month as u64,
+                Calendar(
+                    year,
+                    month,
+                    selected_day: Some(day),
+                    today: Some(10),
+                    booked_days: [5, 6, 12, 19, 25],
+                    time_zone: "UTC+7 (Asia/Jakarta)",
+                    on_navigate: (ask(7, 4, 0), ask(7, 4, 1)),
+                    on_select_day: ask_each(7, 5),
+                ),
+                preset: AnimatePreset::Fade,
+                distance: 6.0,
+                motion: t.motion,
             )
         );
-        let cal = AnimatedSwitcher::new(0xB00C_4101, (year as u64) * 16 + month as u64, cal_raw)
-            .preset(AnimatePreset::Fade)
-            .distance(6.0)
-            .motion(t.motion)
-            .build(arena);
         let book_toast = arena.collapsible_box(0xB00C_70A5, confirmed, |arena| {
             ui!(arena, t =>
-                Toast("Calendar Invite Sent", format!("Reserved {date_label}."), tone: ToastTone::Success)
+                Toast(
+                    "Calendar Invite Sent",
+                    format!("Reserved {date_label}."),
+                    tone: ToastTone::Success,
+                )
             )
         });
         let right_col = ui!(arena, t =>
@@ -326,11 +372,19 @@ impl DocsApp {
                         items_center,
                         gap: 10.0,
                         children: [
-                            Avatar("Grace Hopper", size: ControlSize::Md, status: AvatarStatus::Online),
+                            Avatar(
+                                "Grace Hopper",
+                                size: ControlSize::Md,
+                                status: AvatarStatus::Online,
+                            ),
                             Column(
                                 gap: 2.0,
                                 children: [
-                                    Text("Architecture Design Review", size: t.type_scale.small, weight: SemiBold),
+                                    Text(
+                                        "Architecture Design Review",
+                                        size: t.type_scale.small,
+                                        weight: SemiBold,
+                                    ),
                                     Text(
                                         "30 min • with Grace Hopper (GPU Systems)",
                                         color: c.text_muted,
@@ -341,7 +395,12 @@ impl DocsApp {
                         ],
                     ),
                     Separator::horizontal(),
-                    Text("Select a Time Slot", color: c.text_secondary, size: t.type_scale.small, weight: Medium),
+                    Text(
+                        "Select a Time Slot",
+                        color: c.text_secondary,
+                        size: t.type_scale.small,
+                        weight: Medium,
+                    ),
                     Row(
                         wrap,
                         gap: 8.0,
@@ -350,7 +409,11 @@ impl DocsApp {
                                 Button(
                                     slot,
                                     leading_icon: IconKind::Clock,
-                                    variant: if time == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
+                                    variant: if time == i {
+                                        ButtonVariant::Primary
+                                    } else {
+                                        ButtonVariant::Outline
+                                    },
                                     size: ControlSize::Sm,
                                     on_click: ask(7, 6, i),
                                 )
@@ -374,13 +437,19 @@ impl DocsApp {
                         ],
                     ),
                     Button(
-                        if confirmed { "Booking Confirmed (Click to Reschedule)" } else { "Confirm Meeting Slot" },
+                        if confirmed {
+                            "Booking Confirmed (Click to Reschedule)"
+                        } else {
+                            "Confirm Meeting Slot"
+                        },
                         leading_icon: if confirmed { IconKind::Check } else { IconKind::Calendar },
                         variant: ButtonVariant::Primary,
                         full_width: true,
                         on_click: set(7, 3, usize::from(!confirmed)),
                     ),
-                    if let Some(bt) = book_toast { bt }
+                    if let Some(bt) = book_toast {
+                        bt
+                    }
                 ],
             )
         );

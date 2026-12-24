@@ -68,23 +68,16 @@ impl DocsApp {
             CheckboxState::Unchecked
         };
 
-        let pw_field = PasswordInput::new(password_text.as_str())
-            .label("Password")
-            .field_id(password)
-            .revealed(revealed)
-            .on_toggle_reveal(set(2, 2, usize::from(!revealed)))
-            .on_generate(ask(2, 7, 0))
-            .build(arena, t);
-        let phone_field = PhoneInput::new("81234567890", country)
-            .label("Recovery Phone")
-            .on_toggle_dropdown(set(2, 3, (country + 1) % 5))
-            .build(arena, t);
-        let qr_2fa = QrCode::new("otpauth://totp/eayui:ada@eay.core?secret=JBSWY3DPEHPK3PXP")
-            .size(116.0)
-            .rounded_modules(true)
-            .label("Authenticator QR")
-            .caption("Scan with 1Password / Authy")
-            .build(arena, t);
+        let pw_field = ui!(arena, t =>
+            PasswordInput(
+                password_text.as_str(),
+                label: "Password",
+                field_id: password,
+                revealed: revealed,
+                on_toggle_reveal: set(2, 2, usize::from(!revealed)),
+                on_generate: ask(2, 7, 0),
+            )
+        );
 
         let mode_body_raw = ui!(arena, t =>
             Column(
@@ -95,45 +88,66 @@ impl DocsApp {
                     Text(subtitle, color: c.text_muted, size: t.type_scale.small),
                     match mode {
                         1 => {
-                            FormField("Full Name", TextInput("Ada Lovelace", placeholder: "Full name"), required: true),
-                            FormField("Work Email", TextInput("ada@eay.core", placeholder: "name@company.com"), required: true),
-                            phone_field,
+                            FormField(
+                                "Full Name",
+                                TextInput("Ada Lovelace", placeholder: "Full name"),
+                                required: true,
+                            ),
+                            FormField(
+                                "Work Email",
+                                TextInput("ada@eay.core", placeholder: "name@company.com"),
+                                required: true,
+                            ),
+                            PhoneInput(
+                                "81234567890",
+                                country,
+                                label: "Recovery Phone",
+                                on_toggle_dropdown: set(2, 3, (country + 1) % 5),
+                            ),
                             pw_field,
                         }
-                        2 => {
-                            Row(
-                                wrap,
-                                items_center,
-                                gap: 14.0,
-                                children: [
-                                    qr_2fa,
-                                    Column(
-                                        grow: 1.0,
-                                        gap: 8.0,
-                                        children: [
-                                            FormField(
-                                                "Authenticator Code",
-                                                InputOtp("482910", 6, separator_after: Some(3), size: ControlSize::Sm),
-                                                description: "Enter the 6-digit code from your hardware passkey or TOTP app.",
+                        2 => Row(
+                            wrap,
+                            items_center,
+                            gap: 14.0,
+                            children: [
+                                QrCode(
+                                    "otpauth://totp/eayui:ada@eay.core?secret=JBSWY3DPEHPK3PXP",
+                                    size: 116.0,
+                                    rounded_modules: true,
+                                    label: "Authenticator QR",
+                                    caption: "Scan with 1Password / Authy",
+                                ),
+                                Column(
+                                    grow: 1.0,
+                                    gap: 8.0,
+                                    children: [
+                                        FormField(
+                                            "Authenticator Code",
+                                            InputOtp(
+                                                "482910",
+                                                6,
+                                                separator_after: Some(3),
+                                                size: ControlSize::Sm,
                                             ),
-                                        ],
-                                    ),
-                                ],
-                            )
-                        }
+                                            description: "Enter the 6-digit code from your hardware passkey or TOTP app.",
+                                        ),
+                                    ],
+                                ),
+                            ],
+                        ),
                         _ => {
-                            FormField("Email", TextInput("ada@eay.core", placeholder: "name@example.com"), required: true),
+                            FormField(
+                                "Email",
+                                TextInput("ada@eay.core", placeholder: "name@example.com"),
+                                required: true,
+                            ),
                             pw_field,
                         }
                     }
                 ],
             )
         );
-        let mode_body = AnimatedSwitcher::new(0xA074_5001, mode as u64, mode_body_raw)
-            .preset(AnimatePreset::SlideUp)
-            .distance(8.0)
-            .motion(t.motion)
-            .build(arena);
         let auth_toast = arena.collapsible_box(0xA074_5002, message.is_some(), |arena| {
             let msg = message.unwrap_or("Verified");
             ui!(arena, t => Toast("Authentication", msg, tone: ToastTone::Success))
@@ -155,24 +169,42 @@ impl DocsApp {
                         border: (1.0, c.border),
                         rounded: t.radius.md,
                         children: [
-                            for (i, lbl) in ["Sign In", "Create Account", "2FA Verify"].into_iter().enumerate() {
+                            for (i, lbl) in ["Sign In", "Create Account", "2FA Verify"]
+                                .into_iter()
+                                .enumerate() {
                                 Button(
                                     lbl,
-                                    variant: if mode == i { ButtonVariant::Primary } else { ButtonVariant::Ghost },
+                                    variant: if mode == i {
+                                        ButtonVariant::Primary
+                                    } else {
+                                        ButtonVariant::Ghost
+                                    },
                                     size: ControlSize::Sm,
                                     on_click: ask(2, 5, i),
                                 )
                             }
                         ],
                     ),
-                    mode_body,
+                    AnimatedSwitcher(
+                        0xA074_5001,
+                        mode as u64,
+                        mode_body_raw,
+                        preset: AnimatePreset::SlideUp,
+                        distance: 8.0,
+                        motion: t.motion,
+                    ),
                     Checkbox(
                         remember,
                         label: "Trust this device for 30 days",
                         size: ControlSize::Sm,
                         on_click: toggle(2, 1),
                     ),
-                    Button(submit_lbl, variant: ButtonVariant::Primary, full_width: true, on_click: set(2, 4, mode + 1)),
+                    Button(
+                        submit_lbl,
+                        variant: ButtonVariant::Primary,
+                        full_width: true,
+                        on_click: set(2, 4, mode + 1),
+                    ),
                     Separator::horizontal(),
                     Button(
                         "Continue with GitHub",
@@ -180,7 +212,9 @@ impl DocsApp {
                         full_width: true,
                         on_click: set(2, 4, 4),
                     ),
-                    if let Some(tn) = auth_toast { tn }
+                    if let Some(tn) = auth_toast {
+                        tn
+                    }
                 ],
             )
         );
@@ -223,11 +257,19 @@ impl DocsApp {
                                             items_center,
                                             gap: 10.0,
                                             children: [
-                                                Avatar("Sofia Davis", size: ControlSize::Sm, status: AvatarStatus::Online),
+                                                Avatar(
+                                                    "Sofia Davis",
+                                                    size: ControlSize::Sm,
+                                                    status: AvatarStatus::Online,
+                                                ),
                                                 Column(
                                                     gap: 2.0,
                                                     children: [
-                                                        Text("Sofia Davis", size: t.type_scale.small, weight: Medium),
+                                                        Text(
+                                                            "Sofia Davis",
+                                                            size: t.type_scale.small,
+                                                            weight: Medium,
+                                                        ),
                                                         Text(
                                                             "Principal Systems Engineer • Meridian Labs",
                                                             color: c.text_muted,

@@ -18,6 +18,7 @@ let node: NodeId = ui!(arena, theme => <RootItem>);
 
 - `arena`: `&mut UiArena`
 - `theme`: `&EayTheme`
+- Leave the theme out, `ui!(arena => <RootItem>)`, in helpers that have none. Such a tree holds layout boxes, `NodeId`s and `Text` with both `color:` and `size:`; a component in it is a compile error.
 - Returns `NodeId` directly (every widget is mounted automatically via `eayui_core::UiMount`).
 
 ## Built-In Shorthands (`div()` Lowerings)
@@ -68,6 +69,7 @@ These names are recognised only as bare identifiers. To use your own type with o
 
 - **Bare flags (no value):** `w_full`, `h_full`, `wrap`, `items_center`, `items_start`, `items_end`, `justify_center`, `justify_between`, `justify_end`, `shrink_0`, `basis_0`, `clip`, `absolute`.
 - **Conditional boolean flags:** `w_full: cond` emits `.w_full()` when `true` and omits it when `false` (on div shorthands only).
+- **Props that depend on a condition:** `if on { bg: c.surface, border: (1.0, c.border), shadow_sm }`, with `else` and `if let` where needed. Works on div shorthands, and on components after a named prop. `child:` and `children:` stay outside; use `if` inside `children: [...]`.
 - **Single-argument props:** `gap: 12.0`, `p: 16.0`, `px: 12.0`, `py: 8.0`, `w: 320.0`, `h: 180.0`, `grow: 1.0`, `bg: c.surface`, `hover_bg: c.hover`, `rounded: t.radius.md`, `decoration: BoxDecoration::new()...`, `on_click: ACT_ID`.
 - **Multi-argument props (tuple unpacking):** `border: (1.0, c.border)` → `.border(1.0, c.border)`, `translate: (0.0, 4.0)` → `.translate(0.0, 4.0)`.
 
@@ -89,6 +91,7 @@ Foo::new(pos1, pos2)
 and is mounted via `UiMount::mount(widget, arena, theme)`.
 
 - Positional arguments **must** appear before named props.
+- A method without arguments is a bare flag after a named prop: `Switch(title, on, on_click: act, compact)`. Before the first named prop a bare name is a positional argument.
 - Nested widgets in positional args, named props (`action: Badge(...)`, `header: Button(...)`), or widget lists (`left: [Text("Home")]`) are automatically hoisted and mounted in order before their parent.
 - Plain data arrays (e.g. `[SidebarItem::new(...)]`, `["A", "B"]`) remain ordinary Rust expressions.
 - Tuple splatting needs a **literal** tuple: `tag: (label, tone)` becomes `.tag(label, tone)`, but `tag: some_tuple` or `tag: if x { (a, b) } else { (c, d) }` is passed as one argument and fails to compile. Bind the parts first: `let (label, tone) = if x { .. } else { .. };` then `tag: (label, tone)`.
@@ -130,8 +133,9 @@ ui!(arena, theme =>
 ```
 
 - `if` without `else`, `for`, and `let` are valid inside `children: [...]`.
+- `..nodes` adds every node of a `Vec<NodeId>` or other iterator, like Flutter's `...nodes`: `children: [header, ..rows, footer]`.
 - Give a list row its own identity with `for item in items key item.id { .. }`. Each row's body runs inside `arena.scope(item.id, ..)`, so uncontrolled state (toggles, steppers, text fields) follows the row through reorder and removal. Without `key`, state follows the row's position.
-- Root position or `child:` allows `if/else` or `match` only when every branch produces a single widget.
+- Root position or `child:` allows `if/else` or `match` only when every branch produces a single widget, optionally after `let` statements.
 
 ## Mixing Plain Rust Expressions & Non-`::new` Constructors
 

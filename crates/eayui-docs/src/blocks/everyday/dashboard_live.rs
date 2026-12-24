@@ -3,7 +3,7 @@
 use super::*;
 use eayui_components::{
     BarList, BarListItem, BarPlacement, Chart, ChartKind, ChartSeries, ProgressBar, SegmentOption,
-    SegmentedControl, Switch,
+    SegmentedControl, Switch, ui,
 };
 
 /// `(name, what it does, watts, on at the start)`.
@@ -17,7 +17,8 @@ const DEVICES: [(IconKind, &str, &str, u32, bool); 4] = [
 pub(super) fn energy(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);
     let week = pick(arena, cx.i, 0, 2, 0) == 1;
-    let mut rows = vec![text_medium(arena, "Devices", c.text, 13.5)];
+    let mut rows =
+        vec![ui!(arena, t => Text("Devices", color: c.text, size: 13.5, weight: Medium))];
     let mut draw = 240;
     for (k, (icon, name, sub, watts, start)) in DEVICES.into_iter().enumerate() {
         let slot = 4 + k as u64;
@@ -29,14 +30,18 @@ pub(super) fn energy(arena: &mut UiArena, cx: &Cx) -> NodeId {
         } else {
             "Off".to_string()
         };
-        let kids = vec![
-            tile(arena, t, icon, color, 34.0),
-            two_lines(arena, t, name, &note),
-            Switch::new("", on)
-                .on_click(toggle(cx.i, slot))
-                .build(arena, t),
-        ];
-        rows.push(row(arena, 12.0, kids));
+        rows.push(ui!(arena, t =>
+            Row(
+                w_full,
+                items_center,
+                gap: 12.0,
+                children: [
+                    tile(arena, t, icon, color, 34.0),
+                    two_lines(arena, t, name, &note),
+                    Switch("", on, on_click: toggle(cx.i, slot)),
+                ],
+            )
+        ));
     }
     const SUN: u32 = 2600;
     let kw = |w: u32| format!("{:.1} kW", w as f32 / 1000.0);
@@ -66,70 +71,121 @@ pub(super) fn energy(arena: &mut UiArena, cx: &Cx) -> NodeId {
             vec![0.9, 1.6, 1.1, 1.3, 1.8 * scale, 1.5, 2.1, 1.9],
         )
     };
-    let chart = Chart::multi_series(
-        cats,
-        [
-            ChartSeries::new("Sun", c.warning, sun),
-            ChartSeries::new("Used", c.accent, used),
-        ],
-    )
-    .kind(if week {
-        ChartKind::GroupedBar
-    } else {
-        ChartKind::Area
-    })
-    .framed(false)
-    .legend_bottom(true)
-    .value_suffix(if week { " kWh" } else { " kW" })
-    .size(inner.max(220.0), 190.0)
-    .id(key(cx.i, 20) + u64::from(week))
-    .build(arena, t);
-
-    let mut now = Vec::new();
-    for (caption, value) in [("From the roof", kw(SUN)), ("House uses", kw(draw))] {
-        let kids = [
-            muted(arena, t, caption),
-            text_semibold(arena, value, c.text, 22.0),
-        ];
-        now.push(div().col().gap(3.0).children(kids).build(arena));
-    }
-    now.push(badge(arena, t, word, tone));
     let options = ["Today", "Week"]
         .iter()
         .enumerate()
         .map(|(k, n)| SegmentOption::new(n, set(cx.i, 0, k)));
-    let range = SegmentedControl::new(options, usize::from(week)).build(arena, t);
-    let title = heading(
-        arena,
-        t,
-        "Energy at home",
-        "Thursday, 14:10, clear sky.",
-        20.0,
-    );
-    let title = div()
-        .col()
-        .grow(1.0)
-        .basis_0()
-        .min_w(0.0)
-        .child(title)
-        .build(arena);
-    let battery = text_medium(arena, "Battery, 72% full", c.text, 13.0);
-    let lasts = muted(arena, t, &format!("Lasts {hours:.0} hours like this"));
     let bar_w = if cx.narrow() {
         inner
     } else {
         (cx.w - 82.0) * 0.38 - 34.0
     };
-    let battery = vec![
-        spread(arena, vec![battery]),
-        ProgressBar::new(bar_w.max(120.0), 0.72).build(arena, t),
-        lasts,
+    let left = vec![ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 16.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Row(
+                    wrap,
+                    w_full,
+                    items_center,
+                    gap: 28.0,
+                    children: [
+                        for (caption, value) in [("From the roof", kw(SUN)), ("House uses", kw(draw))] {
+                            Column(
+                                gap: 3.0,
+                                children: [
+                                    Text(caption, color: c.text_muted, size: 12.0),
+                                    Text(value, color: c.text, size: 22.0, weight: SemiBold),
+                                ],
+                            )
+                        }
+                        Badge(word, tone: tone),
+                    ],
+                ),
+                Chart::multi_series(
+                    cats,
+                    [
+                        ChartSeries::new("Sun", c.warning, sun),
+                        ChartSeries::new("Used", c.accent, used),
+                    ],
+                )
+                .kind(if week {
+                    ChartKind::GroupedBar
+                } else {
+                    ChartKind::Area
+                })
+                .framed(false)
+                .legend_bottom(true)
+                .value_suffix(if week { " kWh" } else { " kW" })
+                .size(inner.max(220.0), 190.0)
+                .id(key(cx.i, 20) + u64::from(week)),
+            ],
+        )
+    )];
+    let right = vec![
+        ui!(arena, t =>
+            Column(
+                w_full,
+                p: 16.0,
+                gap: 12.0,
+                rounded: t.radius.lg,
+                bg: c.surface,
+                border: (1.0, c.border),
+                children: [..rows],
+            )
+        ),
+        ui!(arena, t =>
+            Column(
+                w_full,
+                p: 16.0,
+                gap: 10.0,
+                rounded: t.radius.lg,
+                bg: c.surface,
+                border: (1.0, c.border),
+                children: [
+                    Row(
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: 12.0,
+                        children: [
+                            Text("Battery, 72% full", color: c.text, size: 13.0, weight: Medium),
+                        ],
+                    ),
+                    ProgressBar(bar_w.max(120.0), 0.72),
+                    Text(&format!("Lasts {hours:.0} hours like this"), color: c.text_muted, size: 12.0),
+                ],
+            )
+        ),
     ];
-    let now = wrapped(arena, 28.0, now);
-    let left = vec![panel(arena, t, 16.0, vec![now, chart])];
-    let right = vec![panel(arena, t, 12.0, rows), panel(arena, t, 10.0, battery)];
     let kids = vec![
-        row(arena, 12.0, vec![title, range]),
+        ui!(arena, t =>
+            Row(
+                w_full,
+                items_center,
+                gap: 12.0,
+                children: [
+                    Column(
+                        grow: 1.0,
+                        basis_0,
+                        min_w: 0.0,
+                        child: heading(
+                            arena,
+                            t,
+                            "Energy at home",
+                            "Thursday, 14:10, clear sky.",
+                            20.0,
+                        ),
+                    ),
+                    SegmentedControl(options, usize::from(week)),
+                ],
+            )
+        ),
         split(arena, cx, (left, 0.62), (right, 0.38)),
     ];
     page(arena, cx, kids)
@@ -178,8 +234,6 @@ pub(super) fn database(arena: &mut UiArena, cx: &Cx) -> NodeId {
     };
     let total: f64 = (0..QUERIES.len()).map(ms).sum();
     let load = (0.12 + total as f32 / 2600.0).min(1.0);
-
-    let mut list = vec![text_medium(arena, "Slowest queries", c.text, 13.5)];
     let bars: Vec<BarListItem> = QUERIES
         .iter()
         .enumerate()
@@ -197,22 +251,8 @@ pub(super) fn database(arena: &mut UiArena, cx: &Cx) -> NodeId {
     } else {
         BarPlacement::Column
     };
-    list.push(BarList::new(bars).placement(place).build(arena, t));
-    let picks = QUERIES
-        .iter()
-        .enumerate()
-        .map(|(k, q)| chip(arena, t, q.0, k == at, set(cx.i, 0, k)))
-        .collect();
 
     let (name, before, after, sql, index) = QUERIES[at];
-    let sql = text_mono(arena, sql, c.text_secondary, 12.0);
-    let sql = div()
-        .w_full()
-        .p(12.0)
-        .rounded(t.radius.md)
-        .bg(c.elevated)
-        .child(sql)
-        .build(arena);
     let (title, note) = if fixed[at] {
         (
             format!("{after} ms, was {before} ms"),
@@ -224,41 +264,6 @@ pub(super) fn database(arena: &mut UiArena, cx: &Cx) -> NodeId {
             format!("An index on {index} would help."),
         )
     };
-    let advice = vec![
-        tile(
-            arena,
-            t,
-            if fixed[at] {
-                IconKind::Check
-            } else {
-                IconKind::Lightbulb
-            },
-            if fixed[at] { c.success } else { c.warning },
-            36.0,
-        ),
-        two_lines(arena, t, &title, &note),
-    ];
-    let act = button(
-        arena,
-        t,
-        if fixed[at] {
-            "Drop the index"
-        } else {
-            "Add the index"
-        },
-        if fixed[at] {
-            ButtonVariant::Outline
-        } else {
-            ButtonVariant::Primary
-        },
-        toggle(cx.i, 4 + at as u64),
-    );
-    let detail = vec![
-        text_medium(arena, name, c.text, 13.5),
-        sql,
-        row(arena, 12.0, advice),
-        act,
-    ];
 
     let half = if cx.narrow() {
         cx.w - 68.0
@@ -266,16 +271,103 @@ pub(super) fn database(arena: &mut UiArena, cx: &Cx) -> NodeId {
         (cx.w - 82.0) * 0.5 - 34.0
     }
     .max(120.0);
-    let busy = text_semibold(arena, format!("{:.0}% busy", load * 100.0), c.text, 18.0);
-    let conns = muted(arena, t, &format!("{:.0} of 100 connections", load * 84.0));
-    let health = vec![
-        spread(arena, vec![busy, conns]),
-        ProgressBar::new(half, load)
-            .animated(key(cx.i, 20))
-            .build(arena, t),
+    let left = vec![
+        ui!(arena, t =>
+            Column(
+                w_full,
+                p: 16.0,
+                gap: 12.0,
+                rounded: t.radius.lg,
+                bg: c.surface,
+                border: (1.0, c.border),
+                children: [
+                    Row(
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: 12.0,
+                        children: [
+                            Text(
+                                format!("{:.0}% busy", load * 100.0),
+                                color: c.text,
+                                size: 18.0,
+                                weight: SemiBold,
+                            ),
+                            Text(
+                                &format!("{:.0} of 100 connections", load * 84.0),
+                                color: c.text_muted,
+                                size: 12.0,
+                            ),
+                        ],
+                    ),
+                    ProgressBar(half, load, animated: key(cx.i, 20)),
+                ],
+            )
+        ),
+        ui!(arena, t =>
+            Column(
+                w_full,
+                p: 16.0,
+                gap: 14.0,
+                rounded: t.radius.lg,
+                bg: c.surface,
+                border: (1.0, c.border),
+                children: [
+                    Text("Slowest queries", color: c.text, size: 13.5, weight: Medium),
+                    BarList(bars, placement: place),
+                ],
+            )
+        ),
     ];
-    let left = vec![panel(arena, t, 12.0, health), panel(arena, t, 14.0, list)];
-    let right = vec![panel(arena, t, 14.0, detail)];
+    let right = vec![ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 14.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Text(name, color: c.text, size: 13.5, weight: Medium),
+                Container(
+                    w_full,
+                    p: 12.0,
+                    rounded: t.radius.md,
+                    bg: c.elevated,
+                    child: Text(sql, color: c.text_secondary, size: 12.0, family: Mono),
+                ),
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 12.0,
+                    children: [
+                        tile(
+                            arena,
+                            t,
+                            if fixed[at] {
+                                IconKind::Check
+                            } else {
+                                IconKind::Lightbulb
+                            },
+                            if fixed[at] { c.success } else { c.warning },
+                            36.0,
+                        ),
+                        two_lines(arena, t, &title, &note),
+                    ],
+                ),
+                Button(
+                    if fixed[at] { "Drop the index" } else { "Add the index" },
+                    variant: if fixed[at] {
+                        ButtonVariant::Outline
+                    } else {
+                        ButtonVariant::Primary
+                    },
+                    size: ButtonSize::Sm,
+                    on_click: toggle(cx.i, 4 + at as u64),
+                ),
+            ],
+        )
+    )];
     let kids = vec![
         heading(
             arena,
@@ -284,7 +376,19 @@ pub(super) fn database(arena: &mut UiArena, cx: &Cx) -> NodeId {
             "One writer, two readers, 48 GB on disk.",
             20.0,
         ),
-        wrapped(arena, 8.0, picks),
+        ui!(arena, t =>
+            Row(
+                wrap,
+                w_full,
+                items_center,
+                gap: 8.0,
+                children: [
+                    for (k, q) in QUERIES.iter().enumerate() {
+                        chip(arena, t, q.0, k == at, set(cx.i, 0, k))
+                    }
+                ],
+            )
+        ),
         split(arena, cx, (left, 1.0), (right, 1.0)),
     ];
     page(arena, cx, kids)

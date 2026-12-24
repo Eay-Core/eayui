@@ -5,9 +5,9 @@ use crate::DocsApp;
 use crate::blocks::navbar::{pick, set};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon,
-    IconKind,
+    IconKind, ui,
 };
-use eayui_core::{NodeId, UiArena, div, text, text_medium, text_mono, text_semibold};
+use eayui_core::{NodeId, UiArena};
 
 impl DocsApp {
     /// #34 `cta-split` — Split Launch CTA with target preset pills & copy feedback.
@@ -31,75 +31,98 @@ impl DocsApp {
         ];
         arena.copy_on_action(copy.id(), cmds[target]);
 
-        let pills: Vec<NodeId> = ["Desktop", "WASM", "Liquid Glass"]
-            .iter()
-            .enumerate()
-            .map(|(i, &lbl)| sc_pill(arena, t, lbl, target == i, act_tab(34, i)))
-            .collect();
-
-        let body = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .gap(16.0)
-            .p(24.0)
-            .bg(c.surface)
-            .border(1.0, c.border_strong)
-            .rounded(t.radius.lg)
-            .children([
-                div()
-                    .col()
-                    .grow(1.0)
-                    .min_w(220.0)
-                    .gap(8.0)
-                    .children([
-                        text_semibold(arena, "Ready to render at 120 FPS?", c.text, 19.0),
-                        text(
-                            arena,
-                            "Drop eayui into any Cargo workspace and build cross-platform UI today.",
-                            c.text_muted,
-                            12.5,
-                        ),
-                        div().row().wrap().gap(4.0).children(pills).build(arena),
-                    ])
-                    .build(arena),
-                div()
-                    .col()
-                    .gap(8.0)
-                    .min_w(240.0)
-                    .children([
-                        {
-                            let cmd_box = div()
-                                .row()
-                                .items_center()
-                                .justify_between()
-                                .gap(10.0)
-                                .px(12.0)
-                                .py(9.0)
-                                .rounded(t.radius.md)
-                                .bg(c.canvas)
-                                .border(1.0, c.border)
-                                .children([
-                                    text_mono(arena, cmds[target], c.text, 11.0),
-                                    Icon::new(IconKind::Terminal).size(13.0).color(c.text_muted).build(arena, t),
-                                ])
-                                .build(arena);
-                            AnimatedSwitcher::new(0xA34_0001, target as u64, cmd_box)
-                                .preset(AnimatePreset::Fade)
-                                .motion(t.motion)
-                                .build(arena)
-                        },
-                        Button::new(if copied { "Command Copied!" } else { "Copy Command" })
-                            .variant(ButtonVariant::Primary)
-                            .size(ControlSize::Sm)
-                            .on_click(copy)
-                            .build(arena, t),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
+        let body = ui!(arena, t =>
+            Row(
+                wrap,
+                w_full,
+                items_center,
+                justify_between,
+                gap: 16.0,
+                p: 24.0,
+                bg: c.surface,
+                border: (1.0, c.border_strong),
+                rounded: t.radius.lg,
+                children: [
+                    Column(
+                        grow: 1.0,
+                        min_w: 220.0,
+                        gap: 8.0,
+                        children: [
+                            Text(
+                                "Ready to render at 120 FPS?",
+                                color: c.text,
+                                size: 19.0,
+                                weight: SemiBold,
+                            ),
+                            Text(
+                                "Drop eayui into any Cargo workspace and build cross-platform UI today.",
+                                color: c.text_muted,
+                                size: 12.5,
+                            ),
+                            Row(
+                                wrap,
+                                gap: 4.0,
+                                children: [
+                                    for (i, &lbl) in ["Desktop", "WASM", "Liquid Glass"].iter().enumerate() {
+                                        sc_pill(arena, t, lbl, target == i, act_tab(34, i))
+                                    }
+                                ],
+                            ),
+                        ],
+                    ),
+                    Column(
+                        gap: 8.0,
+                        min_w: 240.0,
+                        children: [
+                            {
+                                {
+                                    let cmd_box = ui!(arena, t =>
+                                        Row(
+                                            items_center,
+                                            justify_between,
+                                            gap: 10.0,
+                                            px: 12.0,
+                                            py: 9.0,
+                                            rounded: t.radius.md,
+                                            bg: c.canvas,
+                                            border: (1.0, c.border),
+                                            children: [
+                                                Text(
+                                                    cmds[target],
+                                                    color: c.text,
+                                                    size: 11.0,
+                                                    family: Mono,
+                                                ),
+                                                Icon(
+                                                    IconKind::Terminal,
+                                                    size: 13.0,
+                                                    color: c.text_muted,
+                                                ),
+                                            ],
+                                        )
+                                    );
+                                    ui!(arena, t =>
+                                        AnimatedSwitcher(
+                                            0xA34_0001,
+                                            target as u64,
+                                            cmd_box,
+                                            preset: AnimatePreset::Fade,
+                                            motion: t.motion,
+                                        )
+                                    )
+                                }
+                            },
+                            Button(
+                                if copied { "Command Copied!" } else { "Copy Command" },
+                                variant: ButtonVariant::Primary,
+                                size: ControlSize::Sm,
+                                on_click: copy,
+                            ),
+                        ],
+                    ),
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,
@@ -126,87 +149,92 @@ impl DocsApp {
         let cadence = tab(arena, 35) % 2;
         let subscribed = is_on(arena, 35, 1);
 
-        let body = div()
-            .col()
-            .w_full()
-            .items_center()
-            .gap(14.0)
-            .p(26.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                Icon::new(IconKind::Mail)
-                    .size(22.0)
-                    .color(c.accent)
-                    .build(arena, t),
-                text_semibold(
-                    arena,
-                    "Follow every crate release & shader note",
-                    c.text,
-                    18.0,
-                ),
-                text(
-                    arena,
-                    "Zero fluff. Only benchmark breakthroughs, new blocks, and breaking API notes.",
-                    c.text_muted,
-                    12.5,
-                ),
-                div()
-                    .row()
-                    .gap(6.0)
-                    .children([
-                        sc_pill(arena, t, "Major Releases", cadence == 0, act_tab(35, 0)),
-                        sc_pill(arena, t, "Weekly Digest", cadence == 1, act_tab(35, 1)),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .wrap()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        div()
-                            .row()
-                            .px(14.0)
-                            .py(8.0)
-                            .min_w(210.0)
-                            .rounded(t.radius.md)
-                            .bg(c.surface)
-                            .border(1.0, c.border)
-                            .child(text_medium(arena, "dev@eay.core", c.text_secondary, 12.5))
-                            .build(arena),
-                        Button::new(if subscribed {
-                            "Subscribed"
-                        } else {
-                            "Subscribe"
-                        })
-                        .variant(ButtonVariant::Primary)
-                        .size(ControlSize::Sm)
-                        .on_click(act_toggle(35, 1))
-                        .build(arena, t),
-                    ])
-                    .build(arena),
-                {
-                    let sub_opt = arena.collapsible_box(0xA35_0001, subscribed, |arena| {
-                        Badge::new("Confirmed — you are on the release list.")
-                            .tone(BadgeTone::Success)
-                            .build(arena, t)
-                    });
-                    let mut col = div().col().items_center().gap(6.0);
-                    if let Some(n) = sub_opt {
-                        col = col.child(n);
-                    }
-                    col.child(text(
-                        arena,
-                        "Join 4,200+ Rust UI engineers. Unsubscribe anytime.",
-                        c.text_muted,
-                        11.0,
-                    ))
-                    .build(arena)
-                },
-            ])
-            .build(arena);
+        let body = ui!(arena, t =>
+            Column(
+                w_full,
+                items_center,
+                gap: 14.0,
+                p: 26.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                children: [
+                    Icon(IconKind::Mail, size: 22.0, color: c.accent),
+                    Text(
+                        "Follow every crate release & shader note",
+                        color: c.text,
+                        size: 18.0,
+                        weight: SemiBold,
+                    ),
+                    Text(
+                        "Zero fluff. Only benchmark breakthroughs, new blocks, and breaking API notes.",
+                        color: c.text_muted,
+                        size: 12.5,
+                    ),
+                    Row(
+                        gap: 6.0,
+                        children: [
+                            sc_pill(arena, t, "Major Releases", cadence == 0, act_tab(35, 0)),
+                            sc_pill(arena, t, "Weekly Digest", cadence == 1, act_tab(35, 1)),
+                        ],
+                    ),
+                    Row(
+                        wrap,
+                        items_center,
+                        gap: 8.0,
+                        children: [
+                            Row(
+                                px: 14.0,
+                                py: 8.0,
+                                min_w: 210.0,
+                                rounded: t.radius.md,
+                                bg: c.surface,
+                                border: (1.0, c.border),
+                                child: Text(
+                                    "dev@eay.core",
+                                    color: c.text_secondary,
+                                    size: 12.5,
+                                    weight: Medium,
+                                ),
+                            ),
+                            Button(
+                                if subscribed { "Subscribed" } else { "Subscribe" },
+                                variant: ButtonVariant::Primary,
+                                size: ControlSize::Sm,
+                                on_click: act_toggle(35, 1),
+                            ),
+                        ],
+                    ),
+                    {
+                        {
+                            let sub_opt = arena
+                                .collapsible_box(0xA35_0001, subscribed, |arena| ui!(arena, t =>
+                                    Badge(
+                                        "Confirmed — you are on the release list.",
+                                        tone: BadgeTone::Success,
+                                    )
+                                ));
+                            ui!(arena, t =>
+                                Column(
+                                    items_center,
+                                    gap: 6.0,
+                                    children: [
+                                        if let Some(n) = sub_opt {
+                                            n
+                                        }
+                                        Text(
+                                            "Join 4,200+ Rust UI engineers. Unsubscribe anytime.",
+                                            color: c.text_muted,
+                                            size: 11.0,
+                                        ),
+                                    ],
+                                )
+                            )
+                        }
+                    },
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,

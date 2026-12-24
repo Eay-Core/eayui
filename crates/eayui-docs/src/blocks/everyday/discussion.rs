@@ -1,7 +1,7 @@
 //! Discussion: a comment thread and review remarks on a document.
 
 use super::*;
-use eayui_components::{SegmentOption, SegmentedControl, SegmentedSize, TextArea};
+use eayui_components::{SegmentOption, SegmentedControl, SegmentedSize, TextArea, ui};
 
 pub(super) const FAMILY: Family = &[
     (
@@ -84,15 +84,19 @@ fn thread(arena: &mut UiArena, cx: &Cx) -> NodeId {
         .iter()
         .enumerate()
         .map(|(k, l)| SegmentOption::new(l, set(cx.i, 0, k)));
-    let tabs = SegmentedControl::new(tabs, sort)
-        .size(SegmentedSize::Sm)
-        .build(arena, t);
-    let title = text_semibold(arena, "3 comments", c.text, 18.0);
-    let head = spread(arena, vec![title, tabs]);
-    let write = TextArea::new("")
-        .placeholder("Add to the conversation")
-        .min_rows(2)
-        .build(arena, t);
+    let head = ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            justify_between,
+            gap: 12.0,
+            children: [
+                Text("3 comments", color: c.text, size: 18.0, weight: SemiBold),
+                SegmentedControl(tabs, sort, size: SegmentedSize::Sm),
+            ],
+        )
+    );
+    let write = ui!(arena, t => TextArea("", placeholder: "Add to the conversation", min_rows: 2));
     let mut kids = vec![head, write];
     for k in order {
         kids.push(comment(arena, cx, k));
@@ -105,75 +109,95 @@ fn comment(arena: &mut UiArena, cx: &Cx, k: usize) -> NodeId {
     let (author, when, copy, likes, replies) = COMMENTS[k];
     let liked = flag(arena, cx.i, 2 + k as u64, k == 1);
     let open = flag(arena, cx.i, 8 + k as u64, k == 0);
-    let name = text_semibold(arena, author, c.text, 13.0);
-    let when = muted(arena, t, when);
-    let like = Button::new(format!("{}", likes + usize::from(liked)))
-        .a11y_label(format!("Like the comment by {author}"))
-        .variant(if liked {
-            ButtonVariant::Secondary
-        } else {
-            ButtonVariant::Ghost
-        })
-        .size(ButtonSize::Xs)
-        .leading_icon(IconKind::Heart)
-        .on_click(toggle(cx.i, 2 + k as u64))
-        .build(arena, t);
-    let mut actions = vec![like];
-    if !replies.is_empty() {
-        let label = if open {
-            "Hide replies".to_string()
-        } else {
-            let s = if replies.len() == 1 {
-                "reply"
-            } else {
-                "replies"
-            };
-            format!("{} {s}", replies.len())
-        };
-        actions.push(
-            Button::new(label)
-                .variant(ButtonVariant::Ghost)
-                .size(ButtonSize::Xs)
-                .leading_icon(IconKind::MessageCircle)
-                .on_click(toggle(cx.i, 8 + k as u64))
-                .build(arena, t),
-        );
-    }
-    let mut body = vec![
-        group(arena, 8.0, vec![name, when]),
-        text(arena, copy, c.text_secondary, 13.5),
-        group(arena, 4.0, actions),
-    ];
-    if open {
-        for (who, what) in replies {
-            let line = vec![face(arena, t, who, 24.0), two_lines(arena, t, who, what)];
-            let line = row(arena, 10.0, line);
-            body.push(
-                div()
-                    .row()
-                    .w_full()
-                    .pl(12.0)
-                    .border_sides(eayui_core::BorderSides::only(
-                        0.0,
-                        0.0,
-                        0.0,
-                        2.0,
-                        c.border_strong,
-                    ))
-                    .child(line)
-                    .build(arena),
-            );
-        }
-    }
-    let kids = [face(arena, t, author, 34.0), column(arena, 1.0, 8.0, body)];
-    div()
-        .row()
-        .w_full()
-        .items_start()
-        .gap(12.0)
-        .layout_key(key(cx.i, 20 + k as u64))
-        .children(kids)
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            w_full,
+            items_start,
+            gap: 12.0,
+            layout_key: key(cx.i, 20 + k as u64),
+            children: [
+                Avatar(author, custom_size: 34.0),
+                Column(
+                    grow: 1.0,
+                    basis_0,
+                    min_w: 0.0,
+                    gap: 8.0,
+                    children: [
+                        Row(
+                            items_center,
+                            gap: 8.0,
+                            children: [
+                                Text(author, color: c.text, size: 13.0, weight: SemiBold),
+                                Text(when, color: c.text_muted, size: 12.0),
+                            ],
+                        ),
+                        Text(copy, color: c.text_secondary, size: 13.5),
+                        Row(
+                            items_center,
+                            gap: 4.0,
+                            children: [
+                                Button(
+                                    format!("{}", likes + usize::from(liked)),
+                                    a11y_label: format!("Like the comment by {author}"),
+                                    variant: if liked {
+                                        ButtonVariant::Secondary
+                                    } else {
+                                        ButtonVariant::Ghost
+                                    },
+                                    size: ButtonSize::Xs,
+                                    leading_icon: IconKind::Heart,
+                                    on_click: toggle(cx.i, 2 + k as u64),
+                                ),
+                                if !replies.is_empty() {
+                                    let label = if open {
+                                        "Hide replies".to_string()
+                                    } else {
+                                        let s = if replies.len() == 1 {
+                                            "reply"
+                                        } else {
+                                            "replies"
+                                        };
+                                        format!("{} {s}", replies.len())
+                                    };
+                                    Button(
+                                        label,
+                                        variant: ButtonVariant::Ghost,
+                                        size: ButtonSize::Xs,
+                                        leading_icon: IconKind::MessageCircle,
+                                        on_click: toggle(cx.i, 8 + k as u64),
+                                    )
+                                }
+                            ],
+                        ),
+                        if open {
+                            for (who, what) in replies {
+                                Row(
+                                    w_full,
+                                    pl: 12.0,
+                                    border_sides: eayui_core::BorderSides::only(
+                                        0.0,
+                                        0.0,
+                                        0.0,
+                                        2.0,
+                                        c.border_strong,
+                                    ),
+                                    child: Row(
+                                        w_full,
+                                        items_center,
+                                        gap: 10.0,
+                                        children: [
+                                            Avatar(*who, custom_size: 24.0),
+                                            two_lines(arena, t, who, what),
+                                        ],
+                                    ),
+                                )
+                            }
+                        }
+                    ],
+                ),
+            ],
+        )
+    )
 }
 
 /// `(paragraph, reviewer, remark)`.
@@ -203,72 +227,78 @@ fn remarks(arena: &mut UiArena, cx: &Cx) -> NodeId {
         .collect();
     let open = done.iter().filter(|d| !**d).count();
 
-    let mut left = vec![text_semibold(
-        arena,
-        "Night market, first draft",
-        c.text,
-        20.0,
+    let mut left = vec![ui!(arena, t =>
+        Text("Night market, first draft", color: c.text, size: 20.0, weight: SemiBold)
     )];
     let mut right = Vec::new();
     for (k, (copy, who, remark)) in DRAFT.iter().enumerate() {
         let on = at == k && !done[k];
-        let copy = text(arena, *copy, c.text, 14.0);
-        left.push(
-            div()
-                .col()
-                .w_full()
-                .p(12.0)
-                .rounded(t.radius.md)
-                .bg(if on {
-                    c.warning.with_alpha(0.16)
-                } else {
-                    c.canvas
-                })
-                .hover_bg(c.hover)
-                .cursor(CursorStyle::Pointer)
-                .on_click(set(cx.i, 0, k))
-                .child(copy)
-                .build(arena),
-        );
-        let head = vec![
-            face(arena, t, who, 26.0),
-            two_lines(arena, t, who, &format!("Paragraph {}", k + 1)),
-            Button::new(if done[k] { "Settled" } else { "Settle" })
-                .variant(if done[k] {
-                    ButtonVariant::Ghost
-                } else {
-                    ButtonVariant::Outline
-                })
-                .size(ButtonSize::Xs)
-                .leading_icon(IconKind::Check)
-                .on_click(toggle(cx.i, 4 + k as u64))
-                .build(arena, t),
-        ];
-        let kids = [
-            row(arena, 10.0, head),
-            text(arena, *remark, c.text_secondary, 13.0),
-        ];
-        right.push(
-            div()
-                .col()
-                .w_full()
-                .p(12.0)
-                .gap(8.0)
-                .rounded(t.radius.md)
-                .bg(c.surface)
-                .border(1.0, if on { c.warning } else { c.border })
-                .opacity(if done[k] { 0.55 } else { 1.0 })
-                .children(kids)
-                .build(arena),
-        );
+        left.push(ui!(arena, t =>
+            Column(
+                w_full,
+                p: 12.0,
+                rounded: t.radius.md,
+                bg: if on { c.warning.with_alpha(0.16) } else { c.canvas },
+                hover_bg: c.hover,
+                cursor: CursorStyle::Pointer,
+                on_click: set(cx.i, 0, k),
+                child: Text(*copy, color: c.text, size: 14.0),
+            )
+        ));
+        right.push(ui!(arena, t =>
+            Column(
+                w_full,
+                p: 12.0,
+                gap: 8.0,
+                rounded: t.radius.md,
+                bg: c.surface,
+                border: (1.0, if on { c.warning } else { c.border }),
+                opacity: if done[k] { 0.55 } else { 1.0 },
+                children: [
+                    Row(
+                        w_full,
+                        items_center,
+                        gap: 10.0,
+                        children: [
+                            Avatar(*who, custom_size: 26.0),
+                            two_lines(arena, t, who, &format!("Paragraph {}", k + 1)),
+                            Button(
+                                if done[k] { "Settled" } else { "Settle" },
+                                variant: if done[k] {
+                                    ButtonVariant::Ghost
+                                } else {
+                                    ButtonVariant::Outline
+                                },
+                                size: ButtonSize::Xs,
+                                leading_icon: IconKind::Check,
+                                on_click: toggle(cx.i, 4 + k as u64),
+                            ),
+                        ],
+                    ),
+                    Text(*remark, color: c.text_secondary, size: 13.0),
+                ],
+            )
+        ));
     }
-    let count = if open == 0 {
-        badge(arena, t, "All settled", BadgeTone::Success)
-    } else {
-        badge(arena, t, &format!("{open} open"), BadgeTone::Warning)
-    };
-    let title = text_medium(arena, "Remarks", c.text, 14.0);
-    right.insert(0, spread(arena, vec![title, count]));
+    right.insert(
+        0,
+        ui!(arena, t =>
+            Row(
+                w_full,
+                items_center,
+                justify_between,
+                gap: 12.0,
+                children: [
+                    Text("Remarks", color: c.text, size: 14.0, weight: Medium),
+                    if open == 0 {
+                        Badge("All settled", tone: BadgeTone::Success)
+                    } else {
+                        Badge(&format!("{open} open"), tone: BadgeTone::Warning)
+                    }
+                ],
+            )
+        ),
+    );
     let kids = vec![split(arena, cx, (left, 1.2), (right, 1.0))];
     page(arena, cx, kids)
 }

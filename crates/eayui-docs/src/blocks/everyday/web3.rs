@@ -2,7 +2,7 @@
 
 use super::carousel::clock;
 use super::*;
-use eayui_components::{Sparkline, SparklineTone};
+use eayui_components::{Sparkline, SparklineTone, ui};
 
 pub(super) const FAMILY: Family = &[
     (
@@ -126,117 +126,172 @@ fn wallet(arena: &mut UiArena, cx: &Cx) -> NodeId {
         .sum();
     let change = (total / before - 1.0) * 100.0;
 
-    let label = muted(arena, t, "Everything together");
-    let sum = text_semibold(arena, hide(euro(total)), c.text, 34.0);
     let tone = if change < 0.0 {
         BadgeTone::Danger
     } else {
         BadgeTone::Success
     };
-    let change = badge(arena, t, &format!("{change:+.1}% today"), tone);
-    let sum = wrapped(arena, 12.0, vec![sum, change]);
-    let sum = column(arena, 1.0, 6.0, vec![label, sum]);
-    let eye = Button::new("")
-        .a11y_label(if hidden {
-            "Show amounts"
-        } else {
-            "Hide amounts"
-        })
-        .leading_icon(if hidden {
-            IconKind::EyeOff
-        } else {
-            IconKind::Eye
-        })
-        .variant(ButtonVariant::Outline)
-        .size(ButtonSize::IconSm)
-        .on_click(toggle(cx.i, 1))
-        .build(arena, t);
+    let sum = ui!(arena, t =>
+        Column(
+            grow: 1.0,
+            basis_0,
+            min_w: 0.0,
+            gap: 6.0,
+            children: [
+                Text("Everything together", color: c.text_muted, size: 12.0),
+                Row(
+                    wrap,
+                    w_full,
+                    items_center,
+                    gap: 12.0,
+                    children: [
+                        Text(hide(euro(total)), color: c.text, size: 34.0, weight: SemiBold),
+                        Badge(format!("{change:+.1}% today"), tone: tone),
+                    ],
+                ),
+            ],
+        )
+    );
     let short = format!("{}…{}", &ADDRESS[..6], &ADDRESS[ADDRESS.len() - 4..]);
-    let copy = Button::new(if copied { "Copied" } else { short.as_str() })
-        .a11y_label("Copy address")
-        .leading_icon(if copied {
-            IconKind::Check
+    let actions = ui!(arena, t =>
+        Row(
+            items_center,
+            shrink_0,
+            gap: 8.0,
+            children: [
+                Button(
+                    if copied { "Copied" } else { short.as_str() },
+                    a11y_label: "Copy address",
+                    leading_icon: if copied { IconKind::Check } else { IconKind::Copy },
+                    variant: ButtonVariant::Outline,
+                    size: ButtonSize::Sm,
+                    on_click: copy_it,
+                ),
+                Button(
+                    "",
+                    a11y_label: if hidden { "Show amounts" } else { "Hide amounts" },
+                    leading_icon: if hidden { IconKind::EyeOff } else { IconKind::Eye },
+                    variant: ButtonVariant::Outline,
+                    size: ButtonSize::IconSm,
+                    on_click: toggle(cx.i, 1),
+                ),
+            ],
+        )
+    );
+    let top = ui!(arena, t =>
+        if cx.narrow() {
+            Column(w_full, gap: 14.0, children: [sum, actions])
         } else {
-            IconKind::Copy
-        })
-        .variant(ButtonVariant::Outline)
-        .size(ButtonSize::Sm)
-        .on_click(copy_it)
-        .build(arena, t);
-    let acts = group(arena, 8.0, vec![copy, eye]);
-    let top = if cx.narrow() {
-        let kids = [sum, acts];
-        div().col().w_full().gap(14.0).children(kids).build(arena)
-    } else {
-        row(arena, 12.0, vec![sum, acts])
-    };
+            Row(w_full, items_center, gap: 12.0, children: [sum, actions])
+        }
+    );
 
     // One strip that shows how the total is made up.
-    let parts: Vec<NodeId> = COINS
-        .iter()
-        .map(|x| {
-            div()
-                .grow((x.owned * x.price / total) as f32)
-                .basis_0()
-                .h_full()
-                .bg(Rgba::hex(x.color))
-                .build(arena)
-        })
-        .collect();
-    let strip = div()
-        .row()
-        .w_full()
-        .h(8.0)
-        .gap(2.0)
-        .rounded(4.0)
-        .clip()
-        .children(parts)
-        .build(arena);
+    let strip = ui!(arena, t =>
+        Row(
+            w_full,
+            h: 8.0,
+            gap: 2.0,
+            rounded: 4.0,
+            clip,
+            children: [
+                for x in &COINS {
+                    Container(
+                        grow: (x.owned * x.price / total) as f32,
+                        basis_0,
+                        h_full,
+                        bg: Rgba::hex(x.color),
+                    )
+                }
+            ],
+        )
+    );
 
     let mut list = Vec::new();
     for (k, coin) in COINS.iter().enumerate() {
-        let icon = tile(arena, t, coin.icon, Rgba::hex(coin.color), 38.0);
-        let own = hide(format!("{} {}", amount(coin.owned), coin.short));
-        let words = two_lines(arena, t, coin.name, &own);
         let day = moved(coin);
-        let color = if day < 0.0 { c.danger } else { c.success };
-        let worth = [
-            text_medium(arena, hide(euro(coin.owned * coin.price)), c.text, 13.0),
-            text(arena, format!("{day:+.1}%"), color, 11.5),
+        let own = hide(format!("{} {}", amount(coin.owned), coin.short));
+        let kids = vec![
+            tile(arena, t, coin.icon, Rgba::hex(coin.color), 38.0),
+            two_lines(arena, t, coin.name, &own),
+            ui!(arena, t =>
+                Column(
+                    shrink_0,
+                    items_end,
+                    gap: 2.0,
+                    children: [
+                        Text(
+                            hide(euro(coin.owned * coin.price)),
+                            color: c.text,
+                            size: 13.0,
+                            weight: Medium,
+                        ),
+                        Text(
+                            format!("{day:+.1}%"),
+                            color: if day < 0.0 { c.danger } else { c.success },
+                            size: 11.5,
+                        ),
+                    ],
+                )
+            ),
         ];
-        let worth = div()
-            .col()
-            .shrink_0()
-            .items_end()
-            .gap(2.0)
-            .children(worth)
-            .build(arena);
-        let kids = vec![icon, words, worth];
         let act = set(cx.i, 0, k);
         list.push(choice(arena, t, (coin.name, k == now), kids, act));
     }
-    let list = div().col().w_full().gap(8.0).children(list).build(arena);
+    let list = ui!(arena, t =>
+        Column(
+            w_full,
+            gap: 8.0,
+            children: [
+                for coin in list {
+                    coin
+                }
+            ],
+        )
+    );
 
     let coin = &COINS[now];
-    let icon = tile(arena, t, coin.icon, Rgba::hex(coin.color), 38.0);
-    let words = two_lines(arena, t, coin.name, &format!("One is {}", euro(coin.price)));
-    let head = row(arena, 12.0, vec![icon, words]);
     let wide = if cx.narrow() {
         cx.w - 64.0
     } else {
         ((cx.w - 82.0) * 0.5 - 32.0).floor()
     };
-    let chart = Sparkline::new(&coin.days)
-        .size(wide, 150.0)
-        .tone(if moved(coin) < 0.0 {
-            SparklineTone::Danger
-        } else {
-            SparklineTone::Success
-        })
-        .build(arena, t);
-    let ends = [muted(arena, t, "Ten days ago"), muted(arena, t, "Now")];
-    let ends = spread(arena, ends.to_vec());
-    let detail = panel(arena, t, 12.0, vec![head, chart, ends]);
+    let down = moved(coin) < 0.0;
+    let detail = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 12.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 12.0,
+                    children: [
+                        tile(arena, t, coin.icon, Rgba::hex(coin.color), 38.0),
+                        two_lines(arena, t, coin.name, &format!("One is {}", euro(coin.price))),
+                    ],
+                ),
+                Sparkline(
+                    &coin.days,
+                    size: (wide, 150.0),
+                    tone: if down { SparklineTone::Danger } else { SparklineTone::Success },
+                ),
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    children: [
+                        Text("Ten days ago", color: c.text_muted, size: 12.0),
+                        Text("Now", color: c.text_muted, size: 12.0),
+                    ],
+                ),
+            ],
+        )
+    );
     let body = split(arena, cx, (vec![list], 1.0), (vec![detail], 1.0));
     page(arena, cx, vec![top, strip, body])
 }
@@ -292,76 +347,86 @@ fn swap(arena: &mut UiArena, cx: &Cx) -> NodeId {
     }
 
     let coins = |arena: &mut UiArena, slot: u64, now: usize| {
-        let chips = COINS
-            .iter()
-            .enumerate()
-            .map(|(k, coin)| {
-                let on = k == now;
-                let color = Rgba::hex(coin.color);
-                let icon = Icon::new(coin.icon).size(14.0).color(color).build(arena, t);
-                let s = text_medium(arena, coin.short, c.text, 12.0);
-                div()
-                    .row()
-                    .items_center()
-                    .gap(6.0)
-                    .px(10.0)
-                    .py(6.0)
-                    .rounded(t.radius.full)
-                    .bg(if on {
-                        color.with_alpha(0.18)
-                    } else {
-                        c.surface
-                    })
-                    .border(1.0, if on { color } else { c.border })
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(set(cx.i, slot, k))
-                    .accessible(
-                        Accessible::new(
-                            AccessRole::Button,
-                            format!("{} {}", ["Give", "Get"][slot as usize], coin.name),
+        ui!(arena, t =>
+            Row(
+                wrap,
+                w_full,
+                items_center,
+                gap: 6.0,
+                children: [
+                    for (k, coin) in COINS.iter().enumerate() {
+                        let on = k == now;
+                        let color = Rgba::hex(coin.color);
+                        Row(
+                            items_center,
+                            gap: 6.0,
+                            px: 10.0,
+                            py: 6.0,
+                            rounded: t.radius.full,
+                            bg: if on { color.with_alpha(0.18) } else { c.surface },
+                            border: (1.0, if on { color } else { c.border }),
+                            cursor: CursorStyle::Pointer,
+                            on_click: set(cx.i, slot, k),
+                            accessible: Accessible::new(
+                                AccessRole::Button,
+                                format!("{} {}", ["Give", "Get"][slot as usize], coin.name),
+                            )
+                            .selected(on),
+                            children: [
+                                Icon(coin.icon, size: 14.0, color: color),
+                                Text(coin.short, color: c.text, size: 12.0, weight: Medium),
+                            ],
                         )
-                        .selected(on),
-                    )
-                    .children([icon, s])
-                    .build(arena)
-            })
-            .collect();
-        wrapped(arena, 6.0, chips)
+                    }
+                ],
+            )
+        )
     };
     let side = |arena: &mut UiArena, kids: Vec<NodeId>| {
-        div()
-            .col()
-            .w_full()
-            .p(14.0)
-            .gap(12.0)
-            .rounded(t.radius.lg)
-            .bg(c.elevated.with_alpha(0.6))
-            .children(kids)
-            .build(arena)
+        ui!(arena, t =>
+            Column(
+                w_full,
+                p: 14.0,
+                gap: 12.0,
+                rounded: t.radius.lg,
+                bg: c.elevated.with_alpha(0.6),
+                children: [..kids],
+            )
+        )
     };
     let own = format!("You own {} {}", amount(a.owned), a.short);
     let input = field(cx, 4, "You give", &asked_for).build(arena, t);
-    let own = muted(arena, t, &own);
+    let own = ui!(arena, t => Text(&own, color: c.text_muted, size: 12.0));
     let chips = coins(arena, 0, from);
     let first = side(arena, vec![input, own, chips]);
-    let label = muted(arena, t, "You get about");
-    let shown = text_semibold(arena, amount(get), c.text, 26.0);
-    let worth = muted(arena, t, &euro(get * b.price));
-    let shown = spread(arena, vec![shown, worth]);
+    let label = ui!(arena, t => Text("You get about", color: c.text_muted, size: 12.0));
+    let shown = ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            justify_between,
+            gap: 12.0,
+            children: [
+                Text(amount(get), color: c.text, size: 26.0, weight: SemiBold),
+                Text(&euro(get * b.price), color: c.text_muted, size: 12.0),
+            ],
+        )
+    );
     let chips = coins(arena, 1, to);
     let second = side(arena, vec![label, shown, chips]);
-    let turn = Button::new("Turn around")
-        .leading_icon(IconKind::ArrowLeftRight)
-        .variant(ButtonVariant::Ghost)
-        .size(ButtonSize::Sm)
-        .on_click(set(cx.i, 2, 1))
-        .build(arena, t);
-    let turn = div()
-        .row()
-        .w_full()
-        .justify_center()
-        .child(turn)
-        .build(arena);
+    let turn = ui!(arena, t =>
+        Row(
+            w_full,
+            justify_center,
+            child: Button(
+                "Turn around",
+                leading_icon: IconKind::ArrowLeftRight,
+                variant: ButtonVariant::Ghost,
+                size: ButtonSize::Sm,
+                on_click: set(cx.i, 2, 1),
+            ),
+        )
+    );
 
     let mut kids = vec![heading(
         arena,
@@ -380,32 +445,59 @@ fn swap(arena: &mut UiArena, cx: &Cx) -> NodeId {
         ("Fee, 0.3%", format!("{} {}", amount(fee), a.short)),
         ("At least", format!("{} {}", amount(least), b.short)),
     ] {
-        let label = text(arena, label, c.text_secondary, 12.5);
-        let value = mono(arena, t, value);
-        kids.push(spread(arena, vec![label, value]));
+        kids.push(ui!(arena, t =>
+            Row(
+                w_full,
+                items_center,
+                justify_between,
+                gap: 12.0,
+                children: [
+                    Text(label, color: c.text_secondary, size: 12.5),
+                    Text(value, color: c.text_muted, size: 11.0, family: Mono, no_wrap),
+                ],
+            )
+        ));
     }
-    let label = text(arena, "May slip by", c.text_secondary, 12.5);
-    let slips = SLIPS
-        .iter()
-        .enumerate()
-        .map(|(k, s)| chip(arena, t, &format!("{s}%"), k == slip, set(cx.i, 3, k)))
-        .collect();
-    let slips = group(arena, 5.0, slips);
-    kids.push(spread(arena, vec![label, slips]));
+    kids.push(ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            justify_between,
+            gap: 12.0,
+            children: [
+                Text("May slip by", color: c.text_secondary, size: 12.5),
+                Row(
+                    items_center,
+                    gap: 5.0,
+                    children: [
+                        for (k, s) in SLIPS.iter().enumerate() {
+                            chip(arena, t, &format!("{s}%"), k == slip, set(cx.i, 3, k))
+                        }
+                    ],
+                ),
+            ],
+        )
+    ));
     let (label, ready) = match give {
         _ if signs => ("Waiting for the network".to_string(), false),
         None => ("Type an amount".to_string(), false),
         Some(x) if x > a.owned => (format!("Not enough {}", a.name), false),
         Some(_) => ("Swap now".to_string(), true),
     };
-    kids.push(
-        Button::new(label)
-            .full_width(true)
-            .disabled(!ready)
-            .on_click(toggle(cx.i, 5))
-            .build(arena, t),
+    kids.push(ui!(arena, t =>
+        Button(label, full_width: true, disabled: !ready, on_click: toggle(cx.i, 5))
+    ));
+    let card = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 12.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [..kids],
+        )
     );
-    let card = panel(arena, t, 12.0, kids);
     over_page(arena, cx, 420.0, card)
 }
 

@@ -7,12 +7,9 @@ use crate::blocks::navbar::{ask, asked, pick, put, set};
 use crate::blocks::sidebar::variants::{icon_toggle_btn, mini_metric};
 use eayui_components::{
     Badge, BadgeTone, Icon, IconKind, SidebarSide, build_sidebar_resize_handle,
-    resolve_sidebar_resize,
+    resolve_sidebar_resize, ui,
 };
-use eayui_core::{
-    BorderSides, CursorStyle, NodeId, UiArena, div, text, text_medium, text_mono, text_no_wrap,
-    text_semibold,
-};
+use eayui_core::{BorderSides, CursorStyle, NodeId, UiArena, text_no_wrap};
 
 struct DomainSpec {
     icon: IconKind,
@@ -206,108 +203,6 @@ impl DocsApp {
         let (item_name, item_meta, item_desc) = domain.items[item_idx];
         let show_sec = list_open && preview_w >= 540.0;
 
-        // Column 1: Slim 56px primary domain icon rail
-        let mut primary_icons = Vec::with_capacity(DOMAINS.len());
-        for (i, d) in DOMAINS.iter().enumerate() {
-            let active = i == dom_idx;
-            let mut btn = div()
-                .row()
-                .w(38.0)
-                .h(38.0)
-                .items_center()
-                .justify_center()
-                .rounded(t.radius.md)
-                .hover_bg(c.hover)
-                .cursor(CursorStyle::Pointer)
-                .on_click(ask(27, 3, i))
-                .child(
-                    Icon::new(d.icon)
-                        .size(16.0)
-                        .color(if active { c.accent } else { c.text_muted })
-                        .build(arena, t),
-                );
-            if active {
-                btn = btn.bg(c.surface).border(1.0, c.border_strong);
-            }
-            let ind_h =
-                arena.animate_spring(0x4952_4443_1000 + i as u64, if active { 18.0 } else { 0.0 });
-            let indicator = div()
-                .w(3.0)
-                .h(ind_h.max(0.0))
-                .rounded(2.0)
-                .bg(c.accent)
-                .build(arena);
-            primary_icons.push(
-                div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .gap(5.0)
-                    .children([indicator, btn.build(arena)])
-                    .build(arena),
-            );
-        }
-
-        let brand_badge = div()
-            .row()
-            .w(34.0)
-            .h(34.0)
-            .items_center()
-            .justify_center()
-            .rounded(t.radius.md)
-            .bg(c.text)
-            .child(
-                Icon::new(IconKind::Zap)
-                    .size(15.0)
-                    .color(c.canvas)
-                    .build(arena, t),
-            )
-            .build(arena);
-
-        let user_avatar = div()
-            .row()
-            .w(32.0)
-            .h(32.0)
-            .items_center()
-            .justify_center()
-            .rounded(t.radius.full)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .child(text_semibold(arena, "EK", c.text, 10.5))
-            .build(arena);
-
-        let primary_rail = div()
-            .col()
-            .w(56.0)
-            .min_w(56.0)
-            .max_w(56.0)
-            .shrink_0()
-            .items_center()
-            .justify_between()
-            .py(12.0)
-            .pr(4.0)
-            .bg(c.elevated)
-            .border_sides(BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border))
-            .children([
-                div()
-                    .col()
-                    .w_full()
-                    .items_center()
-                    .gap(12.0)
-                    .children([
-                        brand_badge,
-                        div()
-                            .col()
-                            .w_full()
-                            .gap(4.0)
-                            .children(primary_icons)
-                            .build(arena),
-                    ])
-                    .build(arena),
-                user_avatar,
-            ])
-            .build(arena);
-
         // Column 2: Spring-collapsible & drag-resizable contextual secondary column
         let rs = resolve_sidebar_resize(
             arena,
@@ -327,192 +222,296 @@ impl DocsApp {
             arena.animate_spring(0x4952_4443_0002, rs.width)
         };
         let sec_w = smooth_w * open_t;
-        let mut cols = vec![primary_rail];
 
-        if sec_w > 2.0 {
-            let mut sec_kids = vec![
-                div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .justify_between()
-                    .px(8.0)
-                    .pb(10.0)
-                    .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border))
-                    .children([
-                        text_semibold(arena, domain.name, c.text, 13.0),
-                        Badge::new(domain.badge)
-                            .tone(BadgeTone::Neutral)
-                            .build(arena, t),
-                    ])
-                    .build(arena),
-            ];
-            for (i, &(lbl, meta, _)) in domain.items.iter().enumerate() {
-                let is_act = i == item_idx;
-                let name_n = if is_act {
-                    text_medium(arena, lbl, c.text, 12.5)
-                } else {
-                    text(arena, lbl, c.text_secondary, 12.5)
-                };
-                let mut row = div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .justify_between()
-                    .gap(6.0)
-                    .px(9.0)
-                    .py(7.5)
-                    .rounded(t.radius.md)
-                    .hover_bg(c.hover)
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(set(27, 1, i))
-                    .children([
-                        text_no_wrap(arena, name_n),
-                        text_mono(arena, meta, c.text_muted, 10.0),
-                    ]);
-                if is_act {
-                    row = row.bg(c.elevated).border(1.0, c.border);
-                }
-                sec_kids.push(row.build(arena));
-            }
-            if show_sec && open_t > 0.85 {
-                sec_kids.push(build_sidebar_resize_handle(
-                    arena,
-                    t,
-                    SidebarSide::Left,
-                    eayui_core::Action::from_id(rs.action),
-                    rs.dragging,
-                ));
-            }
-            cols.push(
-                div()
-                    .col()
-                    .w(sec_w)
-                    .min_w(sec_w)
-                    .max_w(sec_w)
-                    .shrink_0()
-                    .clip()
-                    .opacity(open_t)
-                    .p(10.0)
-                    .gap(4.0)
-                    .bg(c.surface)
-                    .border_sides(BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border))
-                    .children(sec_kids)
-                    .build(arena),
-            );
-        }
-
-        // Column 3: Main workspace canvas
-        let hdr = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .gap(8.0)
-            .px(16.0)
-            .py(11.0)
-            .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border))
-            .children([
-                div()
-                    .row()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        icon_toggle_btn(
-                            arena,
-                            t,
-                            IconKind::PanelLeft,
-                            set(27, 2, usize::from(!list_open)),
-                        ),
-                        text(arena, domain.name, c.text_muted, 12.5),
-                        Icon::new(IconKind::ChevronRight)
-                            .size(12.0)
-                            .color(c.text_muted)
-                            .build(arena, t),
-                        text_semibold(arena, item_name, c.text, 13.0),
-                    ])
-                    .build(arena),
-                Badge::new(if show_sec {
-                    "56px + 216px"
-                } else {
-                    "56px Icon Only"
-                })
-                .tone(BadgeTone::Accent)
-                .build(arena, t),
-            ])
-            .build(arena);
-
-        let body = div()
-            .col()
-            .w_full()
-            .grow(1.0)
-            .gap(14.0)
-            .p(18.0)
-            .children([
-                div()
-                    .col()
-                    .w_full()
-                    .gap(6.0)
-                    .p(16.0)
-                    .rounded(t.radius.lg)
-                    .bg(c.surface)
-                    .border(1.0, c.border)
-                    .children([
-                        div()
-                            .row()
-                            .w_full()
-                            .items_center()
-                            .justify_between()
-                            .children([
-                                text_semibold(arena, item_name, c.text, 14.5),
-                                Badge::new(item_meta)
-                                    .tone(BadgeTone::Neutral)
-                                    .build(arena, t),
-                            ])
-                            .build(arena),
-                        text(arena, item_desc, c.text_muted, 12.5),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .gap(10.0)
-                    .children([
-                        mini_metric(arena, t, "Primary Rail", "56 px", "Domain icon switcher"),
-                        mini_metric(
-                            arena,
-                            t,
-                            "Secondary Rail",
-                            if show_sec { "216 px" } else { "0 px" },
-                            domain.name,
-                        ),
-                        mini_metric(arena, t, "Active Route", item_meta, item_name),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
-
-        cols.push(
-            div()
-                .col()
-                .grow(1.0)
-                .min_w(0.0)
-                .children([hdr, body])
-                .build(arena),
+        let shell = ui!(arena, t =>
+            Row(
+                w_full,
+                min_h: 420.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                clip,
+                children: [
+                    Column(
+                        w: 56.0,
+                        min_w: 56.0,
+                        max_w: 56.0,
+                        shrink_0,
+                        items_center,
+                        justify_between,
+                        py: 12.0,
+                        pr: 4.0,
+                        bg: c.elevated,
+                        border_sides: BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border),
+                        children: [
+                            Column(
+                                w_full,
+                                items_center,
+                                gap: 12.0,
+                                children: [
+                                    Row(
+                                        w: 34.0,
+                                        h: 34.0,
+                                        items_center,
+                                        justify_center,
+                                        rounded: t.radius.md,
+                                        bg: c.text,
+                                        child: Icon(IconKind::Zap, size: 15.0, color: c.canvas),
+                                    ),
+                                    Column(
+                                        w_full,
+                                        gap: 4.0,
+                                        children: [
+                                            // Column 1: Slim 56px primary domain icon rail
+                                            for (i, d) in DOMAINS.iter().enumerate() {
+                                                let active = i == dom_idx;
+                                                let ind_h = arena.animate_spring(
+                                                    0x4952_4443_1000 + i as u64,
+                                                    if active { 18.0 } else { 0.0 },
+                                                );
+                                                Row(
+                                                    w_full,
+                                                    items_center,
+                                                    gap: 5.0,
+                                                    children: [
+                                                        Container(
+                                                            w: 3.0,
+                                                            h: ind_h.max(0.0),
+                                                            rounded: 2.0,
+                                                            bg: c.accent,
+                                                        ),
+                                                        Row(
+                                                            w: 38.0,
+                                                            h: 38.0,
+                                                            items_center,
+                                                            justify_center,
+                                                            rounded: t.radius.md,
+                                                            hover_bg: c.hover,
+                                                            cursor: CursorStyle::Pointer,
+                                                            on_click: ask(27, 3, i),
+                                                            if active {
+                                                                bg: c.surface,
+                                                                border: (1.0, c.border_strong),
+                                                            },
+                                                            child: Icon(
+                                                                d.icon,
+                                                                size: 16.0,
+                                                                color: if active {
+                                                                    c.accent
+                                                                } else {
+                                                                    c.text_muted
+                                                                },
+                                                            ),
+                                                        ),
+                                                    ],
+                                                )
+                                            }
+                                        ],
+                                    ),
+                                ],
+                            ),
+                            Row(
+                                w: 32.0,
+                                h: 32.0,
+                                items_center,
+                                justify_center,
+                                rounded: t.radius.full,
+                                bg: c.surface,
+                                border: (1.0, c.border),
+                                child: Text("EK", color: c.text, size: 10.5, weight: SemiBold),
+                            ),
+                        ],
+                    ),
+                    if sec_w > 2.0 {
+                        Column(
+                            w: sec_w,
+                            min_w: sec_w,
+                            max_w: sec_w,
+                            shrink_0,
+                            clip,
+                            opacity: open_t,
+                            p: 10.0,
+                            gap: 4.0,
+                            bg: c.surface,
+                            border_sides: BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border),
+                            children: [
+                                Row(
+                                    w_full,
+                                    items_center,
+                                    justify_between,
+                                    px: 8.0,
+                                    pb: 10.0,
+                                    border_sides: BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border),
+                                    children: [
+                                        Text(
+                                            domain.name,
+                                            color: c.text,
+                                            size: 13.0,
+                                            weight: SemiBold,
+                                        ),
+                                        Badge(domain.badge, tone: BadgeTone::Neutral),
+                                    ],
+                                ),
+                                for (i, &(lbl, meta, _)) in domain.items.iter().enumerate() {
+                                    let is_act = i == item_idx;
+                                    let name_n = if is_act {
+                                        ui!(arena, t =>
+                                            Text(lbl, color: c.text, size: 12.5, weight: Medium)
+                                        )
+                                    } else {
+                                        ui!(arena, t =>
+                                            Text(lbl, color: c.text_secondary, size: 12.5)
+                                        )
+                                    };
+                                    Row(
+                                        w_full,
+                                        items_center,
+                                        justify_between,
+                                        gap: 6.0,
+                                        px: 9.0,
+                                        py: 7.5,
+                                        rounded: t.radius.md,
+                                        hover_bg: c.hover,
+                                        cursor: CursorStyle::Pointer,
+                                        on_click: set(27, 1, i),
+                                        if is_act {
+                                            bg: c.elevated,
+                                            border: (1.0, c.border),
+                                        },
+                                        children: [
+                                            text_no_wrap(arena, name_n),
+                                            Text(
+                                                meta,
+                                                color: c.text_muted,
+                                                size: 10.0,
+                                                family: Mono,
+                                            ),
+                                        ],
+                                    )
+                                }
+                                if show_sec && open_t > 0.85 {
+                                    build_sidebar_resize_handle(
+                                        arena,
+                                        t,
+                                        SidebarSide::Left,
+                                        eayui_core::Action::from_id(rs.action),
+                                        rs.dragging,
+                                    )
+                                }
+                            ],
+                        )
+                    }
+                    Column(
+                        grow: 1.0,
+                        min_w: 0.0,
+                        children: [
+                            // Column 3: Main workspace canvas
+                            Row(
+                                wrap,
+                                w_full,
+                                items_center,
+                                justify_between,
+                                gap: 8.0,
+                                px: 16.0,
+                                py: 11.0,
+                                border_sides: BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border),
+                                children: [
+                                    Row(
+                                        items_center,
+                                        gap: 8.0,
+                                        children: [
+                                            icon_toggle_btn(
+                                                arena,
+                                                t,
+                                                IconKind::PanelLeft,
+                                                set(27, 2, usize::from(!list_open)),
+                                            ),
+                                            Text(domain.name, color: c.text_muted, size: 12.5),
+                                            Icon(
+                                                IconKind::ChevronRight,
+                                                size: 12.0,
+                                                color: c.text_muted,
+                                            ),
+                                            Text(
+                                                item_name,
+                                                color: c.text,
+                                                size: 13.0,
+                                                weight: SemiBold,
+                                            ),
+                                        ],
+                                    ),
+                                    Badge(
+                                        if show_sec { "56px + 216px" } else { "56px Icon Only" },
+                                        tone: BadgeTone::Accent,
+                                    ),
+                                ],
+                            ),
+                            Column(
+                                w_full,
+                                grow: 1.0,
+                                gap: 14.0,
+                                p: 18.0,
+                                children: [
+                                    Column(
+                                        w_full,
+                                        gap: 6.0,
+                                        p: 16.0,
+                                        rounded: t.radius.lg,
+                                        bg: c.surface,
+                                        border: (1.0, c.border),
+                                        children: [
+                                            Row(
+                                                w_full,
+                                                items_center,
+                                                justify_between,
+                                                children: [
+                                                    Text(
+                                                        item_name,
+                                                        color: c.text,
+                                                        size: 14.5,
+                                                        weight: SemiBold,
+                                                    ),
+                                                    Badge(item_meta, tone: BadgeTone::Neutral),
+                                                ],
+                                            ),
+                                            Text(item_desc, color: c.text_muted, size: 12.5),
+                                        ],
+                                    ),
+                                    Row(
+                                        wrap,
+                                        w_full,
+                                        gap: 10.0,
+                                        children: [
+                                            mini_metric(
+                                                arena,
+                                                t,
+                                                "Primary Rail",
+                                                "56 px",
+                                                "Domain icon switcher",
+                                            ),
+                                            mini_metric(
+                                                arena,
+                                                t,
+                                                "Secondary Rail",
+                                                if show_sec { "216 px" } else { "0 px" },
+                                                domain.name,
+                                            ),
+                                            mini_metric(
+                                                arena,
+                                                t,
+                                                "Active Route",
+                                                item_meta,
+                                                item_name,
+                                            ),
+                                        ],
+                                    ),
+                                ],
+                            ),
+                        ],
+                    ),
+                ],
+            )
         );
-
-        let shell = div()
-            .row()
-            .w_full()
-            .min_h(420.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .clip()
-            .children(cols)
-            .build(arena);
 
         self.block_frame(
             arena,

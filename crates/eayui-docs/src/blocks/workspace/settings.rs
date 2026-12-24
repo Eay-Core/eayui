@@ -37,33 +37,20 @@ impl DocsApp {
         let wide = preview_w >= 640.0;
 
         let tab = pick(arena, 4, 0, 4, 0);
-        let profile_phone = PhoneInput::new("4158890123", country)
-            .label("On-Call Escalation Phone")
-            .on_toggle_dropdown(set(4, 6, (country + 1) % 5))
-            .build(arena, t);
-        let accent_picker = ColorPicker::new(
-            [
-                ColorSwatch::new("Indigo", Rgba::rgba8(99, 102, 241, 255)),
-                ColorSwatch::new("Emerald", Rgba::rgba8(16, 185, 129, 255)),
-                ColorSwatch::new("Amber", Rgba::rgba8(245, 158, 11, 255)),
-                ColorSwatch::new("Rose", Rgba::rgba8(244, 63, 94, 255)),
-            ],
-            accent,
-            set_each(4, 4),
-        )
-        .label("Workspace Accent Token")
-        .build(arena, t);
         let side_or_tabs = ui!(arena, t =>
             if wide {
                 Sidebar(
                     [SidebarGroup::new(
                         "Workspace Settings",
                         [
-                            SidebarItem::new("Profile", tab == 0, set(4, 0, 0)).icon(IconKind::Star),
+                            SidebarItem::new("Profile", tab == 0, set(4, 0, 0))
+                                .icon(IconKind::Star),
                             SidebarItem::new("GPU & Display", tab == 1, set(4, 0, 1))
                                 .icon(IconKind::Settings),
-                            SidebarItem::new("Shortcuts", tab == 2, set(4, 0, 2)).icon(IconKind::Command),
-                            SidebarItem::new("Notifications", tab == 3, set(4, 0, 3)).icon(IconKind::Info),
+                            SidebarItem::new("Shortcuts", tab == 2, set(4, 0, 2))
+                                .icon(IconKind::Command),
+                            SidebarItem::new("Notifications", tab == 3, set(4, 0, 3))
+                                .icon(IconKind::Info),
                         ],
                     )],
                     id: 504,
@@ -78,10 +65,16 @@ impl DocsApp {
                     w_full,
                     gap: 6.0,
                     children: [
-                        for (i, lbl) in ["Profile", "GPU & Display", "Shortcuts", "Notifications"].into_iter().enumerate() {
+                        for (i, lbl) in ["Profile", "GPU & Display", "Shortcuts", "Notifications"]
+                            .into_iter()
+                            .enumerate() {
                             Button(
                                 lbl,
-                                variant: if tab == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
+                                variant: if tab == i {
+                                    ButtonVariant::Primary
+                                } else {
+                                    ButtonVariant::Outline
+                                },
                                 size: ControlSize::Sm,
                                 on_click: set(4, 0, i),
                             )
@@ -108,22 +101,44 @@ impl DocsApp {
                                 items_center,
                                 gap: 12.0,
                                 children: [
-                                    Avatar("Ada Lovelace", size: ControlSize::Lg, status: AvatarStatus::Online),
+                                    Avatar(
+                                        "Ada Lovelace",
+                                        size: ControlSize::Lg,
+                                        status: AvatarStatus::Online,
+                                    ),
                                     Column(
                                         gap: 2.0,
                                         children: [
-                                            Text("Ada Lovelace", size: t.type_scale.small, weight: Medium),
-                                            Text("@ada-core • Enterprise Seat", color: c.text_muted, size: 11.0, family: Mono),
+                                            Text(
+                                                "Ada Lovelace",
+                                                size: t.type_scale.small,
+                                                weight: Medium,
+                                            ),
+                                            Text(
+                                                "@ada-core • Enterprise Seat",
+                                                color: c.text_muted,
+                                                size: 11.0,
+                                                family: Mono,
+                                            ),
                                         ],
                                     ),
                                 ],
                             ),
                             FormField("Display Name", TextInput("Ada Lovelace")),
                             FormField("Workspace URL", TextInput("eay.core/meridian")),
-                            profile_phone,
+                            PhoneInput(
+                                "4158890123",
+                                country,
+                                label: "On-Call Escalation Phone",
+                                on_toggle_dropdown: set(4, 6, (country + 1) % 5),
+                            ),
                         }
                         1 => {
-                            Text("GPU Renderer & Presentation", size: t.type_scale.label, weight: SemiBold),
+                            Text(
+                                "GPU Renderer & Presentation",
+                                size: t.type_scale.label,
+                                weight: SemiBold,
+                            ),
                             Text(
                                 "Control VSync pacing, workspace accent token, and graphics API.",
                                 color: c.text_muted,
@@ -140,9 +155,24 @@ impl DocsApp {
                                 on_click: toggle(4, 1),
                             ),
                             Separator::horizontal(),
-                            accent_picker,
+                            ColorPicker(
+                                [
+                                    ColorSwatch::new("Indigo", Rgba::rgba8(99, 102, 241, 255)),
+                                    ColorSwatch::new("Emerald", Rgba::rgba8(16, 185, 129, 255)),
+                                    ColorSwatch::new("Amber", Rgba::rgba8(245, 158, 11, 255)),
+                                    ColorSwatch::new("Rose", Rgba::rgba8(244, 63, 94, 255)),
+                                ],
+                                accent,
+                                set_each(4, 4),
+                                label: "Workspace Accent Token",
+                            ),
                             Separator::horizontal(),
-                            Text("Graphics Backend", color: c.text_secondary, size: t.type_scale.small, weight: Medium),
+                            Text(
+                                "Graphics Backend",
+                                color: c.text_secondary,
+                                size: t.type_scale.small,
+                                weight: Medium,
+                            ),
                             RadioGroup(
                                 [
                                     RadioItem::new("Metal (macOS)", set(4, 2, 0)),
@@ -150,7 +180,11 @@ impl DocsApp {
                                     RadioItem::new("WebGPU / WebGL2", set(4, 2, 2)),
                                 ],
                                 Some(backend),
-                                orientation: if wide { RadioOrientation::Horizontal } else { RadioOrientation::Vertical },
+                                orientation: if wide {
+                                    RadioOrientation::Horizontal
+                                } else {
+                                    RadioOrientation::Vertical
+                                },
                                 size: ControlSize::Sm,
                             ),
                         }
@@ -176,22 +210,45 @@ impl DocsApp {
                                     bg: c.elevated,
                                     rounded: t.radius.md,
                                     children: [
-                                        Text(desc, color: c.text_secondary, size: t.type_scale.small),
-                                        Row(gap: 4.0, children: [for k in keys { Kbd(*k) }]),
+                                        Text(
+                                            desc,
+                                            color: c.text_secondary,
+                                            size: t.type_scale.small,
+                                        ),
+                                        Row(
+                                            gap: 4.0,
+                                            children: [
+                                                for k in keys {
+                                                    Kbd(*k)
+                                                }
+                                            ],
+                                        ),
                                     ],
                                 )
                             }
                         }
                         _ => {
-                            Text("Alerts & Notifications", size: t.type_scale.label, weight: SemiBold),
+                            Text(
+                                "Alerts & Notifications",
+                                size: t.type_scale.label,
+                                weight: SemiBold,
+                            ),
                             for (i, (ttl, desc)) in [
-                                ("Production deployment alerts", "Instant banner on new WASM/native releases"),
-                                ("Security & new session logins", "Notify when a new hardware passkey connects"),
-                                ("Weekly telemetry digest", "Automated summary every Monday at 09:00 UTC"),
+                                (
+                                    "Production deployment alerts",
+                                    "Instant banner on new WASM/native releases",
+                                ),
+                                (
+                                    "Security & new session logins",
+                                    "Notify when a new hardware passkey connects",
+                                ),
+                                (
+                                    "Weekly telemetry digest",
+                                    "Automated summary every Monday at 09:00 UTC",
+                                ),
                             ]
                             .into_iter()
-                            .enumerate()
-                            {
+                            .enumerate() {
                                 Switch(
                                     ttl,
                                     alerts[i],
@@ -205,11 +262,6 @@ impl DocsApp {
                 ],
             )
         );
-        let tab_body = AnimatedSwitcher::new(0x5E77_5001, tab as u64, tab_body_raw)
-            .preset(AnimatePreset::SlideUp)
-            .distance(8.0)
-            .motion(t.motion)
-            .build(arena);
 
         let right_panel = ui!(arena, t =>
             Column(
@@ -217,7 +269,14 @@ impl DocsApp {
                 gap: 12.0,
                 p: 20.0,
                 children: [
-                    tab_body,
+                    AnimatedSwitcher(
+                        0x5E77_5001,
+                        tab as u64,
+                        tab_body_raw,
+                        preset: AnimatePreset::SlideUp,
+                        distance: 8.0,
+                        motion: t.motion,
+                    ),
                     Separator::horizontal(),
                     Row(
                         wrap,

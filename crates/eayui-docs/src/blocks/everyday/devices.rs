@@ -4,7 +4,7 @@ use super::carousel::clock;
 use super::device_screens::{lamps, player};
 use super::*;
 use eayui_components::{
-    AnimatePreset, AnimatedSwitcher, DeviceFinish, DeviceKind, DeviceMockup, DeviceTilt, Switch,
+    AnimatePreset, AnimatedSwitcher, DeviceFinish, DeviceKind, DeviceMockup, DeviceTilt, Switch, ui,
 };
 
 pub(super) const FAMILY: Family = &[
@@ -78,33 +78,30 @@ pub(super) fn wall(
     let [floor, top, one, two] = MOODS[mood % MOODS.len()].map(Rgba::hex);
     let light = |arena: &mut UiArena, center: [f32; 2], color: Rgba| {
         let glow = Gradient::radial_at(center, 0.55, color.with_alpha(0.5), color.with_alpha(0.0));
-        div()
-            .absolute()
-            .inset_all(0.0)
-            .bg_gradient(glow)
-            .build(arena)
+        ui!(arena, cx.t => Container(absolute, inset_all: 0.0, bg_gradient: glow))
     };
-    let one = light(arena, [0.2, 0.25], one);
-    let two = light(arena, [0.82, 0.7], two);
-    let inner = div()
-        .col()
-        .w_full()
-        .min_h(height)
-        .items_center()
-        .justify_center()
-        .gap(18.0)
-        .px(if cx.narrow() { 8.0 } else { 24.0 })
-        .py(24.0)
-        .children(kids)
-        .build(arena);
-    div()
-        .col()
-        .w_full()
-        .rounded(cx.t.radius.lg)
-        .clip()
-        .bg_gradient(Gradient::linear_stops(180.0, &[top, floor]))
-        .children([one, two, inner])
-        .build(arena)
+    ui!(arena, cx.t =>
+        Column(
+            w_full,
+            rounded: cx.t.radius.lg,
+            clip,
+            bg_gradient: Gradient::linear_stops(180.0, &[top, floor]),
+            children: [
+                light(arena, [0.2, 0.25], one),
+                light(arena, [0.82, 0.7], two),
+                Column(
+                    w_full,
+                    min_h: height,
+                    items_center,
+                    justify_center,
+                    gap: 18.0,
+                    px: if cx.narrow() { 8.0 } else { 24.0 },
+                    py: 24.0,
+                    children: [..kids],
+                ),
+            ],
+        )
+    )
 }
 
 /// Round colour buttons for `slot`.
@@ -116,23 +113,31 @@ pub(super) fn swatches<'a>(
     colors: impl Iterator<Item = (&'a str, u32)>,
 ) -> NodeId {
     let c = &cx.t.colors;
-    let dots = colors
-        .enumerate()
-        .map(|(k, (name, hex))| {
-            let dot = div().w(20.0).h(20.0).rounded(10.0).bg(Rgba::hex(hex));
-            let dot = dot.border(1.0, c.border).build(arena);
-            div()
-                .p(3.0)
-                .rounded(15.0)
-                .border(2.0, c.text.with_alpha(f32::from(k == now)))
-                .cursor(CursorStyle::Pointer)
-                .on_click(set(cx.i, slot, k))
-                .accessible(Accessible::new(AccessRole::Button, name).selected(k == now))
-                .child(dot)
-                .build(arena)
-        })
-        .collect();
-    group(arena, 2.0, dots)
+    ui!(arena, cx.t =>
+        Row(
+            items_center,
+            gap: 2.0,
+            children: [
+                for (k, (name, hex)) in colors.enumerate() {
+                    Container(
+                        p: 3.0,
+                        rounded: 15.0,
+                        border: (2.0, c.text.with_alpha(f32::from(k == now))),
+                        cursor: CursorStyle::Pointer,
+                        on_click: set(cx.i, slot, k),
+                        accessible: Accessible::new(AccessRole::Button, name).selected(k == now),
+                        child: Container(
+                            w: 20.0,
+                            h: 20.0,
+                            rounded: 10.0,
+                            bg: Rgba::hex(hex),
+                            border: (1.0, c.border),
+                        ),
+                    )
+                }
+            ],
+        )
+    )
 }
 
 pub(super) fn finishes(arena: &mut UiArena, cx: &Cx, slot: u64, now: usize) -> NodeId {
@@ -153,10 +158,19 @@ pub(super) fn chips(
     labels: &[&str],
 ) -> NodeId {
     let kids = labels.iter().enumerate();
-    let kids = kids
-        .map(|(k, s)| chip(arena, cx.t, s, k == now, set(cx.i, slot, k)))
-        .collect();
-    wrapped(arena, 6.0, kids)
+    ui!(arena, cx.t =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            gap: 6.0,
+            children: [
+                for (k, s) in kids {
+                    chip(arena, cx.t, s, k == now, set(cx.i, slot, k))
+                }
+            ],
+        )
+    )
 }
 
 /// A drawing of `(width, height)` scaled to `k`, taking only the room it then needs.
@@ -167,20 +181,21 @@ pub(super) fn scaled(
     kids: Vec<NodeId>,
 ) -> NodeId {
     let (w, h) = (width * k, height * k);
-    let drawing = div()
-        .absolute()
-        .inset(
-            Some((h - height) * 0.5),
-            None,
-            None,
-            Some((w - width) * 0.5),
+    ui!(arena =>
+        Container(
+            w: w,
+            h: h,
+            shrink_0,
+            child: Container(
+                absolute,
+                inset: (Some((h - height) * 0.5), None, None, Some((w - width) * 0.5)),
+                w: width,
+                h: height,
+                scale: k,
+                children: [..kids],
+            ),
         )
-        .w(width)
-        .h(height)
-        .scale(k)
-        .children(kids)
-        .build(arena);
-    div().w(w).h(h).shrink_0().child(drawing).build(arena)
+    )
 }
 
 /// Width of the app on a device, and the size of the device in a studio `w` px wide.
@@ -228,20 +243,26 @@ fn studio(arena: &mut UiArena, cx: &Cx) -> NodeId {
 
     let closed = kind == DeviceKind::Foldable && folded;
     let app = lamps(arena, cx, if closed { 288.0 } else { page_w }, kind);
-    let device = DeviceMockup::new(kind, app)
-        .id(key(cx.i, 20))
-        .screen_width(page_w)
-        .finish(finish(metal))
-        .tilt(TILTS[tilt])
-        .landscape(landscape)
-        .folded(folded)
-        .show_reflection(shine)
-        .scale(scale)
-        .build(arena, t);
-    let device = AnimatedSwitcher::new(key(cx.i, 21), k as u64 + 1, device)
-        .preset(AnimatePreset::Scale)
-        .motion(t.motion)
-        .build(arena);
+    let device = ui!(arena, t =>
+        AnimatedSwitcher(
+            key(cx.i, 21),
+            k as u64 + 1,
+            DeviceMockup(
+                kind,
+                app,
+                id: key(cx.i, 20),
+                screen_width: page_w,
+                finish: finish(metal),
+                tilt: TILTS[tilt],
+                landscape: landscape,
+                folded: folded,
+                show_reflection: shine,
+                scale: scale,
+            ),
+            preset: AnimatePreset::Scale,
+            motion: t.motion,
+        )
+    );
     let stage = wall(
         arena,
         cx,
@@ -252,23 +273,47 @@ fn studio(arena: &mut UiArena, cx: &Cx) -> NodeId {
 
     let kinds = DeviceKind::ALL.map(DeviceKind::label);
     let kinds = chips(arena, cx, 0, k, &kinds);
-    let metals = finishes(arena, cx, 1, metal);
     let tilts = TILTS.map(DeviceTilt::label);
     let tilts = tilts.iter().enumerate();
-    let mut tools = vec![metals];
-    tools.extend(tilts.map(|(n, s)| chip(arena, t, s, n == tilt, set(cx.i, 2, n))));
     let shine = Switch::new("Reflection", shine).on_click(toggle(cx.i, 4));
-    tools.push(shine.build(arena, t));
-    if turns {
-        let act = button(arena, t, "Turn it", ButtonVariant::Outline, toggle(cx.i, 3));
-        tools.push(act);
-    }
-    if kind == DeviceKind::Foldable {
-        let label = if folded { "Open it" } else { "Close it" };
-        let act = button(arena, t, label, ButtonVariant::Outline, toggle(cx.i, 5));
-        tools.push(act);
-    }
-    let tools = wrapped(arena, 8.0, tools);
+    let tools = ui!(arena, t =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            gap: 8.0,
+            children: [
+                finishes(arena, cx, 1, metal),
+                for (n, s) in tilts {
+                    chip(arena, t, s, n == tilt, set(cx.i, 2, n))
+                }
+                shine,
+                if turns {
+                    let act = ui!(arena, t =>
+                        Button(
+                            "Turn it",
+                            variant: ButtonVariant::Outline,
+                            size: ButtonSize::Sm,
+                            on_click: toggle(cx.i, 3),
+                        )
+                    );
+                    act
+                }
+                if kind == DeviceKind::Foldable {
+                    let label = if folded { "Open it" } else { "Close it" };
+                    let act = ui!(arena, t =>
+                        Button(
+                            label,
+                            variant: ButtonVariant::Outline,
+                            size: ButtonSize::Sm,
+                            on_click: toggle(cx.i, 5),
+                        )
+                    );
+                    act
+                }
+            ],
+        )
+    );
     page(arena, cx, vec![kinds, stage, tools])
 }
 
@@ -320,20 +365,23 @@ fn every_screen(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let mut kids = Vec::new();
     for (n, (kind, tilt, scale, page_w, (x, y))) in spots.into_iter().enumerate() {
         let app = lamps(arena, cx, page_w, kind);
-        let device = DeviceMockup::new(kind, app)
-            .id(key(cx.i, 20 + n as u64))
-            .screen_width(page_w)
-            .finish(finish(metal))
-            .tilt(tilt)
-            .scale(scale)
-            .build(arena, cx.t);
-        let spot = div()
-            .absolute()
-            .inset(Some(y), None, None, Some(x))
-            // Texts of one level are painted last, so each device needs its own.
-            .z_index(n as i32 + 1)
-            .child(device);
-        kids.push(spot.build(arena));
+        kids.push(ui!(arena, cx.t =>
+            Container(
+                absolute,
+                inset: (Some(y), None, None, Some(x)),
+                // Texts of one level are painted last, so each device needs its own.
+                z_index: n as i32 + 1,
+                child: DeviceMockup(
+                    kind,
+                    app,
+                    id: key(cx.i, 20 + n as u64),
+                    screen_width: page_w,
+                    finish: finish(metal),
+                    tilt: tilt,
+                    scale: scale,
+                ),
+            )
+        ));
     }
     let room = cx.w - if cx.narrow() { 48.0 } else { 104.0 };
     let drawing = scaled(arena, sheet, (room / sheet.0).min(1.0), kids);
@@ -346,13 +394,20 @@ fn every_screen(arena: &mut UiArena, cx: &Cx) -> NodeId {
         "Tap a lamp on any device, or pick a scene",
         21.0,
     );
-    let mut tools: Vec<NodeId> = SCENES
-        .iter()
-        .enumerate()
-        .map(|(k, (s, mask))| chip(arena, cx.t, s, *mask == lit, set(cx.i, 2, k + 1)))
-        .collect();
-    tools.push(finishes(arena, cx, 1, metal));
-    let tools = wrapped(arena, 8.0, tools);
+    let tools = ui!(arena, cx.t =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            gap: 8.0,
+            children: [
+                for (k, (s, mask)) in SCENES.iter().enumerate() {
+                    chip(arena, cx.t, s, *mask == lit, set(cx.i, 2, k + 1))
+                }
+                finishes(arena, cx, 1, metal),
+            ],
+        )
+    );
     page(arena, cx, vec![title, stage, tools])
 }
 
@@ -372,38 +427,38 @@ fn side_by_side(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (_, left, right) = ANGLES[angle];
     let room = cx.w - if cx.narrow() { 48.0 } else { 104.0 };
     let scale = (room / if cx.narrow() { 312.0 } else { 700.0 }).min(0.92);
-    let mut phones = Vec::new();
-    for (n, (kind, tilt, metal)) in [
-        (DeviceKind::Iphone, left, 3),
-        (DeviceKind::Android, right, 1),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let app = if view == 0 {
-            player(arena, cx, at)
-        } else {
-            lamps(arena, cx, 340.0, kind)
-        };
-        phones.push(
-            DeviceMockup::new(kind, app)
-                .id(key(cx.i, 20 + n as u64))
-                .screen_width(340.0)
-                .finish(finish(metal))
-                .tilt(tilt)
-                .scale(scale)
-                .build(arena, cx.t),
-        );
-    }
-    let duo = div()
-        .row()
-        .wrap()
-        .w_full()
-        .items_center()
-        .justify_center()
-        .gap(20.0)
-        .children(phones)
-        .build(arena);
+    let duo = ui!(arena, cx.t =>
+        Row(
+            wrap,
+            w_full,
+            items_center,
+            justify_center,
+            gap: 20.0,
+            children: [
+                for (n, (kind, tilt, metal)) in [
+                    (DeviceKind::Iphone, left, 3),
+                    (DeviceKind::Android, right, 1),
+                ]
+                .into_iter()
+                .enumerate() {
+                    let app = if view == 0 {
+                        player(arena, cx, at)
+                    } else {
+                        lamps(arena, cx, 340.0, kind)
+                    };
+                    DeviceMockup(
+                        kind,
+                        app,
+                        id: key(cx.i, 20 + n as u64),
+                        screen_width: 340.0,
+                        finish: finish(metal),
+                        tilt: tilt,
+                        scale: scale,
+                    )
+                }
+            ],
+        )
+    );
     let stage = wall(arena, cx, 0, 0.0, vec![duo]);
     let angles = ANGLES.map(|a| a.0);
     let angles = chips(arena, cx, 0, angle, &angles);

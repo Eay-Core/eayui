@@ -139,11 +139,17 @@ pub(super) fn pick_arms(text: &str, on: &str, hit: &dyn Fn(&str) -> bool) -> Str
             }
             end += line.len();
         }
-        let Some(arm) = arm(&text[body_at..end], pad + 4, hit) else {
+        let Some(mut arm) = arm(&text[body_at..end], pad + 4, hit) else {
             from = body_at;
             continue;
         };
-        text.replace_range(at..(end + close.len()).min(text.len()), &arm);
+        let end = (end + close.len()).min(text.len());
+        // In a list, a `match` needs no comma before the next item, but a widget does.
+        let next = text[end..].trim_start().chars().next();
+        if !arm.ends_with('}') && next.is_some_and(|c| !")]},;.?".contains(c)) {
+            arm.push(',');
+        }
+        text.replace_range(at..end, &arm);
         from = at;
     }
     text

@@ -2,6 +2,7 @@
 
 use super::*;
 use eayui_components::Confetti;
+use eayui_components::ui;
 
 pub(super) const FAMILY: Family = &[
     (
@@ -47,97 +48,140 @@ fn paid(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let mut kids = Vec::new();
     let grown = arena.animate_spring(key(cx.i, 8), f32::from(done)).max(0.0);
     if done {
-        let tick = Icon::new(IconKind::Check)
-            .size(30.0 * grown.min(1.2))
-            .color(Rgba::hex(0xFFFFFF))
-            .build(arena, t);
         let side = 64.0 * (0.7 + 0.3 * grown);
-        let tick = div()
-            .row()
-            .w(side)
-            .h(side)
-            .items_center()
-            .justify_center()
-            .rounded(side / 2.0)
-            .bg(c.success)
-            .child(tick)
-            .build(arena);
-        let tick = div()
-            .row()
-            .w(64.0)
-            .h(64.0)
-            .items_center()
-            .justify_center()
-            .child(tick)
-            .build(arena);
+        let tick = ui!(arena, t =>
+            Row(
+                w: 64.0,
+                h: 64.0,
+                items_center,
+                justify_center,
+                child: Row(
+                    w: side,
+                    h: side,
+                    items_center,
+                    justify_center,
+                    rounded: side / 2.0,
+                    bg: c.success,
+                    child: Icon(
+                        IconKind::Check,
+                        size: 30.0 * grown.min(1.2),
+                        color: Rgba::hex(0xFFFFFF),
+                    ),
+                ),
+            )
+        );
         kids.push(tick);
-        kids.push(text_semibold(arena, "Thank you, it is paid", c.text, 21.0));
-        kids.push(muted(arena, t, "We sent the receipt to nora@mail.com"));
+        kids.push(ui!(arena, t =>
+            Text("Thank you, it is paid", color: c.text, size: 21.0, weight: SemiBold)
+        ));
+        kids.push(ui!(arena, t =>
+            Text("We sent the receipt to nora@mail.com", color: c.text_muted, size: 12.0)
+        ));
     } else {
         kids.push(tile(arena, t, IconKind::CreditCard, c.accent, 64.0));
-        kids.push(text_semibold(arena, "Ready to pay", c.text, 21.0));
-        kids.push(muted(arena, t, "Card ending in 4242"));
+        kids.push(ui!(arena, t =>
+            Text("Ready to pay", color: c.text, size: 21.0, weight: SemiBold)
+        ));
+        kids.push(ui!(arena, t => Text("Card ending in 4242", color: c.text_muted, size: 12.0)));
     }
     let paper = taps.div_ceil(2) as u64;
-    kids[0] = Confetti::new(key(cx.i, 9), paper, kids[0]).build(arena, t);
-    let head = div()
-        .col()
-        .w_full()
-        .items_center()
-        .gap(8.0)
-        .children(kids)
-        .build(arena);
-    let mut lines = Vec::new();
-    for (name, cents) in BASKET {
-        let name = text(arena, name, c.text_secondary, 13.0);
-        let sum = mono(arena, t, money(cents));
-        lines.push(spread(arena, vec![name, sum]));
-    }
-    lines.push(rule(arena, t));
-    let name = text_semibold(arena, "Total", c.text, 14.0);
-    let sum = text_semibold(arena, money(total), c.text, 16.0);
-    lines.push(spread(arena, vec![name, sum]));
-    let receipt = div()
-        .col()
-        .w_full()
-        .p(16.0)
-        .gap(11.0)
-        .rounded(t.radius.md)
-        .bg(c.elevated.with_alpha(0.6))
-        .children(lines)
-        .build(arena);
-    let act = if done {
-        let again = button(arena, t, "Pay again", ButtonVariant::Ghost, next);
-        let track = if flag(arena, cx.i, 2, false) {
-            "Leaves at 14:05"
-        } else {
-            "When does it leave?"
-        };
-        let track = button(arena, t, track, ButtonVariant::Primary, toggle(cx.i, 2));
-        spread(arena, vec![again, track])
-    } else {
-        Button::new(format!("Pay {}", money(total)))
-            .full_width(true)
-            .on_click(next)
-            .build(arena, t)
-    };
-    let card = panel(arena, t, 20.0, vec![head, receipt, act]);
+    kids[0] = ui!(arena, t => Confetti(key(cx.i, 9), paper, kids[0]));
+    let card = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 20.0,
+            rounded: t.radius.lg,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Column(w_full, items_center, gap: 8.0, children: [..kids]),
+                Column(
+                    w_full,
+                    p: 16.0,
+                    gap: 11.0,
+                    rounded: t.radius.md,
+                    bg: c.elevated.with_alpha(0.6),
+                    children: [
+                        for (name, cents) in BASKET {
+                            Row(
+                                w_full,
+                                items_center,
+                                justify_between,
+                                gap: 12.0,
+                                children: [
+                                    Text(name, color: c.text_secondary, size: 13.0),
+                                    Text(
+                                        money(cents),
+                                        color: c.text_muted,
+                                        size: 11.0,
+                                        family: Mono,
+                                        no_wrap,
+                                    ),
+                                ],
+                            )
+                        }
+                        rule(arena, t),
+                        Row(
+                            w_full,
+                            items_center,
+                            justify_between,
+                            gap: 12.0,
+                            children: [
+                                Text("Total", color: c.text, size: 14.0, weight: SemiBold),
+                                Text(money(total), color: c.text, size: 16.0, weight: SemiBold),
+                            ],
+                        ),
+                    ],
+                ),
+                if done {
+                    let track = if flag(arena, cx.i, 2, false) {
+                        "Leaves at 14:05"
+                    } else {
+                        "When does it leave?"
+                    };
+                    Row(
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: 12.0,
+                        children: [
+                            Button(
+                                "Pay again",
+                                variant: ButtonVariant::Ghost,
+                                size: ButtonSize::Sm,
+                                on_click: next,
+                            ),
+                            Button(
+                                track,
+                                variant: ButtonVariant::Primary,
+                                size: ButtonSize::Sm,
+                                on_click: toggle(cx.i, 2),
+                            ),
+                        ],
+                    )
+                } else {
+                    Button(format!("Pay {}", money(total)), full_width: true, on_click: next)
+                }
+            ],
+        )
+    );
     over_page(arena, cx, 400.0, card)
 }
 
 fn fact(arena: &mut UiArena, t: &EayTheme, name: &str, value: &str) -> NodeId {
-    let kids = [
-        text(arena, name, t.colors.text_muted, 11.0),
-        text_semibold(arena, value, t.colors.text, 15.0),
-    ];
-    div()
-        .col()
-        .grow(1.0)
-        .basis_0()
-        .min_w(0.0)
-        .gap(3.0)
-        .children(kids)
-        .build(arena)
+    ui!(arena, t =>
+        Column(
+            grow: 1.0,
+            basis_0,
+            min_w: 0.0,
+            gap: 3.0,
+            children: [
+                Text(name, color: t.colors.text_muted, size: 11.0),
+                Text(value, color: t.colors.text, size: 15.0, weight: SemiBold),
+            ],
+        )
+    )
 }
 
 fn ticket(arena: &mut UiArena, cx: &Cx) -> NodeId {
@@ -148,140 +192,207 @@ fn ticket(arena: &mut UiArena, cx: &Cx) -> NodeId {
     arena.copy_on_action(share.id(), "https://example.com/tickets/4711-2094-5538");
     let back = c.elevated.with_alpha(0.45);
 
-    let view = scenery(arena, 6, 130.0, 0.0);
-    let stage_of = [
-        text(arena, "Open air, gates at 19:00", Rgba::hex(0xE8E8EE), 12.0),
-        text_semibold(arena, "Marta & the Tides", Rgba::hex(0xFFFFFF), 22.0),
-    ];
-    let stage_of = div()
-        .col()
-        .absolute()
-        .inset(None, None, Some(14.0), Some(18.0))
-        .gap(2.0)
-        .children(stage_of)
-        .build(arena);
-    let view = div().w_full().children([view, stage_of]).build(arena);
-    let first = vec![
-        fact(arena, t, "Date", "Sat 14 June"),
-        fact(arena, t, "Time", "20:30"),
-    ];
-    let second = vec![
-        fact(arena, t, "Place", "Harbour Stage"),
-        fact(arena, t, "Seats", "Row C, 11 and 12"),
-    ];
-    let facts = [row(arena, 12.0, first), row(arena, 12.0, second)];
-    let facts = div()
-        .col()
-        .w_full()
-        .p(18.0)
-        .gap(16.0)
-        .children(facts)
-        .build(arena);
-
     // The tear line: two bites out of the edges and a row of dashes.
     let bite = |arena: &mut UiArena, left: Option<f32>, right: Option<f32>| {
-        div()
-            .absolute()
-            .inset(Some(0.0), right, None, left)
-            .w(20.0)
-            .h(20.0)
-            .rounded(10.0)
-            .bg(c.canvas.lerp(c.elevated, back.a))
-            .border(1.0, c.border)
-            .build(arena)
+        ui!(arena, t =>
+            Container(
+                absolute,
+                inset: (Some(0.0), right, None, left),
+                w: 20.0,
+                h: 20.0,
+                rounded: 10.0,
+                bg: c.canvas.lerp(c.elevated, back.a),
+                border: (1.0, c.border),
+            )
+        )
     };
-    let dashes = (0..22)
-        .map(|_| div().grow(1.0).h(1.5).bg(c.border_strong).build(arena))
-        .collect();
-    let dashes = row(arena, 6.0, dashes);
-    let dashes = div()
-        .row()
-        .w_full()
-        .h(20.0)
-        .items_center()
-        .px(18.0)
-        .child(dashes)
-        .build(arena);
-    let bites = [
-        dashes,
-        bite(arena, Some(-11.0), None),
-        bite(arena, None, Some(-11.0)),
-    ];
-    let tear = div().w_full().h(20.0).children(bites).build(arena);
 
     // Bars whose widths follow the digits of the number.
     let number = "4711 2094 5538";
-    let bars = number
-        .bytes()
-        .chain(number.bytes().rev())
-        .filter(u8::is_ascii_digit)
-        .flat_map(|d| {
-            [
-                (1.0 + f32::from(d % 4), true),
-                (1.0 + f32::from(d % 3), false),
-            ]
-        })
-        .map(|(w, ink)| {
-            let color = c.text.with_alpha(if ink { 1.0 } else { 0.0 });
-            div().w(w).h(46.0).bg(color).build(arena)
-        })
-        .collect();
-    let bars = group(arena, 0.0, bars);
-    let number = mono(arena, t, number);
-    let stub = div()
-        .col()
-        .w_full()
-        .items_center()
-        .p(16.0)
-        .gap(8.0)
-        .children([bars, number])
-        .build(arena);
-    let ticket = div()
-        .col()
-        .w_full()
-        .rounded(18.0)
-        .clip()
-        .bg(c.surface)
-        .border(1.0, c.border)
-        .children([view, facts, tear, stub])
-        .build(arena);
-
-    let done = badge(arena, t, "Booked", BadgeTone::Success);
-    let title = heading(arena, t, "See you on Saturday", "Two seats are yours", 21.0);
-    let title = div()
-        .grow(1.0)
-        .basis_0()
-        .min_w(0.0)
-        .child(title)
-        .build(arena);
-    let top = row(arena, 12.0, vec![title, done]);
     let act = |arena: &mut UiArena, on: bool, click, (was, is): (&str, &str), icon| {
-        let act = Button::new(if on { is } else { was })
-            .leading_icon(if on { IconKind::Check } else { icon })
-            .variant(ButtonVariant::Outline)
-            .full_width(true)
-            .on_click(click)
-            .build(arena, t);
-        column(arena, 1.0, 0.0, vec![act])
+        ui!(arena, t =>
+            Column(
+                grow: 1.0,
+                basis_0,
+                min_w: 0.0,
+                gap: 0.0,
+                children: [
+                    Button(
+                        if on { is } else { was },
+                        leading_icon: if on { IconKind::Check } else { icon },
+                        variant: ButtonVariant::Outline,
+                        full_width: true,
+                        on_click: click,
+                    ),
+                ],
+            )
+        )
     };
-    let acts = vec![
-        act(
-            arena,
-            saved,
-            toggle(cx.i, 0),
-            ("Add to calendar", "In your calendar"),
-            IconKind::Calendar,
-        ),
-        act(
-            arena,
-            shared,
-            share,
-            ("Send to a friend", "Link copied"),
-            IconKind::Share,
-        ),
-    ];
-    let acts = row(arena, 10.0, acts);
-    let all = [top, ticket, acts];
-    let all = div().col().w_full().gap(16.0).children(all).build(arena);
+    let all = ui!(arena, t =>
+        Column(
+            w_full,
+            gap: 16.0,
+            children: [
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 12.0,
+                    children: [
+                        Container(
+                            grow: 1.0,
+                            basis_0,
+                            min_w: 0.0,
+                            child: heading(
+                                arena,
+                                t,
+                                "See you on Saturday",
+                                "Two seats are yours",
+                                21.0,
+                            ),
+                        ),
+                        Badge("Booked", tone: BadgeTone::Success),
+                    ],
+                ),
+                Column(
+                    w_full,
+                    rounded: 18.0,
+                    clip,
+                    bg: c.surface,
+                    border: (1.0, c.border),
+                    children: [
+                        Container(
+                            w_full,
+                            children: [
+                                scenery(arena, 6, 130.0, 0.0),
+                                Column(
+                                    absolute,
+                                    inset: (None, None, Some(14.0), Some(18.0)),
+                                    gap: 2.0,
+                                    children: [
+                                        Text(
+                                            "Open air, gates at 19:00",
+                                            color: Rgba::hex(0xE8E8EE),
+                                            size: 12.0,
+                                        ),
+                                        Text(
+                                            "Marta & the Tides",
+                                            color: Rgba::hex(0xFFFFFF),
+                                            size: 22.0,
+                                            weight: SemiBold,
+                                        ),
+                                    ],
+                                ),
+                            ],
+                        ),
+                        Column(
+                            w_full,
+                            p: 18.0,
+                            gap: 16.0,
+                            children: [
+                                Row(
+                                    w_full,
+                                    items_center,
+                                    gap: 12.0,
+                                    children: [
+                                        fact(arena, t, "Date", "Sat 14 June"),
+                                        fact(arena, t, "Time", "20:30"),
+                                    ],
+                                ),
+                                Row(
+                                    w_full,
+                                    items_center,
+                                    gap: 12.0,
+                                    children: [
+                                        fact(arena, t, "Place", "Harbour Stage"),
+                                        fact(arena, t, "Seats", "Row C, 11 and 12"),
+                                    ],
+                                ),
+                            ],
+                        ),
+                        Container(
+                            w_full,
+                            h: 20.0,
+                            children: [
+                                Row(
+                                    w_full,
+                                    h: 20.0,
+                                    items_center,
+                                    px: 18.0,
+                                    child: Row(
+                                        w_full,
+                                        items_center,
+                                        gap: 6.0,
+                                        children: [
+                                            for _ in 0..22 {
+                                                Container(grow: 1.0, h: 1.5, bg: c.border_strong)
+                                            }
+                                        ],
+                                    ),
+                                ),
+                                bite(arena, Some(-11.0), None),
+                                bite(arena, None, Some(-11.0)),
+                            ],
+                        ),
+                        Column(
+                            w_full,
+                            items_center,
+                            p: 16.0,
+                            gap: 8.0,
+                            children: [
+                                Row(
+                                    items_center,
+                                    gap: 0.0,
+                                    children: [
+                                        for (w, ink) in number
+                                            .bytes()
+                                            .chain(number.bytes().rev())
+                                            .filter(u8::is_ascii_digit)
+                                            .flat_map(|d| {
+                                                [
+                                                    (1.0 + f32::from(d % 4), true),
+                                                    (1.0 + f32::from(d % 3), false),
+                                                ]
+                                            }) {
+                                            let color =
+                                                c.text.with_alpha(if ink { 1.0 } else { 0.0 });
+                                            Container(w: w, h: 46.0, bg: color)
+                                        }
+                                    ],
+                                ),
+                                Text(
+                                    number,
+                                    color: c.text_muted,
+                                    size: 11.0,
+                                    family: Mono,
+                                    no_wrap,
+                                ),
+                            ],
+                        ),
+                    ],
+                ),
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 10.0,
+                    children: [
+                        act(
+                            arena,
+                            saved,
+                            toggle(cx.i, 0),
+                            ("Add to calendar", "In your calendar"),
+                            IconKind::Calendar,
+                        ),
+                        act(
+                            arena,
+                            shared,
+                            share,
+                            ("Send to a friend", "Link copied"),
+                            IconKind::Share,
+                        ),
+                    ],
+                ),
+            ],
+        )
+    );
     over_page(arena, cx, 420.0, all)
 }

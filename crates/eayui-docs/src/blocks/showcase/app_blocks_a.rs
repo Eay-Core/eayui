@@ -5,13 +5,13 @@
 //! - `Settings`:       `settings-api-keys` (#54)
 //! - `Onboarding`:     `onboarding-checklist` (#55)
 
-use super::{act_tab, act_toggle, is_on, sc_metric, sc_pill, sc_switch_row, tab};
+use super::{act_tab, act_toggle, is_on, sc_metric, sc_pill, tab};
 use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon,
-    IconKind,
+    IconKind, Switch, ui,
 };
-use eayui_core::{NodeId, UiArena, div, text, text_medium, text_mono, text_semibold};
+use eayui_core::{NodeId, UiArena};
 
 impl DocsApp {
     /// #51 `ai-prompt-studio` — Model selector, system prompt tuning & live token telemetry.
@@ -47,112 +47,128 @@ impl DocsApp {
         ];
         let (m_name, m_meta, m_out) = models[model];
 
-        let pills: Vec<NodeId> = ["2.5 Pro", "2.5 Flash", "Local 32B"]
-            .iter()
-            .enumerate()
-            .map(|(i, &lbl)| sc_pill(arena, t, lbl, model == i, act_tab(51, i)))
-            .collect();
-
-        let body = div()
-            .col()
-            .w_full()
-            .gap(14.0)
-            .p(20.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .justify_between()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        div()
-                            .row()
-                            .items_center()
-                            .gap(8.0)
-                            .children([
-                                Icon::new(IconKind::Sparkles).size(16.0).color(c.accent).build(arena, t),
-                                text_semibold(arena, m_name, c.text, 15.0),
-                                Badge::new(m_meta).tone(BadgeTone::Neutral).build(arena, t),
-                            ])
-                            .build(arena),
-                        div().row().gap(4.0).children(pills).build(arena),
-                    ])
-                    .build(arena),
-                div()
-                    .col()
-                    .w_full()
-                    .gap(6.0)
-                    .p(14.0)
-                    .rounded(t.radius.md)
-                    .bg(c.surface)
-                    .border(1.0, c.border)
-                    .children([
-                        text(arena, "Prompt", c.text_muted, 11.0),
-                        text_mono(
-                            arena,
-                            "Build a responsive Liquid Glass sidebar shell using EayTheme tokens and <= 600 LOC.",
-                            c.text,
-                            11.5,
-                        ),
-                    ])
-                    .build(arena),
-                sc_switch_row(
-                    arena,
-                    t,
-                    "Stream Token Output",
-                    "Push delta frames straight to the GPU arena as tokens arrive.",
-                    streaming,
-                    act_toggle(51, 0),
-                ),
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .justify_between()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        text_mono(
-                            arena,
-                            if ran { "Tokens: 318 in / 412 out · Cost: $0.0014" } else { "Ready · Temperature 0.2" },
-                            c.text_muted,
-                            11.0,
-                        ),
-                        Button::new(if ran { "Re-run Prompt" } else { "Run Prompt" })
-                            .variant(ButtonVariant::Primary)
-                            .size(ControlSize::Sm)
-                            .leading_icon(IconKind::Send)
-                            .on_click(act_toggle(51, 1))
-                            .build(arena, t),
-                    ])
-                    .build(arena),
-                {
-                    let out = div()
-                        .col()
-                        .w_full()
-                        .gap(4.0)
-                        .p(14.0)
-                        .rounded(t.radius.md)
-                        .bg(c.elevated)
-                        .border(1.0, c.border_strong)
-                        .children([
-                            text_semibold(arena, "Assistant Output", c.accent, 11.5),
-                            text(arena, m_out, c.text, 12.5),
-                        ])
-                        .build(arena);
-                    AnimatedSwitcher::new(0xA51_0001, (model * 2 + usize::from(ran)) as u64, out)
-                        .preset(AnimatePreset::SlideUp)
-                        .distance(8.0)
-                        .motion(t.motion)
-                        .build(arena)
-                },
-            ])
-            .build(arena);
+        let body = ui!(arena, t =>
+            Column(
+                w_full,
+                gap: 14.0,
+                p: 20.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                children: [
+                    Row(
+                        wrap,
+                        w_full,
+                        justify_between,
+                        items_center,
+                        gap: 8.0,
+                        children: [
+                            Row(
+                                items_center,
+                                gap: 8.0,
+                                children: [
+                                    Icon(IconKind::Sparkles, size: 16.0, color: c.accent),
+                                    Text(m_name, color: c.text, size: 15.0, weight: SemiBold),
+                                    Badge(m_meta, tone: BadgeTone::Neutral),
+                                ],
+                            ),
+                            Row(
+                                gap: 4.0,
+                                children: [
+                                    for (i, &lbl) in ["2.5 Pro", "2.5 Flash", "Local 32B"].iter().enumerate() {
+                                        sc_pill(arena, t, lbl, model == i, act_tab(51, i))
+                                    }
+                                ],
+                            ),
+                        ],
+                    ),
+                    Column(
+                        w_full,
+                        gap: 6.0,
+                        p: 14.0,
+                        rounded: t.radius.md,
+                        bg: c.surface,
+                        border: (1.0, c.border),
+                        children: [
+                            Text("Prompt", color: c.text_muted, size: 11.0),
+                            Text(
+                                "Build a responsive Liquid Glass sidebar shell using EayTheme tokens and <= 600 LOC.",
+                                color: c.text,
+                                size: 11.5,
+                                family: Mono,
+                            ),
+                        ],
+                    ),
+                    Switch(
+                        "Stream Token Output",
+                        streaming,
+                        description: "Push delta frames straight to the GPU arena as tokens arrive.",
+                        card: true,
+                        full_width: true,
+                        on_click: act_toggle(51, 0),
+                    ),
+                    Row(
+                        wrap,
+                        w_full,
+                        justify_between,
+                        items_center,
+                        gap: 8.0,
+                        children: [
+                            Text(
+                                if ran {
+                                    "Tokens: 318 in / 412 out · Cost: $0.0014"
+                                } else {
+                                    "Ready · Temperature 0.2"
+                                },
+                                color: c.text_muted,
+                                size: 11.0,
+                                family: Mono,
+                            ),
+                            Button(
+                                if ran { "Re-run Prompt" } else { "Run Prompt" },
+                                variant: ButtonVariant::Primary,
+                                size: ControlSize::Sm,
+                                leading_icon: IconKind::Send,
+                                on_click: act_toggle(51, 1),
+                            ),
+                        ],
+                    ),
+                    {
+                        {
+                            let out = ui!(arena, t =>
+                                Column(
+                                    w_full,
+                                    gap: 4.0,
+                                    p: 14.0,
+                                    rounded: t.radius.md,
+                                    bg: c.elevated,
+                                    border: (1.0, c.border_strong),
+                                    children: [
+                                        Text(
+                                            "Assistant Output",
+                                            color: c.accent,
+                                            size: 11.5,
+                                            weight: SemiBold,
+                                        ),
+                                        Text(m_out, color: c.text, size: 12.5),
+                                    ],
+                                )
+                            );
+                            ui!(arena, t =>
+                                AnimatedSwitcher(
+                                    0xA51_0001,
+                                    (model * 2 + usize::from(ran)) as u64,
+                                    out,
+                                    preset: AnimatePreset::SlideUp,
+                                    distance: 8.0,
+                                    motion: t.motion,
+                                )
+                            )
+                        }
+                    },
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,
@@ -179,137 +195,157 @@ impl DocsApp {
         let method = tab(arena, 52) % 2;
         let sent = is_on(arena, 52, 1);
 
-        let card = div()
-            .col()
-            .w_full()
-            .max_w(420.0)
-            .gap(14.0)
-            .p(24.0)
-            .rounded(t.radius.lg)
-            .bg(c.surface)
-            .border(1.0, c.border_strong)
-            .children([
-                div()
-                    .row()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        Icon::new(if method == 0 {
-                            IconKind::Mail
-                        } else {
-                            IconKind::KeyRound
-                        })
-                        .size(18.0)
-                        .color(c.accent)
-                        .build(arena, t),
-                        text_semibold(arena, "Passwordless Sign In", c.text, 17.0),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .gap(6.0)
-                    .children([
-                        sc_pill(arena, t, "Magic Link", method == 0, act_tab(52, 0)),
-                        sc_pill(arena, t, "Hardware Passkey", method == 1, act_tab(52, 1)),
-                    ])
-                    .build(arena),
-                {
-                    let method_view = if method == 0 {
-                        div()
-                            .col()
-                            .w_full()
-                            .gap(6.0)
-                            .children([
-                                text(arena, "Work Email", c.text_muted, 11.5),
-                                div()
-                                    .row()
-                                    .w_full()
-                                    .px(12.0)
-                                    .py(9.0)
-                                    .rounded(t.radius.md)
-                                    .bg(c.canvas)
-                                    .border(1.0, c.border)
-                                    .child(text_medium(arena, "tamsin@spanbench.dev", c.text, 12.5))
-                                    .build(arena),
-                            ])
-                            .build(arena)
-                    } else {
-                        div()
-                            .row()
-                            .w_full()
-                            .items_center()
-                            .gap(10.0)
-                            .p(12.0)
-                            .rounded(t.radius.md)
-                            .bg(c.canvas)
-                            .border(1.0, c.border)
-                            .children([
-                                Icon::new(IconKind::ShieldCheck)
-                                    .size(18.0)
-                                    .color(c.accent)
-                                    .build(arena, t),
-                                text(
-                                    arena,
-                                    "Touch ID / YubiKey ready for origin eayui.dev",
-                                    c.text_secondary,
-                                    12.0,
+        let body = ui!(arena, t =>
+            Column(
+                w_full,
+                items_center,
+                p: 24.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                child: Column(
+                    w_full,
+                    max_w: 420.0,
+                    gap: 14.0,
+                    p: 24.0,
+                    rounded: t.radius.lg,
+                    bg: c.surface,
+                    border: (1.0, c.border_strong),
+                    children: [
+                        Row(
+                            items_center,
+                            gap: 8.0,
+                            children: [
+                                Icon(
+                                    if method == 0 { IconKind::Mail } else { IconKind::KeyRound },
+                                    size: 18.0,
+                                    color: c.accent,
                                 ),
-                            ])
-                            .build(arena)
-                    };
-                    AnimatedSwitcher::new(0xA52_0001, method as u64, method_view)
-                        .preset(AnimatePreset::SlideUp)
-                        .distance(8.0)
-                        .motion(t.motion)
-                        .build(arena)
-                },
-                Button::new(if sent {
-                    if method == 0 {
-                        "Magic Link Sent — Resend"
-                    } else {
-                        "Passkey Verified"
-                    }
-                } else if method == 0 {
-                    "Email One-Time Sign-In Link"
-                } else {
-                    "Authenticate with Passkey"
-                })
-                .variant(ButtonVariant::Primary)
-                .size(ControlSize::Md)
-                .full_width(true)
-                .on_click(act_toggle(52, 1))
-                .build(arena, t),
-                {
-                    let sent_opt = arena.collapsible_box(0xA52_0002, sent, |arena| {
-                        Badge::new("Session token issued · Expires in 15 min")
-                            .tone(BadgeTone::Success)
-                            .build(arena, t)
-                    });
-                    let mut col = div().col().gap(6.0);
-                    if let Some(n) = sent_opt {
-                        col = col.child(n);
-                    }
-                    col.child(text(
-                        arena,
-                        "Zero passwords stored. Protected by FIDO2 / WebAuthn.",
-                        c.text_muted,
-                        11.0,
-                    ))
-                    .build(arena)
-                },
-            ])
-            .build(arena);
-
-        let body = div()
-            .col()
-            .w_full()
-            .items_center()
-            .p(24.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .child(card)
-            .build(arena);
+                                Text(
+                                    "Passwordless Sign In",
+                                    color: c.text,
+                                    size: 17.0,
+                                    weight: SemiBold,
+                                ),
+                            ],
+                        ),
+                        Row(
+                            gap: 6.0,
+                            children: [
+                                sc_pill(arena, t, "Magic Link", method == 0, act_tab(52, 0)),
+                                sc_pill(arena, t, "Hardware Passkey", method == 1, act_tab(52, 1)),
+                            ],
+                        ),
+                        {
+                            {
+                                let method_view = if method == 0 {
+                                    ui!(arena, t =>
+                                        Column(
+                                            w_full,
+                                            gap: 6.0,
+                                            children: [
+                                                Text("Work Email", color: c.text_muted, size: 11.5),
+                                                Row(
+                                                    w_full,
+                                                    px: 12.0,
+                                                    py: 9.0,
+                                                    rounded: t.radius.md,
+                                                    bg: c.canvas,
+                                                    border: (1.0, c.border),
+                                                    child: Text(
+                                                        "tamsin@spanbench.dev",
+                                                        color: c.text,
+                                                        size: 12.5,
+                                                        weight: Medium,
+                                                    ),
+                                                ),
+                                            ],
+                                        )
+                                    )
+                                } else {
+                                    ui!(arena, t =>
+                                        Row(
+                                            w_full,
+                                            items_center,
+                                            gap: 10.0,
+                                            p: 12.0,
+                                            rounded: t.radius.md,
+                                            bg: c.canvas,
+                                            border: (1.0, c.border),
+                                            children: [
+                                                Icon(
+                                                    IconKind::ShieldCheck,
+                                                    size: 18.0,
+                                                    color: c.accent,
+                                                ),
+                                                Text(
+                                                    "Touch ID / YubiKey ready for origin eayui.dev",
+                                                    color: c.text_secondary,
+                                                    size: 12.0,
+                                                ),
+                                            ],
+                                        )
+                                    )
+                                };
+                                ui!(arena, t =>
+                                    AnimatedSwitcher(
+                                        0xA52_0001,
+                                        method as u64,
+                                        method_view,
+                                        preset: AnimatePreset::SlideUp,
+                                        distance: 8.0,
+                                        motion: t.motion,
+                                    )
+                                )
+                            }
+                        },
+                        Button(
+                            if sent {
+                                if method == 0 {
+                                    "Magic Link Sent — Resend"
+                                } else {
+                                    "Passkey Verified"
+                                }
+                            } else if method == 0 {
+                                "Email One-Time Sign-In Link"
+                            } else {
+                                "Authenticate with Passkey"
+                            },
+                            variant: ButtonVariant::Primary,
+                            size: ControlSize::Md,
+                            full_width: true,
+                            on_click: act_toggle(52, 1),
+                        ),
+                        {
+                            {
+                                let sent_opt =
+                                    arena.collapsible_box(0xA52_0002, sent, |arena| ui!(arena, t =>
+                                        Badge(
+                                            "Session token issued · Expires in 15 min",
+                                            tone: BadgeTone::Success,
+                                        )
+                                    ));
+                                ui!(arena, t =>
+                                    Column(
+                                        gap: 6.0,
+                                        children: [
+                                            if let Some(n) = sent_opt {
+                                                n
+                                            }
+                                            Text(
+                                                "Zero passwords stored. Protected by FIDO2 / WebAuthn.",
+                                                color: c.text_muted,
+                                                size: 11.0,
+                                            ),
+                                        ],
+                                    )
+                                )
+                            }
+                        },
+                    ],
+                ),
+            )
+        );
 
         self.sc_wrap(
             arena,
@@ -342,123 +378,139 @@ impl DocsApp {
         ];
         let (r_name, p99, uptime, rps) = region_stats[region];
 
-        let pills: Vec<NodeId> = ["US-East", "EU-Central", "AP-Southeast"]
-            .iter()
-            .enumerate()
-            .map(|(i, &lbl)| sc_pill(arena, t, lbl, region == i, act_tab(53, i)))
-            .collect();
-
-        let services: Vec<NodeId> = [
-            ("Edge WASM CDN", "Healthy", "9 ms", BadgeTone::Success),
-            ("Auth Token Issuer", "Healthy", "14 ms", BadgeTone::Success),
-            (
-                "Telemetry Ingest Queue",
-                "Elevated",
-                "41 ms",
-                BadgeTone::Warning,
-            ),
-        ]
-        .iter()
-        .map(|&(svc, st, lat, tone)| {
-            div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .px(12.0)
-                .py(9.0)
-                .rounded(t.radius.md)
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .children([
-                    div()
-                        .row()
-                        .items_center()
-                        .gap(8.0)
-                        .children([
-                            Icon::new(IconKind::Server)
-                                .size(14.0)
-                                .color(c.text_secondary)
-                                .build(arena, t),
-                            text_medium(arena, svc, c.text, 12.5),
-                        ])
-                        .build(arena),
-                    div()
-                        .row()
-                        .items_center()
-                        .gap(10.0)
-                        .children([
-                            text_mono(arena, lat, c.text_muted, 11.0),
-                            Badge::new(st).tone(tone).build(arena, t),
-                        ])
-                        .build(arena),
-                ])
-                .build(arena)
-        })
-        .collect();
-
-        let body = div()
-            .col()
-            .w_full()
-            .gap(14.0)
-            .p(20.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .justify_between()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        div()
-                            .row()
-                            .items_center()
-                            .gap(8.0)
-                            .children([
-                                Icon::new(IconKind::Activity)
-                                    .size(16.0)
-                                    .color(c.accent)
-                                    .build(arena, t),
-                                text_semibold(
-                                    arena,
-                                    format!("Cluster Health · {r_name}"),
-                                    c.text,
-                                    15.5,
+        let body = ui!(arena, t =>
+            Column(
+                w_full,
+                gap: 14.0,
+                p: 20.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                children: [
+                    Row(
+                        wrap,
+                        w_full,
+                        justify_between,
+                        items_center,
+                        gap: 8.0,
+                        children: [
+                            Row(
+                                items_center,
+                                gap: 8.0,
+                                children: [
+                                    Icon(IconKind::Activity, size: 16.0, color: c.accent),
+                                    Text(
+                                        format!("Cluster Health · {r_name}"),
+                                        color: c.text,
+                                        size: 15.5,
+                                        weight: SemiBold,
+                                    ),
+                                ],
+                            ),
+                            Row(
+                                gap: 4.0,
+                                children: [
+                                    for (i, &lbl) in ["US-East", "EU-Central", "AP-Southeast"].iter().enumerate() {
+                                        sc_pill(arena, t, lbl, region == i, act_tab(53, i))
+                                    }
+                                ],
+                            ),
+                        ],
+                    ),
+                    {
+                        {
+                            let kpis = ui!(arena, t =>
+                                Row(
+                                    wrap,
+                                    w_full,
+                                    gap: 10.0,
+                                    children: [
+                                        sc_metric(arena, t, "P99 Latency", p99, "Within 25ms SLO"),
+                                        sc_metric(
+                                            arena,
+                                            t,
+                                            "30d Uptime",
+                                            uptime,
+                                            "0 Sev-1 incidents",
+                                        ),
+                                        sc_metric(arena, t, "Throughput", rps, "+9.2% peak load"),
+                                    ],
+                                )
+                            );
+                            ui!(arena, t =>
+                                AnimatedSwitcher(
+                                    0xA53_0001,
+                                    region as u64,
+                                    kpis,
+                                    preset: AnimatePreset::Fade,
+                                    motion: t.motion,
+                                )
+                            )
+                        }
+                    },
+                    Column(
+                        w_full,
+                        gap: 6.0,
+                        children: [
+                            for &(svc, st, lat, tone) in [
+                                ("Edge WASM CDN", "Healthy", "9 ms", BadgeTone::Success),
+                                ("Auth Token Issuer", "Healthy", "14 ms", BadgeTone::Success),
+                                (
+                                    "Telemetry Ingest Queue",
+                                    "Elevated",
+                                    "41 ms",
+                                    BadgeTone::Warning,
                                 ),
-                            ])
-                            .build(arena),
-                        div().row().gap(4.0).children(pills).build(arena),
-                    ])
-                    .build(arena),
-                {
-                    let kpis = div()
-                        .row()
-                        .wrap()
-                        .w_full()
-                        .gap(10.0)
-                        .children([
-                            sc_metric(arena, t, "P99 Latency", p99, "Within 25ms SLO"),
-                            sc_metric(arena, t, "30d Uptime", uptime, "0 Sev-1 incidents"),
-                            sc_metric(arena, t, "Throughput", rps, "+9.2% peak load"),
-                        ])
-                        .build(arena);
-                    AnimatedSwitcher::new(0xA53_0001, region as u64, kpis)
-                        .preset(AnimatePreset::Fade)
-                        .motion(t.motion)
-                        .build(arena)
-                },
-                div()
-                    .col()
-                    .w_full()
-                    .gap(6.0)
-                    .children(services)
-                    .build(arena),
-            ])
-            .build(arena);
+                            ]
+                            .iter() {
+                                Row(
+                                    w_full,
+                                    items_center,
+                                    justify_between,
+                                    px: 12.0,
+                                    py: 9.0,
+                                    rounded: t.radius.md,
+                                    bg: c.surface,
+                                    border: (1.0, c.border),
+                                    children: [
+                                        Row(
+                                            items_center,
+                                            gap: 8.0,
+                                            children: [
+                                                Icon(
+                                                    IconKind::Server,
+                                                    size: 14.0,
+                                                    color: c.text_secondary,
+                                                ),
+                                                Text(
+                                                    svc,
+                                                    color: c.text,
+                                                    size: 12.5,
+                                                    weight: Medium,
+                                                ),
+                                            ],
+                                        ),
+                                        Row(
+                                            items_center,
+                                            gap: 10.0,
+                                            children: [
+                                                Text(
+                                                    lat,
+                                                    color: c.text_muted,
+                                                    size: 11.0,
+                                                    family: Mono,
+                                                ),
+                                                Badge(st, tone: tone),
+                                            ],
+                                        ),
+                                    ],
+                                )
+                            }
+                        ],
+                    ),
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,
