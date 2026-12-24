@@ -52,7 +52,7 @@ cargo xtask check --full   # also rustdoc (-D warnings) + wasm32 check
 cargo xtask pixel-refs     # regenerate GPU pixel regression reference PNGs
 ```
 
-CI still runs the full matrix; `--full` matches it locally. For WASM bundle / LOC-only:
+CI runs on Linux and Windows for a pull request, and on macOS too once it is on `main`. If you have a Mac, run `cargo xtask check` there first. `--full` matches CI locally. For WASM bundle / LOC-only:
 
 ```bash
 npm run lint
