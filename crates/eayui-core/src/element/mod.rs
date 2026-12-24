@@ -402,7 +402,7 @@ impl Default for BoxStyle {
 /// Font family tier for shaped text nodes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum FontFamily {
-    /// Proportional UI sans-serif (`Inter`).
+    /// Proportional UI sans-serif (`Geist`).
     #[default]
     Sans,
     /// Fixed-width code monospace (`JetBrains Mono`).

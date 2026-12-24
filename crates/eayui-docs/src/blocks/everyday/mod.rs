@@ -203,7 +203,7 @@ fn over_page(arena: &mut UiArena, cx: &Cx, width: f32, card: NodeId) -> NodeId {
                     w_full,
                     justify_center,
                     px: 16.0,
-                    py: 40.0,
+                    py: if cx.narrow() { 16.0 } else { 40.0 },
                     bg: cx.t.colors.elevated.with_alpha(0.45),
                     child: Container(w_full, max_w: width, child: card),
                 ),

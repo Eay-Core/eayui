@@ -96,7 +96,7 @@ impl DocsApp {
         let font_btn = Button::new(if cfg.body_family == FontFamily::Mono {
             "Font: JetBrains Mono"
         } else {
-            "Font: Inter Sans"
+            "Font: Geist Sans"
         })
         .variant(ButtonVariant::Secondary)
         .size(ControlSize::Sm)

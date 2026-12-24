@@ -197,11 +197,11 @@ impl UiArena {
                 let root = search_root?;
                 let mut path = Vec::new();
                 if self.find_node_path(root, target, &mut path) {
-                    path.iter()
-                        .rev()
-                        .skip(1)
-                        .copied()
-                        .find(|&id| self.nodes[id].style.focus_nav.is_some_and(|n| n.accepts(key)))
+                    let mut parents = path.iter().rev().skip(1).copied();
+                    parents.find(|&id| {
+                        let nav = self.nodes[id].style.focus_nav;
+                        nav.is_some_and(|n| n.accepts(key))
+                    })
                 } else {
                     None
                 }

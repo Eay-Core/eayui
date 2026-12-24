@@ -283,9 +283,9 @@ fn scene_dashed_outline(arena: &mut UiArena, t: &EayTheme) -> NodeId {
 
 fn scene_text_weights(arena: &mut UiArena, t: &EayTheme) -> NodeId {
     let lines = vec![
-        text(arena, "Inter Regular 14px", t.colors.text, 14.0),
-        text_semibold(arena, "Inter SemiBold 16px", t.colors.accent, 16.0),
-        text_bold(arena, "Inter Bold 18px", t.colors.text, 18.0),
+        text(arena, "Geist Regular 14px", t.colors.text, 14.0),
+        text_semibold(arena, "Geist SemiBold 16px", t.colors.accent, 16.0),
+        text_bold(arena, "Geist Bold 18px", t.colors.text, 18.0),
         text_mono(
             arena,
             "JetBrains Mono 13px { 0xFF }",

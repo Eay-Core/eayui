@@ -71,12 +71,12 @@ fn text_engine_should_wrap_and_grow_height_when_constrained() {
 }
 
 /// WASM has no system fonts: symbols, box drawing and Arabic must resolve from
-/// the bundled set when shaped as sans (Inter) text.
+/// the bundled set when shaped as sans (Geist) text.
 #[test]
 fn bundled_fonts_cover_symbols_box_drawing_and_arabic() {
     use cosmic_text::{Attrs, Buffer, Family, Metrics, Shaping};
     let mut db = super::bundled_font_db();
-    db.set_sans_serif_family("Inter");
+    db.set_sans_serif_family("Geist");
     db.set_monospace_family("JetBrains Mono");
     let mut fs = FontSystem::new_with_locale_and_db("en-US".to_string(), db);
     for sample in ["⌘⌥⇧⌫ ← → ↑ ↓ ⏎", "├── src │ └── lib.rs", "مرحبا بالعالم"]

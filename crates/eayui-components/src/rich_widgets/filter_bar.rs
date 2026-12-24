@@ -574,10 +574,8 @@ mod tests {
             .build(&mut arena, &theme);
         assert_eq!(arena.nodes[root].children.len(), 2);
     }
-}
 
-#[cfg(test)]
-#[derive(Clone, PartialEq, Eq, Hash, Debug)]
-struct TestPick(usize);
-#[cfg(test)]
-impl eayui_core::Message for TestPick {}
+    #[derive(Clone, PartialEq, Eq, Hash, Debug)]
+    struct TestPick(usize);
+    impl eayui_core::Message for TestPick {}
+}

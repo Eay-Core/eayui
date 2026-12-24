@@ -23,7 +23,7 @@ enum Msg {
     Preset(usize),
     /// Set the base corner radius, in whole pixels.
     Radius(u32),
-    /// Switch the UI face between the default Inter and the registered brand font.
+    /// Switch the UI face between the default Geist and the registered brand font.
     BrandFont(bool),
     ToggleTilt,
 }
@@ -255,7 +255,7 @@ impl EayApp for StylingApp {
                                         items_center,
                                         children: [
                                             Text("UI font:", color: c.text_secondary, size: t.type_scale.small),
-                                            Button("Inter (default)", variant: if self.brand_font { ButtonVariant::Ghost } else { ButtonVariant::Primary }, size: ControlSize::Sm, on_click: Msg::BrandFont(false)),
+                                            Button("Geist (default)", variant: if self.brand_font { ButtonVariant::Ghost } else { ButtonVariant::Primary }, size: ControlSize::Sm, on_click: Msg::BrandFont(false)),
                                             Button("Lobster (brand)", variant: if self.brand_font { ButtonVariant::Primary } else { ButtonVariant::Ghost }, size: ControlSize::Sm, on_click: Msg::BrandFont(true)),
                                         ],
                                     ),

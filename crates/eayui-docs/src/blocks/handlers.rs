@@ -117,7 +117,11 @@ impl DocsApp {
                 }
                 b.install_copied = false;
                 b.faq_open = 1;
-                self.sync_browser_hash();
+                if self.route == crate::Route::Blocks {
+                    self.sync_browser_hash();
+                } else {
+                    self.navigate_to(crate::Route::Blocks);
+                }
             }
             id if (ACT_BLOCKS_CODE_BASE..ACT_BLOCKS_CODE_BASE + MAX_BLOCK_SLOTS).contains(&id) => {
                 let idx = (id - ACT_BLOCKS_CODE_BASE) as usize;

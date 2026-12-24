@@ -52,7 +52,7 @@ pub(crate) const ROW_OPTIONS: [&[&str]; ROWS] = [
     &["Theme", "Blue", "Sky", "Indigo", "Cyan"],
     &["None", "Soft", "Default", "Deep"],
     &["Instant", "Snappy", "Default", "Relaxed", "Playful"],
-    &["Inter (sans)", "JetBrains Mono"],
+    &["Geist (sans)", "JetBrains Mono"],
     &["1.25", "1.35", "1.5", "1.65"],
     &["Medium", "Semibold", "Bold"],
     &["Theme", "Accent", "Ocean", "Sunset", "Mono"],

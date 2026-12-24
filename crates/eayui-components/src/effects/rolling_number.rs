@@ -31,14 +31,14 @@ pub fn rolling_step(from: u8, to: u8, rising: bool) -> f32 {
 }
 
 /// Width of one digit slot as a share of the font size: the advance of the
-/// widest digit ("4") in the bundled Inter face at `weight`, rounded up.
+/// widest digit ("0") in the bundled Geist face at `weight`, rounded up.
 #[must_use]
 pub const fn digit_slot_ratio(weight: FontWeight) -> f32 {
     match weight {
-        FontWeight::Regular => 0.65,
-        FontWeight::Medium => 0.66,
-        FontWeight::SemiBold => 0.67,
-        _ => 0.68,
+        FontWeight::Regular => 0.67,
+        FontWeight::Medium => 0.68,
+        FontWeight::SemiBold => 0.69,
+        _ => 0.70,
     }
 }
 
@@ -147,7 +147,7 @@ impl RollingNumber {
     }
 
     /// Width of each digit slot in logical pixels. The default fits the bundled
-    /// Inter face; set it when the theme uses a wider custom font.
+    /// Geist face; set it when the theme uses a wider custom font.
     #[must_use]
     pub const fn digit_width(mut self, width: f32) -> Self {
         self.digit_width = Some(width);

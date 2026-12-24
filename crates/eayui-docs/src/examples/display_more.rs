@@ -365,7 +365,7 @@ impl DocsApp {
                 .subtitle("Compiled pipelines")
                 .value_label("520 KB")
                 .tone(TreemapTone::Violet),
-            TreemapItem::new("Inter & Mono", 300.0)
+            TreemapItem::new("Geist & Mono", 300.0)
                 .subtitle("Embedded TTF glyphs")
                 .value_label("300 KB")
                 .tone(TreemapTone::Info),

@@ -11,8 +11,6 @@ use eayui_core::{
 };
 
 const KEY: u64 = 0x484F_4D4F_0000_0000;
-const LAB_TRACK_W: f32 = 168.0;
-const LAB_DOT: f32 = 12.0;
 
 impl DocsApp {
     pub(super) fn home_card_header(
@@ -30,81 +28,6 @@ impl DocsApp {
             .gap(8.0)
             .children([title, right])
             .build(arena)
-    }
-
-    /// Row 4 Left: continuously replaying easing & spring tracks, linking to `/motion`.
-    pub(super) fn render_home_motion_lab_card(&self, arena: &mut UiArena, tint: Rgba) -> NodeId {
-        let t = &self.theme;
-        let c = &t.colors;
-        let open = Button::new("Open docs")
-            .leading_icon(IconKind::ArrowRight)
-            .variant(ButtonVariant::Ghost)
-            .size(ButtonSize::Xs)
-            .on_click(crate::Msg::Nav(crate::Nav::Motion))
-            .build(arena, t);
-        let hdr = self.home_card_header(arena, "Motion Lab", open);
-
-        // Ping-pong: travel for 70% of each half-cycle, then hold at the end.
-        let phase = arena.loop_phase(2.8);
-        let forward = phase < 0.5;
-        let local = ((phase % 0.5) * 2.0 / 0.7).min(1.0);
-        let spring_x =
-            arena.animate_spring_with(KEY ^ 1, if forward { 1.0 } else { 0.0 }, Spring::BOUNCY);
-        let rows = [
-            ("EaseOut", Some(Easing::EaseOut)),
-            ("EaseOutBack", Some(Easing::EaseOutBack)),
-            ("EaseOutBounce", Some(Easing::EaseOutBounce)),
-            ("Spring::BOUNCY", None),
-        ];
-        let mut nodes = vec![hdr];
-        for (label, easing) in rows {
-            let v = match easing {
-                Some(e) if forward => e.apply(local),
-                Some(e) => 1.0 - e.apply(local),
-                None => spring_x,
-            };
-            let lbl = text_mono(arena, label, c.text_muted, 10.5);
-            let lbl = div().w(104.0).shrink_0().child(lbl).build(arena);
-            let rail = div()
-                .absolute()
-                .inset(Some(LAB_DOT * 0.5 - 1.0), None, None, Some(0.0))
-                .w(LAB_TRACK_W)
-                .h(2.0)
-                .rounded(1.0)
-                .bg(c.border)
-                .build(arena);
-            let dot = div()
-                .absolute()
-                .inset(Some(0.0), None, None, Some(v * (LAB_TRACK_W - LAB_DOT)))
-                .w(LAB_DOT)
-                .h(LAB_DOT)
-                .rounded(LAB_DOT * 0.5)
-                .bg(tint)
-                .build(arena);
-            let track = div()
-                .w(LAB_TRACK_W)
-                .h(LAB_DOT)
-                .shrink_0()
-                .children([rail, dot])
-                .build(arena);
-            nodes.push(
-                div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .gap(10.0)
-                    .py(3.0)
-                    .children([lbl, track])
-                    .build(arena),
-            );
-        }
-        nodes.push(text(
-            arena,
-            "Easing curves, springs, presence and loops — evaluated per frame on the GPU arena.",
-            c.text_muted,
-            11.5,
-        ));
-        self.studio_card(arena, tint, false, nodes)
     }
 
     /// Row 4 Center: notification stack whose rows slide out and collapse on dismiss.
@@ -315,7 +238,7 @@ impl DocsApp {
 
         let features = [
             &format!("All {} GPU components", crate::catalog::COMPONENTS.len()),
-            "Motion, charts & 13 blocks",
+            "Motion, charts & blocks",
             "Native + WebAssembly builds",
             "Priority shader support",
         ];

@@ -245,7 +245,7 @@ pub(super) fn build_visuals_shadcn_preview(
             if !state.sonner_dismissed[1] {
                 items.push(
                     SonnerItem::new("Shader atlas updated")
-                        .description("Inter + JetBrains Mono glyph cache warmed in 0.4ms.")
+                        .description("Geist + JetBrains Mono glyph cache warmed in 0.4ms.")
                         .tone(ToastTone::Info)
                         .on_dismiss(crate::Msg::Preview(crate::PreviewMsg::SonnerDismiss(1))),
                 );

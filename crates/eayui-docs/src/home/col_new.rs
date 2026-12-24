@@ -1,11 +1,10 @@
-//! Home masonry cards for the newest components: authoring inputs, agent trace,
-//! QR share, waveform audio player, and a live formula spreadsheet.
+//! Home masonry cards for the newest components: agent trace, chat, waveform audio player, and a live formula spreadsheet.
 
 use crate::DocsApp;
 use eayui_components::{
     Attachment, AttachmentState, AudioPlayer, Badge, BadgeTone, Button, ButtonSize, ButtonVariant,
-    ChainOfThought, ChainStep, ChainStepStatus, ChatMarker, ChatMessage, ChatRole, CurrencyInput,
-    IconKind, InputPrompt, PasswordInput, PhoneInput, QrCode, Spreadsheet,
+    ChainOfThought, ChainStep, ChainStepStatus, ChatMarker, ChatMessage, ChatRole, IconKind,
+    InputPrompt, Spreadsheet,
 };
 use eayui_core::{NodeId, Rgba, UiArena, div};
 
@@ -19,23 +18,6 @@ const AGENT_STEPS: [&str; 4] = [
 ];
 
 impl DocsApp {
-    pub(super) fn render_home_signup_card(&self, arena: &mut UiArena, tint: Rgba) -> NodeId {
-        let t = &self.theme;
-        let hdr = self.new_card_header(arena, "Secure sign-up", "inputs");
-        let pw = PasswordInput::new("Rust#GPU-2026")
-            .label("Password")
-            .show_rules(true)
-            .build(arena, t);
-        let phone = PhoneInput::new("8123", 0)
-            .label("Phone")
-            .invalid(true)
-            .build(arena, t);
-        let money = CurrencyInput::new("1250000", 1)
-            .label("Monthly budget")
-            .build(arena, t);
-        self.studio_card(arena, tint, true, vec![hdr, pw, phone, money])
-    }
-
     pub(super) fn render_home_agent_card(&self, arena: &mut UiArena, tint: Rgba) -> NodeId {
         let t = &self.theme;
         let hdr = self.new_card_header(arena, "Agent trace", "ai");
@@ -100,24 +82,6 @@ impl DocsApp {
             .model_badge("eay-agent")
             .build(arena, t);
         self.studio_card(arena, tint, false, vec![hdr, marker, ask, reply, prompt])
-    }
-
-    pub(super) fn render_home_qr_card(
-        &self,
-        arena: &mut UiArena,
-        tint: Rgba,
-        col_w: f32,
-    ) -> NodeId {
-        let t = &self.theme;
-        let hdr = self.new_card_header(arena, "Share", "media");
-        let qr = QrCode::new("https://eay-core.github.io/eayui/")
-            .size((col_w - 120.0).clamp(120.0, 168.0))
-            .rounded_modules(true)
-            .label("eayui docs")
-            .caption("Scan to open on your phone")
-            .build(arena, t);
-        let center = div().col().w_full().items_center().child(qr).build(arena);
-        self.studio_card(arena, tint, false, vec![hdr, center])
     }
 
     pub(super) fn render_home_audio_card(

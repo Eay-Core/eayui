@@ -287,7 +287,7 @@ pub(super) fn build_workspace_editors_preview(
                         "02 · SDF Shader",
                         "Instanced rounded rects & soft drop shadows",
                     ),
-                    ("03 · Glyph Atlas", "Cached Inter & JetBrains Mono shaping"),
+                    ("03 · Glyph Atlas", "Cached Geist & JetBrains Mono shaping"),
                     (
                         "04 · Stagger Motion",
                         "Per-node GPU opacity & cubic ease-out",

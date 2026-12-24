@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Breaking
+- **Geist replaces Inter as the bundled UI font**, so text is measured slightly differently in every app. It covers the same characters and is 150 KB smaller. To keep Inter, register it and set `FontTokens::ui_family` to it.
 - **`BackdropBlurCmd`** has the new fields `glow`, `drops` and `fuse`, and `DrawCmd::BackdropBlur` holds it in a `Box`.
 - **wgpu 27** replaces wgpu 24. This matters to apps that use wgpu types next to eayui, for example the errors in `EayError`. The minimal web build grows from 9.2 to 10.0 MB.
 - **`DeviceKind` has new variants**, so a `match` on it needs a `_` arm or the new devices.
@@ -39,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`examples/glass-window`** shows the desktop through its window, clear, through the system's glass, or through a rounded panel of glass.
 
 ### Changed
+- **The docs overview has a new wall of widgets**: watches, a TV, a ticket, a wallet and more, all live blocks that open their own page. "Shuffle" deals the next ones.
 - **`Button` and `FloatingActionButton` grow while pressed** instead of shrinking.
 - **`/blocks` opens a gallery** with a live miniature of each block, grouped by category, instead of a single sidebar block.
 - **Every block has a sub-category**, shown in the sidebar, on its card and in its breadcrumb. A category page is grouped by them and can be narrowed to one. The sidebar scrolls to the block that is open.
