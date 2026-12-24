@@ -19,6 +19,7 @@ members = [
     "examples/chat",
     "examples/async-loader",
     "examples/multi-window",
+    "examples/glass-window",
     "xtask",
 ]
 default-members = [
@@ -45,7 +46,7 @@ categories = ["gui", "graphics", "wasm"]
 
 [workspace.dependencies]
 winit = "0.30"
-wgpu = "24.0"
+wgpu = "27.0"
 taffy = "0.7"
 bytemuck = { version = "1.21", features = ["derive"] }
 pollster = "0.4"

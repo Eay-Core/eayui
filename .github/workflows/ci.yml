@@ -58,6 +58,20 @@ jobs:
         shell: bash
         run: ${{ matrix.os == 'ubuntu-latest' && 'xvfb-run -a' || '' }} cargo test --workspace --all-features --locked --lib -- --ignored the_real_
 
+      - name: The desktop shows through a transparent window
+        if: matrix.os == 'windows-latest'
+        run: |
+          cargo build -p eayui-glass-window --locked
+          ./scripts/windows-glass-test.ps1
+
+      - name: Upload pictures of the transparent window
+        if: matrix.os == 'windows-latest' && !cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: glass-window
+          path: target/glass-window/
+          if-no-files-found: ignore
+
       - name: Drag and drop works on a real Wayland desktop
         if: matrix.os == 'ubuntu-latest'
         env:

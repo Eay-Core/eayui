@@ -54,7 +54,7 @@ pub(crate) fn attach_device_callbacks(
     out_of_memory: Arc<AtomicBool>,
     on_lost: Option<DeviceLostNotify>,
 ) {
-    device.on_uncaptured_error(Box::new(move |err| {
+    device.on_uncaptured_error(Arc::new(move |err| {
         if matches!(err, wgpu::Error::OutOfMemory { .. }) {
             out_of_memory.store(true, Ordering::Release);
         }

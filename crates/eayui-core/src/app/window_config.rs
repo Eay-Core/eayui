@@ -168,6 +168,17 @@ impl GpuOptions {
             wgpu::MemoryHints::Performance
         }
     }
+
+    /// A Direct3D 12 surface has alpha only as a DirectComposition visual. Opaque windows keep
+    /// the plain swapchain.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn backend_options(self) -> wgpu::BackendOptions {
+        let mut options = wgpu::BackendOptions::default();
+        if self.transparent {
+            options.dx12.presentation_system = wgpu::wgt::Dx12SwapchainKind::DxgiFromVisual;
+        }
+        options
+    }
 }
 
 impl Default for WindowConfig {

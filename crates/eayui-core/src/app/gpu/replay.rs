@@ -27,6 +27,7 @@ impl GpuContext {
             label: Some("eayui_main_pass"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view: target_view,
+                depth_slice: None,
                 resolve_target: None,
                 ops: wgpu::Operations {
                     load: load_op,

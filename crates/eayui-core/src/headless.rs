@@ -157,7 +157,10 @@ impl HeadlessRenderer {
         slice.map_async(wgpu::MapMode::Read, move |res| {
             let _ = tx.send(res);
         });
-        self.gpu.device.poll(wgpu::Maintain::Wait);
+        self.gpu
+            .device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .expect("readback poll failed");
         rx.recv()
             .expect("readback channel closed")
             .expect("readback map_async failed");
