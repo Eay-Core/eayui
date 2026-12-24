@@ -32,7 +32,7 @@ let directory = ui!(arena, theme => Column(w_full, gap: 16.0, p: 22.0, bg: theme
     // 32: hero-centered
     r#"use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, IconKind, ui};
 let hero = ui!(arena, theme => Column(w_full, items_center, gap: 18.0, p: 28.0, bg: theme.colors.canvas, children: [
-    Badge("v0.18.0 · Liquid Glass + 63 Blocks", tone: BadgeTone::Accent),
+    Badge("New · Liquid Glass and floating bars", tone: BadgeTone::Accent),
     Text("Build GPU-native UI in pure Rust.", size: 28.0, weight: SemiBold),
     Row(gap: 10.0, children: [Button("Get Started", variant: ButtonVariant::Primary, leading_icon: IconKind::Rocket), cargo_copy_pill]),
     Row(wrap, w_full, gap: 10.0, children: trust_metrics),
@@ -93,7 +93,7 @@ let pill = ui!(arena, theme => Row(items_center, justify_between, gap: 12.0, px:
     // 42: banner-announcement
     r#"use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, ControlSize, ui};
 let banner = ui!(arena, theme => Row(wrap, w_full, items_center, justify_between, gap: 10.0, px: 16.0, py: 11.0, bg: theme.colors.surface, border: (1.0, theme.colors.border_strong), rounded: theme.radius.md, children: [
-    Row(items_center, gap: 8.0, children: [Badge("NEW", tone: BadgeTone::Accent), Text("eayui v0.18 ships 28 alphabetical /blocks categories.")]),
+    Row(items_center, gap: 8.0, children: [Badge("NEW", tone: BadgeTone::Accent), Text("Liquid Glass now follows the pointer.")]),
     Row(gap: 6.0, children: [Button("Release Notes", variant: ButtonVariant::Outline, size: ControlSize::Sm), dismiss_btn]),
 ]));"#,
     // 43: banner-cookie

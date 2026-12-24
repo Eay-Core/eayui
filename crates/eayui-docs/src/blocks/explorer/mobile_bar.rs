@@ -85,6 +85,22 @@ impl DocsApp {
                 .child(Icon::new(ic).size(13.5).color(c.text).build(arena, t))
                 .build(arena)
         };
+        let mut kids = vec![
+            div()
+                .row()
+                .grow(1.0)
+                .min_w(160.0)
+                .child(search)
+                .build(arena),
+        ];
+        if self.blocks.selected_block.is_some() {
+            use crate::block_msg::ExplorerBlockMsg::{BlocksNext, BlocksPrev};
+            kids.extend([
+                all_btn,
+                nav_btn(arena, IconKind::ChevronLeft, crate::Msg::from(BlocksPrev)),
+                nav_btn(arena, IconKind::ChevronRight, crate::Msg::from(BlocksNext)),
+            ]);
+        }
         div()
             .row()
             .wrap()
@@ -92,29 +108,7 @@ impl DocsApp {
             .items_center()
             .gap(8.0)
             .pb(12.0)
-            .children([
-                div()
-                    .row()
-                    .grow(1.0)
-                    .min_w(160.0)
-                    .child(search)
-                    .build(arena),
-                all_btn,
-                nav_btn(
-                    arena,
-                    IconKind::ChevronLeft,
-                    crate::Msg::Block(crate::BlockMsg::Explorer(
-                        crate::block_msg::ExplorerBlockMsg::BlocksPrev,
-                    )),
-                ),
-                nav_btn(
-                    arena,
-                    IconKind::ChevronRight,
-                    crate::Msg::Block(crate::BlockMsg::Explorer(
-                        crate::block_msg::ExplorerBlockMsg::BlocksNext,
-                    )),
-                ),
-            ])
+            .children(kids)
             .build(arena)
     }
 }

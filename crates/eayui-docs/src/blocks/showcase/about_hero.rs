@@ -306,13 +306,13 @@ impl DocsApp {
             .border(1.0, c.border)
             .rounded(t.radius.lg)
             .children([
-                Badge::new("v0.18.0 · Liquid Glass + 63 Blocks")
+                Badge::new("New · Liquid Glass and floating bars")
                     .tone(BadgeTone::Accent)
                     .build(arena, t),
                 text_semibold(arena, "Build GPU-native UI in pure Rust.", c.text, 28.0),
                 text(
                     arena,
-                    "161 accessible widgets, Flutter-style ui! macro DSL, and WebGPU/Metal parity with zero HTML or CSS.",
+                    "Accessible widgets, a Flutter-style ui! macro DSL, and WebGPU/Metal parity with zero HTML or CSS.",
                     c.text_muted,
                     13.5,
                 ),

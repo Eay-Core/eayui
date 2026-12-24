@@ -408,11 +408,11 @@ impl DocsApp {
         let mut related: Vec<&BlockEntry> = BLOCKS
             .iter()
             .filter(|b| b.index != entry.index && b.category == entry.category)
-            .take(3)
+            .take(2)
             .collect();
         let pos = block_order_pos(entry.index);
         for offset in 1..BLOCKS.len() {
-            if related.len() >= 3 {
+            if related.len() >= 2 {
                 break;
             }
             let cand = &BLOCKS[(pos + offset) % BLOCKS.len()];
@@ -421,16 +421,7 @@ impl DocsApp {
             }
         }
 
-        let cols = if avail_w >= 760.0 { 3 } else { 1 };
-        let cards: Vec<NodeId> = related
-            .into_iter()
-            .map(|b| self.render_block_overview_card(arena, b))
-            .collect();
-        let grid = if cols == 3 {
-            div().row().w_full().gap(12.0).children(cards).build(arena)
-        } else {
-            div().col().w_full().gap(10.0).children(cards).build(arena)
-        };
+        let grid = self.render_block_cards(arena, &related, avail_w, &mut 1e6);
 
         div()
             .col()

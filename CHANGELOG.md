@@ -16,11 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Glass that follows its background**: `watch_backdrop` and `UiArena::backdrop_darkness` tell how dark the content behind a node is. The glass `SegmentedControl` and `FloatingTabBar` turn light or dark with it, labels included.
 - **`UiArena::slide_press` and `slide_release`** for draggable controls of your own, and `DivBuilder::drag_along_parent` for a thumb on a rail.
 - **`SystemGlass` works behind any node on Windows 11**, as on macOS: blurred, cut to the rounded shape of the node, and following it while it moves and grows. It stays blurred while the window is not active.
+- **24 blocks in 12 new categories** on `/blocks`: articles, contact, dialogs, discussion, error pages, files, forms, gallery, notifications, profile, release notes and store.
 - **`SegmentedControl` can be used directly in `ui!`**, like the other components.
 - **`examples/glass-window`** shows the desktop through its window, clear, through the system's glass, or through a rounded panel of glass.
 
 ### Changed
 - **`Button` and `FloatingActionButton` grow while pressed** instead of shrinking.
+- **`/blocks` opens a gallery** with a live miniature of each block, grouped by category, instead of a single sidebar block.
 - **`BackdropBlurCmd`** has the new fields `glow`, `drops` and `fuse`, and `DrawCmd::BackdropBlur` holds it in a `Box`.
 - **`SystemGlass` behind a whole window on Windows 11** is now this blur too, instead of Mica or acrylic, which Windows draws solid in an inactive window. eayui paints `theme.colors.elevated`, or the node's `bg`, see-through over it.
 - **wgpu 27** replaces wgpu 24. This matters to apps that use wgpu types next to eayui, for example the errors in `EayError`. The minimal web build grows from 9.2 to 10.0 MB.

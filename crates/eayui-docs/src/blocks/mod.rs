@@ -10,6 +10,7 @@ pub(crate) mod commerce;
 pub(crate) mod dashboard;
 pub(crate) mod device_mockups;
 pub(crate) mod devtools;
+pub(crate) mod everyday;
 pub(crate) mod explorer;
 pub(crate) mod finance_ops;
 mod handlers;

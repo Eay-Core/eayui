@@ -257,6 +257,8 @@ pub(crate) struct BlocksState {
     pub install_copied: bool,
     pub faq_open: u8,
     pub fullscreen_preview: bool,
+    /// Set while a gallery card draws a block: only the block, without its frame.
+    pub miniature: std::cell::Cell<bool>,
     /// Global animation inspection mode (`0 = 1×, 1 = 0.25× Slow-Mo, 2 = Off / Reduced Motion`).
     pub motion_mode: u8,
     show_code: Vec<bool>,
@@ -363,7 +365,7 @@ pub(crate) struct BlocksState {
     pub ft: super::sidebar::FoldsTreesState,
     /// Interactive state for `blocks/sidebar/headers_sections/*`.
     pub hs: super::sidebar::HeadersSectionsState,
-    /// Interactive state for the 28-category showcase packs (`blocks/showcase/*`).
+    /// Interactive state for the showcase packs (`blocks/showcase/*`).
     pub sc: super::showcase::ShowcaseState,
 }
 
@@ -430,7 +432,7 @@ impl Default for BlocksState {
         cats_open[super::catalog::BlockCategory::Sidebar.index()] = true;
         Self {
             active_category: 0,
-            selected_block: Some(22),
+            selected_block: None,
             filter_category: None,
             sidebar_open: true,
             switcher_open: false,
@@ -440,6 +442,7 @@ impl Default for BlocksState {
             install_copied: false,
             faq_open: 1,
             fullscreen_preview: false,
+            miniature: std::cell::Cell::new(false),
             motion_mode: 0,
             show_code: Vec::new(),
             viewport_mode: Vec::new(),

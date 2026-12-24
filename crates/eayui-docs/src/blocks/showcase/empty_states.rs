@@ -111,7 +111,7 @@ impl DocsApp {
                 Icon::new(IconKind::Search).size(24.0).color(c.text_muted).build(arena, t),
                 text_semibold(
                     arena,
-                    if reset { "Showing all 63 blocks again" } else { "No blocks match \"quantum-grid\"" },
+                    if reset { "Showing every block again" } else { "No blocks match \"quantum-grid\"" },
                     c.text,
                     17.0,
                 ),

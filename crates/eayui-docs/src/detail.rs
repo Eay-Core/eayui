@@ -192,7 +192,7 @@ impl DocsApp {
             ])
             .build(arena);
 
-        let engine_lbl = text_mono(arena, "eayui 0.20 · wgpu", c.text_secondary, 11.0);
+        let engine_lbl = text_mono(arena, crate::stats::engine_label(), c.text_secondary, 11.0);
         let engine_pill = div()
             .row()
             .items_center()

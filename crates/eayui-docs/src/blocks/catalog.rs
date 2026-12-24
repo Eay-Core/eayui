@@ -1,5 +1,5 @@
 //! Central `/blocks` catalog registry aggregating entries from every category module
-//! across 28 alphabetical categories (every category shipping >= 2 interactive blocks).
+//! across alphabetical categories (every category shipping >= 2 interactive blocks).
 
 use crate::DocsApp;
 use eayui_core::{NodeId, UiArena};
@@ -10,30 +10,42 @@ use std::sync::LazyLock;
 pub(crate) enum BlockCategory {
     About,
     Ai,
+    Articles,
     Authentication,
     Banner,
     Billing,
     Calendar,
     Chat,
     CommandMenu,
+    Contact,
     Cta,
     Dashboard,
     DeviceMockups,
     DevTools,
+    Dialogs,
+    Discussion,
     EmptyState,
+    ErrorPages,
     Faq,
     Features,
+    Files,
     Footer,
+    Forms,
+    Gallery,
     Hero,
     Kanban,
     LiquidGlass,
     MobileViews,
     Navbar,
+    Notifications,
     Onboarding,
     Pricing,
+    Profile,
+    ReleaseNotes,
     Settings,
     Sidebar,
     Stats,
+    Store,
     Tables,
     Testimonials,
     Timeline,
@@ -41,34 +53,46 @@ pub(crate) enum BlockCategory {
 }
 
 impl BlockCategory {
-    /// All 30 block categories in strict alphabetical sidebar display order.
-    pub(crate) const ALL: [Self; 30] = [
+    /// All block categories in strict alphabetical sidebar display order.
+    pub(crate) const ALL: [Self; 42] = [
         Self::About,
         Self::Ai,
+        Self::Articles,
         Self::Authentication,
         Self::Banner,
         Self::Billing,
         Self::Calendar,
         Self::Chat,
         Self::CommandMenu,
+        Self::Contact,
         Self::Cta,
         Self::Dashboard,
         Self::DeviceMockups,
         Self::DevTools,
+        Self::Dialogs,
+        Self::Discussion,
         Self::EmptyState,
+        Self::ErrorPages,
         Self::Faq,
         Self::Features,
+        Self::Files,
         Self::Footer,
+        Self::Forms,
+        Self::Gallery,
         Self::Hero,
         Self::Kanban,
         Self::LiquidGlass,
         Self::MobileViews,
         Self::Navbar,
+        Self::Notifications,
         Self::Onboarding,
         Self::Pricing,
+        Self::Profile,
+        Self::ReleaseNotes,
         Self::Settings,
         Self::Sidebar,
         Self::Stats,
+        Self::Store,
         Self::Tables,
         Self::Testimonials,
         Self::Timeline,
@@ -81,30 +105,42 @@ impl BlockCategory {
         match self {
             Self::About => "About",
             Self::Ai => "AI",
+            Self::Articles => "Articles",
             Self::Authentication => "Authentication",
             Self::Banner => "Banner",
             Self::Billing => "Billing",
             Self::Calendar => "Calendar",
             Self::Chat => "Chat",
             Self::CommandMenu => "Command Menu",
+            Self::Contact => "Contact",
             Self::Cta => "CTA",
             Self::Dashboard => "Dashboard",
             Self::DeviceMockups => "Device Mockups",
             Self::DevTools => "DevTools",
+            Self::Dialogs => "Dialogs",
+            Self::Discussion => "Discussion",
             Self::EmptyState => "Empty State",
+            Self::ErrorPages => "Error Pages",
             Self::Faq => "FAQ",
             Self::Features => "Features",
+            Self::Files => "Files",
             Self::Footer => "Footer",
+            Self::Forms => "Forms",
+            Self::Gallery => "Gallery",
             Self::Hero => "Hero",
             Self::Kanban => "Kanban",
             Self::LiquidGlass => "Liquid Glass",
             Self::MobileViews => "Mobile & Views",
             Self::Navbar => "Navbar",
+            Self::Notifications => "Notifications",
             Self::Onboarding => "Onboarding",
             Self::Pricing => "Pricing",
+            Self::Profile => "Profile",
+            Self::ReleaseNotes => "Release Notes",
             Self::Settings => "Settings",
             Self::Sidebar => "Sidebar",
             Self::Stats => "Stats",
+            Self::Store => "Store",
             Self::Tables => "Tables",
             Self::Testimonials => "Testimonials",
             Self::Timeline => "Timeline",
@@ -115,38 +151,7 @@ impl BlockCategory {
     /// Zero-based index into `BlocksState::cats_open`.
     #[must_use]
     pub(crate) const fn index(self) -> usize {
-        match self {
-            Self::About => 0,
-            Self::Ai => 1,
-            Self::Authentication => 2,
-            Self::Banner => 3,
-            Self::Billing => 4,
-            Self::Calendar => 5,
-            Self::Chat => 6,
-            Self::CommandMenu => 7,
-            Self::Cta => 8,
-            Self::Dashboard => 9,
-            Self::DeviceMockups => 10,
-            Self::DevTools => 11,
-            Self::EmptyState => 12,
-            Self::Faq => 13,
-            Self::Features => 14,
-            Self::Footer => 15,
-            Self::Hero => 16,
-            Self::Kanban => 17,
-            Self::LiquidGlass => 18,
-            Self::MobileViews => 19,
-            Self::Navbar => 20,
-            Self::Onboarding => 21,
-            Self::Pricing => 22,
-            Self::Settings => 23,
-            Self::Sidebar => 24,
-            Self::Stats => 25,
-            Self::Tables => 26,
-            Self::Testimonials => 27,
-            Self::Timeline => 28,
-            Self::Workspace => 29,
-        }
+        self as usize
     }
 }
 
@@ -206,6 +211,7 @@ pub(crate) static BLOCKS: LazyLock<Vec<BlockEntry>> = LazyLock::new(|| {
     super::navbar::collect_entries(&mut raw);
     super::sections::collect_entries(&mut raw);
     super::showcase::collect_entries(&mut raw);
+    super::everyday::collect_entries(&mut raw);
     // Stable sort by alphabetical category keeps subgroup & entry order intact per category.
     raw.sort_by_key(|e| e.category.index());
     raw
@@ -276,6 +282,7 @@ impl DocsApp {
             .or_else(|| self.render_timeline_block(arena, index, max_w, order))
             .or_else(|| self.render_navbar_block(arena, index, max_w, order))
             .or_else(|| self.render_sections_block(arena, index, max_w, order))
+            .or_else(|| self.render_everyday_block(arena, index, max_w, order))
             .unwrap_or_else(|| self.render_block_review_01(arena, max_w, order))
     }
 }

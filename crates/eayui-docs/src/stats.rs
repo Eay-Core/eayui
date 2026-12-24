@@ -37,6 +37,13 @@ pub fn category_count(category: Category) -> usize {
     COMPONENTS.iter().filter(|c| c.category == category).count()
 }
 
+/// Engine label on the detail pages, e.g. `"eayui 0.24 · wgpu"`.
+#[must_use]
+pub fn engine_label() -> String {
+    let minor = VERSION.rsplit_once('.').map_or(VERSION, |(minor, _)| minor);
+    format!("eayui {minor} · wgpu")
+}
+
 /// One-line status shown in the docs terminal panel.
 #[must_use]
 pub fn terminal_status() -> String {

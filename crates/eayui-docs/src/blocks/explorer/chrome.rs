@@ -18,6 +18,9 @@ pub(crate) struct BlockMeta {
 impl DocsApp {
     /// Computes the spring-animated inner preview width for block `index` given `max_w`.
     pub(crate) fn block_preview_width(&self, arena: &mut UiArena, index: usize, max_w: f32) -> f32 {
+        if self.blocks.miniature.get() {
+            return max_w;
+        }
         let mode = self.blocks.viewport_mode_for(index);
         let target = match mode {
             1 => max_w.min(760.0),
@@ -69,6 +72,9 @@ impl DocsApp {
         max_w: f32,
         preview_node: NodeId,
     ) -> NodeId {
+        if self.blocks.miniature.get() {
+            return preview_node;
+        }
         let t = &self.theme;
         let c = &t.colors;
         let idx = meta.index;

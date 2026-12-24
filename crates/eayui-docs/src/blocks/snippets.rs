@@ -11,6 +11,7 @@ pub(crate) fn block_snippet(index: usize, syntax: CodeSyntax) -> &'static str {
         .or_else(|| super::timeline::snippet(index, syntax))
         .or_else(|| super::navbar::snippet(index, syntax))
         .or_else(|| super::sections::snippet(index, syntax))
+        .or_else(|| super::everyday::snippet(index, syntax))
     {
         return code;
     }

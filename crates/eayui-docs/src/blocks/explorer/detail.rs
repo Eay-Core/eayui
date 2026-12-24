@@ -139,7 +139,8 @@ impl DocsApp {
             .items_center()
             .justify_between()
             .gap(t.space.sm)
-            .children([crumbs, prev_next])
+            .child(crumbs)
+            .children((arena.viewport_width >= 820.0).then_some(prev_next))
             .build(arena);
 
         // 2. Hero Title & Description
@@ -222,7 +223,7 @@ impl DocsApp {
             ])
             .build(arena);
 
-        let engine_txt = text_mono(arena, "eayui 0.20 · wgpu", c.text_secondary, 11.5);
+        let engine_txt = text_mono(arena, crate::stats::engine_label(), c.text_secondary, 11.5);
         let engine_pill = div()
             .row()
             .items_center()

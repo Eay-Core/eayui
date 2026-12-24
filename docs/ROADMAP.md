@@ -55,7 +55,7 @@ Current release: **`v<!-- gen:version -->0.24.0<!-- /gen:version -->`**. Phases 
 - `eayui-icons`: <!-- gen:icons -->1,064<!-- /gen:icons --> rounded-line SDF icons across <!-- gen:icon_categories -->47<!-- /gen:icon_categories --> categories.
 - Liquid glass, image pipeline, sixth SDF mode (rounded stroke).
 - Arena-owned auto-state, drag and drop (`Draggable`, `DragTarget`, `on_drop`), responsive `Breakpoint` API, motion system (tweens, `Presence`, `AnimatedSwitcher`, keyframes).
-- Catalog grown to the documented components listed in [`COMPONENTS.md`](COMPONENTS.md), the `viz` chart gallery, and blocks across 30 categories.
+- Catalog grown to the documented components listed in [`COMPONENTS.md`](COMPONENTS.md), the `viz` chart gallery, and blocks across 42 categories.
 - Six runnable examples and the `cargo xtask` check pipeline.
 
 ---

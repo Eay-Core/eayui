@@ -1,5 +1,4 @@
-//! Modular showcase blocks powering all 28 alphabetical `/blocks` categories
-//! (`indices 30..=62`), guaranteeing >= 2 genuinely interactive blocks per category.
+//! Modular showcase blocks of the `/blocks` categories (`indices 30..=62`).
 //!
 //! Dedicated ActionId bands:
 //! - `31_000..33_047` — `ACT_SC_TAB_BASE` (`block_idx * 16 + option`)
@@ -25,7 +24,7 @@ use crate::DocsApp;
 use crate::blocks::catalog::BlockEntry;
 use crate::blocks::explorer::BlockMeta;
 use crate::code_syntax::CodeSyntax;
-use eayui_components::{Icon, IconKind};
+use eayui_components::{Checkbox, Switch};
 use eayui_core::{
     ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap,
     text_semibold,
@@ -285,73 +284,12 @@ pub(super) fn sc_switch_row(
     on: bool,
     action: crate::Msg,
 ) -> NodeId {
-    let c = &t.colors;
-    let on_t = arena
-        .animate_spring(
-            0x5343_5357_0000_0000 ^ eayui_core::message_id(&action),
-            if on { 1.0 } else { 0.0 },
-        )
-        .clamp(0.0, 1.0);
-    let track = div()
-        .row()
-        .w(36.0)
-        .h(20.0)
-        .shrink_0()
-        .p(2.0)
-        .items_center()
-        .justify_start()
-        .rounded(t.radius.full)
-        .bg(if on_t > 0.5 {
-            c.accent.with_alpha(0.35 + 0.65 * on_t)
-        } else {
-            c.elevated
-        })
-        .border(
-            1.0,
-            if on_t > 0.5 {
-                c.accent
-            } else {
-                c.border_strong
-            },
-        )
-        .child(
-            div()
-                .w(14.0)
-                .h(14.0)
-                .rounded(t.radius.full)
-                .bg(if on_t > 0.5 { c.canvas } else { c.text_muted })
-                .translate(16.0 * on_t, 0.0)
-                .build(arena),
-        )
-        .build(arena);
-    div()
-        .row()
-        .w_full()
-        .items_center()
-        .justify_between()
-        .gap(12.0)
-        .px(12.0)
-        .py(9.0)
-        .rounded(t.radius.md)
-        .bg(c.surface)
-        .border(1.0, c.border)
-        .hover_bg(c.hover)
-        .cursor(CursorStyle::Pointer)
+    Switch::new(title, on)
+        .description(desc)
+        .card(true)
+        .full_width(true)
         .on_click(action)
-        .children([
-            div()
-                .col()
-                .grow(1.0)
-                .min_w(0.0)
-                .gap(2.0)
-                .children([
-                    text_medium(arena, title, c.text, 12.5),
-                    text(arena, desc, c.text_muted, 11.0),
-                ])
-                .build(arena),
-            track,
-        ])
-        .build(arena)
+        .build(arena, t)
 }
 
 pub(super) fn sc_check_item(
@@ -361,71 +299,12 @@ pub(super) fn sc_check_item(
     checked: bool,
     action: crate::Msg,
 ) -> NodeId {
-    let c = &t.colors;
-    let ck = arena
-        .animate_spring(
-            0x5343_434B_0000_0000 ^ eayui_core::message_id(&action),
-            if checked { 1.0 } else { 0.0 },
-        )
-        .clamp(0.0, 1.0);
-    let box_node = div()
-        .row()
-        .w(18.0)
-        .h(18.0)
-        .shrink_0()
-        .items_center()
-        .justify_center()
-        .rounded(4.0)
-        .bg(if ck > 0.05 {
-            c.accent.with_alpha(ck)
-        } else {
-            c.canvas
-        })
-        .border(1.0, if ck > 0.5 { c.accent } else { c.border_strong })
-        .children(if ck > 0.05 {
-            vec![
-                div()
-                    .opacity(ck)
-                    .scale(0.6 + 0.4 * ck)
-                    .child(
-                        Icon::new(IconKind::Check)
-                            .size(11.0)
-                            .color(c.canvas)
-                            .build(arena, t),
-                    )
-                    .build(arena),
-            ]
-        } else {
-            vec![]
-        })
-        .build(arena);
-    div()
-        .row()
-        .w_full()
-        .items_center()
-        .gap(10.0)
-        .px(12.0)
-        .py(8.5)
-        .rounded(t.radius.md)
-        .bg(if checked {
-            c.elevated.with_alpha(0.6)
-        } else {
-            c.surface
-        })
-        .border(1.0, c.border)
-        .hover_bg(c.hover)
-        .cursor(CursorStyle::Pointer)
+    Checkbox::from_bool(checked)
+        .label(label)
+        .card(true)
+        .full_width(true)
         .on_click(action)
-        .children([
-            box_node,
-            text(
-                arena,
-                label,
-                if checked { c.text_muted } else { c.text },
-                12.5,
-            ),
-        ])
-        .build(arena)
+        .build(arena, t)
 }
 
 #[allow(dead_code)]

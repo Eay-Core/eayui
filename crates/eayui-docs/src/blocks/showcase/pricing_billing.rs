@@ -22,7 +22,7 @@ impl DocsApp {
 
         let rows: Vec<NodeId> = [
             (
-                "161 Core GPU Components",
+                "Every core GPU component",
                 "Included",
                 "Included",
                 "Included",

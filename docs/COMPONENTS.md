@@ -11,7 +11,7 @@ Related references:
 - Usage notes, builder method highlights, and recipes: [`skills/eayui/references/components.md`](../skills/eayui/references/components.md)
 - Icons: `eayui-icons` ships <!-- gen:icons -->1,064<!-- /gen:icons --> rounded-line GPU SDF icons across <!-- gen:icon_categories -->47<!-- /gen:icon_categories --> categories (`Icon::new(IconKind::…)`); browse them at `/icons` in the docs portal.
 - Charts beyond `Chart` and `Sparkline`: the `eayui_components::viz` module (scatter, histogram, heatmap, sankey, candlestick, and more) is documented in the `/charts` gallery, not as individual catalog entries.
-- Blocks: full-screen templates across 30 categories live in the `/blocks` explorer of `eayui-docs`.
+- Blocks: full-screen templates across 42 categories live in the `/blocks` explorer of `eayui-docs`.
 
 <!-- gen:catalog -->
 | Category | Components |
