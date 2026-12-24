@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+- **`BackdropBlurCmd`** has the new fields `glow`, `drops` and `fuse`, and `DrawCmd::BackdropBlur` holds it in a `Box`.
+- **wgpu 27** replaces wgpu 24. This matters to apps that use wgpu types next to eayui, for example the errors in `EayError`. The minimal web build grows from 9.2 to 10.0 MB.
+- **`DeviceKind` has new variants**, so a `match` on it needs a `_` arm or the new devices.
+
 ### Added
 - **`ui!` takes props that depend on a condition**: `Row(px: 8.0, if on { bg: c.surface, shadow_sm }, child: label)`.
 - **`ui!` takes `..nodes` in `children`**, adding every node of a list in place; bare flags on components after a named prop; `let` in the branches of a single-widget `if` or `match`; and `ui!(arena => ..)` without a theme for trees of plain boxes and texts.
@@ -43,9 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Code tab is easier to read.** Indents take half the room, and a long line that wraps keeps its indent. Copied code is still indented by four spaces.
 - **The code shown for a block or component is the code that draws it.** It is taken from the source when the docs are built, together with its helpers and imports. The hand-written `ui!` and Builder versions, which had drifted apart from the preview, are gone from these tabs. The tab opens with the main function; a button shows its helpers and imports, and the components it is built with link to their pages. The copied code of every block is a whole program: paste it into `src/main.rs` and run it.
 - **The glass mode of the docs starts with the Lens preset**, with stronger refraction and dispersion. Settings saved in a browser are kept.
-- **`BackdropBlurCmd`** has the new fields `glow`, `drops` and `fuse`, and `DrawCmd::BackdropBlur` holds it in a `Box`.
 - **`SystemGlass` behind a whole window on Windows 11** is now this blur too, instead of Mica or acrylic, which Windows draws solid in an inactive window. eayui paints `theme.colors.elevated`, or the node's `bg`, see-through over it.
-- **wgpu 27** replaces wgpu 24. This matters to apps that use wgpu types next to eayui, for example the errors in `EayError`. The minimal web build grows from 9.2 to 10.0 MB.
 
 ### Fixed
 - **Eight buttons in the blocks said "Copied" and copied nothing** (`eayui-docs`); two said so before the first click.
