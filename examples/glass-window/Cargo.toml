@@ -1,0 +1,17 @@
+[package]
+name = "eayui-glass-window"
+description = "Example eayui window that shows the desktop behind it, clear or through the system's glass."
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "eayui-glass-window"
+path = "src/main.rs"
+
+[dependencies]
+eayui-core = { path = "../../crates/eayui-core" }
+eayui-components = { path = "../../crates/eayui-components" }
+
+[lints]
+workspace = true

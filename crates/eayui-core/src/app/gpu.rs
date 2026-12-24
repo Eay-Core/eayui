@@ -61,6 +61,9 @@ impl GpuContext {
             // in the end. So OpenGL gets its turn only after the Vulkan surface is gone.
             let turns: &[wgpu::Backends] = if cfg!(target_os = "android") {
                 &[wgpu::Backends::VULKAN, wgpu::Backends::GL]
+            } else if cfg!(target_os = "windows") && options.transparent {
+                // Only Direct3D 12 can let the desktop show through.
+                &[wgpu::Backends::DX12, wgpu::Backends::all()]
             } else {
                 &[wgpu::Backends::all()]
             };
@@ -68,6 +71,7 @@ impl GpuContext {
             for &backends in turns {
                 let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
                     backends,
+                    backend_options: options.backend_options(),
                     ..Default::default()
                 });
                 let surface = instance.create_surface(window.clone())?;
@@ -78,7 +82,7 @@ impl GpuContext {
                         force_fallback_adapter: false,
                     })
                     .await;
-                if let Some(adapter) = adapter {
+                if let Ok(adapter) = adapter {
                     found = Some((surface, adapter));
                     break;
                 }
@@ -98,11 +102,11 @@ impl GpuContext {
                     force_fallback_adapter: false,
                 })
                 .await
-                .is_some();
+                .is_ok();
             let mut found = None;
             if has_webgpu
                 && let Ok(surface) = webgpu.create_surface(window.clone())
-                && let Some(adapter) = webgpu
+                && let Ok(adapter) = webgpu
                     .request_adapter(&wgpu::RequestAdapterOptions {
                         power_preference: wgpu::PowerPreference::HighPerformance,
                         compatible_surface: Some(&surface),
@@ -125,7 +129,7 @@ impl GpuContext {
                             force_fallback_adapter: false,
                         })
                         .await;
-                    if adapter.is_none() {
+                    if adapter.is_err() {
                         adapter = gl
                             .request_adapter(&wgpu::RequestAdapterOptions {
                                 power_preference: wgpu::PowerPreference::LowPower,
@@ -134,7 +138,7 @@ impl GpuContext {
                             })
                             .await;
                     }
-                    if let Some(adapter) = adapter {
+                    if let Ok(adapter) = adapter {
                         found = Some((surface, adapter));
                     }
                 }
@@ -159,15 +163,13 @@ impl GpuContext {
         };
 
         let (device, queue) = adapter
-            .request_device(
-                &wgpu::DeviceDescriptor {
-                    label: Some("eayui_device"),
-                    required_features: wgpu::Features::empty(),
-                    required_limits: limits,
-                    memory_hints: options.memory_hints(),
-                },
-                None,
-            )
+            .request_device(&wgpu::DeviceDescriptor {
+                label: Some("eayui_device"),
+                required_features: wgpu::Features::empty(),
+                required_limits: limits,
+                memory_hints: options.memory_hints(),
+                ..Default::default()
+            })
             .await?;
 
         let device_lost = Arc::new(AtomicBool::new(false));
@@ -239,7 +241,7 @@ impl GpuContext {
                     force_fallback_adapter: force_fallback,
                 })
                 .await;
-            if adapter.is_none() && !force_fallback {
+            if adapter.is_err() && !force_fallback {
                 adapter = instance
                     .request_adapter(&wgpu::RequestAdapterOptions {
                         power_preference: wgpu::PowerPreference::LowPower,
@@ -248,17 +250,14 @@ impl GpuContext {
                     })
                     .await;
             }
-            let adapter = adapter.ok_or(EayError::NoGpuAdapter)?;
+            let adapter = adapter.map_err(|_| EayError::NoGpuAdapter)?;
             let (device, queue) = adapter
-                .request_device(
-                    &wgpu::DeviceDescriptor {
-                        label: Some("eayui_headless_device"),
-                        required_features: wgpu::Features::empty(),
-                        required_limits: wgpu::Limits::default(),
-                        memory_hints: wgpu::MemoryHints::default(),
-                    },
-                    None,
-                )
+                .request_device(&wgpu::DeviceDescriptor {
+                    label: Some("eayui_headless_device"),
+                    required_features: wgpu::Features::empty(),
+                    required_limits: wgpu::Limits::default(),
+                    ..Default::default()
+                })
                 .await?;
             let max_dim = device.limits().max_texture_dimension_2d.max(1);
             let config = wgpu::SurfaceConfiguration {

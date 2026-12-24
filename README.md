@@ -106,7 +106,7 @@ eayui = { version = "0.22", default-features = false, features = ["components", 
 # eayui = { ..., features = ["components", "macros", "system-fonts", "arabic-font"] }
 ```
 
-`examples/minimal` opts out, and its release `.wasm` is about 9 MB (about 2.3 MB gzip) against 20 MB with the defaults.
+`examples/minimal` opts out, and its release `.wasm` is about 10 MB (about 2.5 MB gzip) against 20 MB with the defaults.
 
 An app that shows emoji can still leave the font out of the download and load it after the first frame. Host the file next to your `.wasm` and start the download in `on_start`; emoji appear when it arrives:
 

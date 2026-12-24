@@ -1,0 +1,72 @@
+# Shows examples/glass-window in front of a checkerboard on a Windows desktop, keeps pictures of
+# the screen and checks what shows through.
+#
+#   cargo build -p eayui-glass-window; ./scripts/windows-glass-test.ps1
+#
+# The pictures go to target/glass-window. Acrylic needs "Transparency effects" to be on; see ci.yml
+# for a computer without a graphics card.
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -Namespace Win -Name Api -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string type, string title);
+'@
+[Win.Api]::SetProcessDPIAware() | Out-Null
+$out = New-Item -ItemType Directory -Force "$PSScriptRoot/../target/glass-window"
+$exe = "$PSScriptRoot/../target/debug/eayui-glass-window.exe"
+
+# Sharp squares of 40 pixels, so that blur is easy to tell from a clear view.
+$board = New-Object System.Drawing.Bitmap 80, 80
+$paint = [System.Drawing.Graphics]::FromImage($board)
+$paint.Clear([System.Drawing.Color]::FromArgb(255, 160, 0))
+$blue = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(0, 90, 255))
+$paint.FillRectangle($blue, 0, 0, 40, 40)
+$paint.FillRectangle($blue, 40, 40, 40, 40)
+$back = New-Object System.Windows.Forms.Form -Property @{
+  FormBorderStyle = 'None'; StartPosition = 'Manual'; BackgroundImage = $board
+  Bounds = New-Object System.Drawing.Rectangle 80, 80, 800, 600
+}
+$back.Show()
+
+function Wait-Desktop([int]$ms) {
+  $until = (Get-Date).AddMilliseconds($ms)
+  while ((Get-Date) -lt $until) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
+}
+
+function Save-Screen([string]$name) {
+  $picture = New-Object System.Drawing.Bitmap 960, 720
+  [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+  $picture.Save("$out/$name.png")
+  # The middle of a blue and of an orange square, at the left edge of the window.
+  $orange = $picture.GetPixel(220, 260); $blue = $picture.GetPixel(220, 300)
+  Write-Host "${name}: $blue $orange"
+  return $blue, $orange
+}
+
+function Test-Near($color, [int]$r, [int]$g, [int]$b) {
+  [Math]::Abs($color.R - $r) + [Math]::Abs($color.G - $g) + [Math]::Abs($color.B - $b) -le 12
+}
+
+$failed = @()
+foreach ($mode in 'opaque', 'clear', 'acrylic', 'mica') {
+  $app = Start-Process $exe $mode -PassThru -RedirectStandardError "$out/$mode.log"
+  Wait-Desktop 4000
+  if ($app.HasExited) { $failed += "$mode stopped: $(Get-Content "$out/$mode.log" -Raw)"; continue }
+  # The app opened a console window, which must not cover the board.
+  $back.Activate()
+  Wait-Desktop 1000
+  $blue, $orange = Save-Screen $mode
+  $shows = (Test-Near $blue 0 90 255) -and (Test-Near $orange 255 160 0)
+  if ($mode -eq 'clear' -and -not $shows) { $failed += 'clear: the desktop does not show through' }
+  if ($mode -ne 'clear' -and $shows) { $failed += "${mode}: the desktop shows through unchanged" }
+  # Windows blurs only behind the active window.
+  [Win.Api]::SetForegroundWindow([Win.Api]::FindWindow([NullString]::Value, 'eayui glass window')) | Out-Null
+  Wait-Desktop 1000
+  $blue, $orange = Save-Screen "$mode-active"
+  if ($mode -eq 'acrylic' -and $blue -eq $orange) { $failed += 'acrylic: solid instead of blurred' }
+  Stop-Process $app
+  Get-Content "$out/$mode.log"
+}
+$back.Close()
+if ($failed) { throw ($failed -join "`n") }

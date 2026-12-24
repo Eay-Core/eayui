@@ -16,6 +16,7 @@ Standalone, runnable pure-Rust GPU desktop apps demonstrating `eayui-core`, `eay
 | **[dashboard](dashboard/src/main.rs)** | `eayui-dashboard` | `cargo run -p eayui-dashboard` | Analytics & telemetry app: `AppShell`, `StatTile` KPIs, interactive GPU `Chart` (`Bar`, `Line`, `Donut` switcher), searchable/sortable/paginated `DataTable`, and 26-week `CalendarHeatmap`. |
 | **[financial-dashboard](financial-dashboard/src/main.rs)** | `eayui-financial-dashboard` | `cargo run -p eayui-financial-dashboard` | Full treasury & finance app: gradient balance hero, period switcher (`7D`/`30D`/`90D`/`YTD`), multi-series Revenue vs. Expenses `Chart` (`Bar`/`Area`), asset allocation `Donut`, budget `ProgressBar`s, currency-sorted ledger `DataTable`, and interactive Quick Transfer `Modal`. |
 | **[chat](chat/src/main.rs)** | `eayui-chat` | `cargo run -p eayui-chat` | AI chat workspace: `Sidebar` thread switcher, scrollable message viewport (`scroll_y` + `grow: 1.0, min_h: 0.0, clip`), `ChatMessage`, `ChatMarker`, `Attachment` chips, `Typeset` Markdown rendering, and live `InputPrompt` composer. |
+| **[glass-window](glass-window/src/main.rs)** | `eayui-glass-window` | `cargo run -p eayui-glass-window -- acrylic` | A transparent window that shows the desktop, clear or through `SystemGlass` (`acrylic`, `mica`). |
 
 ## Theme Files
 
