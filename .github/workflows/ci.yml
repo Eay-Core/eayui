@@ -65,10 +65,13 @@ jobs:
       - name: The desktop shows through a transparent window
         if: matrix.os == 'windows-latest'
         # Without a graphics card, Windows draws its materials solid unless it is told not to.
+        # The runner also has animations off, and 0x1043 (SPI_SETCLIENTAREAANIMATION) turns them on.
         run: |
           Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize EnableTransparency 1
           Set-ItemProperty HKLM:\SOFTWARE\Microsoft\Windows\Dwm ForceEffectMode 2 -Type DWord
           Stop-Process -Name dwm -Force
+          Add-Type -Namespace Win -Name Motion -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint action, uint param, IntPtr value, uint flags);'
+          if (-not [Win.Motion]::SystemParametersInfo(0x1043, 0, 1, 2)) { throw 'Animations are still off' }
           cargo build -p eayui-glass-window --locked
           ./scripts/windows-glass-test.ps1
 

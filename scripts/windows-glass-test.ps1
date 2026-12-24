@@ -3,8 +3,8 @@
 #
 #   cargo build -p eayui-glass-window; ./scripts/windows-glass-test.ps1
 #
-# The pictures go to target/glass-window. Acrylic needs "Transparency effects" to be on; see ci.yml
-# for a computer without a graphics card.
+# The pictures go to target/glass-window. Glass needs Windows 11 and "Transparency effects" to be on;
+# see ci.yml for a computer without a graphics card. The panel only grows with "Animation effects" on.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -Namespace Win -Name Api -MemberDefinition @'
@@ -38,33 +38,60 @@ function Save-Screen([string]$name) {
   $picture = New-Object System.Drawing.Bitmap 960, 720
   [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
   $picture.Save("$out/$name.png")
-  # The middle of a blue and of an orange square, at the left edge of the window.
-  $orange = $picture.GetPixel(220, 260); $blue = $picture.GetPixel(220, 300)
-  Write-Host "${name}: $blue $orange"
-  return $blue, $orange
+  return $picture
 }
 
 function Test-Near($color, [int]$r, [int]$g, [int]$b) {
   [Math]::Abs($color.R - $r) + [Math]::Abs($color.G - $g) + [Math]::Abs($color.B - $b) -le 12
 }
 
+# Whether blue and orange show through unchanged at these two places.
+function Test-Clear($picture, [int[]]$blue, [int[]]$orange) {
+  $b = $picture.GetPixel($blue[0], $blue[1]); $o = $picture.GetPixel($orange[0], $orange[1])
+  Write-Host "  $b $o"
+  (Test-Near $b 0 90 255) -and (Test-Near $o 255 160 0)
+}
+
+# In the top corners the blur is still tinted by the square there: blue in one, orange in the other.
+function Test-Blurred($picture, [int[]]$blue, [int[]]$orange) {
+  $b = $picture.GetPixel($blue[0], $blue[1]); $o = $picture.GetPixel($orange[0], $orange[1])
+  Write-Host "  $b $o"
+  ($b.B - $o.B -gt 5) -and ($o.R - $b.R -gt 5) -and
+    -not (Test-Near $b 0 90 255) -and -not (Test-Near $o 255 160 0)
+}
+
 $failed = @()
-foreach ($mode in 'opaque', 'clear', 'acrylic', 'mica') {
+foreach ($mode in 'opaque', 'clear', 'glass', 'panel') {
   $app = Start-Process $exe $mode -PassThru -RedirectStandardError "$out/$mode.log"
   Wait-Desktop 4000
-  if ($app.HasExited) { $failed += "$mode stopped: $(Get-Content "$out/$mode.log" -Raw)"; continue }
   # The app opened a console window, which must not cover the board.
   $back.Activate()
   Wait-Desktop 1000
-  $blue, $orange = Save-Screen $mode
-  $shows = (Test-Near $blue 0 90 255) -and (Test-Near $orange 255 160 0)
-  if ($mode -eq 'clear' -and -not $shows) { $failed += 'clear: the desktop does not show through' }
-  if ($mode -ne 'clear' -and $shows) { $failed += "${mode}: the desktop shows through unchanged" }
-  # Windows blurs only behind the active window.
-  [Win.Api]::SetForegroundWindow([Win.Api]::FindWindow([NullString]::Value, 'eayui glass window')) | Out-Null
-  Wait-Desktop 1000
-  $blue, $orange = Save-Screen "$mode-active"
-  if ($mode -eq 'acrylic' -and $blue -eq $orange) { $failed += 'acrylic: solid instead of blurred' }
+  if ($mode -eq 'panel') {
+    # On the way, the glass must not be where the panel will be later.
+    Write-Host 'panel-growing:'
+    if (-not (Test-Clear (Save-Screen 'panel-growing') (632, 208) (248, 208))) { $failed += 'panel-growing: the glass is ahead of the panel' }
+    Wait-Desktop 6000
+  }
+  if ($app.HasExited) { $failed += "$mode stopped: $(Get-Content "$out/$mode.log" -Raw)"; continue }
+  foreach ($name in $mode, "$mode-active") {
+    if ($name -ne $mode) {
+      [Win.Api]::SetForegroundWindow([Win.Api]::FindWindow([NullString]::Value, 'eayui glass window')) | Out-Null
+      Wait-Desktop 1000
+    }
+    $picture = Save-Screen $name
+    Write-Host "${name}:"
+    # At the left edge of the window, which is beside the panel.
+    $shows = Test-Clear $picture (220, 300) (220, 260)
+    if ($mode -in 'clear', 'panel' -and -not $shows) { $failed += "${name}: the desktop does not show through" }
+    if ($mode -in 'opaque', 'glass' -and $shows) { $failed += "${name}: the desktop shows through unchanged" }
+    if ($mode -eq 'glass' -and -not (Test-Blurred $picture (208, 208) (672, 208))) { $failed += "${name}: not blurred" }
+    if ($mode -eq 'panel') {
+      if (-not (Test-Blurred $picture (632, 208) (248, 208))) { $failed += "${name}: not blurred" }
+      # Inside the corners of the panel's box, but outside their rounding.
+      if (-not (Test-Clear $picture (243, 437) (637, 437))) { $failed += "${name}: the glass is not rounded" }
+    }
+  }
   Stop-Process $app
   Get-Content "$out/$mode.log"
 }

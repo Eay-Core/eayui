@@ -8,14 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **`examples/glass-window`** shows the desktop through its window, clear or through the system's glass.
+- **`SystemGlass` works behind any node on Windows 11**, as on macOS: blurred, cut to the rounded shape of the node, and following it while it moves and grows. It stays blurred while the window is not active.
+- **`examples/glass-window`** shows the desktop through its window, clear, through the system's glass, or through a rounded panel of glass.
 
 ### Changed
+- **`SystemGlass` behind a whole window on Windows 11** is now this blur too, instead of Mica or acrylic, which Windows draws solid in an inactive window. eayui paints `theme.colors.elevated`, or the node's `bg`, see-through over it.
 - **wgpu 27** replaces wgpu 24. This matters to apps that use wgpu types next to eayui, for example the errors in `EayError`. The minimal web build grows from 9.2 to 10.0 MB.
 
 ### Fixed
-- **`WindowConfig::transparent(true)` was still opaque on Windows.** Transparent windows now use Direct3D 12 with a DirectComposition surface, so the desktop, Mica and acrylic show through. Opaque windows are drawn as before. `SetWindowRgn` no longer cuts off what a transparent window shows, so leave the canvas clear there instead.
-- **`SystemGlass` on Windows** showed title bar buttons in windows without decorations. Its table now says when Windows draws the material solid.
+- **`WindowConfig::transparent(true)` was still opaque on Windows.** Transparent windows now use Direct3D 12 with a DirectComposition surface, so the desktop shows through. Opaque windows are drawn as before. `SetWindowRgn` no longer cuts off what a transparent window shows, so leave the canvas clear there instead.
+- **`SystemGlass` on Windows** showed title bar buttons in windows without decorations.
 
 ## [0.24.0] - 2026-12-24
 

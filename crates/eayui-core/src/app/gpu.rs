@@ -15,6 +15,8 @@ pub(crate) mod recovery;
 mod replay;
 mod text_atlas;
 
+#[cfg(target_os = "windows")]
+use super::system_glass::{Composition, create_surface};
 use super::window_config::GpuOptions;
 use alpha::surface_alpha;
 pub(crate) use recovery::{DeviceLostNotify, RenderOutcome};
@@ -22,6 +24,9 @@ use text_atlas::GlyphTextures;
 
 pub(crate) struct GpuContext {
     surface: Option<wgpu::Surface<'static>>,
+    /// Shows `surface`, so it goes after it.
+    #[cfg(target_os = "windows")]
+    pub(super) composition: Option<Composition>,
     pub(crate) device: wgpu::Device,
     pub(crate) queue: wgpu::Queue,
     pub(crate) config: wgpu::SurfaceConfiguration,
@@ -55,6 +60,8 @@ impl GpuContext {
     ) -> Result<Self> {
         let size = super::window_state::surface_size(&window);
         let scale_factor = (window.scale_factor() as f32).max(0.1);
+        #[cfg(target_os = "windows")]
+        let mut composition = None;
         #[cfg(not(target_arch = "wasm32"))]
         let (surface, adapter) = {
             // On Android a Vulkan surface takes the window for itself, even if OpenGL is chosen
@@ -74,6 +81,9 @@ impl GpuContext {
                     backend_options: options.backend_options(),
                     ..Default::default()
                 });
+                #[cfg(target_os = "windows")]
+                let surface = create_surface(&instance, &window, backends, &mut composition)?;
+                #[cfg(not(target_os = "windows"))]
                 let surface = instance.create_surface(window.clone())?;
                 let adapter = instance
                     .request_adapter(&wgpu::RequestAdapterOptions {
@@ -222,6 +232,8 @@ impl GpuContext {
             out_of_memory,
         );
         Ok(Self {
+            #[cfg(target_os = "windows")]
+            composition,
             see_through,
             ..context
         })
@@ -427,6 +439,8 @@ impl GpuContext {
 
         Self {
             surface,
+            #[cfg(target_os = "windows")]
+            composition: None,
             device,
             queue,
             config,
