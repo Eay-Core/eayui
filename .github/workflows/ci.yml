@@ -69,8 +69,9 @@ jobs:
           export XDG_RUNTIME_DIR="$(mktemp -d)"
           sway --config /dev/null &
           for _ in $(seq 50); do ls "$XDG_RUNTIME_DIR"/wayland-*.lock && break; sleep 0.2; done
-          WAYLAND_DISPLAY="$(basename "$XDG_RUNTIME_DIR"/wayland-*.lock .lock)" \
-            cargo test -p eayui-core --all-features --locked --lib -- --ignored a_wayland_desktop
+          export WAYLAND_DISPLAY="$(basename "$XDG_RUNTIME_DIR"/wayland-*.lock .lock)"
+          run() { cargo test -p eayui-core --all-features --locked --lib -- --ignored a_wayland_desktop; }
+          run || { WAYLAND_DEBUG=1 run; exit 1; }
 
       - name: Upload pixel regression diffs on failure
         if: failure()

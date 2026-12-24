@@ -23,8 +23,9 @@ use winit::platform::wayland::EventLoopBuilderExtWayland;
 use winit::window::WindowId;
 
 const FILES: &str = "text/uri-list";
-/// Width and height of what the windows show, in pixels.
-const SIZE: u16 = 200;
+/// Width and height of what the windows show, in pixels: enough to fill half of Sway's 1280x720
+/// screen, because it leaves a smaller picture in the corner.
+const SIZE: u16 = 800;
 
 fn picture() -> Picture {
     Picture {
