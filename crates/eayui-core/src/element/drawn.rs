@@ -19,11 +19,6 @@ impl UiArena {
                 paints_at(node, x, y) || on_scrollbar_x(node, x, y)
             })
     }
-
-    /// Whether a logical position is inside the window.
-    pub(crate) fn in_viewport(&self, (x, y): (f32, f32)) -> bool {
-        (0.0..self.viewport_width).contains(&x) && (0.0..self.viewport_height).contains(&y)
-    }
 }
 
 /// The horizontal scrollbar only shows the position, so no hit test knows it.

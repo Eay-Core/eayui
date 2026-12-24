@@ -149,6 +149,9 @@ impl<A: EayApp> EayWindowRunner<A> {
     /// Lets clicks through where windows ask for it. A window that ignores the mouse gets no
     /// pointer events, so this asks the OS where the pointer is and wakes the loop to ask again.
     pub(super) fn follow_pointer(&mut self, event_loop: &ActiveEventLoop) {
+        #[cfg(target_os = "linux")]
+        let mut delay = self.poll_drag_out();
+        #[cfg(not(target_os = "linux"))]
         let mut delay: Option<Duration> = None;
         for win in self.windows.values_mut() {
             let mut at = None;

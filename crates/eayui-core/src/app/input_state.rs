@@ -9,7 +9,7 @@ use super::EayApp;
 use super::input_state_keys::{handle_named_key, handle_shortcut, handle_touch};
 use super::runner_touch::{TouchState, should_activate_release};
 use super::window_state::WindowKey;
-use crate::element::{ActionId, Rect, ScrollId, UiArena};
+use crate::element::{ActionId, DragOutcome, Rect, ScrollId, UiArena};
 use crate::text::TextEngine;
 use winit::keyboard::{ModifiersState, NamedKey};
 
@@ -110,6 +110,8 @@ pub(crate) struct WindowInput {
     pub(crate) arena: UiArena,
     pub(crate) cursor_pos: (f32, f32),
     pub(crate) drag_target: Option<(ActionId, Rect)>,
+    /// Source of a drag out of the window.
+    pub(crate) drag_out: Option<ActionId>,
     pub(crate) auto_field_drag: Option<u64>,
     pub(crate) scrollbar_drag: Option<(ScrollId, Rect, f32, f32, f32)>,
     pub(crate) touch: Option<TouchState>,
@@ -127,6 +129,7 @@ impl WindowInput {
             arena,
             cursor_pos: (0.0, 0.0),
             drag_target: None,
+            drag_out: None,
             auto_field_drag: None,
             scrollbar_drag: None,
             touch: None,
@@ -368,6 +371,11 @@ fn handle_pointer_move<A: EayApp>(
         out.dirty = true;
         return;
     }
+    if let Some(held) = win.arena.take_drag_out((cx, cy)) {
+        win.drag_out = Some(held.source);
+        out.dirty = true;
+        return;
+    }
     let hit_sb = win.arena.hit_test_scrollbar(cx, cy).map(|(sid, ..)| sid);
     let hit = win.arena.hit_test_node(cx, cy);
     let hit_node = hit.map(|(n, _)| n);
@@ -447,6 +455,8 @@ fn handle_left_down<A: EayApp>(
         win.arena
             .auto_field_press(key, index, modifiers.shift_key());
         win.auto_field_drag = Some(key);
+    } else {
+        win.arena.hold_drag_source((cx, cy));
     }
     win.arena.active_node = hit.map(|(n, _)| n);
     win.arena.active_action = hit
@@ -496,6 +506,21 @@ fn handle_left_up<A: EayApp>(
         }
         win.arena.drag = None;
         if super::deliver::drag_end(app, &win.arena, action_id, drop) {
+            out.app_mutated = true;
+        }
+        out.dirty = true;
+        return;
+    }
+    win.arena.release_drag_source();
+    if let Some(source) = win.drag_out.take() {
+        // No system takes part in a test: another app is wherever the window is not.
+        let outcome = if win.arena.in_viewport(win.cursor_pos) {
+            DragOutcome::Cancelled
+        } else {
+            DragOutcome::Dropped
+        };
+        if let Some(msg) = win.arena.message_for(source) {
+            app.on_drag_out(msg, outcome);
             out.app_mutated = true;
         }
         out.dirty = true;

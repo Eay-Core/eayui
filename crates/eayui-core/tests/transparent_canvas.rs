@@ -4,9 +4,17 @@
 use eayui_core::headless::HeadlessRenderer;
 use eayui_core::text::TextEngine;
 use eayui_core::{LiquidGlass, NodeId, Rgba, UiArena, div, text};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+/// One test at a time: the software driver in CI crashed at times with several devices at once.
+fn gpu() -> MutexGuard<'static, ()> {
+    static GPU: Mutex<()> = Mutex::new(());
+    GPU.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 #[test]
 fn shapes_and_text_over_nothing_are_premultiplied() {
+    let _gpu = gpu();
     let Ok(mut renderer) = HeadlessRenderer::new(200, 100, 1.0) else {
         eprintln!("skipped: no GPU or software adapter available");
         return;
@@ -82,6 +90,7 @@ fn glass(arena: &mut UiArena) -> NodeId {
 
 #[test]
 fn frost_and_glass_let_the_desktop_through() {
+    let _gpu = gpu();
     for (name, surface) in [("frost", frost as fn(&mut _) -> _), ("glass", glass)] {
         let Some(pixels) = over_a_block(Rgba::rgba8(0, 0, 0, 0), surface) else {
             return;
@@ -113,6 +122,7 @@ fn frost_and_glass_let_the_desktop_through() {
 
 #[test]
 fn a_nearly_opaque_canvas_draws_frost_and_glass_like_an_opaque_one() {
+    let _gpu = gpu();
     // Alpha 254/255 takes the two-draw path, 255/255 the usual one.
     for surface in [frost as fn(&mut _) -> _, glass] {
         let canvas = |a| Rgba::rgba8(40, 80, 160, a);

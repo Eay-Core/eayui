@@ -16,6 +16,8 @@ mod clipboard_web;
 mod deliver;
 #[cfg(feature = "dev-state")]
 mod dev_state;
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+mod drag_out;
 #[cfg(not(target_arch = "wasm32"))]
 mod drag_pointer;
 mod file_dialog;
@@ -85,7 +87,7 @@ pub use window_config::{
 };
 pub use window_state::WindowKey;
 
-use crate::element::{DropEvent, Message, NodeId, UiArena};
+use crate::element::{DragOutcome, DropEvent, Message, NodeId, UiArena};
 #[cfg(doc)]
 use crate::error::EayError;
 use crate::error::Result;
@@ -121,6 +123,8 @@ enum UserEvent {
     },
     #[cfg(not(target_arch = "wasm32"))]
     CloseWindow(WindowKey),
+    #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+    DragOutEnded(DragOutcome),
     #[cfg(not(target_arch = "wasm32"))]
     SetClickThrough(WindowKey, ClickThrough),
     #[cfg(not(target_arch = "wasm32"))]
@@ -317,6 +321,10 @@ pub trait EayApp {
         self.on_file_drop(file, pos);
     }
 
+    /// Dispatched when the user finished dragging a node out of the window, see
+    /// [`UiArena::drag_out`]. `source` is the message given there.
+    fn on_drag_out(&mut self, _source: Self::Msg, _outcome: DragOutcome) {}
+
     /// Duration in seconds for automatic theme transitions (`0.0` = instant).
     fn theme_transition_secs(&self) -> f32 {
         0.26
@@ -429,6 +437,8 @@ fn run_native<A: EayApp + 'static>(event_loop: EventLoop<UserEvent>, mut app: A)
         modifiers: ModifiersState::default(),
         clipboard_text: String::new(),
         other_windows_dirty: false,
+        #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+        drag_out: Default::default(),
         #[cfg(feature = "dev-state")]
         dev_state,
         startup_error: None,

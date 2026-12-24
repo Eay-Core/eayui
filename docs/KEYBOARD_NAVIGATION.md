@@ -101,3 +101,13 @@ In right-to-left text the caret starts at the right edge and moves left as chara
 
 An open `Combobox` registers its `on_dismiss` action (or `on_toggle` when no dismiss action is set) as the Escape action, so Escape closes the popup without app key handling.
 - **TreeView `ArrowLeft` / `ArrowRight`:** Expand/collapse on horizontal arrows is not yet wired; `Enter` / `Space` toggles the focused branch.
+
+## Dragging Files Out
+
+A node marked with `UiArena::drag_out` can only be dragged with a mouse. Give the user another way to get the same files out: a button or a shortcut that copies them, so they can be pasted in the file manager or a chat.
+
+```rust
+arena.on_shortcut(Shortcut::primary('c'), Msg::Copy);
+// in `update`:
+handle.write_clipboard(ClipboardData::Files(paths), Msg::Copied);
+```

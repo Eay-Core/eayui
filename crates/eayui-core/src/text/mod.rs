@@ -4,6 +4,8 @@ mod emoji;
 mod fonts;
 mod glyph_raster;
 mod line_fit;
+#[cfg(any(target_os = "linux", test))]
+mod raster_line;
 pub(crate) mod rich;
 mod shaping;
 #[cfg(test)]
@@ -18,6 +20,8 @@ pub use caret::{CaretStop, caret_index_at};
 pub use fonts::FontRegistry;
 pub(crate) use line_fit::FitSpec;
 pub use line_fit::{TextAlign, TextCut, TextLayout};
+#[cfg(any(target_os = "linux", test))]
+pub(crate) use raster_line::RasterLine;
 pub use rich::TextSpan;
 pub(crate) use rich::slice_rich_spans;
 
