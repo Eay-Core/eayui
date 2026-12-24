@@ -16,8 +16,9 @@ fn main() {
     for path in &files {
         let name = path.strip_prefix(&src).unwrap().to_str().unwrap();
         let name = name.replace('\\', "/");
-        let path = path.to_str().unwrap();
-        writeln!(out, "    ({name:?}, include_str!({path:?})),").unwrap();
+        // Git may check files out with `\r\n` on Windows, and the parser cuts at `\n`.
+        let text = fs::read_to_string(path).unwrap().replace("\r\n", "\n");
+        writeln!(out, "    ({name:?}, {text:?}),").unwrap();
     }
     out.push(']');
     let list = Path::new(&env::var("OUT_DIR").unwrap()).join("sources.rs");
