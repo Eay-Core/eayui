@@ -292,6 +292,9 @@ pub(super) fn dispatch_action<A: EayApp>(
     out: &mut InputOutcome,
 ) {
     let action = win.arena.shift_alternate(action, modifiers.shift_key());
+    if let Some(text) = win.arena.copied_by(action).map(str::to_owned) {
+        win.copy(text);
+    }
     if win.arena.auto_field_wrap_apply(action) || win.arena.auto_field_clear_apply(action) {
         flush_auto_field_events(app, win, out);
     } else if !win.arena.auto_state_action(action)

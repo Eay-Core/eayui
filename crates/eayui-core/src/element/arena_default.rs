@@ -99,6 +99,7 @@ impl Default for UiArena {
             auto_field_last_press: Default::default(),
             auto_bools: HashMap::new(),
             auto_closers: Vec::new(),
+            auto_copies: Vec::new(),
             auto_ints: HashMap::new(),
             auto_ratios: HashMap::new(),
             auto_floats: HashMap::new(),

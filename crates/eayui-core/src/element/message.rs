@@ -70,8 +70,12 @@ impl Action {
     /// focus and hover state, and `Tab` stops at only one of them; a scope keeps them apart.
     #[must_use]
     pub fn scoped<M: Message>(scope: impl Hash, msg: M) -> Self {
+        let own = message_id(&msg);
+        if !is_message_id(own) {
+            return Self(own);
+        }
         let mut hasher = DefaultHasher::new();
-        (scope, message_id(&msg)).hash(&mut hasher);
+        (scope, own).hash(&mut hasher);
         let id = (TAG_MESSAGE << TAG_SHIFT) | (hasher.finish() & HASH_MASK);
         stage(id, &msg, || Staged::One(Box::new(msg.clone())));
         Self(id)
@@ -99,6 +103,10 @@ impl<M: Message> From<M> for Action {
 /// The [`ActionId`] of `msg`: the same message gives the same id every frame.
 #[must_use]
 pub fn message_id<M: Message>(msg: &M) -> ActionId {
+    if let Some(auto) = (msg as &dyn Any).downcast_ref::<super::AutoSet>() {
+        let value = u16::try_from(auto.value).unwrap_or(u16::MAX);
+        return super::auto_set_action(auto.key, value);
+    }
     let mut hasher = DefaultHasher::new();
     TypeId::of::<M>().hash(&mut hasher);
     msg.hash(&mut hasher);
@@ -131,6 +139,14 @@ pub fn message_id<M: Message>(msg: &M) -> ActionId {
 pub fn indexed<M: Message>(make: impl Fn(usize) -> M + 'static) -> ActionId {
     let first = make(0);
     let family = message_id(&first);
+    if !is_message_id(family) {
+        debug_assert_eq!(
+            message_id(&make(1)),
+            family + 1,
+            "`value` must follow the index"
+        );
+        return family;
+    }
     let base =
         (TAG_INDEXED << TAG_SHIFT) | (((family ^ (family >> 24)) & FAMILY_MASK) << INDEX_BITS);
     stage(base, &first, || Staged::Family {
@@ -148,6 +164,9 @@ pub const fn is_message_id(action: ActionId) -> bool {
 
 /// Sets a message aside under `id` unless it is already there.
 fn stage<M: Message>(id: ActionId, msg: &M, entry: impl FnOnce() -> Staged) {
+    if !is_message_id(id) {
+        return; // an `AutoSet`, which the arena applies itself
+    }
     STAGED.with_borrow_mut(|staged| match staged.get(&id) {
         Some(existing) => debug_assert!(
             existing.sample().as_any().downcast_ref::<M>() == Some(msg),

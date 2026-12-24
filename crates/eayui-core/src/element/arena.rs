@@ -147,6 +147,8 @@ pub struct UiArena {
     pub(crate) auto_bools: HashMap<u64, bool>,
     /// See [`Self::close_on_action`]; filled again by every view.
     pub(crate) auto_closers: Vec<(super::ActionId, u64)>,
+    /// See [`Self::copy_on_action`]; filled again by every view.
+    pub(crate) auto_copies: Vec<(super::ActionId, String)>,
     pub(crate) auto_ints: HashMap<u64, (i64, i64, i64)>,
     pub(crate) auto_ratios: HashMap<u64, f32>,
     pub(crate) auto_floats: HashMap<u64, f32>,
@@ -222,6 +224,7 @@ impl UiArena {
         self.press.begin_frame();
         self.backdrop_sides.begin_frame();
         self.auto_closers.clear();
+        self.auto_copies.clear();
     }
 
     /// Allocates `node` in the arena and returns its [`NodeId`].

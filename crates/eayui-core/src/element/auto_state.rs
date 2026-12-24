@@ -55,6 +55,28 @@ pub const fn auto_drag_action(key: u64) -> ActionId {
     pack(TAG_DRAG, key, 0)
 }
 
+/// Sets auto integer `key` to `value` where a component wants a message: `.on_select(…)` and the
+/// other setters that take `Fn(usize) -> impl Message`. The arena applies it, like
+/// [`auto_set_action`], and the app never sees it.
+///
+/// ```
+/// use eayui_core::{AutoSet, auto_set_action, indexed};
+///
+/// let base = indexed(|i| AutoSet { key: 7, value: i });
+/// assert_eq!(base + 2, auto_set_action(7, 2));
+/// ```
+///
+/// A component adds the index to the first action, so `value` must grow by one with the index.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct AutoSet {
+    /// The key given to [`UiArena::auto_int`].
+    pub key: u64,
+    /// The new value.
+    pub value: usize,
+}
+
+impl super::Message for AutoSet {}
+
 impl UiArena {
     /// Stable 32-bit key for the next uncontrolled widget built from `seed` this
     /// frame; repeated seeds get distinct keys by occurrence order.
@@ -116,6 +138,17 @@ impl UiArena {
         self.touch_state(key & KEY_MASK);
         self.auto_ratios
             .insert(key & KEY_MASK, ratio.clamp(0.0, 1.0));
+    }
+
+    /// Forgets the bools, integers, ratios and text fields with these keys, so the next read
+    /// starts from its initial value: a "Reset" button for uncontrolled widgets.
+    pub fn forget_auto_state(&mut self, keys: std::ops::Range<u64>) {
+        for key in keys {
+            self.auto_bools.remove(&(key & KEY_MASK));
+            self.auto_ints.remove(&(key & KEY_MASK));
+            self.auto_ratios.remove(&(key & KEY_MASK));
+            self.auto_fields.remove(&key);
+        }
     }
 
     /// Persisted float for `key` (pane sizes, scroll bookkeeping), seeded with
@@ -187,6 +220,18 @@ impl UiArena {
     /// its own open state, with entries that run the app's actions.
     pub fn close_on_action(&mut self, key: u64, action: ActionId) {
         self.auto_closers.push((action, key & KEY_MASK));
+    }
+
+    /// Copies `text` to the clipboard when `action` runs, in this frame's view. For a "Copy"
+    /// button that needs no app code; the action itself still runs.
+    pub fn copy_on_action(&mut self, action: ActionId, text: impl Into<String>) {
+        self.auto_copies.push((action, text.into()));
+    }
+
+    /// The text `action` copies, see [`Self::copy_on_action`].
+    pub(crate) fn copied_by(&self, action: ActionId) -> Option<&str> {
+        let copy = self.auto_copies.iter().find(|(a, _)| *a == action);
+        copy.map(|(_, text)| text.as_str())
     }
 
     /// Applies a toggle / set / step auto action; `false` for any other action.
@@ -265,5 +310,20 @@ mod tests {
         assert_eq!(arena.auto_ratio(k, 0.9), 0.25);
         assert!(!arena.auto_state_action(42));
         assert!(!arena.auto_state_drag(42, 0.5));
+    }
+
+    #[test]
+    fn forgotten_state_starts_over() {
+        let mut arena = UiArena::default();
+        assert!(!arena.auto_bool(5, false));
+        arena.auto_state_action(auto_toggle_action(5));
+        arena.auto_int(6, 1, 0, 9);
+        arena.set_auto_int(6, 4);
+        arena.auto_int(7, 1, 0, 9);
+        arena.set_auto_int(7, 4);
+        arena.forget_auto_state(5..7);
+        assert!(!arena.auto_bool(5, false));
+        assert_eq!(arena.auto_int(6, 1, 0, 9), 1);
+        assert_eq!(arena.auto_int(7, 1, 0, 9), 4);
     }
 }
