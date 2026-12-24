@@ -347,4 +347,56 @@ pub(super) const DOCS: &[ComponentDoc] = &[
             ),
         ],
     },
+    ComponentDoc {
+        id: ComponentId::Island,
+        slug: "island",
+        name: "Island",
+        category: Category::Overlays,
+        summary: "Small surface that grows from a pill into a panel and back with one interruptible spring, for live status, media players and action menus.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{Island, IslandAnchor};",
+        code_example: "let pill = text(arena, \"Building\", theme.colors.text, 13.0);\nlet panel = build_details(arena, theme);\n\nIsland::new(pill, panel)\n    .open(self.open)\n    .width(320.0)\n    .max_height(280.0) // scrolls past this\n    .anchor(IslandAnchor::Top)\n    .label(\"Build status\")\n    .on_toggle(Msg::ToggleStatus)\n    .build(arena, theme)",
+        props: &[
+            (
+                "compact / expanded",
+                "NodeId",
+                "Content while closed and while open; both bring their own padding",
+            ),
+            (
+                "open",
+                "bool",
+                "Opens or closes it, also in the middle of a move",
+            ),
+            (
+                "width / max_height",
+                "f32",
+                "Size while open; the height follows the content up to the maximum and then scrolls",
+            ),
+            (
+                "anchor",
+                "IslandAnchor",
+                "Top (default) and Bottom have square corners at that edge, Center has round ones",
+            ),
+            (
+                "on_toggle",
+                "impl Into<Action>",
+                "Sent by a click on the pill and by Escape while open",
+            ),
+            (
+                "label",
+                "impl Into<Cow<str>>",
+                "Name for screen readers, which also hear expanded or collapsed",
+            ),
+            (
+                "spring",
+                "Spring",
+                "Movement of the surface; reduced motion switches without it",
+            ),
+            (
+                "style",
+                "IslandStyle",
+                "Override bg, border, compact_radius, open_radius, edge_radius",
+            ),
+        ],
+    },
 ];

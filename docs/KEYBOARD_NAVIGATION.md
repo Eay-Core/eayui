@@ -38,6 +38,7 @@ All rows below are verified by `crates/eayui-components/tests/a11y_keyboard_audi
 | `Modal`, `ModalDialog`, `AlertDialog` | Cycles inside dialog | Activates focused button | — | — | Dismisses / cancels | Yes |
 | `Drawer` (modal), `Sheet`, `SplitDrawer` | Cycles inside panel | Activates focused control | — | — | Dismisses panel | Yes |
 | `Popover` (open) | Cycles inside popover | Activates focused control | — | — | Dismisses popover | Yes |
+| `Island` | One stop for the surface, then the open content | Opens or closes it | — | — | Closes it while open | No |
 | `ImageLightbox` (open) | Cycles inside lightbox | Activates focused control | — | — | Closes lightbox | Yes |
 | `SpotlightTour` | Cycles tour controls | Activates Next / Back / Skip | — | — | Skips tour (when `on_nav` wired) | No |
 

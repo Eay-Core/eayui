@@ -20,7 +20,7 @@ WebGL2 fallback) with **zero HTML or CSS rendering and zero WebView**: every pix
 
 - **Declarative `ui!` macro & layout rules** → read `references/ui-macro.md`
 - **`BoxDecoration`, gradients, shadows, glass blur, `DecorateNode`, `DecoratedBox`** → read `references/box-decoration.md`
-- **All <!-- gen:components -->172<!-- /gen:components --> documented components (incl. <!-- gen:icons -->1,064<!-- /gen:icons --> rounded-line GPU icons across <!-- gen:icon_categories -->47<!-- /gen:icon_categories --> categories, attachments, authoring inputs, media preview, spatial tools, code editor, AI, visual effects) & 20 blocks** → read `references/components.md`
+- **All <!-- gen:components -->173<!-- /gen:components --> documented components (incl. <!-- gen:icons -->1,064<!-- /gen:icons --> rounded-line GPU icons across <!-- gen:icon_categories -->47<!-- /gen:icon_categories --> categories, attachments, authoring inputs, media preview, spatial tools, code editor, AI, visual effects) & 20 blocks** → read `references/components.md`
 - **Responsive layouts: `Breakpoint`, `Responsive<T>`, `is_compact`, `fit_width`, which components adapt on phones** → read `references/responsive.md`
 - **Adding a component (required pattern)** → read `references/component-cookbook.md`
 - **Motion: easing, tweens, springs, `Presence`, `AnimatedSwitcher`, `AnimateLoop`, FLIP, ambient effects** → read `references/motion.md`

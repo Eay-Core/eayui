@@ -16,6 +16,10 @@ pub struct PointerTracker {
     pub auto_key_counter: u64,
     /// Widths this frame's view was built from, see [`UiArena::watched_width`].
     watched_widths: Vec<(u64, f32)>,
+    /// Sizes this frame's view was built from, see [`UiArena::watched_size`].
+    watched_sizes: Vec<(u64, Option<(f32, f32)>)>,
+    /// Last size of every watched node, also while it is not built.
+    pub(super) last_sizes: HashMap<u64, (f32, f32)>,
 }
 
 impl PointerTracker {
@@ -23,6 +27,7 @@ impl PointerTracker {
     pub fn begin_frame(&mut self) {
         self.auto_key_counter = 0;
         self.watched_widths.clear();
+        self.watched_sizes.clear();
     }
 
     /// Returns `true` if logical point `(x, y)` lies inside any tracked region.
@@ -97,9 +102,28 @@ impl UiArena {
         width
     }
 
-    /// Asks for one more frame when a [`Self::watched_width`] changed in this layout.
-    pub(crate) fn check_watched_widths(&mut self) {
+    /// Last `(width, height)` of tracked node `key`, for a view that animates to it. One more
+    /// frame is drawn when this frame's layout gives it another size. The size is remembered
+    /// while the node is not built. `None` until the node has been laid out once.
+    pub fn watched_size(&mut self, key: u64) -> Option<(f32, f32)> {
+        self.touch_state(key);
+        let size = self.pointer.last_sizes.get(&key).copied();
+        self.pointer.watched_sizes.push((key, size));
+        size
+    }
+
+    /// Asks for one more frame when a [`Self::watched_width`] or [`Self::watched_size`]
+    /// changed in this layout.
+    pub(crate) fn check_watched_sizes(&mut self) {
         let tracked = &self.pointer.tracked_rects;
+        for &(key, used) in &self.pointer.watched_sizes {
+            let Some((b, _)) = tracked.get(&key) else {
+                continue;
+            };
+            self.pointer.last_sizes.insert(key, (b.width, b.height));
+            self.wants_continuous_frame |=
+                used.is_none_or(|(w, h)| (b.width - w).abs() > 0.1 || (b.height - h).abs() > 0.1);
+        }
         self.wants_continuous_frame |= self.pointer.watched_widths.iter().any(|(key, used)| {
             tracked
                 .get(key)

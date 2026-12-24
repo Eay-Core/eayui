@@ -42,6 +42,7 @@ pub(crate) mod glass_controls;
 mod image;
 pub(crate) mod input_group;
 mod input_group_extra;
+pub(crate) mod island;
 pub(crate) mod item;
 mod item_extra;
 pub(crate) mod label;
@@ -135,6 +136,7 @@ impl DocsApp {
             ComponentId::LayoutGrid => self.examples_layout_grid(arena),
             ComponentId::Menubar => self.examples_menubar(arena),
             ComponentId::BarList => self.examples_bar_list(arena),
+            ComponentId::Island => self.examples_island(arena),
             ComponentId::Meter => self.examples_meter(arena),
             ComponentId::MultiSelect => self.examples_multi_select(arena),
             ComponentId::Navbar => self.examples_navbar(arena),
