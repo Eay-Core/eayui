@@ -154,3 +154,37 @@ fn a_lever_goes_over_by_a_click_or_a_pull_past_the_middle() {
     assert!(pull(-40.0), "it is up already");
     assert!(!pull(40.0));
 }
+
+#[test]
+fn a_knob_does_not_sway_while_the_hand_circles_it() {
+    let mut h = desk(false);
+    let (cx, cy) = middle(&h, AccessRole::Slider);
+    // The wall, the shadow and the top: all but what turns.
+    let parts = |h: &TestHarness<Desk>| {
+        let dial = h.find_by_role(AccessRole::Slider)[0];
+        let drawing = h.arena().nodes[dial].children[0];
+        let layers = &h.arena().nodes[drawing].children;
+        layers
+            .iter()
+            .map(|&n| h.node_bounds(n).unwrap())
+            .map(|b| (b.x, b.y))
+            .collect::<Vec<_>>()
+    };
+    h.send(InputEvent::PointerMove {
+        x: cx + 36.0,
+        y: cy,
+    });
+    h.advance(1.0);
+    down(&mut h, (cx + 36.0, cy));
+    h.advance(1.0);
+    let before = parts(&h);
+    for (x, y) in [(cx, cy + 36.0), (cx - 36.0, cy), (cx, cy - 36.0)] {
+        h.send(InputEvent::PointerMove { x, y });
+        h.advance(0.5);
+        assert_eq!(parts(&h), before);
+    }
+    // Let go, it looks at the pointer again.
+    up(&mut h);
+    h.advance(1.0);
+    assert_ne!(parts(&h), before);
+}

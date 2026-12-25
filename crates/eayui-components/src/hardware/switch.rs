@@ -217,7 +217,7 @@ impl<'a> HardwareSwitch<'a> {
         let s = resolve_hardware_style(theme, self.style);
         let (w, h) = self.kind.proportions();
         let (w, h) = (w * self.size, h * self.size);
-        let view = view(arena, key, self.tilt, self.on_click);
+        let view = view(arena, key, self.tilt, self.on_click, false);
         let body = Body {
             kind: self.kind,
             w,

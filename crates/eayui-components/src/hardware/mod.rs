@@ -70,14 +70,24 @@ impl Material {
 }
 
 /// Where the top of something as high as the unit appears next to its foot. Follows the
-/// pointer with [`DeviceTilt::Interactive3d`].
-fn view(arena: &mut UiArena, key: u64, tilt: DeviceTilt, action: Option<ActionId>) -> (f32, f32) {
+/// pointer with [`DeviceTilt::Interactive3d`], unless it is `steady`: then it stays as it is.
+fn view(
+    arena: &mut UiArena,
+    key: u64,
+    tilt: DeviceTilt,
+    action: Option<ActionId>,
+    steady: bool,
+) -> (f32, f32) {
     let rest = (-0.16, -0.62);
     let to = match tilt {
         DeviceTilt::Flat => (0.0, -0.3),
         DeviceTilt::AngleLeft => (-0.6, -0.55),
         DeviceTilt::AngleRight => (0.6, -0.55),
         DeviceTilt::Interactive3d if arena.reduced_motion => rest,
+        DeviceTilt::Interactive3d if steady => {
+            let now = |k: u64, or: f32| arena.spring_values.get(&k).map_or(or, |s| s.0);
+            (now(key ^ 0xB1, rest.0), now(key ^ 0xB2, rest.1))
+        }
         DeviceTilt::Interactive3d => {
             let held = action.is_some() && arena.active_action == action;
             let over = held || arena.pointer_in(key).is_some();
