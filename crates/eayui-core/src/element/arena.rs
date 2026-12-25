@@ -188,6 +188,9 @@ pub struct UiArena {
     pub motion_time_scale: f32,
     #[cfg(feature = "devtools")]
     pub(crate) inspect: Option<Box<crate::devtools::InspectSnapshot>>,
+    /// Events for [`crate::devtools::InspectSnapshot::events`].
+    #[cfg(feature = "devtools")]
+    pub(crate) events: std::cell::RefCell<crate::devtools::EventLog>,
 }
 
 impl UiArena {

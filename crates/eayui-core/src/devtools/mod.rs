@@ -4,6 +4,7 @@
 //! and a copy of each node's layout and style. It is plain data, so a viewer can live in the
 //! same window, in another one, or outside the process.
 
+mod events;
 mod frame;
 mod overlay;
 #[cfg(test)]
@@ -16,6 +17,8 @@ mod properties;
 mod tests;
 mod tree;
 
+pub(crate) use events::EventLog;
+pub use events::{EventKind, InspectEvent};
 pub(crate) use frame::FrameRecorder;
 pub(crate) use overlay::Overlay;
 
@@ -197,6 +200,8 @@ pub struct InspectSnapshot {
     pub active: Option<NodeId>,
     /// Node with keyboard focus.
     pub focused: Option<NodeId>,
+    /// What reached the app lately, oldest first.
+    pub events: Vec<InspectEvent>,
     /// Timings and draw counts. Empty when captured outside the runner.
     pub stats: FrameStats,
 }
@@ -249,6 +254,7 @@ impl InspectSnapshot {
             focused: arena
                 .keyboard_focus_action
                 .and_then(|id| arena.nodes.iter().position(|n| n.on_click == Some(id))),
+            events: arena.events.borrow().entries(),
             stats: FrameStats {
                 nodes: arena.nodes.len(),
                 ..FrameStats::default()

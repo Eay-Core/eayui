@@ -25,6 +25,8 @@ impl Default for UiArena {
             motion_time_scale: 1.0,
             #[cfg(feature = "devtools")]
             inspect: None,
+            #[cfg(feature = "devtools")]
+            events: Default::default(),
             nodes: Vec::new(),
             paint_order: Vec::new(),
             hovered_action: None,

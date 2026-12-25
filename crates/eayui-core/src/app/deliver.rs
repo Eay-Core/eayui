@@ -6,14 +6,20 @@
 //! the arena handles its own ids before the app sees an event.
 
 use super::EayApp;
+#[cfg(feature = "devtools")]
+use crate::devtools::EventKind;
 use crate::element::{ActionId, DragSession, DropEvent, UiArena};
 
 /// Delivers a click, keyboard activation, or right-click. Returns `true` if a message ran.
 pub(super) fn action<A: EayApp>(app: &mut A, arena: &UiArena, action: ActionId) -> bool {
     if let Some(msg) = arena.message_for::<A::Msg>(action) {
+        #[cfg(feature = "devtools")]
+        arena.log_event(EventKind::Message, action);
         app.update(msg);
         return true;
     }
+    #[cfg(feature = "devtools")]
+    arena.log_event(EventKind::Ignored, action);
     false
 }
 
@@ -27,6 +33,8 @@ pub(super) fn drag<A: EayApp>(
     ry: f32,
 ) -> bool {
     if let Some(msg) = arena.message_for::<A::Msg>(action) {
+        #[cfg(feature = "devtools")]
+        arena.log_event(EventKind::Drag, action);
         app.on_drag(msg, rx, ry);
         return true;
     }
@@ -44,6 +52,8 @@ pub(super) fn drag_end<A: EayApp>(
     let Some(msg) = arena.message_for::<A::Msg>(action) else {
         return false;
     };
+    #[cfg(feature = "devtools")]
+    arena.log_event(EventKind::DragEnd, action);
     if let Some(session) = drop {
         let target = session.target.and_then(|id| arena.message_for(id));
         app.on_drop(DropEvent {

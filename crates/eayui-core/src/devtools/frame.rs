@@ -12,14 +12,14 @@ const FPS_WINDOW: usize = 60;
 const IDLE_GAP_SECS: f32 = 0.25;
 
 #[cfg(not(target_arch = "wasm32"))]
-fn now_ms() -> f64 {
+pub(super) fn now_ms() -> f64 {
     static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
     let start = START.get_or_init(std::time::Instant::now);
     start.elapsed().as_secs_f64() * 1000.0
 }
 
 #[cfg(target_arch = "wasm32")]
-fn now_ms() -> f64 {
+pub(super) fn now_ms() -> f64 {
     web_sys::window()
         .and_then(|w| w.performance())
         .map_or(0.0, |p| p.now())
@@ -91,6 +91,7 @@ impl FrameRecorder {
         self.stats.scissor_batches = list.rect_batches.len() + list.glyph_batches.len();
         (self.stats.shape_hits, self.stats.shape_misses) = text.shape_lookups;
         self.sum();
+        arena.log_focus();
         let mut snapshot = InspectSnapshot::capture(arena);
         snapshot.stats = self.stats;
         arena.inspect = Some(Box::new(snapshot));
