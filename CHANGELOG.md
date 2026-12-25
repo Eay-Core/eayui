@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `TestHarness::advance` also moves `UiArena::now`, delivers timed messages and draws the frames of `redraw_after`, each at its time (#309).
 
 ### Fixed
+- **`AlertDialog`, `Modal` and `ModalDialog`** show their description and content again. It had no height in a dialog that is as high as its content.
 - **macOS: a closed window gives its memory back.** Three frame buffers stayed behind each time, 17 MB for a 700 × 560 window on a Retina screen. An app that opened and closed eight windows went from 155 to 56 MB (#316).
 - **`Sidebar`** scrolls its menu in a low window instead of cutting it off, and its footer stays in view (#126).
 - `AppHandle` is `Send` and `Sync` on the web too, so the same code can move it into background work (#310).
