@@ -18,6 +18,7 @@ pub use anchored::{
 pub use modal::{
     MODAL_DEFAULT_WIDTH, MODAL_Z_INDEX, Modal, ModalStyle, ResolvedModalStyle, resolve_modal_style,
 };
+pub(crate) use toast::spoken_message;
 pub use toast::{ResolvedToastStyle, Toast, ToastStyle, ToastTone, resolve_toast_style};
 pub use toast_manager::{
     TOAST_DEFAULT_DURATION_SECS, TOAST_DEFAULT_VISIBLE, TOAST_WIDTH, TOAST_Z_INDEX, ToastId,

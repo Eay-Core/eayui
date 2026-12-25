@@ -140,11 +140,7 @@ impl<'a> AlertBanner<'a> {
             )
             .build(arena);
 
-        let alert_label = if self.title.is_empty() {
-            self.message.to_string()
-        } else {
-            self.title.to_string()
-        };
+        let alert_label = crate::overlays::spoken_message(&self.title, &self.message);
         let t_node = text_semibold(arena, self.title, s.accent, theme.type_scale.body);
         let m_node = text(
             arena,

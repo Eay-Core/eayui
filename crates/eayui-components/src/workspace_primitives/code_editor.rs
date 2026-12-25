@@ -457,7 +457,7 @@ impl<'a> CodeEditor<'a> {
                     self.filename.as_deref().unwrap_or("Code editor"),
                 )
                 .value(self.source)
-                .disabled(self.read_only),
+                .read_only(self.read_only),
             )
             .children(sections)
             .build(arena)

@@ -99,6 +99,18 @@ pub struct Toast<'a> {
     decoration: Option<BoxDecoration>,
 }
 
+/// The label of a message. Screen readers only announce the label, so it has the title and the text.
+pub(crate) fn spoken_message(title: &str, text: &str) -> String {
+    let gap = if title.is_empty() || text.is_empty() {
+        ""
+    } else if title.ends_with(['.', '!', '?', ':', '…']) {
+        " "
+    } else {
+        ". "
+    };
+    format!("{title}{gap}{text}")
+}
+
 impl<'a> Toast<'a> {
     /// Creates a new informational [`Toast`].
     #[must_use]
@@ -252,11 +264,7 @@ impl<'a> Toast<'a> {
         } else {
             AccessRole::Status
         };
-        let alert_label = if self.title.is_empty() {
-            self.message.to_string()
-        } else {
-            self.title.to_string()
-        };
+        let alert_label = spoken_message(&self.title, &self.message);
         let title_node = text_semibold(arena, self.title, s.accent, theme.type_scale.body);
         let msg_node = text(arena, self.message, s.fg, theme.type_scale.small);
         let copy = div()
