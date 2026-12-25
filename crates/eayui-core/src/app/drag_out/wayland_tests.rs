@@ -76,7 +76,8 @@ fn take_files(accepts: Arc<AtomicBool>) -> String {
     loop {
         queue.blocking_dispatch(&mut taker).unwrap();
         if let Some(files) = taker.files.take() {
-            connection.flush().unwrap();
+            // Sway drops what it has not read when an app leaves, and then the drag is cancelled.
+            queue.roundtrip(&mut taker).unwrap();
             return files;
         }
     }
