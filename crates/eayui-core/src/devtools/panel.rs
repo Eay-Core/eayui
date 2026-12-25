@@ -30,8 +30,10 @@ enum Focus {
     Tree,
 }
 
-pub(super) struct Panel {
+pub(crate) struct Panel {
     width: f32,
+    /// It has a window of its own, so it is as wide as that and has no edge to drag.
+    fills_window: bool,
     focus: Focus,
     resizing: bool,
     tree: Tree,
@@ -50,6 +52,7 @@ impl Default for Panel {
     fn default() -> Self {
         Self {
             width: 340.0,
+            fills_window: false,
             focus: Focus::App,
             resizing: false,
             tree: Tree::default(),
@@ -64,7 +67,16 @@ impl Default for Panel {
 }
 
 impl Panel {
+    pub(super) fn fill_window(&mut self, fill: bool) {
+        self.fills_window = fill;
+        self.hovered = None;
+        self.leave();
+    }
+
     pub(super) fn width(&self) -> f32 {
+        if self.fills_window {
+            return self.viewport.0;
+        }
         let max = (self.viewport.0 * 0.9).max(1.0);
         self.width.clamp(MIN_WIDTH.min(max), max)
     }
@@ -94,10 +106,11 @@ impl Panel {
 
     /// Whether `x` is on the edge that resizes the panel, or a resize is running.
     pub(super) fn on_grip(&self, x: f32) -> bool {
-        self.resizing || (x - (self.viewport.0 - self.width())).abs() <= GRIP
+        !self.fills_window
+            && (self.resizing || (x - (self.viewport.0 - self.width())).abs() <= GRIP)
     }
 
-    pub(super) fn wants_text(&self) -> bool {
+    pub(crate) fn wants_text(&self) -> bool {
         self.focus == Focus::Search
     }
 
@@ -138,12 +151,12 @@ impl Panel {
         Some(row.id)
     }
 
-    pub(super) fn released(&mut self) {
+    pub(crate) fn released(&mut self) {
         self.resizing = false;
     }
 
     /// Returns `true` when the panel looks different now.
-    pub(super) fn pointer_moved(&mut self, x: f32, y: f32) -> bool {
+    pub(crate) fn pointer_moved(&mut self, x: f32, y: f32) -> bool {
         if self.resizing {
             self.width = self.viewport.0 - x;
             return true;
@@ -153,7 +166,7 @@ impl Panel {
     }
 
     /// Scrolls the list under `y`. The draw clamps the offset to the content.
-    pub(super) fn wheel(&mut self, y: f32, dy: f32) {
+    pub(crate) fn wheel(&mut self, y: f32, dy: f32) {
         if y < self.areas()[2].y {
             self.tree_scroll -= dy;
         } else {
@@ -169,7 +182,7 @@ impl Panel {
         }
     }
 
-    pub(super) fn typed(&mut self, text: &str) {
+    pub(crate) fn typed(&mut self, text: &str) {
         self.tree
             .query
             .extend(text.chars().filter(|c| !c.is_control()));
@@ -223,10 +236,11 @@ impl Panel {
         &mut self,
         arena: &mut UiArena,
         frame: &InspectSnapshot,
+        viewport: (f32, f32),
         selected: Option<NodeId>,
         theme: &EayTheme,
     ) -> NodeId {
-        self.viewport = frame.viewport;
+        self.viewport = viewport;
         let [search, tree, props] = self.areas();
         let reveal = self.reveal.take();
         if let Some(id) = reveal {

@@ -1,8 +1,10 @@
 //! What reached the app lately: clicks, drags, drops and focus changes (#251).
 
-use super::DebugTag;
 use super::frame::now_ms;
-use crate::element::{ActionId, NodeKind, UiArena};
+use super::overlay::{EDGE, line, panel};
+use super::{DebugTag, InspectSnapshot};
+use crate::element::{ActionId, NodeId, NodeKind, UiArena};
+use crate::theme::EayTheme;
 use std::collections::VecDeque;
 
 /// Events kept; older ones are dropped.
@@ -131,6 +133,49 @@ impl UiArena {
 fn continue_with(open: &mut Vec<usize>, children: &[usize]) -> String {
     open.extend(children.iter().rev());
     String::new()
+}
+
+/// Lines of the event list.
+const EVENT_LINES: usize = 14;
+
+/// The latest events, newest at the bottom, in the bottom left corner.
+pub(super) fn event_list(arena: &mut UiArena, frame: &InspectSnapshot, theme: &EayTheme) -> NodeId {
+    let c = &theme.colors;
+    let skip = frame.events.len().saturating_sub(EVENT_LINES);
+    let mut rows = Vec::new();
+    for event in &frame.events[skip..] {
+        let mut what = format!("{:7.2}s  {:<9}", event.at_ms / 1000.0, event.kind.name());
+        if event.count > 1 {
+            what.push_str(&format!("x{} ", event.count));
+        }
+        if let Some(tag) = event.tag {
+            what.push_str(tag.name);
+        }
+        if !event.label.is_empty() {
+            what.push_str(&format!(" {:?}", event.label));
+        }
+        if let Some(tag) = event.tag {
+            let file = tag.file.rsplit(['/', '\\']).next().unwrap_or(tag.file);
+            what.push_str(&format!("  {file}:{}", tag.line));
+        }
+        let color = match event.kind {
+            EventKind::Message => c.text,
+            EventKind::Ignored => c.warning,
+            _ => c.text_secondary,
+        };
+        rows.push(line(arena, &what, color));
+    }
+    if rows.is_empty() {
+        rows.push(line(
+            arena,
+            "Click something to see its event",
+            c.text_muted,
+        ));
+    }
+    panel(theme)
+        .inset(None, None, Some(EDGE), Some(EDGE))
+        .children(rows)
+        .build(arena)
 }
 
 #[cfg(test)]

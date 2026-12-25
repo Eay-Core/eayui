@@ -68,6 +68,9 @@ pub(super) struct WindowState {
     pub(super) recorder: crate::devtools::FrameRecorder,
     #[cfg(feature = "devtools")]
     pub(super) overlay: crate::devtools::Overlay,
+    /// The window whose tree this one shows; `None` for the app's own windows.
+    #[cfg(all(feature = "devtools", not(target_arch = "wasm32")))]
+    pub(super) inspects: Option<WindowKey>,
     pub(super) cursor_pos: (f32, f32),
     pub(super) scale_factor: f32,
     pub(super) drag_target: Option<(ActionId, Rect)>,
@@ -154,6 +157,8 @@ impl WindowState {
             recorder: Default::default(),
             #[cfg(feature = "devtools")]
             overlay: Default::default(),
+            #[cfg(all(feature = "devtools", not(target_arch = "wasm32")))]
+            inspects: None,
             cursor_pos: (0.0, 0.0),
             scale_factor,
             drag_target: None,
@@ -266,6 +271,10 @@ impl<A: EayApp> EayWindowRunner<A> {
     /// Handles an OS close button click: exits on the main window, or drops a
     /// secondary window's GPU state and notifies [`EayApp::on_window_closed`].
     pub(super) fn handle_close_requested(&mut self, event_loop: &ActiveEventLoop, id: WindowId) {
+        #[cfg(all(feature = "devtools", not(target_arch = "wasm32")))]
+        if self.close_panel_of(id) {
+            return;
+        }
         if let Some(state) = self.windows.remove(&id) {
             if state.key.is_main() {
                 self.windows.insert(id, state);
@@ -281,7 +290,7 @@ impl<A: EayApp> EayWindowRunner<A> {
 }
 
 /// Drops a closed window and its `GpuContext`, releasing GPU resources.
-fn close(state: WindowState) {
+pub(super) fn close(state: WindowState) {
     // A file dialog that is still open keeps its parent window alive, so hide it. Not on macOS,
     // where the dialog is attached to the window and would disappear with it.
     if cfg!(not(target_os = "macos")) {

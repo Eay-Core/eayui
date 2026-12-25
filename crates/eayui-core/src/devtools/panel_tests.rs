@@ -72,12 +72,17 @@ impl Ui {
         };
         ui.overlay.toggle();
         ui.draw();
+        ui.switch(3);
+        ui
+    }
+
+    /// Clicks the switch with this id in the badge.
+    fn switch(&mut self, id: u64) {
         let button = (0..900)
             .flat_map(|x| (400..600).step_by(4).map(move |y| (x as f32, y as f32)))
-            .find(|&(x, y)| ui.overlay.arena_hit(x, y) == Some(3));
-        let (x, y) = button.expect("Tree button");
-        ui.click(x, y);
-        ui
+            .find(|&(x, y)| self.overlay.arena_hit(x, y) == Some(id));
+        let (x, y) = button.expect("switch");
+        self.click(x, y);
     }
 
     fn draw(&mut self) {
@@ -98,7 +103,7 @@ impl Ui {
     }
 
     fn key(&mut self, key: NamedKey) -> bool {
-        let used = self.overlay.key(key);
+        let used = self.overlay.key(key, false);
         self.draw();
         used
     }
@@ -184,11 +189,7 @@ fn a_row_selects_its_node_and_the_arrow_collapses_it() {
 #[test]
 fn picking_a_widget_scrolls_the_tree_to_it() {
     let mut ui = Ui::new();
-    let pick = (0..900)
-        .flat_map(|x| (400..600).step_by(4).map(move |y| (x as f32, y as f32)))
-        .find(|&(x, y)| ui.overlay.arena_hit(x, y) == Some(1));
-    let (x, y) = pick.expect("Pick button");
-    ui.click(x, y);
+    ui.switch(1);
     // Item 14 is at 4 + 14 * 20; right of its text, so the item itself is hit.
     ui.click(150.0, 4.0 + 14.0 * 20.0 + 10.0);
     let picked = ui.overlay.selection();
@@ -307,4 +308,42 @@ fn properties_list_what_is_set_and_skip_defaults() {
         Some("200 × 300 @ (0, 0)")
     );
     assert!(properties(&frame, 9999).is_empty());
+}
+
+#[test]
+fn a_detached_panel_fills_its_window_and_leaves_the_app_alone() {
+    let mut ui = Ui::new();
+    ui.click(PANEL_X + 150.0, row_y(2));
+    ui.switch(5);
+    assert!(ui.overlay.is_detached());
+    // Where the panel was, the app gets its clicks, and its keys although the tree had them.
+    assert!(!ui.overlay.owns_pointer(PANEL_X + 150.0) && !ui.overlay.on_grip(PANEL_X));
+    assert!(
+        !ui.overlay
+            .pressed(Some(&ui.frame), PANEL_X + 150.0, row_y(1))
+    );
+    assert!(!ui.key(NamedKey::ArrowUp));
+
+    // In its own window the panel starts at the left edge and has its keys.
+    let size = (400.0, 500.0);
+    let draw = |ui: &mut Ui| {
+        let mut arena = UiArena::default();
+        let root = ui.overlay.draw_panel_window(&mut arena, &ui.frame, size);
+        compute_layout(&mut arena, root, size.0, size.1, &mut ui.engine).expect("layout");
+        arena.nodes[arena.nodes[root].children[0]].computed_bounds
+    };
+    let panel = draw(&mut ui);
+    assert_eq!((panel.x, panel.width, panel.height), (0.0, size.0, size.1));
+    ui.overlay.press_panel(150.0, row_y(1));
+    assert_eq!(ui.selected().as_deref(), Some("Sidebar"));
+    assert!(ui.overlay.key(NamedKey::ArrowDown, true));
+    assert_eq!(ui.selected().as_deref(), Some("Item"));
+
+    // Back in the app it has the width it had before.
+    ui.draw();
+    ui.switch(5);
+    assert!(!ui.overlay.is_detached());
+    assert!(ui.overlay.owns_pointer(PANEL_X) && !ui.overlay.owns_pointer(PANEL_X - 9.0));
+    ui.overlay.close_panel();
+    assert!(!ui.overlay.owns_pointer(PANEL_X));
 }
