@@ -158,6 +158,9 @@ impl<A: EayApp> EayWindowRunner<A> {
                     if super::deliver::drag_end(&mut self.app, &win.arena, action_id, drop) {
                         self.mark_app_mutated();
                     }
+                    if let Some(tap) = win.arena.drag_tap(action_id) {
+                        self.dispatch_action(win, tap);
+                    }
                     win.request_redraw();
                     return;
                 }

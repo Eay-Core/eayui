@@ -57,12 +57,12 @@ impl_ui_mount!(themed:
 impl_ui_mount!(themed: DescriptionList<'_>, Form<'_>);
 impl_ui_mount!(themed: AnimatedNumber, Marquee<'_>, Typewriter);
 
-impl_ui_mount!(themed: AnimatedIcon, BentoGrid, GlassPanel, BorderBeam, Countdown, DeviceMockup, GlowCard, HardwareKnob<'_>, HardwareSwitch<'_>, IconDock<'_>, OrbitingCircles, PatternBackground, PulseRings, WordRotate<'_>);
+impl_ui_mount!(themed: AnimatedIcon, BentoGrid, GlassPanel, BorderBeam, Countdown, DeviceMockup, GlowCard, HardwareKnob<'_>, HardwareSwitch<'_>, IconDock<'_>, OrbitingCircles, PatternBackground, PulseRings, VinylRecord<'_>, WordRotate<'_>);
 
 impl_ui_mount!(themed:
     AudioPlayer<'_>, CodeEditor<'_>, CsvViewer<'_>, CurrencyInput<'_>, DocumentViewer<'_>,
     EmojiPicker<'_>, FilePreview<'_>, FlowEditor<'_>, GanttBoard<'_>, ImageCompare<'_>,
-    ImageCropper, JsonViewer<'_>, MentionInput<'_>, PasswordInput<'_>, PhoneInput<'_>,
+    ImageCropper, JsonViewer<'_>, LyricsView<'_>, MentionInput<'_>, PasswordInput<'_>, PhoneInput<'_>,
     QrCode<'_>, RichTextEditor<'_>, SignaturePad<'_>, Spreadsheet<'_>, Terminal<'_>,
     VideoPlayer<'_>,
 );

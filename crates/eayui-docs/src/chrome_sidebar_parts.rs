@@ -92,7 +92,9 @@ pub(crate) fn sidebar_link(
         .on_click(action)
         .children([rail, glyph, lbl]);
     if active {
-        row = row.bg(c.elevated);
+        row = row
+            .bg(c.elevated)
+            .track_bounds(crate::sidebar_scroll::ACTIVE_ROW);
     }
     row.build(arena)
 }

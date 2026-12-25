@@ -62,18 +62,15 @@ impl DocsApp {
             }
             ACT_DETAIL_TAB_PLAYGROUND => {
                 self.detail_tab = DetailTab::Playground;
-                self.playground.copied = false;
             }
             ACT_CODE_SYNTAX_UI => {
                 self.code_syntax = crate::code_syntax::CodeSyntax::UiMacro;
                 self.code_copied = false;
-                self.playground.copied = false;
                 self.blocks.copied_block = None;
             }
             ACT_CODE_SYNTAX_BUILDER => {
                 self.code_syntax = crate::code_syntax::CodeSyntax::Builder;
                 self.code_copied = false;
-                self.playground.copied = false;
                 self.blocks.copied_block = None;
             }
             ACT_COPY_CODE => self.apply(Msg::CopyCode),

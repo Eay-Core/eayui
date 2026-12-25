@@ -496,6 +496,9 @@ fn handle_left_up<A: EayApp>(
         if super::deliver::drag_end(app, &win.arena, action_id, drop) {
             out.app_mutated = true;
         }
+        if let Some(tap) = win.arena.drag_tap(action_id) {
+            dispatch_action(app, win, modifiers, tap, out);
+        }
         out.dirty = true;
         return;
     }

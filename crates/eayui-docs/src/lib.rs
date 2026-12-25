@@ -58,12 +58,14 @@ mod navbar_parts;
 mod page_msg;
 mod pages;
 mod pages_components;
+mod play;
 pub(crate) mod playground;
 mod preview_msg;
 mod qpn_handlers;
 mod routing;
 mod share_url;
 mod sidebar_icons;
+mod sidebar_scroll;
 mod skills_page;
 mod source;
 mod starter_gen;
@@ -86,7 +88,8 @@ pub use themes::ThemePreset;
 use catalog::ComponentId;
 use eayui_components::{TypesetConfig, TypesetPreset};
 use eayui_core::{
-    BaseColor, EayApp, EayTheme, NodeId, Result, ScrollId, ThemeMode, UiArena, run_app,
+    BaseColor, EayApp, EayTheme, FontRegistry, NodeId, Result, ScrollId, ThemeMode, UiArena,
+    run_app,
 };
 use previews::PreviewState;
 use std::cell::Cell;
@@ -196,7 +199,7 @@ pub struct DocsApp {
     sidebar_query: String,
     components_category: Option<catalog::Category>,
     kbd_focus_ring_active: bool,
-    sidebar_sections_open: [bool; 8],
+    sidebar_sections_open: [bool; catalog::Category::ALL.len() + 2],
     typeset_builder_mode: bool,
     typeset_preset: Option<TypesetPreset>,
     typeset_config: TypesetConfig,
@@ -287,7 +290,7 @@ impl DocsApp {
             sidebar_query: String::new(),
             components_category: None,
             kbd_focus_ring_active: false,
-            sidebar_sections_open: [true; 8],
+            sidebar_sections_open: [true; catalog::Category::ALL.len() + 2],
             typeset_builder_mode: false,
             typeset_preset: Some(TypesetPreset::Docs),
             typeset_config: TypesetConfig::docs(),
@@ -394,6 +397,9 @@ impl EayApp for DocsApp {
     fn title(&self) -> &str {
         "eayui — Pure Rust Component Library"
     }
+    fn register_fonts(&self, fonts: &mut FontRegistry<'_>) -> Result<()> {
+        themes::advanced::register_docs_font(fonts)
+    }
     // The runner animates from the current theme towards this target.
     #[allow(clippy::misnamed_getters)]
     fn theme(&self) -> &EayTheme {
@@ -428,6 +434,9 @@ impl EayApp for DocsApp {
     fn on_drop(&mut self, drop: eayui_core::DropEvent<msg::Msg>) {
         // Route both ends through their numeric demo ids, falling back to the
         // arena ids for sources that are not demo messages.
+        if let Some(msg::Msg::Pick(zone)) = drop.target {
+            self.playground.dropped = zone;
+        }
         let mut session = drop.session;
         session.source = numeric_drag_id(&drop.source).unwrap_or(session.source);
         session.target = drop.target.as_ref().and_then(numeric_drag_id);

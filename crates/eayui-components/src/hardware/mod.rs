@@ -1,4 +1,4 @@
-//! Knobs and switches modelled like the real thing: they have a height and a lit side, turn or
+//! Knobs, switches and a record player modelled like the real thing: they have a height and a lit side, turn or
 //! tip under the pointer, and click into place.
 //!
 //! ```ignore
@@ -14,9 +14,12 @@ mod knob;
 mod knob_draw;
 mod switch;
 mod switch_draw;
+mod vinyl;
+mod vinyl_draw;
 
 pub use knob::{HardwareKnob, KnobKind, KnobScale};
 pub use switch::{HardwareSwitch, SwitchKind};
+pub use vinyl::{ResolvedVinylStyle, VinylKind, VinylRecord, VinylStyle, resolve_vinyl_style};
 
 use crate::device_mockup::{DeviceFinish, DeviceTilt, rgb};
 use eayui_core::{

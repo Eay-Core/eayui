@@ -50,6 +50,7 @@ pub(crate) mod label;
 mod layout_views;
 mod media_preview;
 mod motion_fx;
+mod music;
 mod nav_more;
 mod nav_more_chrome;
 pub(crate) mod navigation_menu;
@@ -220,6 +221,7 @@ impl DocsApp {
             | ComponentId::PropertyInspector
             | ComponentId::CopyButton
             | ComponentId::NotificationCenter => self.examples_productivity(arena, id),
+            ComponentId::VinylRecord | ComponentId::LyricsView => self.examples_music(arena, id),
             ComponentId::AudioPlayer
             | ComponentId::VideoPlayer
             | ComponentId::ImageCompare

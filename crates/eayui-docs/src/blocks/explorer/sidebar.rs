@@ -1,11 +1,11 @@
 //! Collapsible left explorer sidebar for `/blocks` with top pill search filter,
 //! "All blocks" overview trigger, and expandable category tree with item counts.
 
-use super::sidebar_scroll::{LIST_KEY, ROW_KEY, bring_into_view};
 use crate::blocks::catalog::{BLOCKS, BlockCategory, BlockEntry, block_matches_query};
 use crate::chrome_sidebar::{PANEL_INSET, floating_panel};
 use crate::detail_sections::render_explorer_switcher_menu;
 use crate::fields::FIELD_BLOCKS_SEARCH;
+use crate::sidebar_scroll::{ACTIVE_ROW, follow_active};
 use crate::{DocsApp, SCROLL_BLOCKS_SIDEBAR};
 use eayui_components::{
     Icon, IconKind, SidebarResizeState, SidebarSide, build_sidebar_resize_handle, ui,
@@ -13,6 +13,9 @@ use eayui_components::{
 use eayui_core::{
     CursorStyle, EayTheme, NodeId, UiArena, auto_field_action, auto_field_of, text_no_wrap,
 };
+
+/// Tracked bounds of the scrolling list.
+pub(crate) const BLOCKS_LIST: u64 = 0xB10C_5C80_0000_0000;
 
 /// Shared sleek pill search input built on `arena.text_field(...)` for both
 /// `/blocks` and `/components` sidebars.
@@ -231,7 +234,7 @@ impl DocsApp {
                 hover_bg: c.elevated,
                 cursor: CursorStyle::Pointer,
                 on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksShowAll),
-                if all_active { bg: c.elevated },
+                if all_active { bg: c.elevated, track_bounds: ACTIVE_ROW },
                 child: text_no_wrap(arena, all_lbl),
             )
         ));
@@ -346,7 +349,10 @@ impl DocsApp {
                                                 (cat_idx as u64) as usize,
                                             ),
                                         ),
-                                        if cat_all_active { bg: c.elevated },
+                                        if cat_all_active {
+                                            bg: c.elevated,
+                                            track_bounds: ACTIVE_ROW,
+                                        },
                                         child: text_no_wrap(arena, cat_all_lbl),
                                     )
                                 }
@@ -484,12 +490,15 @@ impl DocsApp {
             ));
         }
 
-        if let Some(sel) = self.blocks.selected_block {
-            bring_into_view(arena, sel);
-        }
+        let page = match (self.blocks.selected_block, self.blocks.filter_category) {
+            (Some(block), _) => 1000 + block as u32,
+            (None, Some(cat)) => 1 + cat.index() as u32,
+            (None, None) => 0,
+        };
+        follow_active(arena, SCROLL_BLOCKS_SIDEBAR, BLOCKS_LIST, page);
         let scroll_list = ui!(arena, t =>
             Column(
-                track_bounds: LIST_KEY,
+                track_bounds: BLOCKS_LIST,
                 w_full,
                 grow: 1.0,
                 min_h: 0.0,
@@ -559,7 +568,7 @@ impl DocsApp {
                 if active {
                     bg: c.elevated,
                     border: (1.0, c.border),
-                    track_bounds: ROW_KEY + b.index as u64,
+                    track_bounds: ACTIVE_ROW,
                 },
                 child: text_no_wrap(arena, lbl),
             )

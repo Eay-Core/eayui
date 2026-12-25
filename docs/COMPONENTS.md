@@ -1,6 +1,6 @@
-# `eayui` — Component Catalog (<!-- gen:components -->176<!-- /gen:components --> Documented Components)
+# `eayui` — Component Catalog (<!-- gen:components -->178<!-- /gen:components --> Documented Components)
 
-This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->176<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
+This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->178<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
 
 **Generated file.** Everything between the `gen:catalog` markers below is written by `cargo xtask docs` from the catalog in code. Do not edit it by hand. To add a component, add its `ComponentDoc` entry in `crates/eayui-docs/src/catalog/`, then run `cargo xtask docs`. `cargo xtask check` fails until the catalog is regenerated.
 
@@ -11,22 +11,23 @@ Related references:
 - Usage notes, builder method highlights, and recipes: [`skills/eayui/references/components.md`](../skills/eayui/references/components.md)
 - Icons: `eayui-icons` ships <!-- gen:icons -->1,064<!-- /gen:icons --> rounded-line GPU SDF icons across <!-- gen:icon_categories -->47<!-- /gen:icon_categories --> categories (`Icon::new(IconKind::…)`); browse them at `/icons` in the docs portal.
 - Charts beyond `Chart` and `Sparkline`: the `eayui_components::viz` module (scatter, histogram, heatmap, sankey, candlestick, and more) is documented in the `/charts` gallery, not as individual catalog entries.
-- Blocks: full-screen templates across 61 categories live in the `/blocks` explorer of `eayui-docs`.
+- Blocks: full-screen templates across 69 categories live in the `/blocks` explorer of `eayui-docs`.
 
 <!-- gen:catalog -->
 | Category | Components |
 | :--- | ---: |
-| Form Controls | 50 |
+| Form Controls | 48 |
 | Layout & Views | 21 |
 | Navigation | 20 |
 | Overlays & Feedback | 21 |
-| Data & Display | 44 |
-| Effects & Motion | 20 |
-| **Total** | **176** |
+| Data & Display | 45 |
+| Effects & Motion | 19 |
+| 3D & Hardware | 4 |
+| **Total** | **178** |
 
 ---
 
-## Form Controls (50)
+## Form Controls (48)
 
 | Component | Description |
 | :--- | :--- |
@@ -78,8 +79,6 @@ Related references:
 | `QueryBuilder` | Visual multi-condition AND/OR rule group builder with clickable operator cycling, per-rule enable toggles, match counters, and a live SQL WHERE preview. |
 | `RotaryKnob` | Pure-GPU SDF circular rotary dial with 270° rounded-cap arc sweep, radial tick marks, orbiting indicator dot, and smooth drag scrubbing. |
 | `ShortcutInput` | Interactive keyboard shortcut and hotkey binder rendering keycap badges, live key-capture recording state, conflict alerts, and reset/clear controls. |
-| `HardwareKnob` | A 3D knob that turns round its middle: it holds on to each step, snaps to the next, gives a little at its ends, and leans to the pointer. Six shapes, four metals or any paint. |
-| `HardwareSwitch` | A 3D switch that leans under the finger and snaps over: rocker, lever, push button, slide, wall switch and breaker, with lamps that light up. |
 
 ## Layout & Views (21)
 
@@ -158,7 +157,7 @@ Related references:
 | `EmojiPicker` | Categorized, searchable GPU symbol & reaction picker with recent strip, colour tone swatches, and shortcode preview. |
 | `SpotlightTour` | Multi-step interactive onboarding walkthrough and coachmark card with linear progress bar, target anchor tag, clickable dots, and completion summary. |
 
-## Data & Display (44)
+## Data & Display (45)
 
 | Component | Description |
 | :--- | :--- |
@@ -192,6 +191,7 @@ Related references:
 | `LogViewer` | Monospace log tail with level filter and search. |
 | `DiffViewer` | Unified diff rows. `line_diff` builds a simple line comparison. |
 | `AudioPlayer` | Interactive GPU audio player with draggable waveform scrubber, play/pause, speed, volume, and compact voice-note mode. |
+| `LyricsView` | The words of a song, moving along with it: the line that is sung stands in the middle and comes alive in one of seven ways, such as karaoke, a hopping ball or a wave; the others glide after it one by one. |
 | `VideoPlayer` | 16:9 GPU video player with poster backdrop, chaptered scrubber, CC subtitles overlay, speed, PiP, and fullscreen toggles. |
 | `ImageCompare` | Interactive before/after split-screen GPU image comparator supporting horizontal and vertical drag handles. |
 | `FilePreview` | Universal GPU file previewer that auto-detects Image, Video, Audio, CSV, JSON, Markdown, Code, PDF, and Binary files. |
@@ -207,7 +207,7 @@ Related references:
 | `CodeDiff` | Structured LCS source-code diff viewer with Unified and Side-by-Side Split modes, line-number gutters, added/removed stats, and unified patch export. |
 | `JsonTree` | Collapsible typed JSON inspector with semantic value highlighting, u64 bitmask node folding, Expand/Collapse All toolbar controls, and pretty JSON export. |
 
-## Effects & Motion (20)
+## Effects & Motion (19)
 
 | Component | Description |
 | :--- | :--- |
@@ -224,12 +224,20 @@ Related references:
 | `AnimatedIcon` | Any icon in the set with a spin, pulse, bounce, wiggle, heartbeat or fade motion, looping or only on hover. |
 | `GlassPanel` | Liquid glass container that bends, colour-splits and rim-lights the content behind it (optics ported from rust-glass). Any div can use it via `.liquid_glass(..)`, and any component via `.decoration(BoxDecoration::new().liquid_glass(..))`. It sees only this window; to see the desktop through a transparent window, use `div().system_glass(SystemGlass::REGULAR)`. Try the playground below. |
 | `PatternBackground` | Dot, grid or plus pattern that fades towards its edges and swells under the pointer. Put it behind a hero or section. |
-| `DeviceMockup` | Sculpted 3D hardware frames for phones, a foldable, tablet, laptop, monitor, TV, watches and a handheld console, with extruded metallic depth, physical buttons, camera cutouts, specular glass reflection, and spring-damped 3D pointer parallax. |
 | `TextReveal` | Headline that assembles itself: each word or letter fades and slides into place a beat after the one before it. Plays once per key, or when scrolled into view. |
 | `RollingNumber` | Odometer counter: only the digits that changed roll, up when the value rises and down when it falls. Fixed-width slots keep the number from jittering sideways. |
 | `LoadingDots` | Row of dots that take turns moving: the typing / thinking indicator for waits too short or too vague for a progress bar. |
 | `Swap` | Two states of one control trade places with a spring: sun and moon, play and pause, menu and close, copy and copied. |
 | `Magnetic` | Wrapper whose content leans a few pixels toward the pointer and springs back on leave. The hover area stays put, so the content never runs away. |
 | `Confetti` | Wraps any element and throws a burst of paper from its centre whenever a counter changes. Takes no layout space and no pointer events; silent under reduced motion. |
+
+## 3D & Hardware (4)
+
+| Component | Description |
+| :--- | :--- |
+| `HardwareKnob` | A 3D knob that turns round its middle: it holds on to each step, snaps to the next, gives a little at its ends, and leans to the pointer. Six shapes, four metals or any paint. |
+| `HardwareSwitch` | A 3D switch that leans under the finger and snaps over: rocker, lever, push button, slide, wall switch and breaker, with lamps that light up. |
+| `VinylRecord` | A record you can play with a tap and turn by hand. It picks up speed and runs out, its arm follows the grooves, and it comes in five kinds: bare, on a deck or out of its sleeve. |
+| `DeviceMockup` | Sculpted 3D hardware frames for phones, a foldable, tablet, laptop, monitor, TV, watches and a handheld console, with extruded metallic depth, physical buttons, camera cutouts, specular glass reflection, and spring-damped 3D pointer parallax. |
 
 <!-- /gen:catalog -->

@@ -42,6 +42,53 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         ],
     },
     ComponentDoc {
+        id: ComponentId::LyricsView,
+        slug: "lyrics-view",
+        name: "LyricsView",
+        category: Category::DataDisplay,
+        summary: "The words of a song, moving along with it: the line that is sung stands in the middle and comes alive in one of seven ways, such as karaoke, a hopping ball or a wave; the others glide after it one by one.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::{LyricsMotion, LyricsView, LyricsViewStyle};",
+        code_example: r#"LyricsView::new(
+    [
+        (0.0, "Leave the kettle on for me"),
+        (5.0, "I am one more hill away"),
+        (10.0, ""), // a pause
+        (14.0, "All the windows on the sea"),
+    ],
+    at,
+)
+.height(280.0)
+.motion(LyricsMotion::Sweep)
+// Go on from the line that was clicked.
+.on_line(Msg::Line)
+.build(arena, theme)"#,
+        props: &[
+            (
+                "new(lines, at)",
+                "[(f32, &str)], f32",
+                "The second each line starts with its words, and the time of the song now. The app owns the clock.",
+            ),
+            ("height", "f32", "How high the window on the words is."),
+            ("text_size", "f32", "Size of the words."),
+            (
+                "motion",
+                "LyricsMotion",
+                "How words come alive: Fill (default), Sweep, Ball, Wave, Pop, Type or Line. Reduced motion always shows Line.",
+            ),
+            (
+                "on_line",
+                "Fn(usize) -> Action",
+                "Makes the lines clickable; gets the number of the line.",
+            ),
+            (
+                "style",
+                "LyricsViewStyle",
+                "Colours of sung words and of words to come.",
+            ),
+        ],
+    },
+    ComponentDoc {
         id: ComponentId::VideoPlayer,
         slug: "video-player",
         name: "VideoPlayer",

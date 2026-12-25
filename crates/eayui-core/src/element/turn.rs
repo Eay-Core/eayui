@@ -10,6 +10,8 @@ use std::f32::consts::{PI, TAU};
 const SLIDE_TRAVEL: f32 = 190.0;
 /// How far past an end the pointer is followed, in radians.
 const PAST_END: f32 = 1.0;
+/// Pointer travel in logical pixels up to which a drag is still a tap.
+const TAP_SLOP: f32 = 4.0;
 
 /// How one control turns. See [`UiArena::bind_turn`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -110,6 +112,7 @@ impl UiArena {
             target: None,
             target_bounds: None,
         });
+        self.drag_still = true;
         self.turning = self.turns.get(&action).map(|spec| Turning {
             action,
             last: pos,
@@ -126,7 +129,28 @@ impl UiArena {
         pos: (f32, f32),
     ) -> (f32, f32) {
         self.update_drag(pos.0, pos.1);
+        if let Some(d) = self.drag {
+            self.drag_still &= (pos.0 - d.start.0).hypot(pos.1 - d.start.1) <= TAP_SLOP;
+        }
         self.drag_ratio(action, bounds, pos)
+    }
+
+    /// The click of the node that was dragged by `action`, if the drag never went anywhere:
+    /// a node with both [`crate::DivBuilder::on_drag`] and [`crate::DivBuilder::on_click`]
+    /// can be dragged and tapped.
+    pub(crate) fn drag_tap(&self, action: ActionId) -> Option<ActionId> {
+        if !self.drag_still {
+            return None;
+        }
+        let node = self.nodes.iter().find(|n| n.on_drag == Some(action))?;
+        node.on_click
+    }
+
+    /// The action that arrow keys move while `action` has the focus: a node that can be both
+    /// clicked and dragged is focused by its click.
+    pub(crate) fn adjusted_by(&self, action: ActionId) -> ActionId {
+        let mut nodes = self.nodes.iter().filter(|n| n.on_click == Some(action));
+        nodes.find_map(|n| n.on_drag).unwrap_or(action)
     }
 
     fn drag_ratio(&mut self, action: ActionId, bounds: Rect, pos: (f32, f32)) -> (f32, f32) {
@@ -209,5 +233,27 @@ mod tests {
             ..KNOB
         };
         assert!(slide.turned(0.5, BOX, (0.0, 0.0), (0.0, -19.0)) > 0.59);
+    }
+
+    #[test]
+    fn a_node_with_both_is_tapped_and_still_moves_with_the_arrows() {
+        let mut arena = UiArena::default();
+        let id = crate::Action::from_id;
+        crate::div()
+            .on_click(id(7))
+            .on_drag(id(8))
+            .build(&mut arena);
+        assert_eq!((arena.adjusted_by(7), arena.adjusted_by(9)), (8, 9));
+        let at = Rect {
+            width: 100.0,
+            height: 100.0,
+            ..Default::default()
+        };
+        arena.begin_drag(8, at, (10.0, 10.0));
+        arena.follow_drag(8, at, (12.0, 11.0));
+        assert_eq!(arena.drag_tap(8), Some(7));
+        arena.follow_drag(8, at, (60.0, 10.0));
+        arena.follow_drag(8, at, (10.0, 10.0));
+        assert_eq!(arena.drag_tap(8), None, "back again is no tap");
     }
 }

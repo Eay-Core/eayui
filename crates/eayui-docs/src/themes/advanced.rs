@@ -6,8 +6,8 @@ use super::state::{ACCENT_PRESETS, RADIUS_PRESETS, ThemeStudioState};
 use crate::{DocsApp, FocusedField, ThemePreset};
 use eayui_core::theme::contrast::mix;
 use eayui_core::{
-    ActionId, ColorRole, Easing, EayTheme, FontFamily, FontWeight, MotionScale, NamedTheme,
-    RadiusScale, Rgba, ThemeMode,
+    ActionId, ColorRole, Easing, EayTheme, FontFamily, FontRegistry, FontWeight, MotionScale,
+    NamedTheme, RadiusScale, Result, Rgba, ThemeMode,
 };
 use winit::keyboard::NamedKey;
 
@@ -52,7 +52,7 @@ pub(crate) const ROW_OPTIONS: [&[&str]; ROWS] = [
     &["Theme", "Blue", "Sky", "Indigo", "Cyan"],
     &["None", "Soft", "Default", "Deep"],
     &["Instant", "Snappy", "Default", "Relaxed", "Playful"],
-    &["Geist (sans)", "JetBrains Mono"],
+    &["Manrope", "JetBrains Mono", "Geist (sans)"],
     &["1.25", "1.35", "1.5", "1.65"],
     &["Medium", "Semibold", "Bold"],
     &["Theme", "Accent", "Ocean", "Sunset", "Mono"],
@@ -94,6 +94,22 @@ const SPACE_K: [f32; 3] = [0.75, 1.0, 1.25];
 const TYPE_K: [f32; 3] = [0.92, 1.0, 1.1];
 const SHADOW_K: [f32; 4] = [0.0, 0.5, 1.0, 1.6];
 const LINE_H: [f32; 4] = [1.25, 1.35, 1.5, 1.65];
+
+/// The font of the docs, see `assets/fonts`. Apps start with Geist.
+const DOCS_FONT: FontFamily = FontFamily::Named("Manrope");
+
+/// Adds the files of [`DOCS_FONT`], one for each weight.
+pub(crate) fn register_docs_font(fonts: &mut FontRegistry<'_>) -> Result<()> {
+    let files: [&[u8]; 4] = [
+        include_bytes!("../../assets/fonts/Manrope-Regular.ttf"),
+        include_bytes!("../../assets/fonts/Manrope-Medium.ttf"),
+        include_bytes!("../../assets/fonts/Manrope-SemiBold.ttf"),
+        include_bytes!("../../assets/fonts/Manrope-Bold.ttf"),
+    ];
+    files
+        .into_iter()
+        .try_for_each(|file| fonts.register("Manrope", file))
+}
 
 /// Extended studio state, persisted alongside the base studio prefs.
 #[derive(Debug, Clone)]
@@ -221,8 +237,12 @@ fn apply_scales(t: &mut EayTheme, o: &[usize; ROWS]) {
         4 => motion(160, 320, 480, Easing::EaseOutBack),
         _ => t.motion,
     };
-    if o[ROW_FAMILY] == 1 {
-        t.font.ui_family = FontFamily::Mono;
+    match o[ROW_FAMILY] {
+        // An imported theme brings its own font.
+        0 if t.font.ui_family == FontFamily::Sans => t.font.ui_family = DOCS_FONT,
+        1 => t.font.ui_family = FontFamily::Mono,
+        2 => t.font.ui_family = FontFamily::Sans,
+        _ => {}
     }
     if o[ROW_LINE] != DEFAULT_OPTS[ROW_LINE] {
         t.font.line_height = LINE_H[o[ROW_LINE].min(3)];
@@ -421,6 +441,7 @@ mod tests {
         let ts = ThemeStudioState::default();
         let mut plain = EayTheme::from_base_color(ts.base_color, ts.mode);
         plain.radius = studio_theme(&ts).radius;
+        plain.font.ui_family = DOCS_FONT;
         assert_eq!(studio_theme(&ts), plain);
     }
 

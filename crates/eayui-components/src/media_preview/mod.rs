@@ -10,6 +10,8 @@ mod file_preview;
 mod image_compare;
 mod image_cropper;
 mod json_viewer;
+mod lyrics_motion;
+mod lyrics_view;
 mod qr_code;
 mod terminal;
 mod video_player;
@@ -41,6 +43,10 @@ pub use image_cropper::{
 pub use json_viewer::{
     JsonValue, JsonViewer, JsonViewerStyle, ResolvedJsonViewerStyle, parse_json,
     resolve_json_viewer_style,
+};
+pub use lyrics_motion::LyricsMotion;
+pub use lyrics_view::{
+    LyricsView, LyricsViewStyle, ResolvedLyricsViewStyle, lyrics_line_at, resolve_lyrics_view_style,
 };
 pub use qr_code::{
     QrCode, QrCodeStyle, QrMatrix, ResolvedQrCodeStyle, encode_qr, resolve_qr_code_style,

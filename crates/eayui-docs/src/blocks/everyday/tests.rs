@@ -4,7 +4,7 @@ use eayui_core::{EayApp, InputEvent, TestHarness};
 use winit::keyboard::NamedKey;
 
 /// One block on its own.
-struct One(DocsApp, usize);
+pub(super) struct One(DocsApp, usize);
 
 impl EayApp for One {
     type Msg = Msg;
@@ -18,23 +18,23 @@ impl EayApp for One {
     }
 }
 
-fn open(index: usize) -> TestHarness<One> {
+pub(super) fn open(index: usize) -> TestHarness<One> {
     let mut h = TestHarness::with_size(One(DocsApp::default(), index), 1000.0, 1400.0);
     h.advance(0.5);
     h
 }
 
-fn tap(h: &mut TestHarness<One>, label: &str) {
+pub(super) fn tap(h: &mut TestHarness<One>, label: &str) {
     assert!(h.click(label), "nothing to click called {label}");
     h.advance(0.1);
 }
 
 /// Whether a text starts with `words`.
-fn begins(h: &TestHarness<One>, words: &str) -> bool {
+pub(super) fn begins(h: &TestHarness<One>, words: &str) -> bool {
     h.texts().iter().any(|t| t.starts_with(words))
 }
 
-fn shows(h: &TestHarness<One>, words: &str) -> bool {
+pub(super) fn shows(h: &TestHarness<One>, words: &str) -> bool {
     h.texts().iter().any(|t| t == words)
 }
 

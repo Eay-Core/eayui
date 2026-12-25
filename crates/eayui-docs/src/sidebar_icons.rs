@@ -4,7 +4,7 @@
 use crate::catalog::{Category, ComponentId};
 use eayui_components::IconKind;
 
-/// Distinct section-header icons for the 6 component categories.
+/// Distinct section-header icons for the component categories.
 #[must_use]
 pub(crate) fn category_icon(cat: Category) -> IconKind {
     match cat {
@@ -14,6 +14,7 @@ pub(crate) fn category_icon(cat: Category) -> IconKind {
         Category::Overlays => IconKind::Layers,
         Category::DataDisplay => IconKind::BarChart,
         Category::Effects => IconKind::Wand,
+        Category::Hardware => IconKind::Shapes,
     }
 }
 
@@ -189,6 +190,8 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
 
         // ---- Data & Display (38) ----
         ComponentId::Attachment => IconKind::Paperclip,
+        ComponentId::VinylRecord => IconKind::Music,
+        ComponentId::LyricsView => IconKind::Mic,
         ComponentId::AudioPlayer => IconKind::AudioWaveform,
         ComponentId::Avatar => IconKind::UserCircle,
         ComponentId::Badge => IconKind::BadgeCheck,
@@ -248,7 +251,7 @@ mod tests {
     fn every_sidebar_item_has_a_distinct_icon() {
         let mut seen = HashSet::new();
 
-        // Section headers (Getting Started + AI Components + 5 categories)
+        // Section headers (Getting Started + AI Components + every category)
         let headers = [
             IconKind::Rocket,
             IconKind::BrainCircuit,
@@ -257,6 +260,8 @@ mod tests {
             category_icon(Category::Navigation),
             category_icon(Category::Overlays),
             category_icon(Category::DataDisplay),
+            category_icon(Category::Effects),
+            category_icon(Category::Hardware),
         ];
         for icon in headers {
             assert!(seen.insert(icon), "duplicate header icon: {icon:?}");
@@ -298,6 +303,6 @@ mod tests {
             );
         }
 
-        assert_eq!(seen.len(), 7 + 7 + PATTERNS.len() + COMPONENTS.len());
+        assert_eq!(seen.len(), 9 + 7 + PATTERNS.len() + COMPONENTS.len());
     }
 }

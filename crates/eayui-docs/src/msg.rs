@@ -62,6 +62,10 @@ pub enum Msg {
     /// An entry picked in the command palette.
     /// Run the command palette entry that was picked.
     Palette(PaletteItem),
+    /// A click inside a playground that needs no answer.
+    Press,
+    /// A click on part `i` of a component in a playground. Needs no answer.
+    Pick(usize),
     /// Something on a component page: the preview matrix, a preview, an example.
     Preview(crate::PreviewMsg),
     /// A remaining component-page demo that still maps back to a numeric id.
@@ -153,7 +157,7 @@ impl DocsApp {
         match msg {
             Msg::MegaLink(i) => self.mega_click(i),
             Msg::MegaOpen(i) => self.apply(Msg::Nav(Self::mega_page(i))),
-            Msg::MegaClose => {}
+            Msg::MegaClose | Msg::Press | Msg::Pick(_) => {}
             Msg::BlockCategory(i) => {
                 self.apply(Msg::Nav(Nav::Blocks));
                 self.apply(crate::block_msg::ExplorerBlockMsg::BlocksShowCatBase(i).into());

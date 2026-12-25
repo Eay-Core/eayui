@@ -10,8 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **DevTools event log**: the new Events switch lists the last clicks, drags and focus changes with their time, message and widget, and marks an action that no handler took. The same list is in `InspectSnapshot::events`.
 - **DevTools in a window of its own**: on desktop, the new Window switch moves the tree and properties out of the app. Pointing at a row there still highlights the widget in the app.
+- **`VinylRecord`**: a record that picks up speed and runs out, with a tone arm that lifts, swings over and follows the grooves. A tap plays or stops it (`on_toggle`), a hand turns it to look for a place in the song (`on_drag`). Five kinds: classic, picture disc, clear, splatter and CD, bare, on a deck or sliding out of a sleeve.
+- **`LyricsView`**: timed lines that move along with a song. The line that is sung stays in the middle and comes alive in one of seven ways (`LyricsMotion`): fill, karaoke sweep, hopping ball, wave, pop, typed, or the whole line at once. A click on a line can start from there.
+- **Docs, Playground**: every component has settings of its own, 178 sets in all. The code below the stage changes with them and leaves out what you did not touch. Clicks inside the component work and move the settings too.
+- **Docs, 16 blocks in 8 new categories**: Careers, Comparison, Events, Invoices, Newsletter, Process, Referral and Video. Music has a turntable with running lyrics.
+- **Docs, 3D & Hardware**: a section of its own for `HardwareKnob`, `HardwareSwitch`, `VinylRecord` and `DeviceMockup`.
 
 ### Changed
+- **A node with both `on_drag` and `on_click` can be tapped.** The drag used to swallow the click. A press that stays within 4 px now sends both, and arrow keys still move such a control.
+- **The docs are set in Manrope.** Apps still start with Geist, and the theme studio has both.
 - **Charts with one series use the first chart colour of the theme**, `theme.colors.chart[0]`, instead of the accent, which is white or black in the default themes. `Chart::color` and `colors` on the other charts still set your own.
 - **Round numbers on the value axis**: a chart that peaks at 314 now shows 400, 200 and 0, and `compute_y_ticks` returns those. Bars, lines, grid lines and the hover point use the same scale.
 - **A bar gets at most 64 px wide**, so a few categories on a wide chart stay bars.
@@ -21,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Docs, `/charts`**: find a chart by the question it answers, try it in one playground, and copy code that comes with its sample data, as `ui!` or builder.
 
 ### Fixed
+- **`DockPanel` on narrow screens**: the text of the centre no longer shows through an open side pane.
+- **Docs, the sidebars follow the open page.** The list of components scrolls to the active row and opens its section, also after a search, a link or the arrows. The list of blocks does so for the page of a whole category too.
 - **A `HardwareKnob` no longer sways while it is turned.** It kept leaning towards the pointer, which circles around it. It now holds its angle until you let go, and falls into each step without shaking.
 - **iOS: animations no longer stop halfway.** A switch, a pressed button or any other spring stood still until the next touch, because UIKit ignores a request for a new frame made while drawing.
 - **Bars stand on the zero line** also when the chart prints their values, and the grid lines of line and area charts match the numbers next to them.
