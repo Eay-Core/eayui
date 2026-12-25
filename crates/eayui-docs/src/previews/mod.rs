@@ -48,6 +48,7 @@ mod scroll_gestures_state;
 pub(crate) mod spatial_authoring_state;
 mod spatial_authoring_view;
 mod state;
+pub(crate) mod studio_view;
 mod visuals_shadcn;
 mod workspace_controls;
 mod workspace_editors;
@@ -121,6 +122,7 @@ pub fn build_preview(
         .or_else(|| effects_view::build_effects_preview(arena, theme, id))
         .or_else(|| music_view::build_music_preview(arena, theme, id))
         .or_else(|| hardware_view::build_hardware_preview(arena, theme, id))
+        .or_else(|| studio_view::build_studio_preview(arena, theme, id))
         .or_else(|| motion_fx_view::build_motion_fx_preview(arena, theme, id))
         .expect("every ComponentId has a preview builder")
 }

@@ -12,6 +12,7 @@ mod layout;
 mod media;
 mod motion;
 mod overlays;
+mod studio;
 mod tools;
 pub(crate) mod view;
 
@@ -161,6 +162,7 @@ pub(crate) fn render(
         .or_else(|| layout::draw(&mut k, id))
         .or_else(|| overlays::draw(&mut k, id))
         .or_else(|| media::draw(&mut k, id))
+        .or_else(|| studio::draw(&mut k, id))
         .or_else(|| tools::draw(&mut k, id))
         .or_else(|| motion::draw(&mut k, id))
         .expect("every ComponentId has a playground");

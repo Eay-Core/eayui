@@ -12,9 +12,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **DevTools in a window of its own**: on desktop, the new Window switch moves the tree and properties out of the app. Pointing at a row there still highlights the widget in the app.
 - **`VinylRecord`**: a record that picks up speed and runs out, with a tone arm that lifts, swings over and follows the grooves. A tap plays or stops it (`on_toggle`), a hand turns it to look for a place in the song (`on_drag`). Five kinds: classic, picture disc, clear, splatter and CD, bare, on a deck or sliding out of a sleeve.
 - **`LyricsView`**: timed lines that move along with a song. The line that is sung stays in the middle and comes alive in one of seven ways (`LyricsMotion`): fill, karaoke sweep, hopping ball, wave, pop, typed, or the whole line at once. A click on a line can start from there.
-- **Docs, Playground**: every component has settings of its own, 178 sets in all. The code below the stage changes with them and leaves out what you did not touch. Clicks inside the component work and move the settings too.
-- **Docs, 16 blocks in 8 new categories**: Careers, Comparison, Events, Invoices, Newsletter, Process, Referral and Video. Music has a turntable with running lyrics.
-- **Docs, 3D & Hardware**: a section of its own for `HardwareKnob`, `HardwareSwitch`, `VinylRecord` and `DeviceMockup`.
+- **`HardwareFader`**: the sliding control of a mixing desk. It moves from where it is when you take hold of it, holds on to `steps`, and lights its slot up to the cap.
+- **`Keycap`**: a key of a mechanical keyboard that goes down under the finger, or with `down` while the real key is held. Any width, icons, two signs and light from below.
+- **`VuMeter`**: the level of this moment on a lit dial with a needle that has a weight, or on a ladder of lamps (`VuKind`). With other `marks` it is any gauge.
+- **`CassetteTape`**: two reels that turn as fast as the tape on them asks for, solid or clear. A tap plays or stops it.
+- **`FlipBoard`**: letters on flaps that fall over when the text changes, for clocks, scores and departures.
+- **`BankCard`**: a payment card that tilts to the pointer and turns over in perspective to its security code. Digits that are not given are dots.
+- **`UiArena::bind_track`**: `bind_turn` for sliding controls of your own, with the length of the track.
+- **Docs, Playground**: every component has settings of its own, 184 sets in all. The code below the stage changes with them and leaves out what you did not touch. Clicks inside the component work and move the settings too.
+- **Docs, 17 blocks, among them 8 new categories**: Careers, Comparison, Events, Invoices, Newsletter, Process, Referral and Video. Music has a turntable with running lyrics and a studio desk with four channels.
+- **Docs, Tactile**: a section of its own for knobs, switches, records, device mockups and the six components above.
 
 ### Changed
 - **A node with both `on_drag` and `on_click` can be tapped.** The drag used to swallow the click. A press that stays within 4 px now sends both, and arrow keys still move such a control.

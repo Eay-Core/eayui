@@ -1,6 +1,6 @@
-# `eayui` — Component Catalog (<!-- gen:components -->178<!-- /gen:components --> Documented Components)
+# `eayui` — Component Catalog (<!-- gen:components -->184<!-- /gen:components --> Documented Components)
 
-This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->178<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
+This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->184<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
 
 **Generated file.** Everything between the `gen:catalog` markers below is written by `cargo xtask docs` from the catalog in code. Do not edit it by hand. To add a component, add its `ComponentDoc` entry in `crates/eayui-docs/src/catalog/`, then run `cargo xtask docs`. `cargo xtask check` fails until the catalog is regenerated.
 
@@ -22,8 +22,8 @@ Related references:
 | Overlays & Feedback | 21 |
 | Data & Display | 45 |
 | Effects & Motion | 19 |
-| 3D & Hardware | 4 |
-| **Total** | **178** |
+| Tactile | 10 |
+| **Total** | **184** |
 
 ---
 
@@ -231,13 +231,19 @@ Related references:
 | `Magnetic` | Wrapper whose content leans a few pixels toward the pointer and springs back on leave. The hover area stays put, so the content never runs away. |
 | `Confetti` | Wraps any element and throws a burst of paper from its centre whenever a counter changes. Takes no layout space and no pointer events; silent under reduced motion. |
 
-## 3D & Hardware (4)
+## Tactile (10)
 
 | Component | Description |
 | :--- | :--- |
 | `HardwareKnob` | A 3D knob that turns round its middle: it holds on to each step, snaps to the next, gives a little at its ends, and leans to the pointer. Six shapes, four metals or any paint. |
+| `HardwareFader` | The sliding control of a mixing desk. It moves from where it is when you take hold of it, holds on to its steps, gives a little at its ends, and lights its slot up to the cap. |
 | `HardwareSwitch` | A 3D switch that leans under the finger and snaps over: rocker, lever, push button, slide, wall switch and breaker, with lamps that light up. |
+| `Keycap` | A key of a mechanical keyboard with sloped sides and a hollow top. It goes down under the finger and comes back with a small bounce. Any width, an icon or two signs, and light from below. |
+| `VuMeter` | How loud it is, on a lit paper dial with a needle that has a weight, or on a ladder of green, amber and red lamps. With other marks it is any gauge. |
 | `VinylRecord` | A record you can play with a tap and turn by hand. It picks up speed and runs out, its arm follows the grooves, and it comes in five kinds: bare, on a deck or out of its sleeve. |
+| `CassetteTape` | A tape with two reels: the thin one turns faster, and the tape goes from one to the other as the song goes on. Solid with a paper label, or clear. A tap plays or stops it. |
+| `FlipBoard` | Letters on flaps, as on the board of a railway station. Give it a new text and every letter that differs falls over, one after the other. For clocks, scores and departures. |
+| `BankCard` | A payment card with a chip that tilts to the pointer with a shine across it, and turns over in perspective to its security code. Digits that are not given are dots. |
 | `DeviceMockup` | Sculpted 3D hardware frames for phones, a foldable, tablet, laptop, monitor, TV, watches and a handheld console, with extruded metallic depth, physical buttons, camera cutouts, specular glass reflection, and spring-damped 3D pointer parallax. |
 
 <!-- /gen:catalog -->

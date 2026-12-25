@@ -179,3 +179,18 @@ fn a_line_and_a_hand_move_the_song() {
     }
     assert!((at(&mut h) - 26.0).abs() < 0.5, "{}", at(&mut h));
 }
+
+#[test]
+fn the_desk_plays_and_stops_with_its_tape() {
+    let mut h = open(404);
+    assert!(shows(&h, "0:00 of 0:48"));
+    tap(&mut h, "Play Rough mix, take 3");
+    for _ in 0..12 {
+        h.advance(0.1);
+    }
+    assert!(shows(&h, "0:01 of 0:48"));
+    tap(&mut h, "Stop Rough mix, take 3");
+    h.advance(0.2);
+    h.advance(2.0);
+    assert!(shows(&h, "0:01 of 0:48"));
+}

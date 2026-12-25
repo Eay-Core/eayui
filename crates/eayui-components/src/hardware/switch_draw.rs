@@ -1,20 +1,10 @@
 //! Drawing of [`super::HardwareSwitch`].
 
-use super::{BLACK, Material, SwitchKind, WHITE, Wall, disc, rgb, shadow};
+use super::block::{AWAY, grow, rect};
+use super::{BLACK, INK, Material, SwitchKind, WHITE, Wall, disc, rgb, shadow};
 use crate::glass_lens::is_dark;
-use eayui_core::{
-    BoxShadow, Canvas, CanvasPainter, DivBuilder, Gradient, NodeId, Rgba, UiArena, div,
-};
+use eayui_core::{BoxShadow, Canvas, CanvasPainter, Gradient, NodeId, Rgba, UiArena};
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_3, FRAC_PI_6, TAU};
-
-/// CSS angle of a gradient that runs away from the light.
-const AWAY: f32 = 150.0;
-const INK: Material = Material {
-    light: rgb(74, 76, 82),
-    mid: rgb(38, 39, 43),
-    dark: rgb(21, 22, 25),
-    deep: rgb(9, 9, 11),
-};
 
 /// One switch as it is seen this frame.
 pub(super) struct Body {
@@ -33,20 +23,6 @@ pub(super) struct Body {
     pub metal: Material,
     pub glow: Rgba,
     pub dark: bool,
-}
-
-/// A rectangle `[x, y, w, h]`.
-fn rect([x, y, w, h]: [f32; 4], r: f32) -> DivBuilder {
-    div()
-        .absolute()
-        .inset(Some(y), None, None, Some(x))
-        .w(w)
-        .h(h)
-        .rounded(r)
-}
-
-fn grow([x, y, w, h]: [f32; 4], by: f32) -> [f32; 4] {
-    [x - by, y - by, w + by * 2.0, h + by * 2.0]
 }
 
 pub(super) fn paint(arena: &mut UiArena, b: &Body) -> Vec<NodeId> {

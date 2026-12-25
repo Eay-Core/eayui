@@ -1,4 +1,4 @@
-//! Blocks for everyday screens, one file per category (`indices 71..=73` and `300..=402`): from
+//! Blocks for everyday screens, one file per category (`indices 71..=73` and `300..=404`): from
 //! articles and authentication to teams and todo lists.
 //!
 //! Each file owns its entries and renderers. State lives in the arena (see the
@@ -52,6 +52,7 @@ mod settings_roles;
 mod skeletons;
 mod stepper;
 mod store;
+mod studio;
 mod success;
 mod team;
 mod todo;
@@ -90,7 +91,7 @@ type Render = fn(&mut UiArena, &Cx) -> NodeId;
 /// The blocks of one category.
 type Family = &'static [(BlockEntry, Render)];
 
-const FAMILIES: [Family; 48] = [
+const FAMILIES: [Family; 49] = [
     account::FAMILY,
     amplifier::FAMILY,
     articles::FAMILY,
@@ -132,6 +133,7 @@ const FAMILIES: [Family; 48] = [
     settings::FAMILY,
     skeletons::FAMILY,
     stepper::FAMILY,
+    studio::FAMILY,
     store::FAMILY,
     success::FAMILY,
     team::FAMILY,

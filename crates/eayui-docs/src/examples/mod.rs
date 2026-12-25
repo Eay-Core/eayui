@@ -69,6 +69,7 @@ pub(crate) mod select;
 mod shell_chat;
 mod skeleton;
 mod spatial_authoring;
+mod studio;
 pub(crate) mod switch;
 pub(crate) mod tabs;
 mod tooltip;
@@ -264,6 +265,12 @@ impl DocsApp {
             | ComponentId::GlassPanel
             | ComponentId::PatternBackground
             | ComponentId::DeviceMockup => self.examples_effects(arena, id),
+            ComponentId::HardwareFader
+            | ComponentId::Keycap
+            | ComponentId::VuMeter
+            | ComponentId::CassetteTape
+            | ComponentId::FlipBoard
+            | ComponentId::BankCard => self.examples_studio(arena, id),
             ComponentId::HardwareKnob | ComponentId::HardwareSwitch => {
                 self.examples_hardware(arena, id)
             }

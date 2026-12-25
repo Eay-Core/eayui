@@ -41,7 +41,7 @@ impl Category {
             Category::Overlays => "Overlays & Feedback",
             Category::DataDisplay => "Data & Display",
             Category::Effects => "Effects & Motion",
-            Category::Hardware => "3D & Hardware",
+            Category::Hardware => "Tactile",
         }
     }
 
@@ -407,6 +407,18 @@ pub enum ComponentId {
     HardwareKnob,
     /// 3D rocker, lever, push, slide, wall or breaker switch.
     HardwareSwitch,
+    /// `HardwareFader` of a mixing desk.
+    HardwareFader,
+    /// `Keycap` of a mechanical keyboard.
+    Keycap,
+    /// `VuMeter` with a needle or a ladder of lamps.
+    VuMeter,
+    /// `CassetteTape` with two turning reels.
+    CassetteTape,
+    /// `FlipBoard` of falling letters.
+    FlipBoard,
+    /// `BankCard` that tilts and turns over.
+    BankCard,
     /// Word-by-word / letter-by-letter `TextReveal` headline.
     TextReveal,
     /// Odometer-style `RollingNumber` counter.
@@ -463,7 +475,7 @@ mod shell_surfaces;
 mod spatial_authoring;
 mod workspace_widgets;
 
-const fn build_components() -> [ComponentDoc; 178] {
+const fn build_components() -> [ComponentDoc; 184] {
     let groups: [&[ComponentDoc]; 18] = [
         form::DOCS,
         nav_overlays::DOCS,
@@ -484,7 +496,7 @@ const fn build_components() -> [ComponentDoc; 178] {
         motion_fx::DOCS,
         hardware::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 178];
+    let mut out = [form::DOCS[0]; 184];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -496,14 +508,14 @@ const fn build_components() -> [ComponentDoc; 178] {
         }
         g += 1;
     }
-    assert!(dst == 178, "COMPONENTS count mismatch");
+    assert!(dst == 184, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 178 documented `eayui` builders.
+/// Complete ordered catalog of all 184 documented `eayui` builders.
 // Const keeps `COMPONENTS.len()` usable in const contexts; it is built once at compile time.
 #[allow(clippy::large_const_arrays)]
-pub const COMPONENTS: [ComponentDoc; 178] = build_components();
+pub const COMPONENTS: [ComponentDoc; 184] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -531,11 +543,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_178_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 178);
+    fn catalog_should_cover_all_184_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 184);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 178);
+        assert_eq!(slugs.len(), 184);
     }
 }

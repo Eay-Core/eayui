@@ -210,9 +210,12 @@ pub use forms_extended::{
     weekday_of_day,
 };
 pub use hardware::{
-    HardwareKnob, HardwareStyle, HardwareSwitch, KnobKind, KnobScale, ResolvedHardwareStyle,
-    ResolvedVinylStyle, SwitchKind, VinylKind, VinylRecord, VinylStyle, resolve_hardware_style,
-    resolve_vinyl_style,
+    BankCard, BankCardStyle, CassetteKind, CassetteStyle, CassetteTape, FlipBoard, FlipBoardStyle,
+    HardwareFader, HardwareKnob, HardwareStyle, HardwareSwitch, Keycap, KnobKind, KnobScale,
+    ResolvedBankCardStyle, ResolvedCassetteStyle, ResolvedFlipBoardStyle, ResolvedHardwareStyle,
+    ResolvedVinylStyle, SwitchKind, VinylKind, VinylRecord, VinylStyle, VuKind, VuMeter,
+    resolve_bank_card_style, resolve_cassette_style, resolve_flip_board_style,
+    resolve_hardware_style, resolve_vinyl_style,
 };
 pub use icons::{Icon, IconCategory, IconKind, IconStyle};
 pub use input_group::{

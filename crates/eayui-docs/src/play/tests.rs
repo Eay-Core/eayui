@@ -27,6 +27,8 @@ const UNSEEN: &[(&str, &str)] = &[
     ("drawer", "side_width"),
     ("carousel", "align"),
     ("pagination", "max_visible"),
+    ("flip-board", "flip_ms"),
+    ("bank-card", "code"),
     // Needs positions from the last layout.
     ("text-area", "auto_grow"),
     ("context-menu", "align"),
