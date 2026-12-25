@@ -81,7 +81,7 @@ pub(crate) fn format_component_example(
 
 /// Converts standard `Type::new(args...).method(val)...build(arena, theme)` snippets into
 /// idiomatic `ui!(arena, theme => Type(args..., method: val))` syntax.
-fn convert_builder_to_ui_macro(src: &str) -> String {
+pub(crate) fn convert_builder_to_ui_macro(src: &str) -> String {
     let trimmed = src.trim();
     if trimmed.contains("ui!(") {
         return trimmed.to_string();

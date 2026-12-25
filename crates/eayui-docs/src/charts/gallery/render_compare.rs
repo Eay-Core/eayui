@@ -30,7 +30,7 @@ macro_rules! finish_viz {
 pub(super) fn render_compare_viz(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> NodeId {
     let v = o.variant;
     let custom_pal = [
-        Rgba::hex(0x3B82F6),
+        Rgba::hex(0x8B5CF6),
         Rgba::hex(0x10B981),
         Rgba::hex(0xF59E0B),
         Rgba::hex(0xEC4899),
@@ -331,7 +331,7 @@ pub(super) fn render_compare_viz(arena: &mut UiArena, theme: &EayTheme, g: G, o:
                     ("Model D", 0.84, 0.80, 0.88),
                     ("Model E", 0.70, 0.61, 0.77),
                 ])
-                .colors([Rgba::hex(0x3B82F6)])
+                .colors([Rgba::hex(0xF59E0B)])
             ),
             _ => finish_viz!(
                 arena,

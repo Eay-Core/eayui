@@ -99,10 +99,10 @@ pub(super) fn more_own_props(g: G) -> &'static [[&'static str; 4]] {
         ],
         G::HorizontalBar => &[
             [
-                "show_values",
+                "custom_labels",
                 "bool",
                 "false",
-                "Print each bar's value inline.",
+                "Print the name inside its bar.",
             ],
             [
                 "pattern",

@@ -8,7 +8,7 @@
 use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_no_wrap};
 
 use crate::chart::primitives::{gpu_line, gpu_triangle};
-use crate::format_chart_value;
+use crate::chart::types::format_tick;
 
 /// Generates the shared `size`, `colors`, and `show_labels` builder methods.
 macro_rules! viz_common {
@@ -91,6 +91,17 @@ pub(crate) use interact::{Hit, Reveal};
 /// Font size for axis and data labels.
 pub(crate) const LABEL: f32 = 10.0;
 
+/// Estimated width of a [`label`] in logical pixels, on the generous side.
+pub(crate) fn label_w(s: &str) -> f32 {
+    s.chars().count() as f32 * LABEL * 0.56
+}
+
+/// Left margin that fits the longest of `names`, at most 40% of the chart.
+pub(crate) fn gutter<'s>(base: &VizBase, names: impl IntoIterator<Item = &'s str>) -> f32 {
+    let longest = names.into_iter().map(label_w).fold(0.0, f32::max);
+    (longest + 14.0).clamp(28.0, (base.w * 0.4).max(28.0))
+}
+
 /// Size, palette, and label settings shared by every `viz` chart.
 #[derive(Debug, Clone)]
 pub(crate) struct VizBase {
@@ -124,9 +135,12 @@ impl VizBase {
         theme.colors.chart.to_vec()
     }
 
-    /// First custom colour, or the theme accent.
+    /// First custom colour, or the theme's first chart colour.
     pub(crate) fn primary(&self, theme: &EayTheme) -> Rgba {
-        self.colors.first().copied().unwrap_or(theme.colors.accent)
+        self.colors
+            .first()
+            .copied()
+            .unwrap_or(theme.colors.chart[0])
     }
 }
 
@@ -306,9 +320,19 @@ pub(crate) fn band(
     color: Rgba,
     out: &mut Vec<NodeId>,
 ) {
+    // Opaque triangles reach a little over their neighbours, which hides the seams between their
+    // soft edges. On transparent ones the overlap would show, and the seams hardly do.
+    let grow: f32 = if color.a >= 1.0 { 0.6 } else { 0.0 };
+    let mut add = |t: [(f32, f32); 3]| {
+        let mid_x = (t[0].0 + t[1].0 + t[2].0) / 3.0;
+        let mid_y = (t[0].1 + t[1].1 + t[2].1) / 3.0;
+        let [p, q, r] =
+            t.map(|(x, y)| (x + grow.copysign(x - mid_x), y + grow.copysign(y - mid_y)));
+        out.push(gpu_triangle(arena, p, q, r, color));
+    };
     for i in 0..a.len().min(b.len()).saturating_sub(1) {
-        out.push(gpu_triangle(arena, a[i], a[i + 1], b[i + 1], color));
-        out.push(gpu_triangle(arena, a[i], b[i + 1], b[i], color));
+        add([a[i], a[i + 1], b[i + 1]]);
+        add([a[i], b[i + 1], b[i]]);
     }
 }
 
@@ -337,7 +361,7 @@ pub(crate) fn y_axis(
             c.border.with_alpha(0.7),
         ));
         if base.labels {
-            let txt = format_chart_value(v, "");
+            let txt = format_tick(v, step, "");
             out.push(label(arena, plot.l - 6.0, y, txt, c.text_muted, Align::End));
         }
     }

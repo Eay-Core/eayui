@@ -1,7 +1,8 @@
-//! Variants, live options, generated snippets, and props tables for the
-//! twelve gallery charts that have a full detail page.
+//! Variants, live options and generated snippets of the gallery charts.
 
 use super::entries::G;
+use crate::code_syntax::{CodeSyntax, convert_builder_to_ui_macro};
+use std::collections::HashSet;
 
 /// Live prop toggle on the detail page; the discriminant is its bit in `gallery_flags_off`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -99,7 +100,9 @@ pub(super) const fn v(
 }
 
 pub(super) const PTS: &str = "Chart::new(points)";
-pub(super) const MULTI: &str = "Chart::multi_series(months, [\n    ChartSeries::new(\"Desktop\", blue, desktop)\n        .hidden(hidden[0])\n        .on_toggle(ACT_DESKTOP),\n    ChartSeries::new(\"Mobile\", teal, mobile)\n        .hidden(hidden[1])\n        .on_toggle(ACT_MOBILE),\n])";
+pub(super) const MULTI: &str = "Chart::multi_series(months, [\n    ChartSeries::new(\"Desktop\", first, desktop),\n    ChartSeries::new(\"Mobile\", second, mobile),\n])";
+const TWO_RADARS: &str = "Chart::multi_series(topics, [\n    ChartSeries::new(\"Desktop\", first, ours),\n    ChartSeries::new(\"Mobile\", second, theirs),\n])";
+const SCORES: &str = "Chart::new(scores)";
 pub(super) const SLICES: &str = "Chart::new(slices)";
 const LIVE: &str = "let phase = arena.loop_phase(6.0);\nChart::new(stream_points(phase))";
 const LIVE_FAST: &str = "let phase = arena.loop_phase(2.0);\nChart::new(stream_points(phase))";
@@ -133,7 +136,7 @@ const LINE: [Variant; 8] = [
     ),
     v("Wave", PTS, &["kind(ChartKind::Wave)"]),
     v(
-        "Rtl",
+        "Right to left",
         PTS,
         &["kind(ChartKind::Line)", "direction(ChartDirection::Rtl)"],
     ),
@@ -164,7 +167,7 @@ const BAR: [Variant; 9] = [
     v("Stacked", MULTI, &["kind(ChartKind::StackedBar)"]),
     v(
         "Negative",
-        "Chart::new(net_change.map(|(m, v)| ChartPoint::signed(m, v)))",
+        "Chart::new(net_change)",
         &["kind(ChartKind::NegativeBar)"],
     ),
     v(
@@ -175,10 +178,14 @@ const BAR: [Variant; 9] = [
     v(
         "Active",
         PTS,
-        &["kind(ChartKind::Bar)", "active_index(Some(selected))"],
+        &[
+            "kind(ChartKind::Bar)",
+            "active_index(Some(selected))",
+            "on_select(Msg::Pick)",
+        ],
     ),
     v(
-        "Rtl",
+        "Right to left",
         PTS,
         &["kind(ChartKind::Bar)", "direction(ChartDirection::Rtl)"],
     ),
@@ -201,13 +208,17 @@ const PIE: [Variant; 5] = [
     ),
     v(
         "Three",
-        "Chart::new([Chrome, Safari, Other])",
+        "Chart::new(three_slices)",
         &["kind(ChartKind::Pie)"],
     ),
     v(
         "Interactive",
         SLICES,
-        &["kind(ChartKind::Pie)", "active_index(Some(selected))"],
+        &[
+            "kind(ChartKind::Pie)",
+            "active_index(Some(selected))",
+            "on_select(Msg::Pick)",
+        ],
     ),
 ];
 const RING: [Variant; 6] = [
@@ -241,15 +252,16 @@ const RING: [Variant; 6] = [
         &[
             "kind(ChartKind::Donut)",
             "active_index(Some(selected))",
+            "on_select(Msg::Pick)",
             "center_metric(value, name)",
         ],
     ),
 ];
 const RADAR: [Variant; 6] = [
-    v("Default", PTS, &["kind(ChartKind::Radar)"]),
+    v("Default", SCORES, &["kind(ChartKind::Radar)"]),
     v(
         "Filled grid",
-        PTS,
+        SCORES,
         &[
             "kind(ChartKind::Radar)",
             "radar_grid(ChartRadarGrid::PolygonFilled)",
@@ -257,7 +269,7 @@ const RADAR: [Variant; 6] = [
     ),
     v(
         "Circle",
-        PTS,
+        SCORES,
         &[
             "kind(ChartKind::Radar)",
             "radar_grid(ChartRadarGrid::Circle)",
@@ -265,7 +277,7 @@ const RADAR: [Variant; 6] = [
     ),
     v(
         "Lines only",
-        PTS,
+        SCORES,
         &[
             "kind(ChartKind::Radar)",
             "radar_fill_alpha(0.0)",
@@ -274,10 +286,10 @@ const RADAR: [Variant; 6] = [
     ),
     v(
         "No grid",
-        PTS,
+        SCORES,
         &["kind(ChartKind::Radar)", "radar_grid(ChartRadarGrid::None)"],
     ),
-    v("Multiple", MULTI, &["kind(ChartKind::Radar)"]),
+    v("Multiple", TWO_RADARS, &["kind(ChartKind::Radar)"]),
 ];
 const LIVE_LINE: [Variant; 5] = [
     v("Smooth", LIVE, &["kind(ChartKind::Line)"]),
@@ -394,7 +406,7 @@ const SANKEY: [Variant; 4] = [
     ),
     v(
         "Two layers",
-        "SankeyChart::new(channels_and_plans, links)",
+        "SankeyChart::new(channels_and_plans, plan_links)",
         &[],
     ),
     v("Mesh", "SankeyChart::new(mesh_nodes, mesh_links)", &[]),
@@ -470,20 +482,32 @@ pub(super) fn flags_for(g: G, variant: usize) -> Vec<Flag> {
     flags
 }
 
-/// Rust snippet reproducing exactly what the stage shows.
+/// Size printed in the snippets, and drawn on wide stages.
+pub(super) const fn snippet_size(g: G) -> (f32, f32) {
+    match g {
+        // A sparkline is meant to sit next to a number.
+        G::Sparkline => (240.0, 64.0),
+        _ => (640.0, 320.0),
+    }
+}
+
+/// Builder expression that draws what the stage shows.
 pub(super) fn variant_code(g: G, o: &Opts) -> String {
     let Some(var) = variants(g).get(o.variant) else {
         return String::new();
     };
     let mut calls: Vec<String> = var.chain.iter().map(|s| (*s).to_string()).collect();
     if g == G::Sparkline {
-        calls.extend([
-            "framed(false)".into(),
-            "show_x_axis(false)".into(),
-            "show_y_axis(false)".into(),
-            "show_grid(false)".into(),
-        ]);
+        calls.push("framed(false)".into());
+        for part in ["x_axis", "y_axis", "grid"] {
+            calls.push(format!("show_{part}(false)"));
+        }
     }
+    if g != G::Treemap {
+        let (w, h) = snippet_size(g);
+        calls.push(format!("size({w:.1}, {h:.1})"));
+    }
+    let multi = var.head.starts_with("Chart::multi_series");
     for f in flags_for(g, o.variant) {
         let on = match f {
             Flag::Grid => o.grid,
@@ -499,29 +523,74 @@ pub(super) fn variant_code(g: G, o: &Opts) -> String {
                 calls.extend(["show_x_axis(false)".into(), "show_y_axis(false)".into()]);
             }
             (Flag::Tooltip, false, _) => calls.push("show_tooltip(false)".into()),
-            (Flag::Legend, false, _) => calls.push("show_legend(false)".into()),
-            (Flag::Animate, true, _) => calls.push("id(CHART_ID)".into()),
+            // Only charts with several series have a legend by default.
+            (Flag::Legend, on, _) if on != multi => calls.push(format!("show_legend({on})")),
+            (Flag::Animate, true, _) => calls.push("id(1)".into()),
             (Flag::Animate, false, _) => calls.push("animate(false)".into()),
             _ => {}
         }
     }
-    if g == G::Treemap {
-        if let Some(i) = o.selected
-            && !calls.iter().any(|c| c.starts_with("selected("))
-        {
-            calls.push(format!("selected(Some({i}))"));
-        }
-    } else if is_chart_widget(g) && g != G::LiveLine {
-        calls.push("on_select(|i| Msg::Select(i))".into());
-        if let Some(i) = o.selected {
-            calls.push(format!("selected(Some({i}))"));
-        }
+    if let Some(i) = o.selected
+        && (g == G::Treemap || is_chart_widget(g))
+        && !var.chain.iter().any(|c| c.contains("Some(selected)"))
+    {
+        calls.push(format!("selected(Some({i}))"));
     }
     let mut out = String::from(var.head);
+    // Series switched off in the legend.
+    for (bit, name) in ["desktop", "mobile"].iter().enumerate() {
+        if o.hidden & 1 << bit != 0 {
+            out = out.replace(&format!(", {name})"), &format!(", {name}).hidden(true)"));
+        }
+    }
     for call in calls {
         out.push_str("\n    .");
         out.push_str(&call);
     }
     out.push_str("\n    .build(arena, theme)");
     out
+}
+
+/// The whole snippet for `o`, ready to paste: import, sample data, then the chart.
+pub(super) fn full_code(g: G, o: &Opts, syntax: CodeSyntax) -> String {
+    let code = variant_code(g, o);
+    let data: Vec<&str> = sample_data(&code).collect();
+    let mut out = String::from("use eayui_components::*;\n");
+    if code.contains("Rgba::") || data.iter().any(|d| d.contains("Rgba::")) {
+        out.push_str("use eayui_core::Rgba;\n");
+    }
+    out.push('\n');
+    for data in data {
+        out.push_str(data);
+        out.push('\n');
+    }
+    if !out.ends_with("\n\n") {
+        out.push('\n');
+    }
+    out.push_str(&match syntax {
+        CodeSyntax::Builder => code,
+        CodeSyntax::UiMacro => convert_builder_to_ui_macro(&code),
+    });
+    out
+}
+
+/// Statements of `snippet_data.txt` whose name `code` uses, in the order of the file.
+fn sample_data(code: &str) -> impl Iterator<Item = &'static str> {
+    let words: HashSet<String> = code
+        .lines()
+        // A method may share its name with a list, as `.segments(12)` does.
+        .map(|line| match line.trim().strip_prefix('.') {
+            Some(call) => call.split_once('(').map_or(call, |(_, args)| args),
+            None => line,
+        })
+        .flat_map(|line| line.split(|c: char| !c.is_alphanumeric() && c != '_'))
+        .map(str::to_string)
+        .collect();
+    // `center` is the one entry that defines names of its own.
+    let center = words.contains("name") && words.contains("value");
+    include_str!("snippet_data.txt")
+        .split("== ")
+        .filter_map(|block| block.split_once('\n'))
+        .filter(move |(name, _)| words.contains(*name) || (center && *name == "center"))
+        .map(|(_, data)| data.trim_end())
 }

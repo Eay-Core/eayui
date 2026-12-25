@@ -5,7 +5,7 @@ use super::Chart;
 use super::primitives::{gpu_area_trap, gpu_line, sample_curve_points};
 use super::types::{
     ChartDirection, ChartDotStyle, ChartKind, ChartSeries, ResolvedChartStyle, compute_y_ticks,
-    format_chart_value, slice_palette_color,
+    format_chart_value, format_tick, slice_palette_color,
 };
 
 impl<'a> Chart<'a> {
@@ -62,6 +62,7 @@ impl<'a> Chart<'a> {
                 .fold(0.0_f32, f32::max)
                 .max(1.0)
         };
+        let peak = self.axis_top(peak);
 
         let show_y = self.show_y_axis && self.show_grid;
         let y_axis_w = if show_y { 36.0 } else { 0.0 };
@@ -94,7 +95,7 @@ impl<'a> Chart<'a> {
 
         // Horizontal reference gridlines
         if self.show_grid {
-            for frac in [0.0_f32, 0.33, 0.66, 1.0] {
+            for frac in [0.0_f32, 0.5, 1.0] {
                 let gy = top_pad + frac * usable_h;
                 layers.push(gpu_line(arena, 0.0, gy, plot_w, gy, 1.0, 0.0, s.grid));
             }
@@ -335,7 +336,7 @@ impl<'a> Chart<'a> {
         let ticks = compute_y_ticks(peak);
         let y_nodes: Vec<NodeId> = ticks
             .iter()
-            .map(|&v| text_mono(arena, format_chart_value(v, suffix), c.text_muted, 10.0))
+            .map(|&v| text_mono(arena, format_tick(v, ticks[1], suffix), c.text_muted, 10.0))
             .collect();
         let y_axis = div()
             .col()

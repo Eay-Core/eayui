@@ -5,9 +5,11 @@ use std::borrow::Cow;
 use eayui_core::{EayTheme, NodeId, Rgba, UiArena};
 
 use super::{
-    Align, Hit, Plot, Reveal, VizBase, dot, extent, label, line, nice_scale, polyline, rect, ring,
-    x_labels, y_axis,
+    Align, Hit, Plot, Reveal, VizBase, dot, extent, gutter, label, line, nice_scale, polyline,
+    rect, ring, x_labels, y_axis,
 };
+use crate::chart::primitives::readable_on;
+use crate::chart::types::format_tick;
 use crate::format_chart_value;
 
 fn labelled<'a, L: Into<Cow<'a, str>>, T>(
@@ -98,7 +100,8 @@ impl<'a> DumbbellChart<'a> {
         let pal = self.base.palette(theme);
         let (v0, v1) = extent(self.items.iter().flat_map(|i| [i.1.0, i.1.1]));
         let (lo, hi, step) = nice_scale(v0, v1, 4);
-        let mut plot = Plot::inset(&self.base, 70.0, 18.0);
+        let left = gutter(&self.base, self.items.iter().map(|i| i.0.as_ref()));
+        let mut plot = Plot::inset(&self.base, left, 18.0);
         plot.r -= 4.0;
         let mut out = Vec::new();
         for i in 0..=((hi - lo) / step).round() as usize {
@@ -112,7 +115,7 @@ impl<'a> DumbbellChart<'a> {
                 c.border.with_alpha(0.7),
             ));
             if self.base.labels {
-                let txt = format_chart_value(v, "");
+                let txt = format_tick(v, step, "");
                 out.push(label(
                     arena,
                     x,
@@ -150,6 +153,20 @@ impl<'a> DumbbellChart<'a> {
             }
         }
         self.base.finish(arena, theme, fx, out, &hits)
+    }
+}
+
+/// Moves label positions apart until neighbours are `gap` away, without passing `bottom`.
+pub(super) fn spread(ys: &mut [f32], gap: f32, bottom: f32) {
+    let mut order: Vec<usize> = (0..ys.len()).collect();
+    order.sort_by(|a, b| ys[*a].total_cmp(&ys[*b]));
+    for w in order.windows(2) {
+        ys[w[1]] = ys[w[1]].max(ys[w[0]] + gap);
+    }
+    let mut limit = bottom;
+    for i in order.into_iter().rev() {
+        ys[i] = ys[i].min(limit);
+        limit = ys[i] - gap;
     }
 }
 
@@ -210,7 +227,11 @@ impl<'a> SlopeChart<'a> {
                 Align::Center,
             ));
         }
-        for (name, (a, b)) in &self.items {
+        let mut left_y: Vec<f32> = self.items.iter().map(|i| y(i.1.0)).collect();
+        let mut right_y: Vec<f32> = self.items.iter().map(|i| y(i.1.1)).collect();
+        spread(&mut left_y, 12.0, bot);
+        spread(&mut right_y, 12.0, bot);
+        for (i, (name, (a, b))) in self.items.iter().enumerate() {
             let (ya, yb) = (y(*a), y(*b));
             let tone = if b >= a { col } else { c.text_muted };
             out.push(line(arena, (xa, ya), (xb, yb), 1.6, tone.with_alpha(0.85)));
@@ -228,11 +249,18 @@ impl<'a> SlopeChart<'a> {
             if self.base.labels {
                 let left = format!("{name} {}", format_chart_value(*a, ""));
                 let right = format!("{} {name}", format_chart_value(*b, ""));
-                out.push(label(arena, xa - 6.0, ya, left, c.text_muted, Align::End));
+                out.push(label(
+                    arena,
+                    xa - 6.0,
+                    left_y[i],
+                    left,
+                    c.text_muted,
+                    Align::End,
+                ));
                 out.push(label(
                     arena,
                     xb + 6.0,
-                    yb,
+                    right_y[i],
                     right,
                     c.text_muted,
                     Align::Start,
@@ -388,7 +416,8 @@ impl<'a> DivergingBarChart<'a> {
                 l.max(rr)
             })
             .fold(1.0f32, f32::max);
-        let mut plot = Plot::inset(&self.base, 84.0, 18.0);
+        let left = gutter(&self.base, self.rows.iter().map(|r| r.0.as_ref()));
+        let mut plot = Plot::inset(&self.base, left, 18.0);
         plot.r -= 4.0;
         let zero = (plot.l + plot.r) * 0.5;
         let scale = plot.w() * 0.5 / reach;
@@ -415,15 +444,8 @@ impl<'a> DivergingBarChart<'a> {
             let mut x = zero - left * scale;
             for (i, v) in segs.iter().enumerate() {
                 let w = v * scale;
-                out.push(rect(
-                    arena,
-                    x,
-                    y,
-                    w - 1.0,
-                    h,
-                    Self::tone(theme, primary, i, segs.len()),
-                    2.0,
-                ));
+                let tone = Self::tone(theme, primary, i, segs.len());
+                out.push(rect(arena, x, y, w - 1.0, h, tone, 2.0));
                 if self.base.labels && w > 26.0 {
                     let txt = format!("{v:.0}%");
                     out.push(label(
@@ -431,7 +453,7 @@ impl<'a> DivergingBarChart<'a> {
                         x + w * 0.5,
                         y + h * 0.5,
                         txt,
-                        c.text,
+                        readable_on(theme, tone),
                         Align::Center,
                     ));
                 }

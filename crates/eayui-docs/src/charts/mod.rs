@@ -6,14 +6,13 @@ mod gallery;
 mod line_pie;
 mod radar_radial_tooltips;
 
-pub(crate) use gallery::{gallery_page_count, gallery_section_anchor};
+pub(crate) use gallery::{LIST_ANCHOR, TOP_ANCHOR, gallery_page_count};
 
 use crate::{DocsApp, SCROLL_MAIN};
 use eayui_components::{
-    Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, Separator, Switch,
-    gpu_trending_up_icon,
+    Button, ButtonVariant, CodeBlock, ControlSize, Icon, IconKind, gpu_trending_up_icon,
 };
-use eayui_core::{NodeId, UiArena, div, text, text_bold, text_medium, text_semibold};
+use eayui_core::{NodeId, UiArena, div, text, text_medium, text_semibold};
 
 const CHART_TABS: [&str; 8] = [
     "Gallery",
@@ -30,7 +29,6 @@ impl DocsApp {
     /// Renders the complete `/charts` showcase matching `ui.shadcn.com/charts/*`.
     pub(crate) fn render_charts_page(&self, arena: &mut UiArena) -> NodeId {
         let t = &self.theme;
-        let c = &t.colors;
         let vw = arena.viewport_width;
         let page_px = if arena.is_compact() {
             t.space.md
@@ -51,84 +49,9 @@ impl DocsApp {
             .clamp(220.0, 380.0);
         let hero_inner_w = (content_w - 40.0).clamp(260.0, 1180.0);
 
-        let hero = div()
-            .col()
-            .w_full()
-            .items_center()
-            .gap(t.space.sm)
-            .py(t.space.md)
-            .children([
-                text_bold(arena, "Beautiful Charts & Graphs", c.text, 34.0),
-                div()
-                    .max_w(680.0)
-                    .child(text(
-                        arena,
-                        "A collection of ready-to-use Pure Rust GPU chart components. From basic charts to rich data displays, copy and paste into your apps.",
-                        c.text_muted,
-                        t.type_scale.body,
-                    ))
-                    .build(arena),
-                div()
-                    .row()
-                    .items_center()
-                    .gap(t.space.sm)
-                    .py(4.0)
-                    .children([
-                        Button::new("Browse Charts")
-                            .variant(ButtonVariant::Primary)
-                            .size(ControlSize::Sm)
-                            .on_click(crate::Msg::from(crate::page_msg::ChartsPageMsg::ChartsTabBase(0)))
-                            .build(arena, t),
-                        Button::new("Documentation")
-                            .variant(ButtonVariant::Outline)
-                            .size(ControlSize::Sm)
-                            .on_click(crate::Msg::from(crate::page_msg::ChartsPageMsg::ChartsOpenDocs))
-                            .build(arena, t),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
-
-        let tooltip_switch = Switch::new(
-            if self.preview.charts.tooltips_enabled {
-                "Tooltips: On"
-            } else {
-                "Tooltips: Off"
-            },
-            self.preview.charts.tooltips_enabled,
-        )
-        .size(ControlSize::Sm)
-        .on_click(crate::Msg::from(
-            crate::page_msg::ChartsPageMsg::ChartsToggleTooltips,
-        ))
-        .build(arena, t);
-
-        let right_controls = div()
-            .row()
-            .items_center()
-            .shrink_0()
-            .gap(t.space.md)
-            .children([
-                tooltip_switch,
-                text(arena, "Theme: Blue", c.text_muted, t.type_scale.caption),
-            ])
-            .build(arena);
-
         // Section tabs (Area/Bar/Line/…) are gone — every type is a gallery card.
         // Keep the match so old showcase pages still compile if `active_tab` is set.
         let active_tab = self.preview.charts.active_tab % CHART_TABS.len();
-        let listing = active_tab == 0 && self.preview.charts.gallery_open.is_none();
-        let chrome = if listing {
-            self.gallery_unified_chrome(arena, right_controls)
-        } else {
-            div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_end()
-                .child(right_controls)
-                .build(arena)
-        };
 
         let body_section = match active_tab {
             0 => self.charts_tab_gallery(arena, vw.min(1220.0) - page_px * 2.0),
@@ -148,12 +71,9 @@ impl DocsApp {
             .gap(t.space.lg)
             .px(page_px)
             .py(t.space.lg)
-            .children([
-                hero,
-                Separator::horizontal().build(arena, t),
-                chrome,
-                body_section,
-            ])
+            // On both pages, so the first chart that is opened can already jump to it.
+            .anchor(TOP_ANCHOR)
+            .child(body_section)
             .build(arena);
 
         let body_h = (arena.viewport_height - self.chrome_h()).max(120.0);

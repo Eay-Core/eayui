@@ -22,7 +22,9 @@ fn interpolate_wave_samples_should_produce_smooth_points() {
 
 #[test]
 fn compute_y_ticks_and_format_value_should_format_cleanly() {
-    assert_eq!(compute_y_ticks(340.0), [340.0, 170.0, 0.0]);
+    assert_eq!(compute_y_ticks(340.0), [400.0, 200.0, 0.0]);
+    assert_eq!(compute_y_ticks(400.0), [400.0, 200.0, 0.0]);
+    assert_eq!(compute_y_ticks(87.0), [100.0, 50.0, 0.0]);
     assert_eq!(format_chart_value(1_250.0, ""), "1.2k");
     assert_eq!(format_chart_value(340.0, " ms"), "340 ms");
     assert_eq!(format_chart_value(14.5, "%"), "14.5%");
@@ -133,4 +135,25 @@ fn neighbouring_area_strips_share_a_side_without_covering_each_other() {
     };
     let ((l, w), (next, _)) = (side(a), side(b));
     assert_eq!(l.zip(w).map(|(l, w)| l + w), next);
+}
+
+#[test]
+fn neighbouring_ticks_never_read_the_same() {
+    use super::types::format_tick;
+    let ticks = |step: f32| (0..5).map(move |i| format_tick(0.8 + step * i as f32, step, ""));
+    assert!(ticks(0.05).eq(["0.80", "0.85", "0.90", "0.95", "1.00"]));
+    assert_eq!(format_tick(1_250.0, 250.0, ""), "1.25k");
+    assert_eq!(format_tick(-0.000_001, 0.5, ""), "0.0");
+    assert_eq!(format_tick(300.0, 100.0, " ms"), "300 ms");
+}
+
+#[test]
+fn right_to_left_area_strips_keep_their_heights() {
+    let mut arena = UiArena::default();
+    let c = EayTheme::dark().colors.accent;
+    let mut strip = |x0, y0, x1, y1| {
+        let id = super::primitives::gpu_area_trap(&mut arena, x0, y0, x1, y1, 40.0, c, c);
+        format!("{:?}", arena.nodes[id].style)
+    };
+    assert_eq!(strip(10.0, 5.0, 17.0, 8.0), strip(17.0, 8.0, 10.0, 5.0));
 }

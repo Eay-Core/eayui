@@ -7,11 +7,11 @@ use eayui_core::{EayTheme, NodeId, Rgba, UiArena};
 use super::layout::beeswarm;
 use super::stats::{Summary, bandwidth, kde, linspace, sorted, summarize};
 use super::{
-    Align, Hit, Plot, Reveal, VizBase, band, dot, extent, label, line, nice_scale, polyline, rect,
-    x_labels, y_axis,
+    Align, Hit, Plot, Reveal, VizBase, band, dot, extent, gutter, label, line, nice_scale,
+    polyline, rect, x_labels, y_axis,
 };
 use crate::chart::primitives::gpu_area_trap;
-use crate::format_chart_value;
+use crate::chart::types::format_tick;
 
 type Groups<'a> = Vec<(Cow<'a, str>, Vec<f32>)>;
 
@@ -47,7 +47,7 @@ fn x_ticks(
             c.border.with_alpha(0.6),
         ));
         if base.labels {
-            let txt = format_chart_value(v, "");
+            let txt = format_tick(v, step, "");
             out.push(label(
                 arena,
                 x,
@@ -115,7 +115,7 @@ impl BoxPlot<'_> {
         y_axis(arena, theme, &self.base, &plot, lo, hi, step, &mut out);
         let slot = plot.w() / self.groups.len().max(1) as f32;
         let col = self.base.primary(theme);
-        let bw = (slot * 0.42).min(34.0);
+        let bw = (slot * 0.42).min(64.0);
         let mut hits = Vec::with_capacity(self.groups.len());
         for (i, (name, samples)) in self.groups.iter().enumerate() {
             let s = summarize(samples);
@@ -184,21 +184,30 @@ impl ViolinPlot<'_> {
         let plot = Plot::inset(&self.base, 32.0, 18.0);
         let mut out = Vec::new();
         y_axis(arena, theme, &self.base, &plot, lo, hi, step, &mut out);
-        let ys = linspace(v0, v1, 28);
-        let dens: Vec<Vec<f32>> = self
+        // Each violin ends just past its own samples, not at those of the widest group.
+        let shapes: Vec<(Vec<f32>, Vec<f32>)> = self
             .groups
             .iter()
             .map(|g| {
                 let s = sorted(&g.1);
-                kde(&s, &ys, bandwidth(&s))
+                let (Some(first), Some(last)) = (s.first(), s.last()) else {
+                    return (Vec::new(), Vec::new());
+                };
+                let bw = bandwidth(&s);
+                let ys = linspace((first - bw).max(lo), (last + bw).min(hi), 48);
+                let density = kde(&s, &ys, bw);
+                (ys, density)
             })
             .collect();
-        let peak = dens.iter().flatten().copied().fold(1e-6, f32::max);
+        let peak = shapes
+            .iter()
+            .flat_map(|(_, d)| d.iter().copied())
+            .fold(1e-6, f32::max);
         let slot = plot.w() / self.groups.len().max(1) as f32;
         let half = slot * 0.4;
         let col = self.base.primary(theme);
         let mut hits = Vec::with_capacity(self.groups.len());
-        for (i, d) in dens.iter().enumerate() {
+        for (i, (ys, d)) in shapes.iter().enumerate() {
             let x = plot.l + slot * (i as f32 + 0.5);
             let left: Vec<(f32, f32)> = ys
                 .iter()
@@ -240,12 +249,13 @@ impl RidgelinePlot<'_> {
         let (v0, v1) = extent(self.groups.iter().flat_map(|g| g.1.iter().copied()));
         let scale = nice_scale(v0, v1, 5);
         let (lo, hi, _) = scale;
-        let plot = Plot::inset(&self.base, 48.0, 18.0);
+        let left = gutter(&self.base, self.groups.iter().map(|g| g.0.as_ref()));
+        let plot = Plot::inset(&self.base, left, 18.0);
         let mut out = Vec::new();
         x_ticks(arena, theme, &self.base, &plot, scale, &mut out);
         let n = self.groups.len().max(1) as f32;
         let row = plot.h() / (n + 0.6);
-        let xs = linspace(lo, hi, 36);
+        let xs = linspace(lo, hi, ((plot.w() / 10.0) as usize).clamp(36, 96));
         let col = self.base.primary(theme);
         let fill_top = c.surface.lerp(col, 0.38);
         let fill_bot = c.surface.lerp(col, 0.1);
@@ -300,7 +310,8 @@ impl BeeswarmChart<'_> {
         let (v0, v1) = extent(self.groups.iter().flat_map(|g| g.1.iter().copied()));
         let scale = nice_scale(v0, v1, 5);
         let (lo, hi, _) = scale;
-        let plot = Plot::inset(&self.base, 64.0, 18.0);
+        let left = gutter(&self.base, self.groups.iter().map(|g| g.0.as_ref()));
+        let plot = Plot::inset(&self.base, left, 18.0);
         let mut out = Vec::new();
         x_ticks(arena, theme, &self.base, &plot, scale, &mut out);
         let row = plot.h() / self.groups.len().max(1) as f32;

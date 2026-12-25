@@ -1,11 +1,6 @@
-//! Shared deterministic sample series, tiny RNG, and thumbnail sample entrypoint
-//! delegating all 43 gallery charts to `variant_chart`.
+//! Shared deterministic sample series and a tiny RNG.
 
-use super::entries::G;
-use super::variant_render::variant_chart;
-use super::variants::Opts;
 use eayui_components::ChartPoint;
-use eayui_core::{EayTheme, NodeId, UiArena};
 use std::f32::consts::TAU;
 
 pub(super) const MONTHS: [&str; 6] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
@@ -47,16 +42,4 @@ pub(super) fn month_points(values: [f32; 6]) -> Vec<ChartPoint<'static>> {
         .zip(values)
         .map(|(m, v)| ChartPoint::new(*m, v))
         .collect()
-}
-
-/// Renders the preview chart for `g` at `w`×`h`; `labels` toggles axes/labels (off for thumbnails).
-pub(super) fn sample_chart(
-    arena: &mut UiArena,
-    theme: &EayTheme,
-    g: G,
-    w: f32,
-    h: f32,
-    labels: bool,
-) -> NodeId {
-    variant_chart(arena, theme, g, &Opts::preview(w, h, labels))
 }

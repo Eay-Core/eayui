@@ -5,8 +5,8 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 
 use eayui_core::{EayTheme, NodeId, Rgba, UiArena};
 
-use super::{Align, Hit, Reveal, VizBase, dot, label, rect};
-use crate::chart::primitives::gpu_arc;
+use super::{Align, Hit, Reveal, VizBase, dot, label, label_w, rect};
+use crate::chart::primitives::{gpu_arc, readable_on};
 
 /// Angular span `(start, sweep, depth)` per node of a parent-pointer hierarchy.
 ///
@@ -212,7 +212,7 @@ impl<'a> MarimekkoChart<'a> {
                         x + w * 0.5,
                         y + h * 0.5,
                         txt,
-                        c.on_accent,
+                        readable_on(theme, fill),
                         Align::Center,
                     ));
                 }
@@ -242,7 +242,7 @@ impl<'a> MarimekkoChart<'a> {
                     c.text_muted,
                     Align::Start,
                 ));
-                lx += 18.0 + s.chars().count() as f32 * 5.6;
+                lx += 26.0 + label_w(s);
             }
         }
         self.base.finish(arena, theme, fx, out, &hits)
@@ -298,8 +298,12 @@ impl<'a> WaffleChart<'a> {
         let pal = self.base.palette(theme);
         let values: Vec<f32> = self.items.iter().map(|i| i.1).collect();
         let counts = waffle_counts(&values, 100);
-        let side = self.base.h - 4.0;
+        let side = self.base.h.min(self.base.w) - 4.0;
         let cell = side / 10.0;
+        // Grid and legend sit in the middle together.
+        let names = self.items.iter().map(|i| label_w(&i.0)).fold(0.0, f32::max);
+        let legend = if self.base.labels { names + 62.0 } else { 0.0 };
+        let left = ((self.base.w - side - legend) * 0.5).max(2.0);
         let mut out = Vec::with_capacity(100 + self.items.len() * 2);
         let mut hits = Vec::with_capacity(100);
         let lit = (fx.p * 100.0).ceil() as usize;
@@ -308,7 +312,7 @@ impl<'a> WaffleChart<'a> {
             let fill = pal[si % pal.len()];
             for _ in 0..*n {
                 let (col, row) = (idx / 10, idx % 10);
-                let (x, y) = (2.0 + cell * col as f32, 2.0 + cell * (9 - row) as f32);
+                let (x, y) = (left + cell * col as f32, 2.0 + cell * (9 - row) as f32);
                 let tone = if idx < lit {
                     fill
                 } else {
@@ -325,7 +329,7 @@ impl<'a> WaffleChart<'a> {
             }
         }
         if self.base.labels {
-            let lx = side + 18.0;
+            let lx = left + side + 16.0;
             for (si, ((name, _), n)) in self.items.iter().zip(&counts).enumerate() {
                 let y = 12.0 + si as f32 * 18.0;
                 out.push(rect(arena, lx, y - 4.0, 8.0, 8.0, pal[si % pal.len()], 2.0));

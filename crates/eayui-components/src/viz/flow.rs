@@ -8,7 +8,7 @@ use super::layout::{force_layout, tree_layout};
 use super::{
     Align, Hit, Plot, Reveal, VizBase, band, dot, label, line, polyline, rect, ring, x_labels,
 };
-use crate::chart::primitives::sample_curve_points;
+use crate::chart::primitives::{readable_on, sample_curve_points};
 use crate::{ChartCurve, format_chart_value};
 
 /// Horizontal S-curve from `a` to `b` (smoothstep in y), sampled at `steps + 1` points.
@@ -209,7 +209,7 @@ impl<'a> StreamChart<'a> {
                 arena,
                 &smooth[s],
                 &smooth[s + 1],
-                pal[s % pal.len()].with_alpha(0.88),
+                pal[s % pal.len()],
                 &mut out,
             );
             if self.base.labels
@@ -223,7 +223,7 @@ impl<'a> StreamChart<'a> {
                     xi,
                     y,
                     self.series[s].0.as_ref(),
-                    c.on_accent,
+                    readable_on(theme, pal[s % pal.len()]),
                     Align::Center,
                 ));
             }
@@ -325,12 +325,13 @@ impl<'a> TreeChart<'a> {
                 out.push(dot(arena, x, y, 3.2, primary));
             }
             if self.base.labels {
-                let (lx, align) = if has_kids[i] {
-                    (x - 8.0, Align::End)
-                } else {
-                    (x + 8.0, Align::Start)
+                // Between two links the name goes above the node, where no link crosses it.
+                let (lx, ly, align) = match (has_kids[i], lay[i].0) {
+                    (true, 0) => (x - 8.0, y, Align::End),
+                    (true, _) => (x, y - 12.0, Align::Center),
+                    _ => (x + 8.0, y, Align::Start),
                 };
-                out.push(label(arena, lx, y, name.as_ref(), c.text_muted, align));
+                out.push(label(arena, lx, ly, name.as_ref(), c.text_muted, align));
             }
         }
         self.base.finish(arena, theme, fx, out, &hits)

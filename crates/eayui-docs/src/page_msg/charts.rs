@@ -9,6 +9,7 @@ pub enum ChartsPageMsg {
     ChartsBarKpiBase(usize),
     ChartsCodeToggleBase(usize),
     ChartsGalleryClose,
+    ChartsGalleryCopyBase(usize),
     ChartsGalleryFilterBase(usize),
     ChartsGalleryFlagBase(usize),
     ChartsGalleryNext,
@@ -18,7 +19,7 @@ pub enum ChartsPageMsg {
     ChartsGallerySearchFocus,
     ChartsGallerySelectBase(usize),
     ChartsGallerySeriesBase(usize),
-    ChartsGalleryTocBase(usize),
+    ChartsGalleryTryBase(usize),
     ChartsGalleryVariantBase(usize),
     ChartsLineKpiBase(usize),
     ChartsOpenDocs,
@@ -56,8 +57,11 @@ impl ChartsPageMsg {
             Self::ChartsGallerySeriesBase(i) => {
                 crate::previews::ACT_CHARTS_GALLERY_SERIES_BASE + i as u64
             }
-            Self::ChartsGalleryTocBase(i) => {
-                crate::previews::ACT_CHARTS_GALLERY_TOC_BASE + i as u64
+            Self::ChartsGalleryTryBase(i) => {
+                crate::previews::ACT_CHARTS_GALLERY_TRY_BASE + i as u64
+            }
+            Self::ChartsGalleryCopyBase(i) => {
+                crate::previews::ACT_CHARTS_GALLERY_COPY_BASE + i as u64
             }
             Self::ChartsGalleryVariantBase(i) => {
                 crate::previews::ACT_CHARTS_GALLERY_VARIANT_BASE + i as u64

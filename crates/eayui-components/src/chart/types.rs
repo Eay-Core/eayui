@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div};
+use eayui_core::{Action, ActionId, EayTheme, Gradient, NodeId, Rgba, UiArena, div};
 
 #[cfg(doc)]
 use super::Chart;
@@ -334,14 +334,43 @@ pub fn interpolate_wave_samples(
     out
 }
 
-/// Computes three clean Y-axis tick values `[top, mid, 0.0]` for `peak`.
+/// Computes three round Y-axis tick values `[top, mid, 0.0]`, with `top` at or just above `peak`.
 #[must_use]
 pub fn compute_y_ticks(peak: f32) -> [f32; 3] {
     if peak <= f32::EPSILON {
         return [100.0, 50.0, 0.0];
     }
-    let top = peak.ceil();
-    [top, (top * 0.5).round(), 0.0]
+    let mag = 10f32.powf(peak.log10().floor());
+    // Every top halves to a round number too, so the middle tick stays readable.
+    let top = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0]
+        .into_iter()
+        .map(|step| step * mag)
+        .find(|top| *top >= peak * 0.999)
+        .unwrap_or(10.0 * mag);
+    [top, top * 0.5, 0.0]
+}
+
+/// Formats an axis tick with as many decimals as its `step` needs, so that neighbouring ticks
+/// never read the same.
+pub(crate) fn format_tick(value: f32, step: f32, suffix: &str) -> String {
+    let (value, step, unit) = if value.abs() >= 1_000.0 {
+        (value / 1_000.0, step / 1_000.0, "k")
+    } else {
+        (value, step, "")
+    };
+    let decimals = (0..4)
+        .find(|d| {
+            let scaled = step * 10f32.powi(*d);
+            scaled >= 0.99 && (scaled - scaled.round()).abs() < 1e-2
+        })
+        .unwrap_or(4) as usize;
+    // Sums of steps can land just beside zero.
+    let value = if value.abs() < step * 1e-3 {
+        0.0
+    } else {
+        value
+    };
+    format!("{value:.decimals$}{unit}{suffix}")
 }
 
 /// Formats a chart numeric value cleanly with an optional unit `suffix`.
@@ -396,7 +425,7 @@ pub(super) fn build_patterned_bar(
         ChartFillPattern::Striped => {
             let stripe_h = 5.0_f32;
             let gap = 2.0_f32;
-            let count = ((h / (stripe_h + gap)).floor() as usize).clamp(1, 24);
+            let count = ((h / (stripe_h + gap)).floor() as usize).clamp(1, 200);
             let stripes: Vec<NodeId> = (0..count)
                 .map(|i| {
                     let alpha = if i == 0 { 1.0 } else { 0.82 };
@@ -468,27 +497,16 @@ pub(super) fn build_patterned_bar(
             b.build(arena)
         }
         ChartFillPattern::Gradient => {
-            let bands = 5usize;
-            let band_h = (h / bands as f32).max(2.0);
-            let stops: Vec<NodeId> = (0..bands)
-                .map(|i| {
-                    let t = i as f32 / (bands - 1) as f32;
-                    let alpha = (1.0 - t * 0.65).clamp(0.25, 1.0);
-                    div()
-                        .w_full()
-                        .h(band_h)
-                        .bg(fill.with_alpha(fill.a * alpha))
-                        .build(arena)
-                })
-                .collect();
             let mut b = div()
-                .col()
                 .w_full()
                 .h(h)
+                .bg_gradient(Gradient::linear(
+                    180.0,
+                    fill,
+                    fill.with_alpha(fill.a * 0.25),
+                ))
                 .hover_bg(hover_fill.with_alpha(0.35))
-                .rounded(radius)
-                .clip()
-                .children(stops);
+                .rounded(radius);
             if let Some(bd) = border {
                 b = b.border(BORDER_W, bd);
             }
