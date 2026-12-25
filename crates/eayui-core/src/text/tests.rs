@@ -383,3 +383,32 @@ fn text_engine_renders_oversized_glyph_via_scaled_path() {
     );
     assert!(!engine.atlas_overflowed);
 }
+
+#[test]
+fn italic_text_slants_its_own_font_when_there_is_no_italic_face() {
+    let mut engine = TextEngine::new();
+    let (weight, sans) = (FontWeight::Regular, FontFamily::Sans);
+    let words = "For the lamp";
+    let width = |engine: &mut TextEngine, italic| {
+        engine
+            .measure_text_with_style(words, 14.0, weight, sans, None, italic, 0.0)
+            .0
+    };
+    assert_eq!(width(&mut engine, false), width(&mut engine, true));
+
+    let mut drawn = |italic| {
+        let layout = TextLayout {
+            italic,
+            ..TextLayout::default()
+        };
+        let mut out = Vec::new();
+        engine.shape_text_with_layout_into(
+            words, 0.0, 0.0, None, 14.0, weight, sans, 1.0, layout, [1.0; 4], &mut out,
+        );
+        out
+    };
+    let (upright, slanted) = (drawn(false), drawn(true));
+    assert_eq!(upright.len(), slanted.len());
+    assert!(!slanted.is_empty());
+    assert_ne!(format!("{upright:?}"), format!("{slanted:?}"));
+}

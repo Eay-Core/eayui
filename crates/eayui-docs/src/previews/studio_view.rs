@@ -24,7 +24,7 @@ pub(crate) fn loudness(arena: &mut UiArena, voice: usize) -> f32 {
 /// Rows of a small keyboard: sign, width in keys, and an icon.
 pub(crate) type KeyRow = &'static [(&'static str, f32, Option<IconKind>)];
 
-const ROWS: [KeyRow; 4] = [
+pub(crate) const ROWS: [KeyRow; 4] = [
     &[
         ("Q", 1.0, None),
         ("W", 1.0, None),

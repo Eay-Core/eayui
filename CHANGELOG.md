@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`BankCard`**: a payment card that tilts to the pointer and turns over in perspective to its security code. Digits that are not given are dots.
 - **`UiArena::bind_track`**: `bind_turn` for sliding controls of your own, with the length of the track.
 - **Docs, Playground**: every component has settings of its own, 184 sets in all. The code below the stage changes with them and leaves out what you did not touch. Clicks inside the component work and move the settings too.
-- **Docs, 17 blocks, among them 8 new categories**: Careers, Comparison, Events, Invoices, Newsletter, Process, Referral and Video. Music has a turntable with running lyrics and a studio desk with four channels.
+- **Docs, 32 blocks, among them 8 new categories**: Careers, Comparison, Events, Invoices, Newsletter, Process, Referral and Video. Music has a turntable with running lyrics, a studio desk with four channels and a drum machine. Others are a card payment, a keyboard put together by you, a departure board, a focus timer, a boiler room with needles, a live stream, a week of shifts, a week of habits and a vote.
 - **Docs, Tactile**: a section of its own for knobs, switches, records, device mockups and the six components above.
 
 ### Changed
@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Docs, `/charts`**: find a chart by the question it answers, try it in one playground, and copy code that comes with its sample data, as `ui!` or builder.
 
 ### Fixed
+- **Italic text without an italic font**: it is slanted now, as documented. On the web it was not drawn at all.
 - **`DockPanel` on narrow screens**: the text of the centre no longer shows through an open side pane.
 - **Docs, the sidebars follow the open page.** The list of components scrolls to the active row and opens its section, also after a search, a link or the arrows. The list of blocks does so for the page of a whole category too.
 - **A `HardwareKnob` no longer sways while it is turned.** It kept leaning towards the pointer, which circles around it. It now holds its angle until you let go, and falls into each step without shaking.

@@ -1,4 +1,4 @@
-//! Blocks for everyday screens, one file per category (`indices 71..=73` and `300..=404`): from
+//! Blocks for everyday screens, one file per category (`indices 71..=73` and `300..=419`): from
 //! articles and authentication to teams and todo lists.
 //!
 //! Each file owns its entries and renderers. State lives in the arena (see the
@@ -9,16 +9,22 @@ mod amplifier;
 mod articles;
 mod auth;
 mod awards;
+mod beats;
+mod before_after;
+mod card_payment;
 mod careers;
 mod carousel;
 mod chat;
 mod chat_groups;
 mod checkout;
+mod common_day;
 mod comparison;
 mod contact;
+mod countdown;
 mod crud;
 mod dashboard;
 mod dashboard_live;
+mod departures;
 mod device_screens;
 mod devices;
 mod dialogs;
@@ -26,12 +32,17 @@ mod discussion;
 mod error_pages;
 mod events;
 mod files;
+mod focus;
 mod forms;
 mod forms_in_place;
 mod forms_live;
 mod gallery;
+mod gauges;
+mod gift;
+mod habits;
 mod integration;
 mod invoices;
+mod keyboard_shop;
 mod logos;
 mod map;
 mod monitoring;
@@ -49,14 +60,18 @@ mod reviews;
 mod search;
 mod settings;
 mod settings_roles;
+mod shifts;
 mod skeletons;
 mod stepper;
+mod storage;
 mod store;
+mod stream;
 mod studio;
 mod success;
 mod team;
 mod todo;
 mod video;
+mod vote;
 mod wearables;
 mod web3;
 
@@ -91,31 +106,42 @@ type Render = fn(&mut UiArena, &Cx) -> NodeId;
 /// The blocks of one category.
 type Family = &'static [(BlockEntry, Render)];
 
-const FAMILIES: [Family; 49] = [
+const FAMILIES: [Family; 64] = [
     account::FAMILY,
     amplifier::FAMILY,
     articles::FAMILY,
     auth::FAMILY,
     awards::FAMILY,
+    beats::FAMILY,
+    before_after::FAMILY,
+    card_payment::FAMILY,
     careers::FAMILY,
     carousel::FAMILY,
     chat::FAMILY,
     checkout::FAMILY,
+    common_day::FAMILY,
     comparison::FAMILY,
     contact::FAMILY,
+    countdown::FAMILY,
     crud::FAMILY,
     dashboard::FAMILY,
+    departures::FAMILY,
     devices::FAMILY,
     dialogs::FAMILY,
     discussion::FAMILY,
     error_pages::FAMILY,
     events::FAMILY,
     files::FAMILY,
+    focus::FAMILY,
     forms::FAMILY,
     forms_live::FAMILY,
     gallery::FAMILY,
+    gauges::FAMILY,
+    gift::FAMILY,
+    habits::FAMILY,
     integration::FAMILY,
     invoices::FAMILY,
+    keyboard_shop::FAMILY,
     logos::FAMILY,
     map::FAMILY,
     monitoring::FAMILY,
@@ -131,14 +157,18 @@ const FAMILIES: [Family; 49] = [
     reviews::FAMILY,
     search::FAMILY,
     settings::FAMILY,
+    shifts::FAMILY,
     skeletons::FAMILY,
     stepper::FAMILY,
+    storage::FAMILY,
+    stream::FAMILY,
     studio::FAMILY,
     store::FAMILY,
     success::FAMILY,
     team::FAMILY,
     todo::FAMILY,
     video::FAMILY,
+    vote::FAMILY,
     wearables::FAMILY,
     web3::FAMILY,
 ];
@@ -364,6 +394,17 @@ fn choice(
             accessible: Accessible::new(AccessRole::Button, label).selected(on),
             children: [..kids],
         )
+    )
+}
+
+/// The round mark of a [`choice`]: ticked, or an empty ring.
+fn mark(arena: &mut UiArena, t: &EayTheme, on: bool) -> NodeId {
+    let c = &t.colors;
+    if on {
+        return ui!(arena, t => Icon(IconKind::CircleCheck, size: 18.0, color: c.accent));
+    }
+    ui!(arena, t =>
+        Container(w: 16.0, h: 16.0, shrink_0, m: 1.0, rounded: 8.0, border: (1.5, c.border_strong))
     )
 }
 

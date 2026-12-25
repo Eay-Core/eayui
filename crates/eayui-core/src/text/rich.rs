@@ -1,8 +1,8 @@
 //! Rich-text paragraphs with mixed per-span styles and clickable links (#254).
 
-use cosmic_text::{Attrs, Buffer, Metrics, Shaping, Style, Wrap};
+use cosmic_text::{Attrs, Buffer, Metrics, Shaping, Wrap};
 
-use super::{TextEngine, TextLayout, glyph_raster, text_attrs};
+use super::{TextEngine, TextLayout, glyph_raster, italic_attrs, text_attrs};
 use crate::element::{Action, ActionId, FontFamily, FontWeight};
 use crate::text::GlyphInstance;
 use crate::theme::Rgba;
@@ -199,7 +199,10 @@ impl TextEngine {
         );
         let default_fam = self.resolve_family(FontFamily::Sans);
         let default_attrs = if layout.italic {
-            text_attrs(FontWeight::Regular, default_fam).style(Style::Italic)
+            italic_attrs(
+                &self.font_system,
+                text_attrs(FontWeight::Regular, default_fam),
+            )
         } else {
             text_attrs(FontWeight::Regular, default_fam)
         };
@@ -210,7 +213,7 @@ impl TextEngine {
                 let fam = self.resolve_family(s.family.unwrap_or(FontFamily::Sans));
                 let mut attrs = text_attrs(weight, fam);
                 if s.italic.unwrap_or(layout.italic) {
-                    attrs = attrs.style(Style::Italic);
+                    attrs = italic_attrs(&self.font_system, attrs);
                 }
                 if let Some(sz) = s.size {
                     let ps = (sz.max(1.0) * scale).max(1.0);
