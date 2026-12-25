@@ -19,7 +19,7 @@ use eayui_core::{
 
 /// Tracking keys for the sticky section header (sidebar viewport, last scroll
 /// offset, and one per section header).
-const STICKY_VIEW_KEY: u64 = 0x5EC7_1C00_0000_0000;
+pub(crate) const LIST: u64 = 0x5EC7_1C00_0000_0000;
 const STICKY_SCROLL_KEY: u64 = 0x5EC7_1C00_0000_0001;
 const STICKY_HDR_KEY: u64 = 0x5EC7_1C00_0000_0100;
 
@@ -364,6 +364,7 @@ impl DocsApp {
         } else {
             sticky_header(arena, t, &headers, 0.0, self.nav.glass)
         };
+        crate::sidebar_scroll::follow_active(arena, SCROLL_SIDEBAR, LIST, self.sidebar_page());
         let list = div()
             .col()
             .w_full()
@@ -373,7 +374,7 @@ impl DocsApp {
             .py(10.0)
             .gap(2.0)
             .scroll_y(SCROLL_SIDEBAR)
-            .track_bounds(STICKY_VIEW_KEY)
+            .track_bounds(LIST)
             .children(nodes)
             .build(arena);
         let mut scroll_layer = vec![list];
@@ -478,7 +479,7 @@ fn sticky_header(
     // Header bounds are from last frame's layout, taken at last frame's scroll.
     let prev = arena.auto_f32(STICKY_SCROLL_KEY, now);
     arena.set_auto_f32(STICKY_SCROLL_KEY, now);
-    let view_top = arena.tracked_bounds(STICKY_VIEW_KEY)?.y;
+    let view_top = arena.tracked_bounds(LIST)?.y;
     let tops: Vec<Option<(f32, f32)>> = headers
         .iter()
         .map(|h| {
@@ -501,6 +502,8 @@ fn sticky_header(
         .inset(Some(top_pad), Some(0.0), None, Some(0.0))
         .px(12.0)
         .translate(0.0, push)
+        // Above the rows, whose text is drawn after every box of the same layer.
+        .z_index(1)
         .bg(if glass {
             c.surface
                 .with_alpha(if theme.is_dark() { 0.45 } else { 0.62 })

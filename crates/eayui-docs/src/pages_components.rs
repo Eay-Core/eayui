@@ -20,6 +20,7 @@ fn category_visuals(theme: &EayTheme, cat: Category) -> (Rgba, IconKind) {
         Category::Overlays => c.warning,
         Category::DataDisplay => c.success,
         Category::Effects => Rgba::hex(0xEC4899),
+        Category::Hardware => Rgba::hex(0xF97316),
     };
     (color, crate::sidebar_icons::category_icon(cat))
 }

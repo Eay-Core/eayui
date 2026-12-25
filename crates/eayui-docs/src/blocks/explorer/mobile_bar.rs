@@ -21,6 +21,9 @@ impl DocsApp {
                 let cat_idx = (id - ACT_BLOCKS_SHOW_CAT_BASE) as usize;
                 self.blocks.selected_block = None;
                 self.blocks.filter_category = BlockCategory::ALL.get(cat_idx).copied();
+                if let Some(open) = self.blocks.cats_open.get_mut(cat_idx) {
+                    *open = true;
+                }
                 self.blocks.fullscreen_preview = false;
                 self.blocks.switcher_open = false;
                 self.sync_browser_hash();

@@ -1,28 +1,21 @@
-//! Live Interactive Props Playground panel (`DetailTab::Playground`) available on
-//! every `/docs/components/<slug>` page with real-time theme/prop tuning and
-//! auto-generated Rust Builder code.
+//! The Playground tab of a component page: the stage, the settings and the code.
+//! What each component offers is in [`crate::play`].
 
 use crate::catalog::ComponentId;
-use crate::previews::build_preview;
-use crate::{DocsApp, copy_to_clipboard};
-use eayui_components::{
-    Badge, BadgeTone, Button, ButtonSize, ButtonVariant, ControlSize, ControlState, IconKind,
-    Separator,
-};
+use crate::play::{self, Control, Played, view};
+use crate::{DocsApp, PgMsg, copy_to_clipboard};
+use eayui_components::{Badge, BadgeTone, Button, ButtonSize, ButtonVariant, IconKind, Separator};
 use eayui_core::{
-    ActionId, Breakpoint, ColorRole, EayTheme, NodeId, RadiusScale, UiArena, div, text,
-    text_medium, text_semibold,
+    ActionId, Breakpoint, ColorRole, EayTheme, NodeId, RadiusScale, UiArena, div, text_medium,
+    text_semibold,
 };
+use std::cell::RefCell;
 
-/// Base action ID for Playground `ControlSize` buttons (`Sm`, `Md`, `Lg`).
-pub const ACT_PG_SIZE_BASE: ActionId = 7260;
-/// Base action ID for Playground `ControlState` buttons (`Default`, `Focused`, `Disabled`, `Invalid`).
-pub const ACT_PG_STATE_BASE: ActionId = 7263;
-/// Base action ID for Playground corner radius presets (`0`, `4`, `8`, `12`, `Full`).
-pub const ACT_PG_RADIUS_BASE: ActionId = 7267;
+/// Base action ID for Playground corner radius presets (`Theme`, `0`, `4`, `8`, `12`, `Full`).
+pub const ACT_PG_RADIUS_BASE: ActionId = 7266;
 /// Base action ID for Playground accent override presets (`Theme`, `Blue`, `Emerald`, `Rose`, `Amber`).
 pub const ACT_PG_ACCENT_BASE: ActionId = 7272;
-/// Base action ID for Playground stage surface presets (`Canvas`, `Elevated`, `Bordered`).
+/// Base action ID for Playground stage surface presets (`Canvas`, `Surface`, `Elevated`).
 pub const ACT_PG_SURFACE_BASE: ActionId = 7277;
 /// Copy live generated Rust Playground snippet.
 pub const ACT_PG_COPY: ActionId = 7280;
@@ -31,12 +24,13 @@ pub const ACT_PG_RESET: ActionId = 7281;
 /// Base action ID for stage Viewport Switcher (`0 = Desktop, 1 = Tablet, 2 = Mobile`).
 pub const ACT_PG_VIEWPORT_BASE: ActionId = 7282;
 
-const PG_RADIUS_OPTIONS: [(&str, f32); 5] = [
-    ("0px", 0.0),
-    ("4px", 4.0),
-    ("8px", 8.0),
-    ("12px", 12.0),
-    ("Full", 20.0),
+const PG_RADIUS_OPTIONS: [(&str, Option<f32>); 6] = [
+    ("Theme", None),
+    ("0", Some(0.0)),
+    ("4", Some(4.0)),
+    ("8", Some(8.0)),
+    ("12", Some(12.0)),
+    ("20", Some(20.0)),
 ];
 
 const PG_ACCENT_OPTIONS: [(&str, Option<(&str, &str)>); 5] = [
@@ -47,98 +41,61 @@ const PG_ACCENT_OPTIONS: [(&str, Option<(&str, &str)>); 5] = [
     ("Amber", Some(("#F59E0B", "#18181B"))),
 ];
 
-const PG_SURFACE_OPTIONS: [&str; 3] = ["Canvas", "Elevated", "Bordered"];
+const PG_SURFACE_OPTIONS: [&str; 3] = ["Canvas", "Surface", "Elevated"];
+/// Window width from which the settings stand beside the stage.
+const WIDE: f32 = 1100.0;
+const PANEL_W: f32 = 270.0;
 const PG_VIEWPORT_OPTIONS: [(&str, Option<f32>, &str, IconKind); 3] = [
     ("Desktop", None, "Full", IconKind::Monitor),
     ("Tablet", Some(768.0), "768px", IconKind::PanelLeft),
     ("Mobile", Some(390.0), "390px", IconKind::Smartphone),
 ];
 
-/// Persistent live configuration for the component Detail Playground tab.
-#[derive(Debug, Clone)]
+/// Persistent live configuration for the component Detail Playground tab. The settings of the
+/// component itself live in the arena, see [`crate::play`].
+#[derive(Debug, Clone, Default)]
 pub(crate) struct PlaygroundState {
     pub radius_idx: usize,
     pub accent_idx: usize,
     pub surface_idx: usize,
     pub viewport_idx: usize,
-    pub copied: bool,
-}
-
-impl Default for PlaygroundState {
-    fn default() -> Self {
-        Self {
-            radius_idx: 2,
-            accent_idx: 0,
-            surface_idx: 0,
-            viewport_idx: 0,
-            copied: false,
-        }
-    }
+    /// Goes up with every reset, which starts all settings from their defaults.
+    pub round: u16,
+    /// Where the card of the drag and drop playground was dropped.
+    pub dropped: usize,
+    /// The code on screen.
+    code: RefCell<String>,
+    /// The code that was copied last.
+    copied: Option<String>,
 }
 
 impl DocsApp {
     /// Handles clicks originating from the component detail Playground tab.
     pub(crate) fn handle_playground_actions(&mut self, action_id: ActionId) -> bool {
         match action_id {
-            id if (ACT_PG_SIZE_BASE..ACT_PG_SIZE_BASE + 3).contains(&id) => {
-                self.preview.size = match id - ACT_PG_SIZE_BASE {
-                    0 => ControlSize::Sm,
-                    2 => ControlSize::Lg,
-                    _ => ControlSize::Md,
-                };
-                self.playground.copied = false;
-            }
-            id if (ACT_PG_STATE_BASE..ACT_PG_STATE_BASE + 4).contains(&id) => {
-                match id - ACT_PG_STATE_BASE {
-                    0 => {
-                        self.preview.control_state = ControlState::default();
-                        self.preview.input_invalid = false;
-                    }
-                    1 => {
-                        self.preview.control_state = ControlState {
-                            focused: true,
-                            disabled: false,
-                        };
-                    }
-                    2 => {
-                        self.preview.control_state = ControlState {
-                            focused: false,
-                            disabled: true,
-                        };
-                    }
-                    _ => {
-                        self.preview.input_invalid = !self.preview.input_invalid;
-                    }
-                }
-                self.playground.copied = false;
-            }
-            id if (ACT_PG_RADIUS_BASE..ACT_PG_RADIUS_BASE + 5).contains(&id) => {
+            id if (ACT_PG_RADIUS_BASE..ACT_PG_RADIUS_BASE + 6).contains(&id) => {
                 self.playground.radius_idx = (id - ACT_PG_RADIUS_BASE) as usize;
-                self.playground.copied = false;
             }
             id if (ACT_PG_ACCENT_BASE..ACT_PG_ACCENT_BASE + 5).contains(&id) => {
                 self.playground.accent_idx = (id - ACT_PG_ACCENT_BASE) as usize;
-                self.playground.copied = false;
             }
             id if (ACT_PG_SURFACE_BASE..ACT_PG_SURFACE_BASE + 3).contains(&id) => {
                 self.playground.surface_idx = (id - ACT_PG_SURFACE_BASE) as usize;
-                self.playground.copied = false;
             }
             id if (ACT_PG_VIEWPORT_BASE..ACT_PG_VIEWPORT_BASE + 3).contains(&id) => {
                 self.playground.viewport_idx = (id - ACT_PG_VIEWPORT_BASE) as usize;
             }
             ACT_PG_COPY => {
-                if let crate::Route::ComponentDetail(id) = self.route {
-                    let snippet = self.playground_rust_snippet(id);
-                    copy_to_clipboard(&snippet);
-                    self.playground.copied = true;
-                }
+                let code = self.playground.code.borrow().clone();
+                copy_to_clipboard(&code);
+                self.playground.copied = Some(code);
             }
             ACT_PG_RESET => {
-                self.playground = PlaygroundState::default();
-                self.preview.size = ControlSize::Md;
-                self.preview.control_state = ControlState::default();
-                self.preview.input_invalid = false;
+                self.playground = PlaygroundState {
+                    round: self.playground.round.wrapping_add(1),
+                    viewport_idx: self.playground.viewport_idx,
+                    ..PlaygroundState::default()
+                };
             }
             _ => return false,
         }
@@ -146,60 +103,39 @@ impl DocsApp {
     }
 
     fn build_playground_theme(&self) -> EayTheme {
-        let (_, base_px) = PG_RADIUS_OPTIONS[self.playground.radius_idx.min(4)];
-        let (_, accent_ov) = PG_ACCENT_OPTIONS[self.playground.accent_idx.min(4)];
-        let mut builder = self
-            .theme
-            .to_builder()
-            .radius(RadiusScale::from_base(base_px));
-        if let Some((acc, on_acc)) = accent_ov {
+        let pg = &self.playground;
+        if pg.radius_idx == 0 && pg.accent_idx == 0 {
+            return self.theme;
+        }
+        let mut builder = self.theme.to_builder();
+        if let Some(px) = PG_RADIUS_OPTIONS[pg.radius_idx].1 {
+            builder = builder.radius(RadiusScale::from_base(px));
+        }
+        if let Some((accent, on_accent)) = PG_ACCENT_OPTIONS[pg.accent_idx].1 {
             builder = builder
-                .accent_hex(acc)
-                .color_hex(ColorRole::OnAccent, on_acc)
-                .color_hex(ColorRole::FocusRing, acc);
+                .accent_hex(accent)
+                .color_hex(ColorRole::OnAccent, on_accent)
+                .color_hex(ColorRole::FocusRing, accent);
         }
         builder.build().unwrap_or(self.theme)
     }
 
-    /// Generates a live Rust Builder snippet reflecting current Playground controls.
-    pub(crate) fn playground_rust_snippet(&self, id: ComponentId) -> String {
-        let (rad_lbl, base_px) = PG_RADIUS_OPTIONS[self.playground.radius_idx.min(4)];
-        let (acc_lbl, accent_ov) = PG_ACCENT_OPTIONS[self.playground.accent_idx.min(4)];
-        let size_expr = match self.preview.size {
-            ControlSize::Sm => "ControlSize::Sm",
-            ControlSize::Md => "ControlSize::Md",
-            ControlSize::Lg => "ControlSize::Lg",
-        };
-        let state_comment = if self.preview.control_state.disabled {
-            "disabled = true"
-        } else if self.preview.control_state.focused {
-            "focused = true"
-        } else if self.preview.input_invalid {
-            "invalid = true"
-        } else {
-            "default interactive state"
-        };
-
-        let mut theme_lines = format!(
-            "let theme = EayTheme::{}().to_builder()\n    .radius(RadiusScale::from_base({base_px:.1})) // {rad_lbl}",
-            if self.theme_studio.mode.is_dark() {
-                "dark"
-            } else {
-                "light"
-            },
-        );
-        if let Some((acc, on_acc)) = accent_ov {
-            theme_lines.push_str(&format!(
-                "\n    .accent_hex(\"{acc}\") // {acc_lbl}\n    .color_hex(ColorRole::OnAccent, \"{on_acc}\")\n    .color_hex(ColorRole::FocusRing, \"{acc}\")"
+    /// The code for the component as it is set now, with the theme when that was changed too.
+    fn playground_code(&self, component: &str) -> String {
+        let pg = &self.playground;
+        let mut theme = String::new();
+        if let Some(px) = PG_RADIUS_OPTIONS[pg.radius_idx].1 {
+            theme.push_str(&format!("    .radius(RadiusScale::from_base({px:?}))\n"));
+        }
+        if let Some((accent, on_accent)) = PG_ACCENT_OPTIONS[pg.accent_idx].1 {
+            theme.push_str(&format!(
+                "    .accent_hex(\"{accent}\")\n    .color_hex(ColorRole::OnAccent, \"{on_accent}\")\n    .color_hex(ColorRole::FocusRing, \"{accent}\")\n"
             ));
         }
-        theme_lines.push_str("\n    .build()?;");
-
-        let body = &crate::source::component_code(id).full;
-
-        format!(
-            "// The settings above: size = {size_expr}, {state_comment}\n// Theme to pass in (use eayui_core::{{ColorRole, EayTheme, RadiusScale}};):\n{theme_lines}\n\n{body}"
-        )
+        if !theme.is_empty() {
+            theme = format!("let theme = &theme\n    .to_builder()\n{theme}    .build()?;\n\n");
+        }
+        format!("use eayui::prelude::*;\n\n{theme}{component}\n")
     }
 
     /// Renders a compact Desktop / Tablet / Mobile viewport toggle strip with icons.
@@ -321,259 +257,147 @@ impl DocsApp {
             .build(arena)
     }
 
-    /// Renders the interactive Props Playground panel inside `DetailTab::Playground`.
+    /// The Playground tab: the component on a stage, its settings beside it and the code below.
     pub(crate) fn render_playground_panel(&self, arena: &mut UiArena, id: ComponentId) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
         let pg = &self.playground;
         let pg_theme = self.build_playground_theme();
 
-        let make_row = |arena: &mut UiArena, label: &str, buttons: Vec<NodeId>| {
-            div()
-                .row()
-                .wrap()
-                .w_full()
-                .items_center()
-                .gap(8.0)
-                .children([
-                    div()
-                        .w(68.0)
-                        .shrink_0()
-                        .child(text_medium(
-                            arena,
-                            label,
-                            c.text_muted,
-                            t.type_scale.caption,
-                        ))
-                        .build(arena),
-                    div().row().wrap().gap(5.0).children(buttons).build(arena),
-                ])
-                .build(arena)
+        let mut played = None;
+        let framed = self.render_stage_viewport(arena, &pg_theme, |arena| {
+            let Played { node, knobs, code } = play::render(arena, &pg_theme, id, pg);
+            played = Some((knobs, code));
+            node
+        });
+        let (knobs, code) = played.unwrap_or_default();
+        let code = self.playground_code(&code);
+        pg.code.replace(code.clone());
+        let copied = pg.copied.as_ref() == Some(&code);
+
+        let stage_bg = match pg.surface_idx {
+            1 => pg_theme.colors.surface,
+            2 => pg_theme.colors.elevated,
+            _ => pg_theme.colors.canvas,
         };
-
-        let size_btns: Vec<NodeId> = [
-            ("Sm", ControlSize::Sm),
-            ("Md", ControlSize::Md),
-            ("Lg", ControlSize::Lg),
-        ]
-        .into_iter()
-        .enumerate()
-        .map(|(i, (lbl, sz))| {
-            Button::new(lbl)
-                .variant(if self.preview.size == sz {
-                    ButtonVariant::Primary
-                } else {
-                    ButtonVariant::Outline
-                })
-                .size(ButtonSize::Xs)
-                .on_click(crate::Msg::Demo(crate::DemoMsg::Pg(crate::PgMsg::Size(i))))
-                .build(arena, t)
-        })
-        .collect();
-
-        let is_default_st = !self.preview.control_state.focused
-            && !self.preview.control_state.disabled
-            && !self.preview.input_invalid;
-        let state_btns: Vec<NodeId> = [
-            ("Default", is_default_st),
-            ("Focused", self.preview.control_state.focused),
-            ("Disabled", self.preview.control_state.disabled),
-            ("Invalid", self.preview.input_invalid),
-        ]
-        .into_iter()
-        .enumerate()
-        .map(|(i, (lbl, active))| {
-            Button::new(lbl)
-                .variant(if active {
-                    if i == 3 {
-                        ButtonVariant::Danger
-                    } else {
-                        ButtonVariant::Secondary
-                    }
-                } else {
-                    ButtonVariant::Ghost
-                })
-                .size(ButtonSize::Xs)
-                .on_click(crate::Msg::Demo(crate::DemoMsg::Pg(crate::PgMsg::State(i))))
-                .build(arena, t)
-        })
-        .collect();
-
-        let radius_btns: Vec<NodeId> = PG_RADIUS_OPTIONS
-            .iter()
-            .enumerate()
-            .map(|(i, &(lbl, _))| {
-                Button::new(lbl)
-                    .variant(if pg.radius_idx == i {
-                        ButtonVariant::Primary
-                    } else {
-                        ButtonVariant::Outline
-                    })
-                    .size(ButtonSize::Xs)
-                    .on_click(crate::Msg::Demo(crate::DemoMsg::Pg(crate::PgMsg::Radius(
-                        i,
-                    ))))
-                    .build(arena, t)
-            })
-            .collect();
-
-        let accent_btns: Vec<NodeId> = PG_ACCENT_OPTIONS
-            .iter()
-            .enumerate()
-            .map(|(i, &(lbl, _))| {
-                Button::new(lbl)
-                    .variant(if pg.accent_idx == i {
-                        ButtonVariant::Primary
-                    } else {
-                        ButtonVariant::Outline
-                    })
-                    .size(ButtonSize::Xs)
-                    .on_click(crate::Msg::Demo(crate::DemoMsg::Pg(crate::PgMsg::Accent(
-                        i,
-                    ))))
-                    .build(arena, t)
-            })
-            .collect();
-
-        let surface_btns: Vec<NodeId> = PG_SURFACE_OPTIONS
-            .iter()
-            .enumerate()
-            .map(|(i, &lbl)| {
-                Button::new(lbl)
-                    .variant(if pg.surface_idx == i {
-                        ButtonVariant::Secondary
-                    } else {
-                        ButtonVariant::Ghost
-                    })
-                    .size(ButtonSize::Xs)
-                    .on_click(crate::Msg::Demo(crate::DemoMsg::Pg(crate::PgMsg::Surface(
-                        i,
-                    ))))
-                    .build(arena, t)
-            })
-            .collect();
-
-        let header = div()
+        let stage = div()
             .row()
-            .wrap()
+            .min_h(320.0)
+            .items_center()
+            .justify_center()
+            .p(t.space.lg)
+            .clip()
+            .bg(stage_bg)
+            .border(1.0, c.border)
+            .rounded(t.radius.lg)
+            .child(framed);
+
+        let reset = Button::new("Reset")
+            .leading_icon(IconKind::RotateCcw)
+            .variant(ButtonVariant::Ghost)
+            .size(ButtonSize::Xs)
+            .on_click(pg_msg(PgMsg::Reset))
+            .build(arena, t);
+        let heading = |arena: &mut UiArena, label: &str| {
+            text_semibold(arena, label, c.text, t.type_scale.small)
+        };
+        let title = heading(arena, "Settings");
+        let head = div()
+            .row()
             .w_full()
             .items_center()
             .justify_between()
-            .gap(8.0)
-            .children([
-                div()
-                    .row()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        Badge::new("Interactive Props Playground")
-                            .tone(BadgeTone::Accent)
-                            .build(arena, t),
-                        text(
-                            arena,
-                            "Live theme, radius, accent & state overrides",
-                            c.text_muted,
-                            t.type_scale.caption,
-                        ),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .gap(6.0)
-                    .children([
-                        Button::new("Reset")
-                            .variant(ButtonVariant::Ghost)
-                            .size(ButtonSize::Xs)
-                            .on_click(crate::Msg::Demo(crate::DemoMsg::Pg(crate::PgMsg::Reset)))
-                            .build(arena, t),
-                        Button::new(if pg.copied { "Copied!" } else { "Copy Snippet" })
-                            .leading_icon(if pg.copied {
-                                IconKind::Check
-                            } else {
-                                IconKind::Copy
-                            })
-                            .variant(if pg.copied {
-                                ButtonVariant::Primary
-                            } else {
-                                ButtonVariant::Outline
-                            })
-                            .size(ButtonSize::Xs)
-                            .on_click(crate::Msg::Demo(crate::DemoMsg::Pg(crate::PgMsg::Copy)))
-                            .build(arena, t),
-                    ])
-                    .build(arena),
-            ])
+            .children([title, reset])
             .build(arena);
-
-        let vp_switcher = self.render_viewport_switcher(arena);
-        let vp_row = make_row(arena, "Viewport", vec![vp_switcher]);
-
-        let controls_panel = div()
+        let mut rows = vec![head];
+        // Switches go last: they are small and read better together.
+        let (flags, others): (Vec<_>, Vec<_>) = knobs
+            .iter()
+            .partition(|knob| matches!(knob.control, Control::Flag(_)));
+        rows.extend(
+            others
+                .into_iter()
+                .chain(flags)
+                .map(|k| view::knob(arena, t, k)),
+        );
+        rows.push(Separator::horizontal().build(arena, t));
+        rows.push(heading(arena, "Theme"));
+        type Make = fn(usize) -> PgMsg;
+        let theme_rows: [(&str, Vec<&str>, usize, Make); 3] = [
+            (
+                "Radius",
+                PG_RADIUS_OPTIONS.map(|o| o.0).to_vec(),
+                pg.radius_idx,
+                PgMsg::Radius,
+            ),
+            (
+                "Accent",
+                PG_ACCENT_OPTIONS.map(|o| o.0).to_vec(),
+                pg.accent_idx,
+                PgMsg::Accent,
+            ),
+            (
+                "Surface",
+                PG_SURFACE_OPTIONS.to_vec(),
+                pg.surface_idx,
+                PgMsg::Surface,
+            ),
+        ];
+        for (name, labels, chosen, make) in theme_rows {
+            let buttons = view::choices(arena, t, labels, chosen, |i| pg_msg(make(i)).into());
+            rows.push(view::row(arena, t, name, "", buttons));
+        }
+        let panel = div()
             .col()
-            .w_full()
-            .gap(8.0)
-            .p(14.0)
+            .shrink_0()
+            .gap(14.0)
+            .p(16.0)
             .bg(c.surface)
             .border(1.0, c.border)
             .rounded(t.radius.lg)
-            .children([
-                header,
-                Separator::horizontal().build(arena, t),
-                make_row(arena, "Size", size_btns),
-                make_row(arena, "State", state_btns),
-                make_row(arena, "Radius", radius_btns),
-                make_row(arena, "Accent", accent_btns),
-                make_row(arena, "Surface", surface_btns),
-                vp_row,
-            ])
-            .build(arena);
+            .children(rows);
 
-        let framed_preview = self.render_stage_viewport(arena, &pg_theme, |arena| {
-            build_preview(arena, &pg_theme, id, &self.preview)
-        });
-        let stage_bg = match pg.surface_idx {
-            1 => pg_theme.colors.elevated,
-            2 => pg_theme.colors.surface,
-            _ => pg_theme.colors.canvas,
-        };
-        let stage_border = if pg.surface_idx == 2 {
-            pg_theme.colors.accent
-        } else {
-            pg_theme.colors.border
-        };
-
-        let live_stage = div()
-            .col()
-            .w_full()
-            .min_h(260.0)
-            .items_center()
-            .justify_center()
-            .p(t.space.xl)
-            .bg(stage_bg)
-            .border(if pg.surface_idx == 2 { 1.5 } else { 1.0 }, stage_border)
-            .rounded(pg_theme.radius.lg)
-            .child(framed_preview)
-            .build(arena);
-
-        let snippet = crate::source::Listing {
-            full: self.playground_rust_snippet(id),
+        let listing = crate::source::Listing {
+            full: code,
             ..Default::default()
         };
-        let code_hdr = text_semibold(arena, "Code", c.text, t.type_scale.small);
-        let code_block = self.render_source_card(
+        let code_card = self.render_source_card(
             arena,
             0x3000 + id as u64,
-            "playground_live.rs",
-            &snippet,
-            crate::Msg::Demo(crate::DemoMsg::Pg(crate::PgMsg::Copy)),
-            pg.copied,
+            "playground.rs",
+            &listing,
+            pg_msg(PgMsg::Copy),
+            copied,
         );
-
-        div()
+        let stage = stage.w_full().build(arena);
+        if arena.viewport_width < WIDE {
+            let panel = panel.w_full().build(arena);
+            return div()
+                .col()
+                .w_full()
+                .gap(t.space.md)
+                .children([stage, panel, code_card])
+                .build(arena);
+        }
+        let main = div()
             .col()
-            .w_full()
+            .grow(1.0)
+            .basis_0()
+            .min_w(0.0)
             .gap(t.space.md)
-            .children([controls_panel, live_stage, code_hdr, code_block])
+            .children([stage, code_card])
+            .build(arena);
+        let panel = panel.w(PANEL_W).build(arena);
+        div()
+            .row()
+            .w_full()
+            .items_start()
+            .gap(t.space.md)
+            .children([main, panel])
             .build(arena)
     }
+}
+
+fn pg_msg(msg: PgMsg) -> crate::Msg {
+    crate::Msg::Demo(crate::DemoMsg::Pg(msg))
 }

@@ -3,7 +3,8 @@
 use super::carousel::clock;
 use super::chat::round;
 use super::*;
-use eayui_components::ui;
+use eayui_components::{LyricsMotion, LyricsView, VinylRecord, ui};
+use eayui_core::auto_drag_action;
 
 pub(super) const FAMILY: Family = &[
     (
@@ -36,6 +37,21 @@ pub(super) const FAMILY: Family = &[
         ),
         library,
     ),
+    (
+        entry(
+            (
+                403,
+                "music-turntable",
+                "Turntable",
+                "Turntable with Running Lyrics",
+            ),
+            (BlockCategory::Music, "Players"),
+            "A record that spins under its arm, next to the words of the song.",
+            "Turn the record by hand to look for a place, or tap a line to hear it again. The record runs out when the music stops.",
+            &["vinyl-record", "lyrics-view", "icon"],
+        ),
+        turntable,
+    ),
 ];
 
 const LINES: [(f32, &str); 6] = [
@@ -50,12 +66,12 @@ const SONG: f32 = 32.0;
 /// Pieces of the bar that can be tapped.
 const TICKS: usize = 32;
 
-fn time(seconds: f32) -> String {
+pub(super) fn time(seconds: f32) -> String {
     format!("{}:{:02}", seconds as u32 / 60, seconds as u32 % 60)
 }
 
 /// Thin bar filled up to `share`.
-fn line(arena: &mut UiArena, t: &EayTheme, share: f32) -> NodeId {
+pub(super) fn line(arena: &mut UiArena, t: &EayTheme, share: f32) -> NodeId {
     let part = |arena: &mut UiArena, grow: f32, color: Rgba| {
         ui!(arena, t =>
             Container(grow: grow, basis_0, h_full, bg: color)
@@ -75,7 +91,7 @@ fn line(arena: &mut UiArena, t: &EayTheme, share: f32) -> NodeId {
     )
 }
 
-fn play_button(arena: &mut UiArena, cx: &Cx, slot: u64) -> NodeId {
+pub(super) fn play_button(arena: &mut UiArena, cx: &Cx, slot: u64) -> NodeId {
     let c = &cx.t.colors;
     let look = if flag(arena, cx.i, slot, false) {
         (IconKind::Pause, "Pause")
@@ -350,4 +366,86 @@ fn library(arena: &mut UiArena, cx: &Cx) -> NodeId {
         )
     );
     page(arena, cx, vec![title, moods, list, mini])
+}
+
+fn turntable(arena: &mut UiArena, cx: &Cx) -> NodeId {
+    let (t, c) = (cx.t, &cx.t.colors);
+    if let Some(k) = asked(arena, cx.i, 6, LINES.len()) {
+        arena.set_auto_f32(key(cx.i, 1), LINES[k].0);
+    }
+    // A hand on the record moves the song.
+    let turned = arena.auto_ratio(key(cx.i, 7), 0.0);
+    if (turned - arena.auto_f32(key(cx.i, 8), 0.0)).abs() > f32::EPSILON {
+        arena.set_auto_f32(key(cx.i, 8), turned);
+        arena.set_auto_f32(key(cx.i, 1), turned * SONG);
+    }
+    let at = clock(arena, cx, 0, SONG);
+    let runs = flag(arena, cx.i, 0, false);
+    let now = LINES.iter().rposition(|l| l.0 <= at).unwrap_or(0);
+
+    // The deck and the arm need two fifths more width than the record.
+    let room = if cx.narrow() { cx.w } else { cx.w * 0.5 };
+    let size = ((room - 60.0) / 1.42).clamp(150.0, 270.0);
+    let cover = scenery(arena, 2, size * 0.36, 0.0);
+    let deck = ui!(arena, t =>
+        Row(
+            w_full,
+            justify_center,
+            child: VinylRecord(
+                runs,
+                size: size,
+                deck: true,
+                progress: at / SONG,
+                cover: cover,
+                label: "Copper Windows",
+                on_toggle: toggle(cx.i, 0),
+                on_drag: Action::from_id(auto_drag_action(key(cx.i, 7))),
+            ),
+        )
+    );
+    let quiet = (c.text, c.elevated);
+    let bar = ui!(arena, t =>
+        Column(
+            w_full,
+            gap: 14.0,
+            children: [
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 10.0,
+                    children: [
+                        two_lines(arena, t, "Copper Windows", "Marta & the Tides"),
+                        round(
+                            arena,
+                            t,
+                            (IconKind::SkipBack, "Line before"),
+                            quiet,
+                            set(cx.i, 6, now.saturating_sub(1) + 1),
+                        ),
+                        play_button(arena, cx, 0),
+                        round(
+                            arena,
+                            t,
+                            (IconKind::SkipForward, "Next line"),
+                            quiet,
+                            set(cx.i, 6, (now + 1).min(LINES.len() - 1) + 1),
+                        ),
+                    ],
+                ),
+                line(arena, t, at / SONG),
+            ],
+        )
+    );
+    let tall = if cx.narrow() { 220.0 } else { 340.0 };
+    let words = ui!(arena, t =>
+        LyricsView(
+            LINES,
+            at,
+            height: tall,
+            motion: LyricsMotion::Sweep,
+            on_line: |k| set(cx.i, 6, k + 1),
+        )
+    );
+    let body = split(arena, cx, (vec![deck, bar], 1.0), (vec![words], 1.0));
+    page(arena, cx, vec![body])
 }

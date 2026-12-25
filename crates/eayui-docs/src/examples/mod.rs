@@ -50,6 +50,7 @@ pub(crate) mod label;
 mod layout_views;
 mod media_preview;
 mod motion_fx;
+mod music;
 mod nav_more;
 mod nav_more_chrome;
 pub(crate) mod navigation_menu;
@@ -68,6 +69,7 @@ pub(crate) mod select;
 mod shell_chat;
 mod skeleton;
 mod spatial_authoring;
+mod studio;
 pub(crate) mod switch;
 pub(crate) mod tabs;
 mod tooltip;
@@ -220,6 +222,7 @@ impl DocsApp {
             | ComponentId::PropertyInspector
             | ComponentId::CopyButton
             | ComponentId::NotificationCenter => self.examples_productivity(arena, id),
+            ComponentId::VinylRecord | ComponentId::LyricsView => self.examples_music(arena, id),
             ComponentId::AudioPlayer
             | ComponentId::VideoPlayer
             | ComponentId::ImageCompare
@@ -262,6 +265,12 @@ impl DocsApp {
             | ComponentId::GlassPanel
             | ComponentId::PatternBackground
             | ComponentId::DeviceMockup => self.examples_effects(arena, id),
+            ComponentId::HardwareFader
+            | ComponentId::Keycap
+            | ComponentId::VuMeter
+            | ComponentId::CassetteTape
+            | ComponentId::FlipBoard
+            | ComponentId::BankCard => self.examples_studio(arena, id),
             ComponentId::HardwareKnob | ComponentId::HardwareSwitch => {
                 self.examples_hardware(arena, id)
             }

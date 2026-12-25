@@ -73,7 +73,7 @@ pub(crate) struct BlocksState {
     pub sidebar_open: bool,
     pub switcher_open: bool,
     pub sidebar_query: String,
-    pub cats_open: [bool; 64],
+    pub cats_open: [bool; super::catalog::BlockCategory::ALL.len()],
     pub install_tab: usize,
     pub install_copied: bool,
     pub faq_open: u8,
@@ -137,7 +137,7 @@ impl BlocksState {
 
 impl Default for BlocksState {
     fn default() -> Self {
-        let mut cats_open = [false; 64];
+        let mut cats_open = [false; super::catalog::BlockCategory::ALL.len()];
         cats_open[super::catalog::BlockCategory::Sidebar.index()] = true;
         Self {
             active_category: 0,

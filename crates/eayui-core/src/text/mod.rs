@@ -26,7 +26,9 @@ pub use rich::TextSpan;
 pub(crate) use rich::slice_rich_spans;
 
 use crate::element::{FontFamily, FontWeight};
-use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, SwashCache, Weight, Wrap};
+use cosmic_text::{
+    Attrs, Buffer, CacheKeyFlags, Family, FontSystem, Metrics, Style, SwashCache, Weight, Wrap,
+};
 use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -47,6 +49,20 @@ fn text_attrs(weight: FontWeight, family: FontFamily) -> Attrs<'static> {
         FontFamily::Named(name) => Family::Name(name),
     };
     Attrs::new().family(fam).weight(to_cosmic_weight(weight))
+}
+
+/// `attrs` in italic: the italic face of the family, or its upright one slanted when it has none.
+/// Asking for a style that is not there would leave the text without any glyphs.
+fn italic_attrs(font_system: &FontSystem, attrs: Attrs<'static>) -> Attrs<'static> {
+    let has_italic = font_system.db().faces().any(|face| {
+        face.style == Style::Italic
+            && matches!(attrs.family, Family::Name(name) if face.families.iter().any(|f| f.0 == name))
+    });
+    if has_italic {
+        attrs.style(Style::Italic)
+    } else {
+        attrs.cache_key_flags(CacheKeyFlags::FAKE_ITALIC)
+    }
 }
 
 /// Maximum number of cached text measurement entries before clearing.

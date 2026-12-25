@@ -15,17 +15,20 @@ pub enum Category {
     DataDisplay,
     /// Visual effects, glass, and motion helpers.
     Effects,
+    /// Knobs, switches, records and devices drawn like the real thing.
+    Hardware,
 }
 
 impl Category {
     /// All categories in display order.
-    pub const ALL: [Category; 6] = [
+    pub const ALL: [Category; 7] = [
         Category::FormControls,
         Category::LayoutViews,
         Category::Navigation,
         Category::Overlays,
         Category::DataDisplay,
         Category::Effects,
+        Category::Hardware,
     ];
 
     /// Display heading for this category.
@@ -38,6 +41,7 @@ impl Category {
             Category::Overlays => "Overlays & Feedback",
             Category::DataDisplay => "Data & Display",
             Category::Effects => "Effects & Motion",
+            Category::Hardware => "Tactile",
         }
     }
 
@@ -51,6 +55,7 @@ impl Category {
             Category::Overlays => 203,
             Category::DataDisplay => 204,
             Category::Effects => 205,
+            Category::Hardware => 206,
         }
     }
 }
@@ -310,6 +315,10 @@ pub enum ComponentId {
     NotificationCenter,
     /// Interactive GPU `AudioPlayer` with waveform scrubber.
     AudioPlayer,
+    /// Spinning `VinylRecord` under a tone arm.
+    VinylRecord,
+    /// `LyricsView`: words that move along with a song.
+    LyricsView,
     /// 16:9 GPU `VideoPlayer` with chapters and closed captions.
     VideoPlayer,
     /// Interactive before/after `ImageCompare` split comparator.
@@ -398,6 +407,18 @@ pub enum ComponentId {
     HardwareKnob,
     /// 3D rocker, lever, push, slide, wall or breaker switch.
     HardwareSwitch,
+    /// `HardwareFader` of a mixing desk.
+    HardwareFader,
+    /// `Keycap` of a mechanical keyboard.
+    Keycap,
+    /// `VuMeter` with a needle or a ladder of lamps.
+    VuMeter,
+    /// `CassetteTape` with two turning reels.
+    CassetteTape,
+    /// `FlipBoard` of falling letters.
+    FlipBoard,
+    /// `BankCard` that tilts and turns over.
+    BankCard,
     /// Word-by-word / letter-by-letter `TextReveal` headline.
     TextReveal,
     /// Odometer-style `RollingNumber` counter.
@@ -454,7 +475,7 @@ mod shell_surfaces;
 mod spatial_authoring;
 mod workspace_widgets;
 
-const fn build_components() -> [ComponentDoc; 176] {
+const fn build_components() -> [ComponentDoc; 184] {
     let groups: [&[ComponentDoc]; 18] = [
         form::DOCS,
         nav_overlays::DOCS,
@@ -471,11 +492,11 @@ const fn build_components() -> [ComponentDoc; 176] {
         media_preview::DOCS,
         spatial_authoring::DOCS,
         rich_widgets::DOCS,
-        hardware::DOCS,
         effects::DOCS,
         motion_fx::DOCS,
+        hardware::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 176];
+    let mut out = [form::DOCS[0]; 184];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -487,14 +508,14 @@ const fn build_components() -> [ComponentDoc; 176] {
         }
         g += 1;
     }
-    assert!(dst == 176, "COMPONENTS count mismatch");
+    assert!(dst == 184, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 176 documented `eayui` builders.
+/// Complete ordered catalog of all 184 documented `eayui` builders.
 // Const keeps `COMPONENTS.len()` usable in const contexts; it is built once at compile time.
 #[allow(clippy::large_const_arrays)]
-pub const COMPONENTS: [ComponentDoc; 176] = build_components();
+pub const COMPONENTS: [ComponentDoc; 184] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -522,11 +543,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_176_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 176);
+    fn catalog_should_cover_all_184_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 184);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 176);
+        assert_eq!(slugs.len(), 184);
     }
 }

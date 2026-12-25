@@ -138,8 +138,10 @@ pub struct UiArena {
     /// This frame's keyboard / assistive-tech adjustable controls (`UiArena::bind_adjust`).
     pub(crate) adjusts: std::collections::HashMap<ActionId, super::adjust::AdjustSpec>,
     /// This frame's controls that turn ([`UiArena::bind_turn`]), and the one held now.
-    pub(crate) turns: std::collections::HashMap<ActionId, super::turn::TurnSpec>,
+    pub(crate) turns: std::collections::HashMap<ActionId, (super::turn::TurnSpec, (f32, f32))>,
     pub(crate) turning: Option<super::turn::Turning>,
+    /// The pointer has not left the place where the current drag began.
+    pub(crate) drag_still: bool,
     /// This frame's spin buttons: published action -> `(decrement, increment)` actions.
     pub(crate) spins: std::collections::HashMap<ActionId, super::adjust::SpinBinding>,
     pub(crate) repeat_actions: std::collections::HashSet<ActionId>,

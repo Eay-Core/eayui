@@ -210,8 +210,12 @@ pub use forms_extended::{
     weekday_of_day,
 };
 pub use hardware::{
-    HardwareKnob, HardwareStyle, HardwareSwitch, KnobKind, KnobScale, ResolvedHardwareStyle,
-    SwitchKind, resolve_hardware_style,
+    BankCard, BankCardStyle, CassetteKind, CassetteStyle, CassetteTape, FlipBoard, FlipBoardStyle,
+    HardwareFader, HardwareKnob, HardwareStyle, HardwareSwitch, Keycap, KnobKind, KnobScale,
+    ResolvedBankCardStyle, ResolvedCassetteStyle, ResolvedFlipBoardStyle, ResolvedHardwareStyle,
+    ResolvedVinylStyle, SwitchKind, VinylKind, VinylRecord, VinylStyle, VuKind, VuMeter,
+    resolve_bank_card_style, resolve_cassette_style, resolve_flip_board_style,
+    resolve_hardware_style, resolve_vinyl_style,
 };
 pub use icons::{Icon, IconCategory, IconKind, IconStyle};
 pub use input_group::{
@@ -249,15 +253,16 @@ pub use media_preview::{
     CsvDocument, CsvSort, CsvViewer, CsvViewerStyle, DocumentPage, DocumentViewer,
     DocumentViewerStyle, FilePreview, FilePreviewKind, FilePreviewStyle, ImageCompare,
     ImageCompareOrientation, ImageCompareStyle, ImageCropper, ImageCropperStyle, JsonValue,
-    JsonViewer, JsonViewerStyle, QrCode, QrCodeStyle, QrMatrix, ResolvedAudioPlayerStyle,
-    ResolvedCsvViewerStyle, ResolvedDocumentViewerStyle, ResolvedFilePreviewStyle,
-    ResolvedImageCompareStyle, ResolvedImageCropperStyle, ResolvedJsonViewerStyle,
-    ResolvedQrCodeStyle, ResolvedTerminalStyle, ResolvedVideoPlayerStyle, Terminal, TerminalLine,
-    TerminalStyle, TerminalTone, VideoChapter, VideoPlayer, VideoPlayerStyle, compute_crop_rect,
-    detect_file_preview_kind, encode_qr, format_media_time, parse_csv, parse_json,
-    resolve_audio_player_style, resolve_csv_viewer_style, resolve_document_viewer_style,
-    resolve_file_preview_style, resolve_image_compare_style, resolve_image_cropper_style,
-    resolve_json_viewer_style, resolve_qr_code_style, resolve_terminal_style,
+    JsonViewer, JsonViewerStyle, LyricsMotion, LyricsView, LyricsViewStyle, QrCode, QrCodeStyle,
+    QrMatrix, ResolvedAudioPlayerStyle, ResolvedCsvViewerStyle, ResolvedDocumentViewerStyle,
+    ResolvedFilePreviewStyle, ResolvedImageCompareStyle, ResolvedImageCropperStyle,
+    ResolvedJsonViewerStyle, ResolvedLyricsViewStyle, ResolvedQrCodeStyle, ResolvedTerminalStyle,
+    ResolvedVideoPlayerStyle, Terminal, TerminalLine, TerminalStyle, TerminalTone, VideoChapter,
+    VideoPlayer, VideoPlayerStyle, compute_crop_rect, detect_file_preview_kind, encode_qr,
+    format_media_time, lyrics_line_at, parse_csv, parse_json, resolve_audio_player_style,
+    resolve_csv_viewer_style, resolve_document_viewer_style, resolve_file_preview_style,
+    resolve_image_compare_style, resolve_image_cropper_style, resolve_json_viewer_style,
+    resolve_lyrics_view_style, resolve_qr_code_style, resolve_terminal_style,
     resolve_video_player_style,
 };
 pub use menus_overlays::{

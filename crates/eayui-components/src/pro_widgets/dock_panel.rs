@@ -316,6 +316,8 @@ impl<'a> DockPanel<'a> {
         let scrim = div()
             .absolute()
             .inset_all(0.0)
+            // Layers of their own: text is drawn after every box of the same layer.
+            .z_index(1)
             .bg(theme.colors.canvas.with_alpha(0.52))
             .accessible(Accessible::new(
                 AccessRole::Button,
@@ -333,6 +335,7 @@ impl<'a> DockPanel<'a> {
             .col()
             .absolute()
             .inset(Some(0.0), right, Some(0.0), left)
+            .z_index(2)
             .border(1.0, theme.colors.border)
             .box_shadow(theme.shadow.lg)
             .blocks_pointer()
@@ -534,6 +537,9 @@ mod tests {
             .build(&mut arena, &theme);
         let workspace = arena.nodes[frame].children[1];
         // centre column + scrim + floating pane, no splitter.
-        assert_eq!(arena.nodes[workspace].children.len(), 3);
+        let kids = &arena.nodes[workspace].children;
+        assert_eq!(kids.len(), 3);
+        let layer = |i: usize| arena.nodes[kids[i]].style.z_index;
+        assert!(layer(0) < layer(1) && layer(1) < layer(2));
     }
 }

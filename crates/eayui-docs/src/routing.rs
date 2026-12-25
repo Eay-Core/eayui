@@ -79,12 +79,37 @@ impl DocsApp {
         self.navigate_internal(route, true);
     }
 
+    /// A number for the open page, different for each row of the components sidebar.
+    pub(crate) fn sidebar_page(&self) -> u32 {
+        match self.route {
+            Route::Home => 1,
+            Route::Docs => 2,
+            Route::ComponentsIndex => 3,
+            Route::Typeset => 4,
+            Route::Motion => 5,
+            Route::Themes => 6,
+            Route::Benchmarks => 7,
+            Route::Skills => 8,
+            Route::Changelog => 9,
+            // These have a sidebar of their own.
+            Route::Blocks | Route::Charts | Route::Icons => 0,
+            Route::Ai => 100 + self.ai_pattern as u32,
+            Route::ComponentDetail(id) => 1000 + id as u32,
+        }
+    }
+
     pub(crate) fn navigate_from_external_hash(&mut self, route: Route) {
         self.navigate_internal(route, false);
     }
 
     fn navigate_internal(&mut self, route: Route, push_hash: bool) {
         self.route = route;
+        // The row of the new page must be there to be seen.
+        let section = match route {
+            Route::ComponentDetail(id) => 1 + find_by_id(id).category as usize,
+            _ => 0,
+        };
+        self.sidebar_sections_open[section] = true;
         self.nav.menu_open = false;
         self.nav.glass_popover_open = false;
         self.detail_tab = DetailTab::Preview;

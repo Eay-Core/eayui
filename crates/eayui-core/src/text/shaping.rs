@@ -1,10 +1,11 @@
 //! Text shaping and styled measurement with italic and letter-spacing support (#253).
 
-use cosmic_text::{Buffer, Metrics, Style, Wrap};
+use cosmic_text::{Buffer, Metrics, Wrap};
 
 use super::{
     CachedGlyph, MAX_MEASURE_CACHE_ENTRIES, MAX_SHAPE_CACHE_ENTRIES, MeasureCacheKey,
-    ShapeCacheKey, TextAlign, TextEngine, TextLayout, emoji, glyph_raster, hash_text, text_attrs,
+    ShapeCacheKey, TextAlign, TextEngine, TextLayout, emoji, glyph_raster, hash_text, italic_attrs,
+    text_attrs,
 };
 use crate::element::{FontFamily, FontWeight};
 use crate::text::GlyphInstance;
@@ -62,7 +63,7 @@ impl TextEngine {
         );
         buffer.set_size(&mut self.font_system, max_width.map(|w| w.max(1.0)), None);
         let attrs = if italic {
-            text_attrs(weight, family).style(Style::Italic)
+            italic_attrs(&self.font_system, text_attrs(weight, family))
         } else {
             text_attrs(weight, family)
         };
@@ -257,7 +258,7 @@ impl TextEngine {
             None,
         );
         let attrs = if layout.italic {
-            text_attrs(weight, family).style(Style::Italic)
+            italic_attrs(&self.font_system, text_attrs(weight, family))
         } else {
             text_attrs(weight, family)
         };

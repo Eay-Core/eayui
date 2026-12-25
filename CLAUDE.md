@@ -1,19 +1,19 @@
 # CLAUDE.md — `eayui` Agent & Handoff Guide
 
-> **AI Agent Skill Available:** For complete API usage, the `ui!` macro DSL, universal `BoxDecoration` styling, all <!-- gen:components -->176<!-- /gen:components --> documented components, and contributor guardrails, read [`skills/eayui/SKILL.md`](skills/eayui/SKILL.md) (and its progressive-disclosure files under `skills/eayui/references/`).
+> **AI Agent Skill Available:** For complete API usage, the `ui!` macro DSL, universal `BoxDecoration` styling, all <!-- gen:components -->184<!-- /gen:components --> documented components, and contributor guardrails, read [`skills/eayui/SKILL.md`](skills/eayui/SKILL.md) (and its progressive-disclosure files under `skills/eayui/references/`).
 
 ## Project Overview
 
 `eayui` is a **Pure Rust GPU UI Framework & Design System** targeting both **native desktop** (Metal/Vulkan/DX12 via `winit` + `wgpu`) and **WebAssembly** (`wasm32-unknown-unknown` via WebGPU / WebGL2 fallback), with zero webviews and zero HTML/CSS.
 
 ### Workspace Crates
-- `crates/eayui`: Umbrella crate (`eayui = "<!-- gen:version_pin -->0.25<!-- /gen:version_pin -->"`) re-exporting core + components + `ui!` with `eayui::prelude::*`.
+- `crates/eayui`: Umbrella crate (`eayui = "<!-- gen:version_pin -->0.26<!-- /gen:version_pin -->"`) re-exporting core + components + `ui!` with `eayui::prelude::*`.
 - `crates/eayui-core`: GPU UI engine — flat `UiArena`, `taffy` Flexbox layout, `TextEngine` shaping cache (Geist 400/500/600/700 + JetBrains Mono), 5 WGSL shaders in `crates/eayui-core/src/` (`shader.wgsl` six-mode SDF, `text_shader.wgsl`, `image_shader.wgsl`, `blur_shader.wgsl`, `glass_shader.wgsl`), z-ordered scissor-batched `FrameDrawList`, spring/damped scroll physics, hierarchical GPU opacity/translate inheritance, universal `BoxDecoration` + `DecorateNode` trait on `NodeId` + `DecoratedBox` wrapper, `UiMount` trait, and `EayTheme` tokens.
 - `crates/eayui-emoji-font`: Noto Color Emoji as a data-only crate, pulled in by the `color-emoji` feature on web builds. Publish it before `eayui-core`.
 - `crates/eayui-macros`: Procedural macro crate providing the Flutter-style compile-time `ui!` DSL (`Column`, `Row`, `Container`, `SizedBox`, `Text`, named props `key: val`, `child:` / `children: [...]`, `if` / `for` / `match` / `let` control flow), re-exported behind the default-enabled `macros` feature in `eayui-components`.
 - `crates/eayui-icons`: <!-- gen:icons -->1,064<!-- /gen:icons --> rounded-line GPU SDF icons across <!-- gen:icon_categories -->47<!-- /gen:icon_categories --> categories (`IconKind`), re-exported by `eayui-components`.
-- `crates/eayui-components`: **<!-- gen:components -->176<!-- /gen:components --> documented Builder & `ui!` components** (form controls, authoring inputs, data display, attachments, media preview, spatial tools, code editor, AI, layout, navigation, overlays) (`#![deny(missing_docs)]`). Direct `.decoration(BoxDecoration)` support on key components (`Button`, `Card`, `Badge`, `StatTile`, `AlertBanner`, `Toast`, `Modal`, `TextInput`) plus universal `.decorate(arena, dec)` via `DecorateNode` on any `NodeId`.
-- `crates/eayui-docs`: Interactive docs portal (`Home`, `Docs`, `Components`, `Blocks` [61 categories], `Charts`, `Icons`, `Typeset`, `Motion`, `Themes`, `AI`, `Skills`, `Changelog`, `Benchmarks`) whose Code tabs show the real source of each preview, listed by `crates/eayui-docs/build.rs`, deployed to GitHub Pages (`https://eay-core.github.io/eayui/`).
+- `crates/eayui-components`: **<!-- gen:components -->184<!-- /gen:components --> documented Builder & `ui!` components** (form controls, authoring inputs, data display, attachments, media preview, spatial tools, code editor, AI, layout, navigation, overlays) (`#![deny(missing_docs)]`). Direct `.decoration(BoxDecoration)` support on key components (`Button`, `Card`, `Badge`, `StatTile`, `AlertBanner`, `Toast`, `Modal`, `TextInput`) plus universal `.decorate(arena, dec)` via `DecorateNode` on any `NodeId`.
+- `crates/eayui-docs`: Interactive docs portal (`Home`, `Docs`, `Components`, `Blocks` [69 categories], `Charts`, `Icons`, `Typeset`, `Motion`, `Themes`, `AI`, `Skills`, `Changelog`, `Benchmarks`) whose Code tabs show the real source of each preview, listed by `crates/eayui-docs/build.rs`, deployed to GitHub Pages (`https://eay-core.github.io/eayui/`).
 - `crates/eayui-showcase`: Native desktop component kitchen sink (`cargo run -p eayui-showcase`).
 - `examples/minimal`: Canonical starter app (`cargo run -p eayui-minimal`) — copy for new products. Five more runnable apps live beside it (`counter`, `styling`, `dashboard`, `financial-dashboard`, `chat`).
 - `xtask`: `cargo xtask check` pipeline (fmt, clippy, tests, 600 LOC, token lint).
@@ -52,6 +52,6 @@ New components: follow `skills/eayui/references/component-cookbook.md`.
   - [`skills/eayui/SKILL.md`](skills/eayui/SKILL.md) — entry point & quickstart
   - [`skills/eayui/references/ui-macro.md`](skills/eayui/references/ui-macro.md) — `ui!` DSL grammar & layout guide
   - [`skills/eayui/references/box-decoration.md`](skills/eayui/references/box-decoration.md) — universal styling (`BoxDecoration`, `DecorateNode`, `DecoratedBox`)
-  - [`skills/eayui/references/components.md`](skills/eayui/references/components.md) — full <!-- gen:components -->176<!-- /gen:components -->-component catalog & blocks
+  - [`skills/eayui/references/components.md`](skills/eayui/references/components.md) — full <!-- gen:components -->184<!-- /gen:components -->-component catalog & blocks
   - [`skills/eayui/references/contributing.md`](skills/eayui/references/contributing.md) — workspace architecture & guardrails
 - **Architecture & Project Docs:** `docs/ARCHITECTURE.md`, `docs/GPU_PIPELINE.md`, `docs/DESIGN_SYSTEM.md`, `docs/COMPONENTS.md`, `docs/MACRO_DSL_PLAN.md`, `docs/ROADMAP.md`, `docs/FOUNDATION_PLAN.md` (planned engine work: IME, async, windows, fonts, accessibility, state model), `CHANGELOG.md`, `CONTRIBUTING.md`.

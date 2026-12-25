@@ -1,5 +1,5 @@
-//! Knobs and switches modelled like the real thing: they have a height and a lit side, turn or
-//! tip under the pointer, and click into place.
+//! Knobs, faders, keys, meters and other things modelled like the real ones: they have a height
+//! and a lit side, move under the pointer, and click into place.
 //!
 //! ```ignore
 //! ui!(arena, theme =>
@@ -10,13 +10,31 @@
 //! )
 //! ```
 
+mod bank_card;
+mod block;
+mod cassette;
+mod fader;
+mod flip_board;
+mod keycap;
 mod knob;
 mod knob_draw;
 mod switch;
 mod switch_draw;
+mod vinyl;
+mod vinyl_draw;
+mod vu_meter;
 
+pub use bank_card::{BankCard, BankCardStyle, ResolvedBankCardStyle, resolve_bank_card_style};
+pub use cassette::{
+    CassetteKind, CassetteStyle, CassetteTape, ResolvedCassetteStyle, resolve_cassette_style,
+};
+pub use fader::HardwareFader;
+pub use flip_board::{FlipBoard, FlipBoardStyle, ResolvedFlipBoardStyle, resolve_flip_board_style};
+pub use keycap::Keycap;
 pub use knob::{HardwareKnob, KnobKind, KnobScale};
 pub use switch::{HardwareSwitch, SwitchKind};
+pub use vinyl::{ResolvedVinylStyle, VinylKind, VinylRecord, VinylStyle, resolve_vinyl_style};
+pub use vu_meter::{VuKind, VuMeter};
 
 use crate::device_mockup::{DeviceFinish, DeviceTilt, rgb};
 use eayui_core::{
@@ -28,6 +46,14 @@ const WHITE: Rgba = rgb(255, 255, 255);
 const BLACK: Rgba = rgb(0, 0, 0);
 /// Direction the light comes from, as a unit vector on the screen.
 const LIGHT: (f32, f32) = (-0.5, -0.866);
+
+/// Black plastic.
+const INK: Material = Material {
+    light: rgb(74, 76, 82),
+    mid: rgb(38, 39, 43),
+    dark: rgb(21, 22, 25),
+    deep: rgb(9, 9, 11),
+};
 
 /// The colours of one material from its lit to its dark side.
 #[derive(Clone, Copy)]
@@ -188,7 +214,8 @@ impl Wall {
     }
 }
 
-/// Colour overrides for [`HardwareKnob`] and [`HardwareSwitch`].
+/// Colour overrides for [`HardwareKnob`], [`HardwareSwitch`], [`HardwareFader`], [`Keycap`] and
+/// [`VuMeter`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct HardwareStyle {
     /// Paints the part you hold instead of leaving it plastic or metal.
@@ -201,7 +228,7 @@ pub struct HardwareStyle {
     pub text: Option<Rgba>,
 }
 
-/// Resolved colours for [`HardwareKnob`] and [`HardwareSwitch`].
+/// Colours made from a [`HardwareStyle`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ResolvedHardwareStyle {
     /// Colour of plastic parts.
@@ -216,7 +243,7 @@ pub struct ResolvedHardwareStyle {
     pub text: Rgba,
 }
 
-/// Resolves the colours of a [`HardwareKnob`] or [`HardwareSwitch`] from `theme` and `overrides`.
+/// Resolves a [`HardwareStyle`] from `theme` and `overrides`.
 #[must_use]
 pub fn resolve_hardware_style(theme: &EayTheme, overrides: HardwareStyle) -> ResolvedHardwareStyle {
     let accent = theme.colors.accent;

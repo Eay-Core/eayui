@@ -107,6 +107,7 @@ impl<A: EayApp> EayWindowRunner<A> {
         let Some(action) = win.arena.keyboard_focus_action else {
             return false;
         };
+        let action = win.arena.adjusted_by(action);
         let Some(spec) = win.arena.adjust_spec(action) else {
             return false;
         };
@@ -196,9 +197,10 @@ impl<A: EayApp> EayWindowRunner<A> {
                 true
             }
             AccessRequest::Step(up) => {
-                if let Some(spec) = win.arena.adjust_spec(action) {
+                let moved = win.arena.adjusted_by(action);
+                if let Some(spec) = win.arena.adjust_spec(moved) {
                     let delta = if *up { spec.step } else { -spec.step };
-                    self.apply_adjust(win, action, (spec.ratio + delta).clamp(0.0, 1.0));
+                    self.apply_adjust(win, moved, (spec.ratio + delta).clamp(0.0, 1.0));
                     return true;
                 }
                 if let Some((dec, inc)) = win.arena.spin_actions(action) {

@@ -1,6 +1,6 @@
 # `eayui` — Product Roadmap
 
-Current release: **`v<!-- gen:version -->0.25.0<!-- /gen:version -->`**. Phases 1–4 are shipped. Phases 5–9 are planned; each item is specified in [`FOUNDATION_PLAN.md`](FOUNDATION_PLAN.md).
+Current release: **`v<!-- gen:version -->0.26.0<!-- /gen:version -->`**. Phases 1–4 are shipped. Phases 5–9 are planned; each item is specified in [`FOUNDATION_PLAN.md`](FOUNDATION_PLAN.md).
 
 ## Where the Framework Stands
 
@@ -9,7 +9,7 @@ Current release: **`v<!-- gen:version -->0.25.0<!-- /gen:version -->`**. Phases 
 | GPU renderer (SDF shapes, text, images, backdrop blur, liquid glass) | Shipped |
 | Flexbox layout, scroll physics, springs, FLIP layout animation | Shipped |
 | Desktop and web runners | Shipped |
-| <!-- gen:components -->176<!-- /gen:components --> documented components, <!-- gen:icons -->1,064<!-- /gen:icons --> icons, `ui!` macro, theming | Shipped |
+| <!-- gen:components -->184<!-- /gen:components --> documented components, <!-- gen:icons -->1,064<!-- /gen:icons --> icons, `ui!` macro, theming | Shipped |
 | Keyboard focus (Tab cycle, focus traps, roving groups) | Shipped |
 | Touch input | Pointer and scroll only |
 | Clipboard | Text, images and files; no files on the web, text only on iOS and Android |
@@ -55,7 +55,7 @@ Current release: **`v<!-- gen:version -->0.25.0<!-- /gen:version -->`**. Phases 
 - `eayui-icons`: <!-- gen:icons -->1,064<!-- /gen:icons --> rounded-line SDF icons across <!-- gen:icon_categories -->47<!-- /gen:icon_categories --> categories.
 - Liquid glass, image pipeline, sixth SDF mode (rounded stroke).
 - Arena-owned auto-state, drag and drop (`Draggable`, `DragTarget`, `on_drop`), responsive `Breakpoint` API, motion system (tweens, `Presence`, `AnimatedSwitcher`, keyframes).
-- Catalog grown to the documented components listed in [`COMPONENTS.md`](COMPONENTS.md), the `viz` chart gallery, and blocks across 61 categories.
+- Catalog grown to the documented components listed in [`COMPONENTS.md`](COMPONENTS.md), the `viz` chart gallery, and blocks across 69 categories.
 - Six runnable examples and the `cargo xtask` check pipeline.
 
 ---

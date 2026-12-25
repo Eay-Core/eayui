@@ -7,9 +7,11 @@ use super::{ActionId, DragSession, Rect, UiArena};
 use std::f32::consts::{PI, TAU};
 
 /// Pointer travel in logical pixels from one end to the other with [`TurnSpec::slide`].
-const SLIDE_TRAVEL: f32 = 190.0;
+const SLIDE_TRAVEL: (f32, f32) = (190.0, 190.0);
 /// How far past an end the pointer is followed, in radians.
 const PAST_END: f32 = 1.0;
+/// Pointer travel in logical pixels up to which a drag is still a tap.
+const TAP_SLOP: f32 = 4.0;
 
 /// How one control turns. See [`UiArena::bind_turn`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -52,14 +54,23 @@ impl TurnSpec {
     }
 
     /// `raw` after the pointer went from `last` to `pos` on a control within `bounds`.
-    fn turned(&self, raw: f32, bounds: Rect, last: (f32, f32), pos: (f32, f32)) -> f32 {
+    /// Sliding, `travel` pixels lead from end to end; `0.0` leaves a direction out.
+    fn turned(
+        &self,
+        raw: f32,
+        bounds: Rect,
+        travel: (f32, f32),
+        last: (f32, f32),
+        pos: (f32, f32),
+    ) -> f32 {
         let sweep = if self.endless {
             TAU
         } else {
             self.sweep.max(0.01)
         };
         let by = if self.slide {
-            ((pos.0 - last.0) - (pos.1 - last.1)) / SLIDE_TRAVEL
+            let part = |by: f32, all: f32| if all > 0.0 { by / all } else { 0.0 };
+            part(pos.0 - last.0, travel.0) - part(pos.1 - last.1, travel.1)
         } else {
             let (cx, cy) = (
                 bounds.x + bounds.width * 0.5,
@@ -89,7 +100,19 @@ impl UiArena {
     /// Returns the position without steps while it is held: past `0.0..=1.0` when pulled
     /// against an end or turned round fully.
     pub fn bind_turn(&mut self, action: ActionId, spec: TurnSpec) -> Option<f32> {
-        self.turns.insert(action, spec);
+        self.bind_track(action, spec, SLIDE_TRAVEL)
+    }
+
+    /// [`Self::bind_turn`] for a control that slides ([`TurnSpec::slide`]) along a track:
+    /// `travel` is how many logical pixels to the right and up lead from one end to the other.
+    /// `0.0` leaves a direction out, so `(0.0, 180.0)` is a fader 180 pixels long.
+    pub fn bind_track(
+        &mut self,
+        action: ActionId,
+        spec: TurnSpec,
+        travel: (f32, f32),
+    ) -> Option<f32> {
+        self.turns.insert(action, (spec, travel));
         let held = self.drag.is_some_and(|d| d.source == action);
         let turning = self.turning.filter(|t| held && t.action == action);
         turning.map(|t| t.raw)
@@ -110,7 +133,8 @@ impl UiArena {
             target: None,
             target_bounds: None,
         });
-        self.turning = self.turns.get(&action).map(|spec| Turning {
+        self.drag_still = true;
+        self.turning = self.turns.get(&action).map(|(spec, _)| Turning {
             action,
             last: pos,
             raw: spec.ratio,
@@ -126,14 +150,35 @@ impl UiArena {
         pos: (f32, f32),
     ) -> (f32, f32) {
         self.update_drag(pos.0, pos.1);
+        if let Some(d) = self.drag {
+            self.drag_still &= (pos.0 - d.start.0).hypot(pos.1 - d.start.1) <= TAP_SLOP;
+        }
         self.drag_ratio(action, bounds, pos)
+    }
+
+    /// The click of the node that was dragged by `action`, if the drag never went anywhere:
+    /// a node with both [`crate::DivBuilder::on_drag`] and [`crate::DivBuilder::on_click`]
+    /// can be dragged and tapped.
+    pub(crate) fn drag_tap(&self, action: ActionId) -> Option<ActionId> {
+        if !self.drag_still {
+            return None;
+        }
+        let node = self.nodes.iter().find(|n| n.on_drag == Some(action))?;
+        node.on_click
+    }
+
+    /// The action that arrow keys move while `action` has the focus: a node that can be both
+    /// clicked and dragged is focused by its click.
+    pub(crate) fn adjusted_by(&self, action: ActionId) -> ActionId {
+        let mut nodes = self.nodes.iter().filter(|n| n.on_click == Some(action));
+        nodes.find_map(|n| n.on_drag).unwrap_or(action)
     }
 
     fn drag_ratio(&mut self, action: ActionId, bounds: Rect, pos: (f32, f32)) -> (f32, f32) {
         if let Some(turning) = self.turning.as_mut().filter(|t| t.action == action)
-            && let Some(spec) = self.turns.get(&action)
+            && let Some(&(spec, travel)) = self.turns.get(&action)
         {
-            turning.raw = spec.turned(turning.raw, bounds, turning.last, pos);
+            turning.raw = spec.turned(turning.raw, bounds, travel, turning.last, pos);
             turning.last = pos;
             return (spec.settled(turning.raw), 0.5);
         }
@@ -208,6 +253,33 @@ mod tests {
             slide: true,
             ..KNOB
         };
-        assert!(slide.turned(0.5, BOX, (0.0, 0.0), (0.0, -19.0)) > 0.59);
+        let up = |travel| slide.turned(0.5, BOX, travel, (0.0, 0.0), (50.0, -20.0));
+        assert!((up((200.0, 200.0)) - 0.85).abs() < 1e-3);
+        assert!(
+            (up((0.0, 200.0)) - 0.6).abs() < 1e-3,
+            "a fader goes up only"
+        );
+    }
+
+    #[test]
+    fn a_node_with_both_is_tapped_and_still_moves_with_the_arrows() {
+        let mut arena = UiArena::default();
+        let id = crate::Action::from_id;
+        crate::div()
+            .on_click(id(7))
+            .on_drag(id(8))
+            .build(&mut arena);
+        assert_eq!((arena.adjusted_by(7), arena.adjusted_by(9)), (8, 9));
+        let at = Rect {
+            width: 100.0,
+            height: 100.0,
+            ..Default::default()
+        };
+        arena.begin_drag(8, at, (10.0, 10.0));
+        arena.follow_drag(8, at, (12.0, 11.0));
+        assert_eq!(arena.drag_tap(8), Some(7));
+        arena.follow_drag(8, at, (60.0, 10.0));
+        arena.follow_drag(8, at, (10.0, 10.0));
+        assert_eq!(arena.drag_tap(8), None, "back again is no tap");
     }
 }
