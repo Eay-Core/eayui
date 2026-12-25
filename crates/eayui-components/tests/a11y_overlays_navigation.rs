@@ -58,7 +58,7 @@ fn toast_is_announced_as_a_live_alert() {
 
     let toast = Toast::new("Saved", "Changes stored").build(&mut arena, &theme);
     let info = find_accessible(&arena, toast, AccessRole::Status).expect("toast status");
-    assert_eq!(info.label, "Saved");
+    assert_eq!(info.label, "Saved. Changes stored");
     assert!(info.live);
 }
 

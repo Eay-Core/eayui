@@ -55,7 +55,7 @@ impl CodeEditor<'_> {
                     self.filename.as_deref().unwrap_or("Code editor"),
                 )
                 .value(source)
-                .disabled(self.read_only),
+                .read_only(self.read_only),
             )
             .child(body);
         if let Some(sid) = self.scroll_id {
@@ -231,7 +231,7 @@ impl CodeEditor<'_> {
                     eayui_core::AccessRole::MultilineTextInput,
                     self.filename.as_deref().unwrap_or("Code editor"),
                 )
-                .disabled(self.read_only),
+                .read_only(self.read_only),
             );
         }
         canvas.build(arena)

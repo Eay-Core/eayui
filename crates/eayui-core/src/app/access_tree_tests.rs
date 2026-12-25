@@ -380,3 +380,62 @@ fn control_under_a_higher_layer_has_no_bounds() {
     assert_eq!(at(2), None, "the menu item is on top");
     assert_eq!(at(3), Some(Rect::new(0.0, 60.0, 100.0, 120.0)));
 }
+
+fn published(info: Accessible) -> Node {
+    let mut arena = UiArena::default();
+    let node = div()
+        .on_click(Action::from_id(5))
+        .accessible(info)
+        .build(&mut arena);
+    arena.root_node = Some(node);
+    let update = build_tree(&arena, "Account");
+    let mut nodes = update.nodes.into_iter();
+    nodes.find(|(id, _)| *id == NodeId(5)).expect("published").1
+}
+
+#[test]
+fn a_closed_control_can_be_expanded_and_an_open_one_collapsed() {
+    let combo = |open| Accessible::new(AccessRole::ComboBox, "Region").expanded(open);
+    let closed = published(combo(false));
+    assert!(closed.supports_action(AkAction::Expand));
+    assert!(!closed.supports_action(AkAction::Collapse));
+    let open = published(combo(true));
+    assert!(open.supports_action(AkAction::Collapse));
+    assert!(!open.supports_action(AkAction::Expand));
+    let disabled = published(combo(false).disabled(true));
+    assert!(!disabled.supports_action(AkAction::Expand));
+}
+
+#[test]
+fn expand_clicks_only_when_it_changes_something() {
+    use crate::app::access_tree_edit::expand_clicks;
+    let mut arena = UiArena::default();
+    let node = div()
+        .on_click(Action::from_id(5))
+        .accessible(Accessible::new(AccessRole::ComboBox, "Region").expanded(false))
+        .build(&mut arena);
+    arena.root_node = Some(node);
+    assert!(expand_clicks(&arena, 5, true));
+    // A late or repeated request must not toggle the menu back.
+    assert!(!expand_clicks(&arena, 5, false));
+    assert!(!expand_clicks(&arena, 6, true));
+}
+
+#[test]
+fn a_password_field_is_published_as_one() {
+    let field = Accessible::new(AccessRole::TextInput, "Password").password(true);
+    assert_eq!(published(field).role(), Role::PasswordInput);
+}
+
+#[test]
+fn a_read_only_field_can_be_read_but_not_changed() {
+    let field = published(
+        Accessible::new(AccessRole::TextInput, "Organization ID")
+            .value("org_1")
+            .read_only(true),
+    );
+    assert!(field.is_read_only());
+    assert!(!field.is_disabled());
+    assert_eq!(field.value(), Some("org_1"));
+    assert!(!field.supports_action(AkAction::SetValue));
+}

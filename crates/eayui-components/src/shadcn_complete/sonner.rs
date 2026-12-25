@@ -177,7 +177,8 @@ impl<'a> Sonner<'a> {
                     )
                     .build(arena);
 
-                let alert_label = item.title.to_string();
+                let description = item.description.as_deref().unwrap_or_default();
+                let alert_label = crate::overlays::spoken_message(&item.title, description);
                 let mut text_col = vec![text_semibold(
                     arena,
                     item.title,

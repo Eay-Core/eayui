@@ -281,6 +281,7 @@ impl<'a> PasswordInput<'a> {
         }
         let a11y =
             eayui_core::Accessible::new(eayui_core::AccessRole::TextInput, self.label.as_ref())
+                .password(!self.revealed)
                 .disabled(self.field.disabled);
         let field = self.field.clone();
         let root = self.build_inner(arena, theme);
@@ -368,6 +369,7 @@ impl<'a> PasswordInput<'a> {
         if let Some(act) = self.on_focus {
             field = field.on_click(Action::from_id(act)).accessible(
                 Accessible::new(AccessRole::TextInput, self.label.as_ref())
+                    .password(!self.revealed)
                     .disabled(self.field.disabled)
                     .invalid(self.field.invalid),
             );

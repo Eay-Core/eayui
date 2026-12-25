@@ -31,7 +31,7 @@ pub(super) enum Op {
 fn aria_role(role: Role) -> Option<&'static str> {
     Some(match role {
         Role::Button => "button",
-        Role::TextInput | Role::MultilineTextInput => "textbox",
+        Role::TextInput | Role::PasswordInput | Role::MultilineTextInput => "textbox",
         Role::CheckBox => "checkbox",
         Role::Switch => "switch",
         Role::RadioButton => "radio",
@@ -107,6 +107,7 @@ pub(super) fn element(node: &Node) -> Element {
     );
     set("aria-description", node.description().map(Into::into));
     set("aria-disabled", flag(node.is_disabled()));
+    set("aria-readonly", flag(node.is_read_only()));
     set("aria-expanded", node.is_expanded().map(|v| v.to_string()));
     let on = node.toggled().map(|t| t == Toggled::True);
     match role {
@@ -287,6 +288,17 @@ mod tests {
                 ("role", "button")
             ]
         );
+        let password = one(Accessible::new(AccessRole::TextInput, "Password").password(true));
+        assert_eq!(
+            attrs(&password),
+            [
+                ("aria-label", "Password"),
+                ("role", "textbox"),
+                ("tabindex", "-1")
+            ]
+        );
+        let fixed = one(Accessible::new(AccessRole::TextInput, "Id").read_only(true));
+        assert!(attrs(&fixed).contains(&("aria-readonly", "true")));
         let field = one(Accessible::new(AccessRole::MultilineTextInput, "Bio")
             .value("hi")
             .invalid(true));

@@ -458,13 +458,17 @@ impl<'a> TextInput<'a> {
             field_builder = field_builder.scroll_x(k ^ 0x7E47_1A9B_0000_0000);
         }
         let field = field_builder.build(arena);
-        arena.set_accessible(
-            field,
+        let mut access =
             eayui_core::Accessible::new(eayui_core::AccessRole::TextInput, access_label)
                 .maybe_value(access_value)
-                .disabled(locked)
-                .invalid(self.invalid),
-        );
+                .disabled(self.state.disabled)
+                .read_only(self.read_only)
+                .password(self.password)
+                .invalid(self.invalid);
+        if let Some(hint) = &self.hint {
+            access = access.description(hint.as_ref());
+        }
+        arena.set_accessible(field, access);
         if let Some(k) = scroll_key {
             arena.bind_auto_field_scroll(k, field);
         }

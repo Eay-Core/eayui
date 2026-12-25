@@ -10,7 +10,8 @@ use eayui_components::numeric_inputs::{Slider, Stepper, TextArea};
 use eayui_components::shadcn_complete::Toggle;
 use eayui_components::switch::Switch;
 use eayui_components::text_input::TextInput;
-use eayui_components::workspace_primitives::Rating;
+use eayui_components::workspace_primitives::{CodeEditor, Rating};
+use eayui_components::{AlertBanner, Toast};
 use eayui_core::{AccessRole, Accessible, Action, EayTheme, NodeId, UiArena};
 
 fn find_accessible(arena: &UiArena, root: NodeId, role: AccessRole) -> Option<&Accessible> {
@@ -72,6 +73,59 @@ fn text_input_and_text_area_expose_label_value_and_invalid_state() {
     let info = find_accessible(&arena, area, AccessRole::MultilineTextInput).expect("text area");
     assert_eq!(info.label, "Description");
     assert_eq!(info.value.as_deref(), Some("Notes here"));
+}
+
+#[test]
+fn text_input_exposes_password_read_only_and_hint() {
+    let mut arena = UiArena::default();
+    let theme = EayTheme::dark();
+
+    let password = TextInput::new("secret")
+        .label("Password")
+        .password(true)
+        .build(&mut arena, &theme);
+    let info = find_accessible(&arena, password, AccessRole::TextInput).expect("password");
+    assert!(info.password);
+    assert_eq!(info.value, None);
+
+    let fixed = TextInput::new("org_1")
+        .label("Organization ID")
+        .hint("Read-only field")
+        .read_only(true)
+        .build(&mut arena, &theme);
+    let info = find_accessible(&arena, fixed, AccessRole::TextInput).expect("read-only field");
+    assert!(info.read_only && !info.disabled);
+    assert_eq!(info.value.as_deref(), Some("org_1"));
+    assert_eq!(info.description.as_deref(), Some("Read-only field"));
+}
+
+#[test]
+fn a_read_only_code_editor_is_not_unavailable() {
+    let mut arena = UiArena::default();
+    let theme = EayTheme::dark();
+    let editor = CodeEditor::new("fn main() {}")
+        .read_only(true)
+        .build(&mut arena, &theme);
+    let info = find_accessible(&arena, editor, AccessRole::MultilineTextInput).expect("editor");
+    assert!(info.read_only && !info.disabled);
+}
+
+#[test]
+fn messages_are_announced_with_their_text() {
+    let mut arena = UiArena::default();
+    let theme = EayTheme::dark();
+    let mut label = |title: &'static str, text: &'static str| {
+        let banner = AlertBanner::new(title, text).build(&mut arena, &theme);
+        let toast = Toast::new(title, text).build(&mut arena, &theme);
+        let banner = find_accessible(&arena, banner, AccessRole::Alert).expect("banner");
+        let toast = find_accessible(&arena, toast, AccessRole::Status).expect("toast");
+        assert_eq!(banner.label, toast.label);
+        toast.label.clone()
+    };
+    assert_eq!(label("Saved", "All changes."), "Saved. All changes.");
+    assert_eq!(label("Saved!", "All changes."), "Saved! All changes.");
+    assert_eq!(label("", "All changes."), "All changes.");
+    assert_eq!(label("Saved", ""), "Saved");
 }
 
 #[test]
