@@ -15,14 +15,14 @@ Built on `winit`, `wgpu`, `taffy`, `cosmic-text`, and `bytemuck` with zero webvi
 
 ```toml
 [dependencies]
-eayui = "<!-- gen:version_pin -->0.26<!-- /gen:version_pin -->"
+eayui = "<!-- gen:version_pin -->0.27<!-- /gen:version_pin -->"
 ```
 
 ```rust
 use eayui::prelude::*;
 ```
 
-> **Status:** `v<!-- gen:version -->0.26.0<!-- /gen:version -->`, pre-1.0. The renderer, layout, component catalog, IME input, async tasks, multiple windows, custom fonts, and the accessibility tree are in place. iOS and Android run in the simulator and emulator but are new and not tested on a device yet, and screen readers still need a manual test pass; see the [Roadmap](docs/ROADMAP.md) before building a production app.
+> **Status:** `v<!-- gen:version -->0.27.0<!-- /gen:version -->`, pre-1.0. The renderer, layout, component catalog, IME input, async tasks, multiple windows, custom fonts, and the accessibility tree are in place. iOS and Android run in the simulator and emulator but are new and not tested on a device yet, and screen readers still need a manual test pass; see the [Roadmap](docs/ROADMAP.md) before building a production app.
 
 ---
 
@@ -138,9 +138,30 @@ Press `F12` or `Cmd/Ctrl+Shift+I` in the running app, on desktop or web. A badge
 
 Widgets built with `ui!` are named automatically. To try it: `cargo run -p eayui-showcase --features devtools`. In builder code, use `div().debug_label("Sidebar")`. To read the data yourself, use `arena.inspect_snapshot()`.
 
+### Continuing Where the User Left Off
+
+Give the state a name, and the app finds itself as it was at the next start:
+
+```rust
+fn state_id(&self) -> Option<&str> { Some("com.acme.notes") }
+fn save_state(&self) -> Option<String> { Some(self.page.clone()) }
+fn restore_state(&mut self, state: &str) { self.page = state.into(); }
+```
+
+The main window comes back with its size and position. Typed text, toggles, pane sizes and scroll offsets come back in the scopes that ask for it:
+
+```rust
+arena.scope("new message", |arena| {
+    arena.keep_state();
+    // Build the form.
+});
+```
+
+It is saved when the app ends or goes to the background, so a crash loses what came since. Password fields are never saved, and a broken file never stops the app from starting.
+
 ### Keeping State While You Edit
 
-Return your state as text and read it back, and it survives restarts during development:
+The same two methods also carry your state through restarts during development, without a name:
 
 ```rust
 fn save_state(&self) -> Option<String> { Some(self.count.to_string()) }
@@ -151,7 +172,7 @@ fn restore_state(&mut self, state: &str) { self.count = state.parse().unwrap_or(
 - **In your own project:** build with the `dev-state` feature and set `EAYUI_STATE_FILE` to a file path. Any tool that rebuilds and restarts will do, for example `cargo watch -x "run --features eayui/dev-state"`.
 - **On the web:** with `dev-state`, reloading the page keeps the state for that tab.
 
-Scroll positions, focus and text in uncontrolled fields are not kept. Leave the feature out of release builds.
+Only what `save_state` returns is kept this way. Leave the feature out of release builds.
 
 ### Testing an App
 
@@ -175,7 +196,9 @@ h.app_mut().on_start(handle);
 h.set_clipboard(Some(ClipboardContent { data: ClipboardData::Text("hi".into()), secret: false }));
 ```
 
-`TestHarness` runs real Flexbox layout, hit-testing, press/release matching, touch gestures, keyboard shortcuts, and multi-window dirty tracking (`open_window` / `window_dirty`).
+`h.advance(60.0)` also delivers the messages of `AppHandle::dispatch_after` and `dispatch_every`, without waiting a minute. Work started with `AppHandle::run` or `run_async` is done by `h.deliver_messages()`, so a test can look at the loading state first. Messages of `UiArena::on_appear` and `on_disappear` arrive with the frame, except those of the first one: they wait for `h.deliver_messages()`, so that `on_start` can come before.
+
+`TestHarness` runs real Flexbox layout, hit-testing, press/release matching, touch gestures, keyboard shortcuts, multi-window dirty tracking (`open_window` / `window_dirty`), closing (`request_close` / `exited`), other window events (`change_window`), going to the background (`set_phase`), and the next start (`saved_state` / `restored`).
 
 ---
 

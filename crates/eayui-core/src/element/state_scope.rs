@@ -13,7 +13,8 @@
 //! and motion maps (springs, tweens, values, stagger starts), and from measured
 //! heights and scroll anchors, so apps that create many short-lived keys stop paying
 //! for them. Persisted floats (`auto_f32`) and scroll offsets are not swept: tooltips,
-//! pickers and scroll positions keep their bookkeeping for as long as the app runs.
+//! pickers and scroll positions keep their bookkeeping for as long as the app runs, unless
+//! their scope calls [`UiArena::forget_on_disappear`].
 
 use super::UiArena;
 use std::collections::hash_map::DefaultHasher;
@@ -36,6 +37,10 @@ pub(crate) struct ScopedState {
     pub(crate) touched: std::collections::HashMap<u64, f32>,
     /// Clock time of the last idle sweep.
     pub(crate) swept_at: f32,
+    /// Which parts of the view are there.
+    pub(crate) life: super::scope_life::ScopeLife,
+    /// What outlives the app.
+    pub(crate) kept: super::kept_state::KeptState,
 }
 
 /// Combines a parent scope hash with a child key hash.
@@ -64,7 +69,10 @@ impl UiArena {
         key.hash(&mut hasher);
         let parent = self.scoped.path;
         self.scoped.path = mix(parent, hasher.finish());
+        let (forgetful, kept) = (self.scoped.life.forgetful, self.scoped.kept.on);
         let out = build(self);
+        self.scoped.life.forgetful = forgetful;
+        self.scoped.kept.on = kept;
         self.scoped.path = parent;
         out
     }
@@ -86,6 +94,7 @@ impl UiArena {
     pub(crate) fn touch_state(&mut self, key: u64) {
         let now = self.elapsed_secs;
         self.scoped.touched.insert(key, now);
+        self.own_state(key);
     }
 
     /// Whether `key` was used in the newest frame.
@@ -105,15 +114,18 @@ impl UiArena {
         let cutoff = now - WIDGET_STATE_IDLE_SECS;
         let mut touched = std::mem::take(&mut self.scoped.touched);
         touched.retain(|_, &mut at| at >= cutoff);
-        let live = |key: &u64| touched.contains_key(key);
         // A focused text field keeps its text even if this frame did not build it.
         let focused = self.auto_field_focus;
+        self.retain_state(|key| touched.contains_key(key) || focused == Some(*key));
+        self.scoped.touched = touched;
+    }
 
+    /// Drops uncontrolled and motion state whose key is not `live`.
+    pub(crate) fn retain_state(&mut self, live: impl Fn(&u64) -> bool) {
         self.auto_bools.retain(|k, _| live(k));
         self.auto_ints.retain(|k, _| live(k));
         self.auto_ratios.retain(|k, _| live(k));
-        self.auto_fields
-            .retain(|k, _| live(k) || focused == Some(*k));
+        self.auto_fields.retain(|k, _| live(k));
         self.animated_values.retain(|k, _| live(k));
         self.spring_values.retain(|k, _| live(k));
         self.spring_configs.retain(|k, _| live(k));
@@ -122,7 +134,6 @@ impl UiArena {
         self.measured_heights.retain(|k, _| live(k));
         self.pointer.last_sizes.retain(|k, _| live(k));
         self.anchor_positions.retain(|k, _| live(k));
-        self.scoped.touched = touched;
     }
 }
 

@@ -244,6 +244,16 @@ impl TextEngine {
         }
     }
 
+    /// Frees everything that can be computed again.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn drop_caches(&mut self) {
+        self.measure_cache = HashMap::new();
+        self.shape_cache = HashMap::new();
+        self.caret_line_cache = HashMap::new();
+        self.caret_text_cache = HashMap::new();
+        self.swash_cache = SwashCache::new();
+    }
+
     /// Changes whenever measurements of existing text may differ, so retained layout trees
     /// know to re-measure every text leaf.
     pub(crate) fn layout_epoch(&self) -> u64 {

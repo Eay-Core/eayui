@@ -30,7 +30,7 @@ fn find_accessible(arena: &UiArena, root: NodeId, role: AccessRole) -> Option<&A
 }
 
 fn tick(manager: &mut ToastManager, arena: &mut UiArena, at: f32) -> bool {
-    arena.elapsed_secs = at;
+    arena.now = std::time::Duration::from_secs_f32(at);
     manager.advance(arena, Msg::Dismiss)
 }
 
@@ -101,8 +101,19 @@ fn toast_expires_after_its_duration_and_keeps_exit_frames_running() {
 
     let running = tick(&mut manager, &mut arena, 2.5);
     assert_eq!(manager.len(), 0, "expired after 2 s");
-    assert!(running, "exit animation keeps frames going");
-    assert!(arena.wants_continuous_frame);
+    assert!(running, "the exit still has to end");
+}
+
+#[test]
+fn time_nobody_saw_the_toast_does_not_count() {
+    let mut manager = ToastManager::default();
+    let mut arena = UiArena::default();
+    manager.push(ToastSpec::new("Saved").duration(2.0));
+    tick(&mut manager, &mut arena, 0.0);
+    tick(&mut manager, &mut arena, 60.0);
+    assert_eq!(manager.len(), 1, "the window was minimised for a minute");
+    tick(&mut manager, &mut arena, 62.0);
+    assert_eq!(manager.len(), 0);
 }
 
 #[test]
@@ -186,8 +197,8 @@ fn clear_and_empty_views() {
     let node = manager.view(&mut arena, &theme, Msg::Dismiss);
     assert!(node.is_some(), "a non-empty manager renders a layer");
     assert!(
-        arena.wants_continuous_frame,
-        "a live toast requests continuous frames"
+        !arena.wants_continuous_frame,
+        "a toast that only waits lets the app sleep"
     );
 
     manager.clear();

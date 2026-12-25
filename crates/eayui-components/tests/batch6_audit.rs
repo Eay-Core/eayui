@@ -7,6 +7,7 @@ use eayui_components::{
 use eayui_core::layout::compute_layout;
 use eayui_core::text::TextEngine;
 use eayui_core::{Action, Align, EayTheme, NodeId, ScrollId, UiArena, div};
+use std::time::Duration;
 
 fn find_scroll_x_node(arena: &UiArena, root: NodeId) -> Option<NodeId> {
     let mut stack = vec![root];
@@ -186,7 +187,7 @@ fn issue_209_tooltip_delay_skip_delay_focus_escape_tab_order_and_wrap() {
 
     // 1. Hover before delay_duration stays closed; after delay_duration opens.
     let act1 = Action::from_id(5001);
-    arena.elapsed_secs = 1.0;
+    arena.now = Duration::from_secs_f32(1.0);
     arena.hovered_action = Some(act1.id());
     let trig1 = Button::new("A").on_click(act1).build(&mut arena, &theme);
     let tip1 = Tooltip::new("Save", trig1)
@@ -198,7 +199,7 @@ fn issue_209_tooltip_delay_skip_delay_focus_escape_tab_order_and_wrap() {
 
     // Advance past 180ms delay -> opens.
     arena.clear();
-    arena.elapsed_secs = 1.25;
+    arena.now = Duration::from_secs_f32(1.25);
     arena.hovered_action = Some(act1.id());
     let trig1 = Button::new("A").on_click(act1).build(&mut arena, &theme);
     let _ = Tooltip::new("Save", trig1)
@@ -208,7 +209,7 @@ fn issue_209_tooltip_delay_skip_delay_focus_escape_tab_order_and_wrap() {
         .build(&mut arena, &theme);
     arena.step_animations(0.05);
     arena.clear();
-    arena.elapsed_secs = 1.30;
+    arena.now = Duration::from_secs_f32(1.30);
     arena.hovered_action = Some(act1.id());
     let trig1 = Button::new("A").on_click(act1).build(&mut arena, &theme);
     let tip1 = Tooltip::new("Save", trig1)
@@ -221,7 +222,7 @@ fn issue_209_tooltip_delay_skip_delay_focus_escape_tab_order_and_wrap() {
 
     // 2. Closing tip1 and hovering tip2 within skip_delay_duration (300ms) opens immediately.
     arena.clear();
-    arena.elapsed_secs = 1.35;
+    arena.now = Duration::from_secs_f32(1.35);
     arena.hovered_action = None;
     let trig1 = Button::new("A").on_click(act1).build(&mut arena, &theme);
     let _ = Tooltip::new("Save", trig1)
@@ -232,7 +233,7 @@ fn issue_209_tooltip_delay_skip_delay_focus_escape_tab_order_and_wrap() {
 
     let act2 = Action::from_id(5002);
     arena.clear();
-    arena.elapsed_secs = 1.40;
+    arena.now = Duration::from_secs_f32(1.40);
     arena.hovered_action = Some(act2.id());
     let trig2 = Button::new("B").on_click(act2).build(&mut arena, &theme);
     let tip2 = Tooltip::new("Delete", trig2)
@@ -252,7 +253,7 @@ fn issue_209_tooltip_delay_skip_delay_focus_escape_tab_order_and_wrap() {
 
     // 3. Opens on keyboard focus, Escape dismisses without moving focus, sensor adds no extra Tab stop.
     arena.clear();
-    arena.elapsed_secs = 5.0;
+    arena.now = Duration::from_secs_f32(5.0);
     arena.hovered_action = None;
     arena.set_keyboard_focus_action(Some(act1.id()));
     let trig1 = Button::new("A").on_click(act1).build(&mut arena, &theme);
@@ -270,7 +271,7 @@ fn issue_209_tooltip_delay_skip_delay_focus_escape_tab_order_and_wrap() {
     // Press Escape -> dismisses tooltip while keeping focus on act1.
     arena.dismiss_tooltips();
     arena.clear();
-    arena.elapsed_secs = 5.5;
+    arena.now = Duration::from_secs_f32(5.5);
     arena.set_keyboard_focus_action(Some(act1.id()));
     let trig1 = Button::new("A").on_click(act1).build(&mut arena, &theme);
     let _ = Tooltip::new("Focused tip", trig1)

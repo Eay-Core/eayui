@@ -1,6 +1,7 @@
 use super::*;
 use crate::catalog::COMPONENTS;
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 /// Settings that work but do not show in a tree of nodes built without a window.
 const UNSEEN: &[(&str, &str)] = &[
@@ -65,11 +66,13 @@ fn frame(arena: &mut UiArena, id: ComponentId) -> (String, Vec<Knob>, String) {
 fn film(id: ComponentId, prepare: impl Fn(&mut UiArena)) -> (String, String) {
     let arena = &mut UiArena::default();
     arena.elapsed_secs = 1.0;
+    arena.now = Duration::from_secs(1);
     frame(arena, id);
     prepare(arena);
     let (mut pictures, mut last) = (String::new(), String::new());
     for secs in [1.05, 1.3, 3.0] {
         arena.elapsed_secs = secs;
+        arena.now = Duration::from_secs_f32(secs);
         let (nodes, _, code) = frame(arena, id);
         pictures.push_str(&nodes);
         last = code;

@@ -60,6 +60,7 @@ let t = arena.animate_tween(0xA1, if open { 1.0 } else { 0.0 }, 0.3, Easing::Eas
 let panel = div().w(200.0 + 120.0 * t).bg(c.surface.lerp(c.accent, t)).build(arena);
 
 // Presence: returns None once hidden and settled (closure is skipped).
+// A scope inside gets `on_disappear` then, not when `visible` turns false.
 if let Some(node) = Presence::new(0xA2, self.toast_visible)
     .preset(AnimatePreset::SlideUp)
     .spring(Spring::BOUNCY)
@@ -95,6 +96,10 @@ through the Builder API.
   ordinary step, so motion does not jump when the app wakes up.
 - A custom timed animation that reads `arena.elapsed_secs` directly should set
   `arena.wants_smooth_frame = true` each frame while it is moving to get full-rate redraws.
-- Don't keep animation clocks in app state. `arena.elapsed_secs` is the shared clock.
+- Don't keep animation clocks in app state. `arena.elapsed_secs` is the shared clock. It rests while
+  nothing is drawn: measure real time with `arena.now`.
+- Something that only waits (a clock with seconds, a timeout) calls `arena.redraw_after(delay)` in every
+  view instead of setting `arena.wants_continuous_frame`, so the app sleeps in between. To change app
+  state later, use `AppHandle::dispatch_after` / `dispatch_every`.
 - The ambient effects (`OrbitingCircles`, `PulseRings`, `BorderBeam`, `WordRotate`, `AnimatedIcon`) hold still when `arena.reduced_motion` is set; custom `loop_phase` loops should check it too.
-- `WordRotate` (and anything that sets `arena.wants_continuous_frame`) keeps frames flowing while on screen; keep it to hero areas.
+- Anything that sets `arena.wants_continuous_frame` keeps frames flowing while on screen; keep it to hero areas.

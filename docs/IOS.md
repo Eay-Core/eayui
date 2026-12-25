@@ -52,6 +52,7 @@ The device steps have not been tried on a real iPhone yet (#125).
 - **Safe area.** `arena.safe_area` is the space covered by the notch, the home indicator and the open keyboard. `AppShell` already stays out of it. Without `AppShell`, add it as padding to your root node.
 - **Text fields.** Use built-in fields (`TextInput(.., field_id: ..)`, or fields that keep their own state). Focusing one opens the keyboard. Fields that the app edits itself through `on_text_input` do not open it.
 - **Scrolling.** Put the page in a scroll container (`scroll_y`), so that it can move when the keyboard covers half of the screen. The focused field scrolls into view.
+- **Saving.** The system may end an app in the background without a word. With an `EayApp::state_id`, eayui saves what `save_state` returns and the parts that call `UiArena::keep_state` in time. Save anything else in `EayApp::on_phase_changed` at `AppPhase::Background`, directly and not on another thread.
 - **Navigation.** Below 768 px `AppShell` hides the sidebar. Use `compact_drawer` and `Navbar::on_toggle_sidebar`, as the minimal example does.
 
 ## Known limits

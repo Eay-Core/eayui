@@ -7,6 +7,7 @@ mod file_zones;
 use super::{ActionId, ImageRegistry, NodeId, PointerTracker, Rect, ScrollId, UiNode};
 use crate::motion::{Spring, Tween};
 use std::collections::HashMap;
+use std::time::Duration;
 
 /// Flat per-frame UI node arena, paint order, and persistent state.
 pub struct UiArena {
@@ -42,8 +43,18 @@ pub struct UiArena {
     pub anchor_positions: HashMap<u64, f32>,
     /// Start timestamps (in `elapsed_secs`) for timed entrance/stagger animations.
     pub stagger_starts: HashMap<u64, f32>,
-    /// Elapsed animation clock in seconds (used for shimmer / pulse effects).
+    /// Animation clock in seconds, for motion such as a shimmer or a pulse. It advances only while
+    /// frames are drawn, by an ordinary frame after a pause, so motion never jumps. It follows
+    /// [`Self::motion_time_scale`]. Use [`Self::now`] to measure time.
     pub elapsed_secs: f32,
+    /// Real time since the app started, for example for a countdown or a timeout. It goes on while
+    /// nothing is drawn, and stays the same within a frame. It may stand still while the computer
+    /// sleeps: compare `std::time::SystemTime` for a date or a time of day.
+    ///
+    /// Nothing is drawn only because it advances, see [`Self::redraw_after`].
+    pub now: Duration,
+    /// When the view wants its next frame, see [`Self::redraw_after`].
+    pub(crate) redraw_at: Option<Duration>,
     /// Set by components that request continuous ambient animation (e.g. `Skeleton` shimmer).
     pub wants_continuous_frame: bool,
     /// Set while a timed transition (entrance, keyframes) is mid-flight, so the
@@ -61,6 +72,14 @@ pub struct UiArena {
     pub viewport_width: f32,
     /// Current logical viewport height in pixels (populated each frame before `view`).
     pub viewport_height: f32,
+    /// The window this arena draws, for example to skip the others in [`crate::EayApp::on_frame`].
+    pub window: crate::WindowKey,
+    /// Draws scrollbars as a thin line until the pointer is on them. Set it in
+    /// [`crate::EayApp::on_frame`]; `false` by default.
+    pub thin_scrollbars: bool,
+    /// Whether this window has the keyboard focus, for example to dim a title bar. On the web,
+    /// whether the page has it. `true` without a window.
+    pub window_focused: bool,
     /// Space at each edge covered by a notch, the home indicator or the soft keyboard, in
     /// logical pixels (populated each frame before `view`; zero on desktop and the web).
     /// `AppShell` keeps its content out of it.
@@ -223,11 +242,13 @@ impl UiArena {
         self.auto_field_seen.clear();
         self.age_pending_field_focus();
         self.sweep_idle_state();
+        self.begin_parts();
         self.auto_field_nodes.clear();
         self.auto_field_scrolls.clear();
         self.auto_field_wraps.clear();
         self.wants_continuous_frame = false;
         self.wants_smooth_frame = false;
+        self.redraw_at = None;
         self.retained_anim.clear();
         self.pointer.begin_frame();
         self.press.begin_frame();
@@ -240,6 +261,7 @@ impl UiArena {
     pub fn alloc(&mut self, node: UiNode) -> NodeId {
         let id = self.nodes.len();
         self.nodes.push(node);
+        self.own_node_state(id);
         id
     }
 

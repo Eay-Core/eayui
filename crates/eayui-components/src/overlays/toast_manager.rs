@@ -1,6 +1,7 @@
 use eayui_core::{AccessRole, Accessible, Action, EayTheme, Message, NodeId, UiArena, div};
 
 use super::{Toast, ToastTone};
+use std::time::Duration;
 
 /// Z-index of the toast layer. Sits above modal dialogs (`MODAL_DIALOG_Z_INDEX`).
 pub const TOAST_Z_INDEX: i32 = 320;
@@ -23,8 +24,9 @@ const TOAST_EDGE: f32 = 16.0;
 /// Vertical gap between stacked toasts.
 const TOAST_GAP: f32 = 8.0;
 
-/// Frame-time clamp so a long stall cannot expire every toast at once.
-const MAX_STEP_SECS: f32 = 1.0;
+/// A frame that comes this much later than asked for means that nobody saw the toasts meanwhile,
+/// for example in a minimised window. That time does not count.
+const LATE_SECS: f32 = 1.0;
 
 /// Stable identifier of a toast within one [`ToastManager`].
 pub type ToastId = u64;
@@ -110,10 +112,10 @@ impl ToastSpec {
 struct Entry {
     id: ToastId,
     spec: ToastSpec,
-    /// Seconds left before auto-dismiss, once the toast has become visible.
+    /// Seconds left before auto-dismiss, `None` for a persistent toast.
     remaining: Option<f32>,
-    /// Whether the timer has started (set on the first tick while visible).
-    started: bool,
+    /// Whether the timer runs: the toast is visible and nothing pauses it.
+    running: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -135,7 +137,9 @@ pub struct ToastManager {
     next_id: ToastId,
     entries: Vec<Entry>,
     leaving: Vec<Leaving>,
-    last_clock: Option<f32>,
+    last_clock: Option<Duration>,
+    /// Seconds until the frame asked for last.
+    next_step: f32,
 }
 
 impl Default for ToastManager {
@@ -155,6 +159,7 @@ impl ToastManager {
             entries: Vec::new(),
             leaving: Vec::new(),
             last_clock: None,
+            next_step: 0.0,
         }
     }
 
@@ -178,9 +183,9 @@ impl ToastManager {
         self.next_id += 1;
         self.entries.push(Entry {
             id,
+            remaining: spec.duration,
             spec,
-            remaining: None,
-            started: false,
+            running: false,
         });
         id
     }
@@ -191,9 +196,9 @@ impl ToastManager {
         let Some(entry) = self.entries.iter_mut().find(|e| e.id == id) else {
             return false;
         };
+        entry.remaining = spec.duration;
         entry.spec = spec;
-        entry.remaining = None;
-        entry.started = false;
+        entry.running = false;
         true
     }
 
@@ -250,65 +255,59 @@ impl ToastManager {
         self.entries.len().saturating_sub(self.max_visible)
     }
 
-    /// Advances timers, pauses, and exits from the arena clock. Call once per frame from `on_frame`.
+    /// Advances timers, pauses, and exits with [`UiArena::now`]. Call once per frame from
+    /// `on_frame`.
     ///
     /// Timers pause while the pointer is over a visible toast or while keyboard focus is on its
     /// dismiss control. Returns `true` while timers or exit animations still run; the arena is then
-    /// asked for continuous frames so the clock keeps moving even when the app is idle.
+    /// asked for a frame when the next one ends, so the app can sleep until then.
     pub fn advance<M: Message>(
         &mut self,
         arena: &mut UiArena,
         dismiss: impl Fn(ToastId) -> M,
     ) -> bool {
-        let now = arena.elapsed_secs;
-        let dt = self
-            .last_clock
-            .map_or(0.0, |prev| (now - prev).clamp(0.0, MAX_STEP_SECS));
-        self.last_clock = Some(now);
-        if arena.reduced_motion {
-            self.leaving.clear();
-        }
-
-        let mut expired = Vec::new();
-        for i in 0..self.visible_len() {
-            let id = self.entries[i].id;
-            let entry = &mut self.entries[i];
-            if !entry.started {
-                entry.started = true;
-                entry.remaining = entry.spec.duration;
-            }
-            let Some(remaining) = entry.remaining.as_mut() else {
-                continue;
-            };
-            let focused = arena.keyboard_focus_action == Some(Action::from(dismiss(id)).id());
-            let hovered = arena.pointer_in(track_key(id)).is_some();
-            if focused || hovered {
-                continue;
-            }
-            *remaining -= dt;
-            if *remaining <= 0.0 {
-                expired.push(id);
-            }
+        let passed = arena.now - self.last_clock.unwrap_or(arena.now).min(arena.now);
+        self.last_clock = Some(arena.now);
+        let mut dt = passed.as_secs_f32();
+        if dt > self.next_step + LATE_SECS {
+            dt = 0.0;
         }
         // Age existing exit animations first so a toast dismissed this tick keeps its full exit time.
         for leaving in &mut self.leaving {
             leaving.remaining -= dt;
         }
         self.leaving.retain(|l| l.remaining > 0.0);
+        let mut expired = Vec::new();
+        for entry in self.entries.iter_mut().filter(|e| e.running) {
+            if let Some(remaining) = entry.remaining.as_mut() {
+                *remaining -= dt;
+                if *remaining <= 0.0 {
+                    expired.push(entry.id);
+                }
+            }
+        }
         for id in expired {
             self.dismiss(id);
         }
-
-        let timed = self
-            .entries
-            .iter()
-            .take(self.max_visible)
-            .any(|e| e.remaining.is_some())
-            || !self.leaving.is_empty();
-        if timed {
-            arena.wants_continuous_frame = true;
+        if arena.reduced_motion {
+            self.leaving.clear();
         }
-        timed
+
+        for entry in self.entries.iter_mut().take(self.max_visible) {
+            let id = entry.id;
+            let focused = arena.keyboard_focus_action == Some(Action::from(dismiss(id)).id());
+            entry.running = !focused && arena.pointer_in(track_key(id)).is_none();
+        }
+        let timers = self.entries.iter().filter(|e| e.running);
+        let next = timers
+            .filter_map(|e| e.remaining)
+            .chain(self.leaving.iter().map(|l| l.remaining))
+            .min_by(f32::total_cmp);
+        self.next_step = next.unwrap_or(0.0);
+        if let Some(next) = next {
+            arena.redraw_after(Duration::from_secs_f32(next));
+        }
+        next.is_some()
     }
 
     /// Builds the toast layer, or `None` when nothing is shown.
@@ -324,7 +323,6 @@ impl ToastManager {
         if self.entries.is_empty() && self.leaving.is_empty() {
             return None;
         }
-        arena.wants_continuous_frame = true;
         let reduced = arena.reduced_motion;
 
         let mut items = Vec::with_capacity(self.visible_len() + self.leaving.len());

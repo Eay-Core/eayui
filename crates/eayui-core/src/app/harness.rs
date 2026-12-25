@@ -19,19 +19,21 @@ use crate::element::{AccessRole, NodeId, NodeKind, Rect, UiArena};
 use crate::layout::compute_layout;
 use crate::text::TextEngine;
 use std::sync::Arc;
+use std::time::Duration;
 use winit::keyboard::{ModifiersState, NamedKey};
 
 /// Drives an [`EayApp`] headlessly in plain `cargo test` with real layout,
 /// hit-testing, focus order, touch gestures, shortcuts, and multi-window state.
 pub struct TestHarness<A: EayApp> {
-    app: A,
-    windows: Vec<WindowInput>,
-    text_engine: TextEngine,
-    modifiers: ModifiersState,
-    width: f32,
-    height: f32,
-    next_window_id: u64,
-    host: Arc<TestHost>,
+    pub(super) app: A,
+    pub(super) windows: Vec<WindowInput>,
+    pub(super) text_engine: TextEngine,
+    pub(super) modifiers: ModifiersState,
+    pub(super) width: f32,
+    pub(super) height: f32,
+    pub(super) next_window_id: u64,
+    pub(super) exited: bool,
+    pub(super) host: Arc<TestHost>,
 }
 
 impl<A: EayApp> TestHarness<A> {
@@ -42,13 +44,18 @@ impl<A: EayApp> TestHarness<A> {
 
     /// Creates a harness with a custom logical viewport size and renders the first frame.
     pub fn with_size(app: A, width: f32, height: f32) -> Self {
+        Self::start(app, width, height, "")
+    }
+
+    pub(super) fn start(app: A, width: f32, height: f32, kept: &str) -> Self {
         let mut text_engine = TextEngine::new();
         let _ = app.register_fonts(&mut crate::text::FontRegistry::new(&mut text_engine));
-        let arena = UiArena {
+        let mut arena = UiArena {
             viewport_width: width,
             viewport_height: height,
             ..UiArena::default()
         };
+        arena.restore_lines(kept);
         let main = WindowInput::new(WindowKey::MAIN, arena);
         let mut harness = Self {
             app,
@@ -58,9 +65,10 @@ impl<A: EayApp> TestHarness<A> {
             width,
             height,
             next_window_id: 1,
+            exited: false,
             host: Arc::default(),
         };
-        harness.render();
+        harness.draw(0);
         harness
     }
 
@@ -77,8 +85,9 @@ impl<A: EayApp> TestHarness<A> {
 
     /// An [`AppHandle`] for the app under test, with a clipboard in memory. Give it to
     /// [`EayApp::on_start`], which the harness does not call. Messages sent through it arrive with
-    /// the next input, or with [`Self::deliver_messages`]. Windows, fonts and file dialogs asked
-    /// for through it are ignored.
+    /// the next input, or with [`Self::deliver_messages`], and windows close then too. So do those
+    /// of [`UiArena::on_appear`] from the first frame; later ones arrive with their frame. New windows,
+    /// fonts and file dialogs asked for through it are ignored.
     ///
     /// ```ignore
     /// let handle = harness.handle();
@@ -102,17 +111,26 @@ impl<A: EayApp> TestHarness<A> {
         self.host.content()
     }
 
-    /// Delivers the messages sent through [`Self::handle`], for example from another thread, and
-    /// draws the primary window again if there were any.
+    /// Does the work of [`AppHandle::run`] and [`AppHandle::run_async`], delivers the messages
+    /// sent through [`Self::handle`], for example from another thread, and draws the primary
+    /// window again if there were any.
     pub fn deliver_messages(&mut self) {
-        if self.run_messages() {
+        let mut any = false;
+        loop {
+            self.host.run_work();
+            if !self.run_messages() {
+                break;
+            }
+            any = true;
+        }
+        if any {
             self.render();
         }
     }
 
     /// Gives waiting messages to the app until none is left. Returns whether there were any.
-    fn run_messages(&mut self) -> bool {
-        let mut any = false;
+    pub(super) fn run_messages(&mut self) -> bool {
+        let mut any = self.run_part_messages();
         loop {
             let messages = self.host.take_messages();
             if messages.is_empty() {
@@ -126,10 +144,23 @@ impl<A: EayApp> TestHarness<A> {
                 self.app.update(*message);
             }
         }
+        for key in self.host.take_closing() {
+            any = true;
+            self.close_window(key);
+        }
         for win in &mut self.windows {
             win.dirty |= any;
         }
         self.sync_clipboard();
+        any
+    }
+
+    /// Tells the app which parts of the view came and left. Returns whether there were any.
+    fn run_part_messages(&mut self) -> bool {
+        let mut any = false;
+        for win in &mut self.windows {
+            any |= super::deliver::parts(&mut self.app, win.arena.take_part_messages());
+        }
         any
     }
 
@@ -158,42 +189,6 @@ impl<A: EayApp> TestHarness<A> {
         &mut self.windows[0].arena
     }
 
-    /// Opens a secondary window, renders it once, and returns its [`WindowKey`].
-    pub fn open_window(&mut self) -> WindowKey {
-        let id = self.next_window_id;
-        self.next_window_id += 1;
-        let key = WindowKey::from_raw(id);
-        let arena = UiArena {
-            viewport_width: self.width,
-            viewport_height: self.height,
-            ..UiArena::default()
-        };
-        self.windows.push(WindowInput::new(key, arena));
-        self.render_window(key);
-        key
-    }
-
-    /// Closes a secondary window and notifies [`EayApp::on_window_closed`].
-    pub fn close_window(&mut self, key: WindowKey) {
-        if key.is_main() {
-            return;
-        }
-        if let Some(pos) = self.windows.iter().position(|w| w.key == key) {
-            self.windows.remove(pos);
-            self.app.on_window_closed(key);
-            self.run_messages();
-        }
-    }
-
-    /// Returns `true` if window `key` has been marked dirty since its last render.
-    #[must_use]
-    pub fn window_dirty(&self, key: WindowKey) -> bool {
-        self.windows
-            .iter()
-            .find(|w| w.key == key)
-            .is_some_and(|w| w.dirty)
-    }
-
     /// Rebuilds the primary window's view, runs Flexbox layout, and updates focus order.
     pub fn render(&mut self) {
         self.render_window(WindowKey::MAIN);
@@ -204,11 +199,25 @@ impl<A: EayApp> TestHarness<A> {
         let Some(idx) = self.windows.iter().position(|w| w.key == key) else {
             return;
         };
+        for _ in 0..100 {
+            self.draw(idx);
+            if !self.run_part_messages() {
+                return;
+            }
+            for win in &mut self.windows {
+                win.dirty = true;
+            }
+        }
+        panic!("the messages of `on_appear` and `on_disappear` change the view without an end");
+    }
+
+    fn draw(&mut self, idx: usize) {
         let theme = *self.app.theme();
         let win = &mut self.windows[idx];
+        let key = win.key;
         win.arena.clear();
-        win.arena.viewport_width = self.width;
-        win.arena.viewport_height = self.height;
+        win.arena.now = self.host.now();
+        let (width, height) = (win.arena.viewport_width, win.arena.viewport_height);
         win.arena.motion = theme.motion;
         win.arena.solid_surface = theme.colors.elevated;
         self.app.on_frame(&mut win.arena, &theme);
@@ -217,13 +226,11 @@ impl<A: EayApp> TestHarness<A> {
         } else {
             self.app.view_for_window(key, &mut win.arena, &theme)
         };
-        let _ = compute_layout(
-            &mut win.arena,
-            root,
-            self.width,
-            self.height,
-            &mut self.text_engine,
-        );
+        // Nothing appears any more in an app that has ended.
+        if !self.exited {
+            win.arena.end_parts();
+        }
+        let _ = compute_layout(&mut win.arena, root, width, height, &mut self.text_engine);
         win.arena.rebuild_focus_order();
         win.dirty = false;
     }
@@ -403,14 +410,35 @@ impl<A: EayApp> TestHarness<A> {
         });
     }
 
-    /// Advances the animation clock by `dt_secs` (in ≤ 50 ms steps) and re-renders.
-    pub fn advance(&mut self, mut dt_secs: f32) {
-        while dt_secs > 0.0 {
-            let step = dt_secs.min(0.05);
-            self.windows[0].arena.step_animations(step);
-            dt_secs -= step;
+    /// Lets `dt_secs` pass without waiting: advances [`UiArena::now`] and the animation clock (in
+    /// ≤ 50 ms steps) and re-renders. On the way it delivers the messages of
+    /// [`AppHandle::dispatch_after`] and [`AppHandle::dispatch_every`] and draws the frames of
+    /// [`UiArena::redraw_after`], each at its time.
+    pub fn advance(&mut self, dt_secs: f32) {
+        let mut left = dt_secs.max(0.0);
+        let end = self.host.now() + Duration::from_secs_f32(left);
+        loop {
+            self.host.run_work();
+            let due = self
+                .host
+                .next_alarm()
+                .into_iter()
+                .chain(self.arena().redraw_at);
+            let due = due.min().filter(|&at| at <= end);
+            let at = due.unwrap_or(end).max(self.host.now());
+            let mut step = due.map_or(left, |_| (at - self.host.now()).as_secs_f32().min(left));
+            left -= step;
+            while step > 0.0 {
+                self.windows[0].arena.step_animations(step.min(0.05));
+                step -= step.min(0.05);
+            }
+            self.host.set_now(at);
+            self.run_messages();
+            self.render();
+            if due.is_none() {
+                break;
+            }
         }
-        self.render();
     }
 
     /// Returns all nodes in the primary window carrying accessible `role`.

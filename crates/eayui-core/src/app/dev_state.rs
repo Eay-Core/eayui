@@ -6,82 +6,39 @@
 //! reload keeps the state and a new tab starts fresh.
 
 use super::EayApp;
+use super::store::Store;
 
-/// Where the state goes, and what was written last.
-pub(super) struct DevState {
+pub(super) struct DevState(Option<Store>);
+
+impl DevState {
     #[cfg(not(target_arch = "wasm32"))]
-    file: Option<std::path::PathBuf>,
-    last: Option<String>,
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-impl DevState {
     pub(super) fn open() -> Self {
-        Self::at(std::env::var_os("EAYUI_STATE_FILE").map(Into::into))
+        let file = std::env::var_os("EAYUI_STATE_FILE");
+        Self(file.map(|file| Store::at(file.into())))
     }
 
-    fn at(file: Option<std::path::PathBuf>) -> Self {
-        Self { file, last: None }
-    }
-
-    fn read(&self) -> Option<String> {
-        std::fs::read_to_string(self.file.as_ref()?).ok()
-    }
-
-    fn write(&self, state: &str) {
-        let Some(file) = &self.file else { return };
-        // Write next to the file, then swap: a kill in between must not leave half a state.
-        let part = file.with_extension("part");
-        if let Err(err) = std::fs::write(&part, state).and_then(|()| std::fs::rename(&part, file)) {
-            eprintln!(
-                "eayui: could not save the state to {}: {err}",
-                file.display()
-            );
-        }
-    }
-}
-
-#[cfg(target_arch = "wasm32")]
-impl DevState {
+    /// Each page of the site has a state of its own.
+    #[cfg(target_arch = "wasm32")]
     pub(super) fn open() -> Self {
-        Self { last: None }
+        let open = || {
+            let window = web_sys::window()?;
+            let key = format!("eayui-dev-state:{}", window.location().pathname().ok()?);
+            Some(Store::at(window.session_storage().ok()??, key))
+        };
+        Self(open())
     }
 
-    /// The storage and a key of its own for each page of the site.
-    fn storage() -> Option<(web_sys::Storage, String)> {
-        let window = web_sys::window()?;
-        let key = format!("eayui-dev-state:{}", window.location().pathname().ok()?);
-        Some((window.session_storage().ok()??, key))
-    }
-
-    fn read(&self) -> Option<String> {
-        let (storage, key) = Self::storage()?;
-        storage.get_item(&key).ok()?
-    }
-
-    fn write(&self, state: &str) {
-        if let Some((storage, key)) = Self::storage() {
-            let _ = storage.set_item(&key, state);
-        }
-    }
-}
-
-impl DevState {
     /// Hands the saved state to the app, if there is one.
     pub(super) fn restore<A: EayApp>(&mut self, app: &mut A) {
-        if let Some(state) = self.read() {
+        if let Some(state) = self.0.as_ref().and_then(Store::read) {
             app.restore_state(&state);
         }
     }
 
     /// Saves the state if it changed since the last call.
     pub(super) fn save<A: EayApp>(&mut self, app: &A) {
-        let state = app.save_state();
-        if state != self.last {
-            if let Some(state) = &state {
-                self.write(state);
-            }
-            self.last = state;
+        if let (Some(store), Some(state)) = (&mut self.0, app.save_state()) {
+            store.write(&state);
         }
     }
 }
@@ -125,7 +82,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("eayui-dev-state-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("temp dir");
         let file = dir.join("counter.txt");
-        let open = || DevState::at(Some(file.clone()));
+        let open = || DevState(Some(Store::at(file.clone())));
 
         let mut first = app(1);
         open().restore(&mut first);
@@ -142,8 +99,8 @@ mod tests {
         assert_eq!(second.count, 7, "`None` keeps what was saved");
 
         std::fs::remove_file(&file).expect("saved file");
-        state.last = Some("8".into());
-        state.save(&app(8));
+        first.count = 7;
+        state.save(&first);
         assert!(!file.exists(), "unchanged state is not written again");
 
         std::fs::write(&file, "from another version").expect("write");
@@ -154,7 +111,7 @@ mod tests {
 
     #[test]
     fn without_a_file_nothing_happens() {
-        let mut state = DevState::at(None);
+        let mut state = DevState(None);
         let mut app = app(3);
         state.save(&app);
         state.restore(&mut app);

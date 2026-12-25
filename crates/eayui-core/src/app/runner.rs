@@ -42,12 +42,13 @@ pub(super) struct EayWindowRunner<A: EayApp> {
     pub(super) clipboard_text: String,
     /// Set whenever an `&mut self` callback runs on `app` during a window event (#180).
     pub(super) other_windows_dirty: bool,
+    /// What the app was last told, `None` before it first got the focus.
+    pub(super) phase: Option<super::AppPhase>,
+    pub(super) alarms: super::timer::Alarms,
+    pub(super) kept: Option<super::keep::Kept>,
     pub(super) startup_error: Option<EayError>,
     #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
     pub(super) drag_out: super::drag_out::DragOuts<A::Msg>,
-    /// When the loop wakes only to look for the pointer, see [`Self::follow_pointer`].
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(super) follow_at: Option<std::time::Instant>,
     #[cfg(feature = "dev-state")]
     pub(super) dev_state: super::dev_state::DevState,
 }
@@ -69,18 +70,22 @@ pub(crate) fn logical_viewport_size(width: u32, height: u32, scale_factor: f32) 
 #[cfg(not(target_arch = "wasm32"))]
 impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        // Android takes the surface away in the background; `suspended` dropped the GPU state.
+        // Android takes the surface away in the background; `set_running` dropped the GPU state.
         #[cfg(target_os = "android")]
         self.with_primary(|s, win| {
             win.device_recovery_attempts = 0;
             s.recover_lost_device(win, event_loop);
         });
+        #[cfg(any(target_os = "ios", target_os = "android"))]
+        self.set_running(true);
         if !self.windows.is_empty() {
             return;
         }
         // Hidden until the AccessKit adapter exists; AccessKit requires that ordering.
         self.tell_monitors(event_loop);
         let config = self.app.window();
+        #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+        let config = self.with_last_size(event_loop, config);
         #[cfg(target_os = "macos")]
         if !config.taskbar {
             super::overlay::hide_dock_icon();
@@ -96,6 +101,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 return;
             }
         };
+        #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+        self.put_back(event_loop, &window, &config);
         let access = super::access_runner::attach(self, event_loop, &window);
         super::overlay::show(&window, &config);
         let notify = self.device_lost_notify(window.id());
@@ -108,11 +115,14 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 }
                 let id = window.id();
                 let scale = gpu.scale_factor;
-                let arena = super::arena_for::<A>();
+                let mut arena = super::arena_for::<A>();
+                self.restore_arena(&mut arena);
                 let mut state = WindowState::new(WindowKey::MAIN, window, Some(gpu), scale, arena);
                 state.access = Some(access);
                 state.gpu_options = config.gpu_options();
                 state.click_through = config.click_through;
+                #[cfg(target_os = "macos")]
+                super::quit::ask_first(&state.window);
                 #[cfg(any(target_os = "ios", target_os = "android"))]
                 {
                     state.keyboard = super::mobile::SoftKeyboard::install(
@@ -121,6 +131,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                     );
                 }
                 self.windows.insert(id, state);
+                self.app
+                    .on_window_change(WindowKey::MAIN, super::WindowChange::Opened);
             }
             Err(err) => {
                 self.startup_error = Some(err);
@@ -129,19 +141,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
         }
     }
 
-    fn new_events(&mut self, event_loop: &ActiveEventLoop, cause: winit::event::StartCause) {
-        if let winit::event::StartCause::ResumeTimeReached {
-            requested_resume, ..
-        } = cause
-        {
-            event_loop.set_control_flow(winit::event_loop::ControlFlow::Wait);
-            if self.follow_at == Some(requested_resume) {
-                return;
-            }
-            for win in self.windows.values_mut() {
-                win.request_redraw();
-            }
-        }
+    fn new_events(&mut self, _event_loop: &ActiveEventLoop, _cause: winit::event::StartCause) {
+        self.fire_due();
     }
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
@@ -151,6 +152,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                     win.request_redraw();
                 }
             }
+            UserEvent::Timer(alarm) => self.alarms.add(alarm),
             UserEvent::LoadFont(family, data) => self.load_font(family, data),
             UserEvent::Message(boxed) => {
                 if self.deliver_dispatched_message(boxed) {
@@ -189,23 +191,32 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
         }
     }
 
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "ios", target_os = "android"))]
     fn suspended(&mut self, _event_loop: &ActiveEventLoop) {
-        self.with_primary(|_, win| win.gpu = None);
+        self.set_running(false);
+    }
+
+    fn memory_warning(&mut self, _event_loop: &ActiveEventLoop) {
+        self.free_memory();
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         #[cfg(target_os = "android")]
         self.poll_android(event_loop);
-        self.follow_pointer(event_loop);
+        let look_again = self.follow_pointer();
+        self.sync_phase();
         #[cfg(all(feature = "devtools", not(target_arch = "wasm32")))]
         self.sync_panel_windows(event_loop);
+        self.sleep(event_loop, look_again);
     }
 
-    /// winit closes its Wayland connection after this.
-    #[cfg(target_os = "linux")]
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
-        self.drag_out = Default::default();
+        self.end_app();
+        // winit closes its Wayland connection after this.
+        #[cfg(target_os = "linux")]
+        {
+            self.drag_out = Default::default();
+        }
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
@@ -247,11 +258,15 @@ impl<A: EayApp> EayWindowRunner<A> {
         id: WindowId,
         event: WindowEvent,
     ) {
+        #[cfg(not(target_arch = "wasm32"))]
         if matches!(event, WindowEvent::CloseRequested) {
             self.handle_close_requested(event_loop, id);
             return;
         }
+        self.track_presence(id, &event);
+        self.tell_change(id, &event);
         self.with_window(id, |s, win| {
+            win.arena.now = super::timer::now();
             #[cfg(not(target_arch = "wasm32"))]
             if let Some(access) = win.access.as_mut() {
                 access.process_event(&win.window, &event);
@@ -285,7 +300,6 @@ impl<A: EayApp> EayWindowRunner<A> {
             return;
         }
         match event {
-            WindowEvent::CloseRequested => event_loop.exit(),
             #[cfg(not(target_arch = "wasm32"))]
             WindowEvent::HoveredFile(_)
             | WindowEvent::HoveredFileCancelled
@@ -313,12 +327,6 @@ impl<A: EayApp> EayWindowRunner<A> {
                     gpu.set_scale_factor(scale);
                     gpu.resize(size.width, size.height);
                 }
-                win.request_redraw();
-            }
-            // iOS stops an app that uses the GPU in the background, so `handle_redraw` waits.
-            #[cfg(target_os = "ios")]
-            WindowEvent::Occluded(hidden) => {
-                win.in_background = hidden;
                 win.request_redraw();
             }
             WindowEvent::CursorMoved { position, .. } => {

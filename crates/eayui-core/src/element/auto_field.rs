@@ -8,6 +8,7 @@ use super::edit_buffer::EditBuffer;
 use super::{ActionId, NodeId, NodeKind, TextEdit, UiArena};
 use crate::theme::Rgba;
 use nav::normalize_line_endings;
+use std::time::Duration;
 use winit::keyboard::NamedKey;
 
 /// High bits that mark an [`ActionId`] as an auto-field focus action.
@@ -34,7 +35,7 @@ enum EditKind {
 /// Text state kept by the arena for one uncontrolled field.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct AutoField {
-    buf: EditBuffer,
+    pub(super) buf: EditBuffer,
     accept: Option<fn(char) -> bool>,
     undo: Vec<EditBuffer>,
     redo: Vec<EditBuffer>,
@@ -42,9 +43,9 @@ pub(crate) struct AutoField {
     /// Sticky x for repeated Up / Down, so the caret keeps its column across short lines.
     goal_x: Option<f32>,
     /// Controlled fields ([`UiArena::text_field`]): the value the app last saw.
-    synced: Option<String>,
+    pub(super) synced: Option<String>,
     /// Text changed since the last [`UiArena::take_auto_field_changes`].
-    changed: bool,
+    pub(super) changed: bool,
     /// Enter submits (Shift+Enter inserts a newline in multi-line fields).
     enter_submits: bool,
     /// Enter was pressed to submit since the last [`UiArena::take_auto_field_submit`].
@@ -57,6 +58,8 @@ pub(crate) struct AutoField {
     code: bool,
     /// Masked password field: blocks copy/cut and treats the value as one word (#179).
     pub(crate) masked: bool,
+    /// Was masked at some time, so it holds a password also while the user looks at it.
+    pub(super) secret: bool,
     /// Read-only selectable static text: allows selection and copy, blocks edits and IME (#255).
     pub(crate) read_only: bool,
     /// Optional visible-character (grapheme cluster) limit (#216).
@@ -64,7 +67,7 @@ pub(crate) struct AutoField {
 }
 
 impl AutoField {
-    fn new(initial: &str, accept: Option<fn(char) -> bool>) -> Self {
+    pub(super) fn new(initial: &str, accept: Option<fn(char) -> bool>) -> Self {
         let initial = normalize_line_endings(initial);
         Self {
             buf: EditBuffer::new(&initial),
@@ -213,6 +216,7 @@ impl UiArena {
     pub fn set_auto_field_masked(&mut self, key: u64, masked: bool) {
         if let Some(f) = self.auto_fields.get_mut(&key) {
             f.masked = masked;
+            f.secret |= masked;
         }
     }
 
@@ -338,7 +342,7 @@ impl UiArena {
                 compose = Some(v.underline);
             }
             // Blink (~1 s period), solid again right after every caret move.
-            let (now, mark) = (self.elapsed_secs, (key, c, a));
+            let (now, mark) = (self.now.as_secs_f32(), (key, c, a));
             if (
                 self.auto_field_blink.0,
                 self.auto_field_blink.1,
@@ -347,8 +351,9 @@ impl UiArena {
             {
                 self.auto_field_blink = (mark.0, mark.1, mark.2, now);
             }
-            let on = ((now - self.auto_field_blink.3) / 1.06).fract() < 0.5;
-            self.wants_continuous_frame = true;
+            let half = 0.53;
+            let since = now - self.auto_field_blink.3;
+            let on = ((since / half) as u32).is_multiple_of(2);
             n.style.text_edit = Some(TextEdit {
                 caret: c,
                 anchor: a,
@@ -357,6 +362,7 @@ impl UiArena {
                 compose,
                 compose_color: caret,
             });
+            self.redraw_after(Duration::from_secs_f32(half - since % half));
         }
     }
 

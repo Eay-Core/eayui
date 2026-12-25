@@ -185,7 +185,7 @@ These block real applications. Without them an app cannot accept Japanese text, 
 
 ### R2. First real application
 
-- **Today:** the crate is published but has no production user; `eay-sweep` and `eay-workspace` integration has been "next" since `v0.9`.
+- **Status:** `eay-notch` and `eay-sweep` ship on `eayui`. The release after `v0.26` makes these workarounds of theirs unnecessary: a window that kept its memory (`#316`), a frame that did not say its window (`UiArena::window`), timers made of sleeping threads (`#309`), toasts that drew 60 frames a second (`#309`), a scrollbar that could not be thin (`UiArena::thin_scrollbars`) and a `Sidebar` that cut its menu off. Still theirs: native glass behind a moving shape, global shortcuts and the clipboard history.
 - **Build:** port one real EAY application once Phase 5 is complete, and treat every workaround it needs as a bug in `eayui`.
 - **Done when:** that application ships on `eayui` and its issue list has been folded back into this plan.
 

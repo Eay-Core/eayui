@@ -30,16 +30,21 @@ mod gpu_effects;
 mod gpu_glass;
 mod handle;
 mod harness;
+mod harness_windows;
 mod input_state;
 mod input_state_keys;
 #[cfg(target_os = "ios")]
 mod ios;
+mod keep;
 #[cfg(any(target_os = "android", test))]
 mod keyboard_view;
 mod late_font;
 mod monitor;
 #[cfg(not(target_arch = "wasm32"))]
 mod overlay;
+mod phase;
+#[cfg(target_os = "macos")]
+mod quit;
 mod runner;
 mod runner_adjust;
 #[cfg(feature = "devtools")]
@@ -50,17 +55,21 @@ mod runner_render;
 mod runner_touch;
 #[cfg(target_arch = "wasm32")]
 mod runner_wasm;
+mod store;
 #[cfg(not(target_arch = "wasm32"))]
 mod system_glass;
 #[cfg(not(target_arch = "wasm32"))]
 mod system_motion;
+mod task;
 mod test_host;
 #[cfg(test)]
 mod tests;
+pub(crate) mod timer;
 #[cfg(target_arch = "wasm32")]
 mod web_access;
 #[cfg(target_arch = "wasm32")]
 mod web_ime;
+mod window_change;
 mod window_config;
 mod window_state;
 
@@ -81,6 +90,9 @@ pub use handle::{AppHandle, spawn};
 pub use harness::TestHarness;
 pub use input_state::{InputEvent, InputOutcome, PointerButton, TouchPhaseKind};
 pub use monitor::Monitor;
+pub use phase::AppPhase;
+pub use task::{Panicked, Task};
+pub use window_change::WindowChange;
 pub use window_config::{
     ClickThrough, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, WindowConfig, WindowIcon,
     WindowLevel,
@@ -93,16 +105,10 @@ use crate::error::EayError;
 use crate::error::Result;
 use crate::text::{FontRegistry, TextEngine};
 use crate::theme::EayTheme;
-#[cfg(target_arch = "wasm32")]
-use gpu::GpuContext;
 use runner::EayWindowRunner;
 use std::collections::HashMap;
-#[cfg(target_arch = "wasm32")]
-use std::sync::Arc;
 use winit::event_loop::{ControlFlow, EventLoop};
 use winit::keyboard::{ModifiersState, NamedKey};
-#[cfg(target_arch = "wasm32")]
-use winit::window::Window;
 
 #[cfg(test)]
 pub(super) use runner::{logical_viewport_size, physical_to_logical};
@@ -110,6 +116,7 @@ pub(super) use runner::{logical_viewport_size, physical_to_logical};
 enum UserEvent {
     Redraw,
     Message(Box<dyn std::any::Any + Send>),
+    Timer(timer::Alarm),
     LoadFont(&'static str, Vec<u8>),
     #[cfg(not(target_arch = "wasm32"))]
     OpenWindow {
@@ -142,7 +149,7 @@ enum UserEvent {
     #[cfg(target_arch = "wasm32")]
     FileDropped(u32, DroppedFile, (f32, f32)),
     #[cfg(target_arch = "wasm32")]
-    GpuReady(Result<(Arc<Window>, GpuContext)>),
+    GpuReady,
     #[cfg(target_arch = "wasm32")]
     WebContextLost,
     #[cfg(target_arch = "wasm32")]
@@ -151,6 +158,9 @@ enum UserEvent {
     GpuDeviceLost,
     #[cfg(target_arch = "wasm32")]
     ViewportResized(f64, f64),
+    /// The page got or lost the focus.
+    #[cfg(target_arch = "wasm32")]
+    PageFocus,
     #[cfg(target_arch = "wasm32")]
     ClipboardPaste(String),
     /// Result of an explicit `navigator.clipboard.readText()` on Cmd/Ctrl+V (`None` on failure).
@@ -212,17 +222,42 @@ pub trait EayApp {
     /// [`AppHandle`] for waking the UI or dispatching messages from background work.
     fn on_start(&mut self, _handle: AppHandle) {}
 
-    /// The state to keep when the app restarts during development, as text of your choice.
+    /// A name for the state of this app, such as `"com.acme.notes"`, to find it as it was at the
+    /// next start. `None` keeps nothing.
     ///
-    /// Used only with the `dev-state` feature, by `cargo xtask dev` and by page reloads on the
-    /// web. Called after each frame, so keep it cheap. `None` saves nothing.
+    /// Kept are what [`Self::save_state`] returns, the parts of the view that call
+    /// [`UiArena::keep_state`], and on the desktop the size and position of the main window. A
+    /// window that cannot be resized keeps its size from [`Self::window`], and one with a position
+    /// there keeps that.
+    ///
+    /// It is saved when the app ends, before [`Self::on_exit`], and when it goes to
+    /// [`AppPhase::Background`], after [`Self::on_phase_changed`]. A crash loses what came since.
+    ///
+    /// | | Place |
+    /// |---|---|
+    /// | macOS, iOS | `~/Library/Application Support/<id>/state` |
+    /// | Windows | `%LOCALAPPDATA%\\<id>\\state` |
+    /// | Linux | `$XDG_STATE_HOME/<id>/state`, or in `~/.local/state` |
+    /// | Android | the internal storage of the app |
+    /// | Web | `localStorage` of the site |
+    fn state_id(&self) -> Option<&str> {
+        None
+    }
+
+    /// What the app itself keeps, as text of your choice, such as the open page. Needs
+    /// [`Self::state_id`]. Leave out passwords: the text is stored as it is.
+    ///
+    /// With the `dev-state` feature it also survives restarts during development, by
+    /// `cargo xtask dev` and by page reloads on the web. It is then called after each frame, so
+    /// keep it cheap. `None` saves nothing.
     fn save_state(&self) -> Option<String> {
         None
     }
 
     /// Restores what [`Self::save_state`] returned, once, before [`Self::on_start`].
     ///
-    /// The text may come from an older version of the code: ignore what cannot be read.
+    /// The text may come from an older version of the code: ignore what cannot be read. If this
+    /// panics, the next start is one without the state.
     fn restore_state(&mut self, _state: &str) {}
 
     /// Called once before the first frame to register app font files.
@@ -355,6 +390,60 @@ pub trait EayApp {
         self.view(arena, theme)
     }
 
+    /// The user wants to close `window`. Return `false` to keep it open, for example to ask about
+    /// unsaved changes first; [`AppHandle::close_window`] closes it later without asking again.
+    ///
+    /// ```ignore
+    /// fn on_close_requested(&mut self, _window: WindowKey) -> bool {
+    ///     self.ask_to_save = self.unsaved; // `view` shows a dialog
+    ///     !self.unsaved
+    /// }
+    /// // in `update`, for the "Discard" button of that dialog:
+    /// Msg::Discard => self.handle.close_window(WindowKey::MAIN),
+    /// ```
+    ///
+    /// Closing [`WindowKey::MAIN`] ends the app, whatever other windows are open. On macOS the
+    /// quit command (Cmd+Q, the Dock, logging out) asks for it too, and refusing stops a logout.
+    ///
+    /// Never called on the web, iOS and Android, where nothing can be refused, nor by Windows
+    /// and Linux when the user logs out or shuts down.
+    fn on_close_requested(&mut self, _window: WindowKey) -> bool {
+        true
+    }
+
+    /// The app ends: the last call it gets. Do the work here directly, because messages and
+    /// background work no longer arrive. Code after [`run_app`] is no replacement, as Cmd+Q on
+    /// macOS never returns from there.
+    ///
+    /// Reliable on Windows, macOS and Linux, except when the system or the user kills the app,
+    /// which includes logging out of Windows and Linux. The web calls it when the page is left
+    /// for good and iOS and Android when they end the app in an orderly way. None of the three
+    /// promises that, so save at [`AppPhase::Background`] there, see [`Self::on_phase_changed`].
+    fn on_exit(&mut self) {}
+
+    /// The user turned to the app or away from it. [`AppPhase`] lists what causes each phase on
+    /// each system. An app starts as [`AppPhase::Active`], which is not reported.
+    ///
+    /// Pause what only makes sense while someone watches, and refresh old data when the app is
+    /// back. No frames are drawn in [`AppPhase::Background`], so [`Self::view`] and
+    /// [`Self::on_frame`] rest too; messages and background work go on.
+    ///
+    /// iOS and Android may end an app in the background without another word, and stop it as soon
+    /// as this returns: save here directly, not on another thread. On the web a page that is left
+    /// for good gets only [`Self::on_exit`].
+    fn on_phase_changed(&mut self, _phase: AppPhase) {}
+
+    /// iOS or Android is short of memory and may end the app. Drop what can be loaded again.
+    /// eayui has emptied its own text and glyph caches, and image textures nobody can see.
+    fn on_low_memory(&mut self) {}
+
+    /// A window opened or could not open, got or lost the focus, has another size or was moved.
+    ///
+    /// The windows are drawn again as after [`Self::update`], with two exceptions. After
+    /// [`WindowChange::Resized`] it is only the window itself, and after [`WindowChange::Moved`]
+    /// none: call [`AppHandle::request_redraw`] if the view shows the position.
+    fn on_window_change(&mut self, _window: WindowKey, _change: WindowChange) {}
+
     /// Called when a secondary window is closed by the user or via [`AppHandle::close_window`].
     fn on_window_closed(&mut self, _window: WindowKey) {}
 }
@@ -384,6 +473,7 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
         let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
         event_loop.set_control_flow(ControlFlow::Wait);
         let proxy = event_loop.create_proxy();
+        let kept = keep::Kept::open(&mut app);
         #[cfg(feature = "dev-state")]
         let dev_state = {
             let mut state = dev_state::DevState::open();
@@ -405,6 +495,9 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
             modifiers: ModifiersState::default(),
             clipboard_text: String::new(),
             other_windows_dirty: false,
+            phase: None,
+            alarms: Default::default(),
+            kept,
             #[cfg(feature = "dev-state")]
             dev_state,
             startup_error: None,
@@ -418,6 +511,7 @@ pub fn run_app<A: EayApp + 'static>(app: A) -> Result<()> {
 #[cfg(not(target_arch = "wasm32"))]
 fn run_native<A: EayApp + 'static>(event_loop: EventLoop<UserEvent>, mut app: A) -> Result<()> {
     event_loop.set_control_flow(ControlFlow::Wait);
+    let kept = keep::Kept::open(&mut app);
     #[cfg(feature = "dev-state")]
     let dev_state = {
         let mut state = dev_state::DevState::open();
@@ -437,12 +531,14 @@ fn run_native<A: EayApp + 'static>(event_loop: EventLoop<UserEvent>, mut app: A)
         modifiers: ModifiersState::default(),
         clipboard_text: String::new(),
         other_windows_dirty: false,
+        phase: None,
+        alarms: Default::default(),
+        kept,
         #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
         drag_out: Default::default(),
         #[cfg(feature = "dev-state")]
         dev_state,
         startup_error: None,
-        follow_at: None,
     };
     #[cfg(target_os = "linux")]
     clipboard_desktop::release_at_exit();

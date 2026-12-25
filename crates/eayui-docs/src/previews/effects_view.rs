@@ -143,10 +143,9 @@ pub(crate) fn build_effects_preview(
             )
         ),
         ComponentId::Countdown => {
-            // shortcut: the demo ticks off the arena clock at full frame rate; a real
-            // app passes its own remaining seconds and redraws once per second.
-            arena.wants_continuous_frame = true;
-            let remaining = (3.0 * 86_400.0 + 4_321.0 - arena.elapsed_secs).max(0.0) as u64;
+            let into_second = std::time::Duration::from_nanos(arena.now.subsec_nanos().into());
+            arena.redraw_after(std::time::Duration::from_secs(1) - into_second);
+            let remaining = (3 * 86_400 + 4_321_u64).saturating_sub(arena.now.as_secs());
             ui!(arena, theme => Countdown(0x0C_0D, remaining))
         }
         ComponentId::IconDock => ui!(arena, theme =>

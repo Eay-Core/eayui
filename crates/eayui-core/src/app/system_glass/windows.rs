@@ -5,7 +5,6 @@ use super::{Place, Trail};
 use crate::app::{drag_pointer, gpu::GpuContext};
 use crate::element::NativeGlass;
 use std::sync::Arc;
-use windows::Foundation::Numerics::{Vector2, Vector3};
 use windows::System::DispatcherQueue;
 use windows::UI::Composition::Desktop::DesktopWindowTarget;
 use windows::UI::Composition::{
@@ -19,6 +18,7 @@ use windows::Win32::System::WinRT::{
     CreateDispatcherQueueController, DQTAT_COM_STA, DQTYPE_THREAD_CURRENT, DispatcherQueueOptions,
 };
 use windows::core::{Interface, Owned, Result};
+use windows_numerics::{Vector2, Vector3};
 use winit::window::Window;
 
 pub(super) fn support(gpu: &GpuContext) -> NativeGlass {

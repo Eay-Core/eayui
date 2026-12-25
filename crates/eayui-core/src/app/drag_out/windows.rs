@@ -3,7 +3,7 @@
 use super::super::drag_pointer::hwnd;
 use crate::element::{DragOut, DragOutcome};
 use std::os::windows::ffi::OsStrExt;
-use windows::Win32::Foundation::{BOOL, HGLOBAL, HWND};
+use windows::Win32::Foundation::{HGLOBAL, HWND};
 use windows::Win32::System::Com::{
     DVASPECT_CONTENT, FORMATETC, IBindCtx, IDataObject, STGMEDIUM, STGMEDIUM_0, TYMED_HGLOBAL,
 };
@@ -26,7 +26,7 @@ pub(super) fn start(window: &Window, content: &DragOut, done: impl FnOnce(DragOu
     };
     let hwnd = HWND(hwnd as *mut _);
     // SAFETY: the window is live, and winit has set up OLE on this thread.
-    let effect = unsafe { SHDoDragDrop(hwnd, &data, None::<&IDropSource>, DROPEFFECT_COPY) };
+    let effect = unsafe { SHDoDragDrop(Some(hwnd), &data, None::<&IDropSource>, DROPEFFECT_COPY) };
     done(match effect {
         Ok(effect) if effect != DROPEFFECT_NONE => DragOutcome::Dropped,
         _ => DragOutcome::Cancelled,
@@ -89,7 +89,7 @@ fn set_text(data: &IDataObject, text: &str) -> windows::core::Result<()> {
         let memory: HGLOBAL = GlobalAlloc(GMEM_MOVEABLE, wide.len() * 2)?;
         let target = GlobalLock(memory).cast::<u16>();
         if target.is_null() {
-            return Err(windows::core::Error::from_win32());
+            return Err(windows::core::Error::from_thread());
         }
         target.copy_from_nonoverlapping(wide.as_ptr(), wide.len());
         // Reports an error when nothing holds the lock any more, which is what we want.
@@ -99,7 +99,7 @@ fn set_text(data: &IDataObject, text: &str) -> windows::core::Result<()> {
             u: STGMEDIUM_0 { hGlobal: memory },
             pUnkForRelease: std::mem::ManuallyDrop::new(None),
         };
-        data.SetData(&format(CF_UNICODETEXT), &medium, BOOL(1))
+        data.SetData(&format(CF_UNICODETEXT), &medium, true)
     }
 }
 

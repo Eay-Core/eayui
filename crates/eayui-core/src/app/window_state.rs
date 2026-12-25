@@ -1,7 +1,11 @@
+#[cfg(not(target_arch = "wasm32"))]
 use super::EayApp;
 use super::frame_pacer::FramePacer;
 use super::gpu::GpuContext;
+#[cfg(not(target_arch = "wasm32"))]
 use super::runner::EayWindowRunner;
+#[cfg(not(target_arch = "wasm32"))]
+use super::window_change::WindowChange;
 #[cfg(not(target_arch = "wasm32"))]
 use super::window_config::WindowConfig;
 use crate::element::{ActionId, CursorStyle, Rect, ScrollId, UiArena};
@@ -11,8 +15,11 @@ use std::cell::Cell;
 use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::{AtomicU64, Ordering};
+#[cfg(not(target_arch = "wasm32"))]
 use winit::event_loop::ActiveEventLoop;
-use winit::window::{Window, WindowId};
+use winit::window::Window;
+#[cfg(not(target_arch = "wasm32"))]
+use winit::window::WindowId;
 
 /// Opaque identifier for an application window.
 ///
@@ -85,10 +92,8 @@ pub(super) struct WindowState {
     /// AccessKit adapter for this window (native only).
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) access: Option<accesskit_winit::Adapter>,
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(super) last_frame: std::time::Instant,
-    #[cfg(target_arch = "wasm32")]
-    pub(super) last_frame_ms: Option<f64>,
+    /// When it was drawn last, on [`super::timer::now`].
+    pub(super) last_frame: std::time::Duration,
     pub(super) pacer: FramePacer,
     pub(super) theme_from: Option<EayTheme>,
     pub(super) theme_target: Option<EayTheme>,
@@ -99,8 +104,11 @@ pub(super) struct WindowState {
     /// Scroll to the focused field after the next layout, because the keyboard just opened.
     #[cfg(any(target_os = "ios", target_os = "android"))]
     pub(super) reveal_field: bool,
+    /// Nobody can see the window: minimised, covered, or in the background.
+    pub(super) hidden: bool,
+    /// Between `applicationDidBecomeActive` and `applicationWillResignActive`.
     #[cfg(target_os = "ios")]
-    pub(super) in_background: bool,
+    pub(super) in_use: bool,
     /// Whether the input method is enabled for this window.
     pub(super) ime_allowed: bool,
     /// Set whenever input, actions, resize, or theme changes require a full `view()` rebuild.
@@ -133,13 +141,16 @@ impl WindowState {
         window: Arc<Window>,
         gpu: Option<GpuContext>,
         scale_factor: f32,
-        #[cfg_attr(target_arch = "wasm32", allow(unused_mut))] mut arena: UiArena,
+        mut arena: UiArena,
     ) -> Self {
         #[cfg(not(target_arch = "wasm32"))]
         {
             arena.follow_reduced_motion(super::system_motion::prefers_reduced_motion());
             arena.follow_reduced_transparency(super::system_motion::prefers_reduced_transparency());
         }
+        // Until `sync_focus` finds it.
+        arena.window_focused = false;
+        arena.window = key;
         Self {
             key,
             window,
@@ -169,10 +180,7 @@ impl WindowState {
             last_cursor: CursorStyle::Default,
             #[cfg(not(target_arch = "wasm32"))]
             access: None,
-            #[cfg(not(target_arch = "wasm32"))]
-            last_frame: std::time::Instant::now(),
-            #[cfg(target_arch = "wasm32")]
-            last_frame_ms: None,
+            last_frame: super::timer::now(),
             pacer: FramePacer::new(),
             theme_from: None,
             theme_target: None,
@@ -182,8 +190,10 @@ impl WindowState {
             keyboard: None,
             #[cfg(any(target_os = "ios", target_os = "android"))]
             reveal_field: false,
+            hidden: false,
+            // The window is made in `applicationDidBecomeActive`.
             #[cfg(target_os = "ios")]
-            in_background: false,
+            in_use: true,
             ime_allowed: false,
             needs_view_rebuild: Cell::new(true),
             device_recovery_attempts: 0,
@@ -267,29 +277,8 @@ pub(super) fn resolve_frame_theme(
     theme
 }
 
-impl<A: EayApp> EayWindowRunner<A> {
-    /// Handles an OS close button click: exits on the main window, or drops a
-    /// secondary window's GPU state and notifies [`EayApp::on_window_closed`].
-    pub(super) fn handle_close_requested(&mut self, event_loop: &ActiveEventLoop, id: WindowId) {
-        #[cfg(all(feature = "devtools", not(target_arch = "wasm32")))]
-        if self.close_panel_of(id) {
-            return;
-        }
-        if let Some(state) = self.windows.remove(&id) {
-            if state.key.is_main() {
-                self.windows.insert(id, state);
-                event_loop.exit();
-            } else {
-                let key = state.key;
-                close(state);
-                self.app.on_window_closed(key);
-                self.request_redraw_other_windows();
-            }
-        }
-    }
-}
-
 /// Drops a closed window and its `GpuContext`, releasing GPU resources.
+#[cfg(not(target_arch = "wasm32"))]
 pub(super) fn close(state: WindowState) {
     // A file dialog that is still open keeps its parent window alive, so hide it. Not on macOS,
     // where the dialog is attached to the window and would disappear with it.
@@ -314,9 +303,7 @@ impl<A: EayApp> EayWindowRunner<A> {
         let window = match event_loop.create_window(attrs) {
             Ok(win) => Arc::new(win),
             Err(err) => {
-                eprintln!("eayui: failed to open secondary window: {err}");
-                self.app.on_window_closed(key);
-                self.request_redraw_other_windows();
+                self.open_failed(key, &format!("could not open a window: {err}"));
                 return;
             }
         };
@@ -336,13 +323,21 @@ impl<A: EayApp> EayWindowRunner<A> {
                 state.click_through = config.click_through;
                 state.request_redraw();
                 self.windows.insert(id, state);
-            }
-            Err(err) => {
-                eprintln!("eayui: failed to create GPU context for secondary window: {err}");
-                self.app.on_window_closed(key);
+                self.app.on_window_change(key, WindowChange::Opened);
                 self.request_redraw_other_windows();
             }
+            Err(err) => {
+                self.open_failed(key, &format!("could not draw in a new window: {err}"));
+            }
         }
+    }
+
+    fn open_failed(&mut self, key: WindowKey, why: &str) {
+        eprintln!("eayui: {why}");
+        let change = WindowChange::OpenFailed(why.into());
+        self.app.on_window_change(key, change);
+        self.app.on_window_closed(key);
+        self.request_redraw_other_windows();
     }
 
     /// Shows a file dialog that belongs to the window in use.
@@ -370,10 +365,32 @@ impl<A: EayApp> EayWindowRunner<A> {
         }
     }
 
+    /// Handles a click on the OS close button, and Cmd+Q on macOS: closes the window unless the
+    /// app refuses in [`EayApp::on_close_requested`].
+    pub(super) fn handle_close_requested(&mut self, event_loop: &ActiveEventLoop, id: WindowId) {
+        #[cfg(feature = "devtools")]
+        if self.close_panel_of(id) {
+            return;
+        }
+        let Some(key) = self.windows.get(&id).map(|win| win.key) else {
+            return;
+        };
+        if event_loop.exiting() {
+            return;
+        }
+        if self.app.on_close_requested(key) {
+            self.close_window_by_key(event_loop, key);
+        } else {
+            self.request_redraw_other_windows();
+        }
+    }
+
     /// Closes a window by its [`WindowKey`]. Closing the main window exits the app;
     /// closing a secondary window drops its `WindowState` (releasing GPU resources).
     pub(super) fn close_window_by_key(&mut self, event_loop: &ActiveEventLoop, key: WindowKey) {
         if key.is_main() {
+            #[cfg(target_os = "macos")]
+            super::quit::allow();
             event_loop.exit();
             return;
         }
@@ -382,7 +399,8 @@ impl<A: EayApp> EayWindowRunner<A> {
             .iter()
             .find_map(|(&id, state)| (state.key == key).then_some(id));
         if let Some(id) = target_id {
-            if let Some(state) = self.windows.remove(&id) {
+            if let Some(mut state) = self.windows.remove(&id) {
+                super::deliver::parts(&mut self.app, state.arena.close_parts());
                 close(state);
             }
             self.app.on_window_closed(key);

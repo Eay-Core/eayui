@@ -330,8 +330,7 @@ impl<'a> Sidebar<'a> {
         let anim_w = self.collapsed_width + (smooth_expanded_w - self.collapsed_width) * expand_t;
         let label_alpha = ((expand_t - 0.22) / 0.68).clamp(0.0, 1.0);
         let show_labels = label_alpha > 0.02;
-        let clear = Rgba::rgba8(0, 0, 0, 0);
-        let small = theme.type_scale.small;
+        let (clear, small) = (Rgba::rgba8(0, 0, 0, 0), theme.type_scale.small);
 
         let mut nav_nodes = Vec::new();
         for g in self.groups {
@@ -511,18 +510,20 @@ impl<'a> Sidebar<'a> {
             }
         }
 
+        // Its scrollbar goes in the padding of the rail, beside the entries.
         let nav_body = div()
             .col()
-            .w_full()
+            .mr(-theme.space.sm)
+            .pr(theme.space.sm)
             .grow(1.0)
+            .min_h(0.0)
+            .scroll_y(0x51DB_5C01_0000_0000 ^ base_id)
             .gap(3.0)
             .children(nav_nodes)
             .build(arena);
 
-        let mut rail_children = Vec::with_capacity(4);
-        rail_children.extend(self.header);
-        rail_children.push(nav_body);
-        rail_children.extend(self.footer);
+        let parts = self.header.into_iter().chain([nav_body]);
+        let mut rail_children: Vec<_> = parts.chain(self.footer).collect();
         if let Some(rs) = resize_state
             && !self.collapsed
             && expand_t > 0.85

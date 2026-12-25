@@ -9,6 +9,7 @@ use super::EayApp;
 #[cfg(feature = "devtools")]
 use crate::devtools::EventKind;
 use crate::element::{ActionId, DragSession, DropEvent, UiArena};
+use std::any::Any;
 
 /// Delivers a click, keyboard activation, or right-click. Returns `true` if a message ran.
 pub(super) fn action<A: EayApp>(app: &mut A, arena: &UiArena, action: ActionId) -> bool {
@@ -64,6 +65,23 @@ pub(super) fn drag_end<A: EayApp>(
     }
     app.on_drag_end(msg);
     true
+}
+
+/// Delivers the messages of parts of the view that came or left (#311). Returns `true` if there
+/// were any.
+pub(super) fn parts<A: EayApp>(app: &mut A, messages: Vec<Box<dyn Any>>) -> bool {
+    let any = !messages.is_empty();
+    for message in messages {
+        match message.downcast::<A::Msg>() {
+            Ok(msg) => app.update(*msg),
+            Err(_) => debug_assert!(
+                false,
+                "`on_appear` or `on_disappear` got a message that is not the app's `EayApp::Msg`; \
+                 wrap it in that type"
+            ),
+        }
+    }
+    any
 }
 
 #[cfg(test)]

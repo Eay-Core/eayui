@@ -7,6 +7,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-25
+
+### Breaking
+- **wgpu 29** replaces wgpu 27. This matters to apps that use wgpu types next to eayui, for example the errors in `EayError` (#316).
+
+### Added
+- **`EayApp::on_close_requested`**: an app can refuse to close a window, for example to ask about unsaved changes, and close it later with `AppHandle::close_window`. It covers the close button and, on macOS, Cmd+Q, the Dock and logging out (#307).
+- **`EayApp::on_exit`**: the last call before the app ends, also after Cmd+Q on macOS, which never returns from `run_app` (#307).
+- **`TestHarness::request_close`** and **`exited`** simulate both. Windows closed through the harness's `AppHandle` now close, and `close_window(WindowKey::MAIN)` ends the app instead of doing nothing.
+- **`EayApp::on_phase_changed`**: the app hears whether it is in use, visible or in the background (`AppPhase`), on every platform. On iOS and Android this is the moment to save, before the system may end the app (#308).
+- **`EayApp::on_low_memory`**: iOS or Android is short of memory. eayui empties its own text, glyph and hidden image caches first (#308).
+- **`TestHarness::set_phase`** and **`low_memory`** simulate them.
+- **`UiArena::redraw_after`**: a view asks for its next frame at a later moment, and the app sleeps until then (#309).
+- **`AppHandle::dispatch_after`** and **`dispatch_every`** send a message later or at an interval. The returned `Task` cancels it (#309).
+- **`UiArena::now`**: real time since the app started, for countdowns and timeouts. `elapsed_secs` stays the animation clock, which rests while nothing is drawn (#309).
+- **`AppHandle::run`** does work in the background and sends its result as a message. A panic arrives too, as `Panicked`, so a loading state can end. The returned `Task` cancels the work: its message never arrives, not even when it was already on its way (#310).
+- **`AppHandle::run_async`** does the same for a future, on native and on the web, without a runtime. Cancelling drops the future (#310).
+- **`AppHandle::replace`** cancels the older task with the same key, for a search that starts with every letter (#310).
+- **`UiArena::on_appear`** and **`on_disappear`** send a message when a part of the view comes and when it leaves, also when its window closes or the app ends. The key of `UiArena::scope` tells parts apart: "load user 7" becomes "load user 8", and a row that only moves stays (#311).
+- **`UiArena::forget_on_disappear`** drops the state of a part when it leaves, floats and scroll offsets included, which otherwise stay as long as the app runs (#311).
+- **`AppHandle::cancel`** cancels the task last given to `replace` for a key, for work that belongs to a page that was left (#311).
+- **An app finds itself as it was at the next start**, if it has an `EayApp::state_id`: what `save_state` returns, the parts of the view that call `UiArena::keep_state` (typed text, toggles, pane sizes, scroll offsets), and the size and position of the main window. It is saved when the app ends or goes to the background, in the right folder of each system or in the browser's `localStorage`. Passwords are never saved, and a broken file is ignored (#312).
+- **`TestHarness::saved_state`** and **`restored`** test it (#312).
+- **`EayApp::on_window_change`**: the app hears that a window opened, could not open and why, got or lost the focus, has another size or was moved (`WindowChange`), with its `WindowKey`. Moving a window draws nothing (#313).
+- **`UiArena::window_focused`**: a view reads whether its window has the focus, for example to dim a title bar (#313).
+- **`TestHarness::change_window`** simulates all of these (#313).
+- **`UiArena::window`** names the window that is drawn, so `on_frame` can tell a settings window from the main one (#126).
+- **`UiArena::thin_scrollbars`** draws scrollbars as a thin line until the pointer is on them (#126).
+- `TestHarness::deliver_messages` and `advance` do this work on the thread of the test (#310).
+
+### Changed
+- **A window that nobody can see draws no frames.** Minimised, hidden and fully covered windows on macOS went on at 60 frames a second. `view` and `on_frame` rest with them, also in browser tabs in the background; messages and background work go on (#308).
+- **Waiting no longer draws 60 frames a second.** The caret of a focused text field, visible toasts, the tooltip delay and `WordRotate` ask only for the frames they need. Toast and tooltip times no longer follow `motion_time_scale` (#309).
+- `TestHarness::advance` also moves `UiArena::now`, delivers timed messages and draws the frames of `redraw_after`, each at its time (#309).
+
+### Fixed
+- **macOS: a closed window gives its memory back.** Three frame buffers stayed behind each time, 17 MB for a 700 × 560 window on a Retina screen. An app that opened and closed eight windows went from 155 to 56 MB (#316).
+- **`Sidebar`** scrolls its menu in a low window instead of cutting it off, and its footer stays in view (#126).
+- `AppHandle` is `Send` and `Sync` on the web too, so the same code can move it into background work (#310).
+- Two slow clicks in a text field could count as a double click when nothing was drawn in between (#309).
+
 ## [0.26.0] - 2026-12-25
 
 ### Added
@@ -662,7 +703,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial `eayui` Cargo workspace (`eayui-core`, `eayui-components`, `eayui-docs`, `eayui-showcase`), flat `UiArena`, `taffy` Flexbox solver, WGSL SDF renderer, and first 15 components.
 
-[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.26.0...HEAD
+[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/Eay-Core/eayui/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/Eay-Core/eayui/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/Eay-Core/eayui/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/Eay-Core/eayui/compare/v0.23.0...v0.24.0

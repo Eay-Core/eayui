@@ -123,7 +123,8 @@ pub(crate) struct WindowInput {
 }
 
 impl WindowInput {
-    pub(crate) fn new(key: WindowKey, arena: UiArena) -> Self {
+    pub(crate) fn new(key: WindowKey, mut arena: UiArena) -> Self {
+        arena.window = key;
         Self {
             key,
             arena,

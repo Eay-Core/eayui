@@ -57,6 +57,11 @@ pub fn run_android_app<A: EayApp + 'static>(android: AndroidApp, app: A) -> ! {
     std::process::exit(i32::from(result.is_err()))
 }
 
+/// The folder that only this app can read.
+pub(super) fn data_folder() -> Option<std::path::PathBuf> {
+    ANDROID.get()?.internal_data_path()
+}
+
 /// Calls Java with the running activity. Failures are logged, because no caller can act on them.
 fn with_activity<T>(call: impl FnOnce(&mut Env, &JObject) -> jni::errors::Result<T>) -> Option<T> {
     let android = ANDROID.get()?;

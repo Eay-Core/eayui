@@ -75,8 +75,8 @@ impl GpuEffects {
         });
         let img_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("eayui_image_layout"),
-            bind_group_layouts: &[globals_bgl, &tex_bgl],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(globals_bgl), Some(&tex_bgl)],
+            immediate_size: 0,
         });
         let image_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("eayui_image_pipeline"),
@@ -112,7 +112,7 @@ impl GpuEffects {
             primitive: wgpu::PrimitiveState::default(),
             depth_stencil: None,
             multisample: wgpu::MultisampleState::default(),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         });
 
@@ -122,8 +122,8 @@ impl GpuEffects {
         });
         let blit_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("eayui_blit_layout"),
-            bind_group_layouts: &[globals_bgl, &tex_bgl],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(globals_bgl), Some(&tex_bgl)],
+            immediate_size: 0,
         });
         let blit_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("eayui_blit_pipeline"),
@@ -147,7 +147,7 @@ impl GpuEffects {
             primitive: wgpu::PrimitiveState::default(),
             depth_stencil: None,
             multisample: wgpu::MultisampleState::default(),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         });
 
@@ -361,6 +361,7 @@ impl GpuEffects {
             depth_stencil_attachment: None,
             timestamp_writes: None,
             occlusion_query_set: None,
+            multiview_mask: None,
         });
         pass.set_pipeline(&self.blit_pipeline);
         pass.set_bind_group(0, globals_bg, &[]);

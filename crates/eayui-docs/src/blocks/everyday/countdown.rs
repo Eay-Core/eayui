@@ -2,6 +2,7 @@
 
 use super::*;
 use eayui_components::{FlipBoard, ui};
+use std::time::Duration;
 
 pub(super) const FAMILY: Family = &[(
     entry(
@@ -39,8 +40,9 @@ fn and(words: &[&str]) -> String {
 
 fn opening(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);
-    arena.wants_continuous_frame = true;
-    let left = UNTIL.saturating_sub(arena.elapsed_secs as u32);
+    let into_second = Duration::from_nanos(arena.now.subsec_nanos().into());
+    arena.redraw_after(Duration::from_secs(1) - into_second);
+    let left = UNTIL.saturating_sub(arena.now.as_secs() as u32);
     let parts = [
         ("days", left / 86_400),
         ("hours", left / 3_600 % 24),

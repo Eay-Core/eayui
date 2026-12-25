@@ -82,7 +82,7 @@ impl UiArena {
             .auto_fields
             .get(&key)
             .map_or(0, |f| index.min(f.buf.len()));
-        let now = self.elapsed_secs;
+        let now = self.now.as_secs_f32();
         let prev = self.auto_field_last_press;
         let count = if prev.count > 0
             && prev.key == key
