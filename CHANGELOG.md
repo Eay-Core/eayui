@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+- **Frame times with `WindowConfig::low_memory`** are measured, see `docs/BENCHMARKS.md`. Small apps draw as fast with it, frames with tens of thousands of shapes take longer, so it stays off by default (#287).
+
 ## [0.27.0] - 2026-12-25
 
 ### Breaking
