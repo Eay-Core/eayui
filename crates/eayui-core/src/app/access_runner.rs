@@ -6,6 +6,7 @@
 
 use super::EayApp;
 use super::access_tree::{action_of, build_tree};
+use super::access_tree_edit::expand_clicks;
 use super::runner::EayWindowRunner;
 use super::window_state::WindowState;
 use crate::element::UiArena;
@@ -55,6 +56,11 @@ impl<A: EayApp> EayWindowRunner<A> {
         let mapped = match (&request.action, &request.data) {
             (AkAction::Focus, _) => Some(crate::AccessRequest::Focus),
             (AkAction::Click, _) => Some(crate::AccessRequest::Click),
+            // Windows opens and closes a combo box with these instead of a click.
+            (AkAction::Expand | AkAction::Collapse, _) => {
+                let expand = request.action == AkAction::Expand;
+                expand_clicks(&win.arena, action, expand).then_some(crate::AccessRequest::Click)
+            }
             (AkAction::SetValue, Some(accesskit::ActionData::Value(v))) => {
                 Some(crate::AccessRequest::SetValue(v.to_string()))
             }

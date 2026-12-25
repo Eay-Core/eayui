@@ -100,7 +100,10 @@ pub enum AccessSort {
 /// accessibility identity from that action id so it stays stable across frames.
 /// Non-clickable accessible nodes (such as disabled controls, labels, or groups)
 /// receive a stable hash-based id.
+///
+/// Create it with [`Accessible::new`].
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub struct Accessible {
     /// Role presented to the platform.
     pub role: AccessRole,
@@ -110,6 +113,10 @@ pub struct Accessible {
     pub value: Option<String>,
     /// Whether the control is disabled.
     pub disabled: bool,
+    /// Whether the value of a text field can be read but not changed.
+    pub read_only: bool,
+    /// Whether a text field hides what is typed into it. Leave `value` empty then.
+    pub password: bool,
     /// Checked / toggled state for checkboxes, switches, and toggle buttons.
     pub checked: Option<bool>,
     /// Expanded state for comboboxes, dropdowns, and disclosure triggers.
@@ -145,6 +152,8 @@ impl Accessible {
             label: label.into(),
             value: None,
             disabled: false,
+            read_only: false,
+            password: false,
             checked: None,
             expanded: None,
             selected: None,
@@ -222,6 +231,20 @@ impl Accessible {
     #[must_use]
     pub const fn modal(mut self, modal: bool) -> Self {
         self.modal = modal;
+        self
+    }
+
+    /// Marks a text field whose value can be read but not changed.
+    #[must_use]
+    pub const fn read_only(mut self, read_only: bool) -> Self {
+        self.read_only = read_only;
+        self
+    }
+
+    /// Marks a text field that hides what is typed into it.
+    #[must_use]
+    pub const fn password(mut self, password: bool) -> Self {
+        self.password = password;
         self
     }
 

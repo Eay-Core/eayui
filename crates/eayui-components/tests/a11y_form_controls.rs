@@ -75,6 +75,30 @@ fn text_input_and_text_area_expose_label_value_and_invalid_state() {
 }
 
 #[test]
+fn text_input_exposes_password_read_only_and_hint() {
+    let mut arena = UiArena::default();
+    let theme = EayTheme::dark();
+
+    let password = TextInput::new("secret")
+        .label("Password")
+        .password(true)
+        .build(&mut arena, &theme);
+    let info = find_accessible(&arena, password, AccessRole::TextInput).expect("password");
+    assert!(info.password);
+    assert_eq!(info.value, None);
+
+    let fixed = TextInput::new("org_1")
+        .label("Organization ID")
+        .hint("Read-only field")
+        .read_only(true)
+        .build(&mut arena, &theme);
+    let info = find_accessible(&arena, fixed, AccessRole::TextInput).expect("read-only field");
+    assert!(info.read_only && !info.disabled);
+    assert_eq!(info.value.as_deref(), Some("org_1"));
+    assert_eq!(info.description.as_deref(), Some("Read-only field"));
+}
+
+#[test]
 fn checkbox_switch_toggle_and_radio_group_expose_states() {
     let mut arena = UiArena::default();
     let theme = EayTheme::dark();

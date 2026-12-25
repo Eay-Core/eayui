@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+- **`Accessible`** is `#[non_exhaustive]`, because it has two new fields. Create it with `Accessible::new` and the builder methods (#106).
+
+### Added
+- **`Accessible::password`** and **`read_only`** tell a screen reader about both. `TextInput` sets them, and `PasswordInput` sets `password` while the text is hidden (#106).
+
+### Fixed
+- **Screen readers on Windows can open and close a `Select`** and other controls that expand. Such requests were dropped (#106).
+- **A read-only `TextInput`** was announced as unavailable, and a password field as a normal one. The hint below a `TextInput` is now its description (#106).
+
 ## [0.27.0] - 2026-12-25
 
 ### Breaking

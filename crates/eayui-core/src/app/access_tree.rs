@@ -214,6 +214,7 @@ fn attached_nodes(arena: &UiArena) -> Vec<usize> {
 fn control_node(info: &Accessible, clickable: bool) -> Node {
     let role = match info.role {
         AccessRole::Button => Role::Button,
+        AccessRole::TextInput if info.password => Role::PasswordInput,
         AccessRole::TextInput => Role::TextInput,
         AccessRole::MultilineTextInput => Role::MultilineTextInput,
         AccessRole::CheckBox => Role::CheckBox,
@@ -281,6 +282,9 @@ fn control_node(info: &Accessible, clickable: bool) -> Node {
     if info.disabled {
         node.set_disabled();
     }
+    if info.read_only {
+        node.set_read_only();
+    }
     if let Some(checked) = info.checked {
         node.set_toggled(if checked {
             Toggled::True
@@ -306,10 +310,10 @@ fn control_node(info: &Accessible, clickable: bool) -> Node {
     if let Some(max) = info.max_numeric_value {
         node.set_max_numeric_value(max);
     }
-    if !info.disabled && !is_structural(info.role) {
+    if !info.disabled && !info.read_only && !is_structural(info.role) {
         node.add_action(AkAction::Focus);
     }
-    super::access_tree_edit::add_edit_actions(&mut node, info);
+    super::access_tree_edit::add_edit_actions(&mut node, info, clickable);
     if clickable
         && !info.disabled
         && matches!(

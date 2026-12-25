@@ -3,10 +3,18 @@
 use crate::element::{AccessRole, Accessible, ActionId, NodeId as ArenaNode, UiArena};
 use accesskit::{Action as AkAction, Node};
 
-/// Adds Click / SetValue for text fields and Increment / Decrement for range controls.
-pub(super) fn add_edit_actions(node: &mut Node, info: &Accessible) {
-    if info.disabled {
+/// Adds Click / SetValue for text fields, Increment / Decrement for range controls and Expand /
+/// Collapse for controls that open something.
+pub(super) fn add_edit_actions(node: &mut Node, info: &Accessible, clickable: bool) {
+    if info.disabled || info.read_only {
         return;
+    }
+    if clickable && let Some(expanded) = info.expanded {
+        node.add_action(if expanded {
+            AkAction::Collapse
+        } else {
+            AkAction::Expand
+        });
     }
     if matches!(
         info.role,
@@ -20,6 +28,18 @@ pub(super) fn add_edit_actions(node: &mut Node, info: &Accessible) {
         node.add_action(AkAction::Increment);
         node.add_action(AkAction::Decrement);
     }
+}
+
+/// Whether a request to expand (or collapse) the control of `action` has to click it. The click
+/// toggles, so a request for the state it already has must do nothing (#106).
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn expand_clicks(arena: &UiArena, action: ActionId, expand: bool) -> bool {
+    arena
+        .nodes
+        .iter()
+        .filter(|node| node.on_click == Some(action))
+        .find_map(|node| node.accessible.as_ref()?.expanded)
+        .is_some_and(|expanded| expanded != expand)
 }
 
 /// Stable published id for a spin button without its own action: the increment
