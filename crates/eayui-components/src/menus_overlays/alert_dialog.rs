@@ -189,7 +189,6 @@ impl<'a> AlertDialog<'a> {
         let body_scroll = div()
             .col()
             .w_full()
-            .grow(1.0)
             .min_h(0.0)
             .scroll_y(self.on_cancel ^ 0x414C_5254_444C_4753)
             .child(text(

@@ -277,7 +277,6 @@ impl<'a> Modal<'a> {
             let body_col = div()
                 .col()
                 .w_full()
-                .grow(1.0)
                 .min_h(0.0)
                 .scroll_y(body_scroll_id)
                 .gap(theme.space.sm)
