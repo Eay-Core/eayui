@@ -1,9 +1,9 @@
 //! The app clipboard in `TestHarness` (#274).
 
 use eayui_core::{
-    Action, AppHandle, ClipboardContent, ClipboardData, ClipboardError, ClipboardFormat,
-    DroppedFile, EayApp, EayTheme, Message, NodeId, TestHarness, UiArena, auto_field_action, div,
-    text,
+    Action, AppHandle, AutoSet, ClipboardContent, ClipboardData, ClipboardError, ClipboardFormat,
+    DroppedFile, EayApp, EayTheme, Message, NodeId, TestHarness, UiArena, auto_field_action,
+    auto_toggle_action, div, indexed, text,
 };
 use winit::keyboard::ModifiersState;
 
@@ -233,4 +233,43 @@ fn a_paste_uses_what_is_there_now_and_only_text() {
     primary(&mut harness, "v");
     assert_eq!(harness.app().typed, ["new"]);
     assert_eq!(harness.app().field, "kept", "the selection stays");
+}
+
+/// Lines with a "Copy" button, and no messages of its own.
+struct Lines(EayTheme);
+
+impl EayApp for Lines {
+    type Msg = ();
+
+    fn theme(&self) -> &EayTheme {
+        &self.0
+    }
+
+    fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        let line = arena.auto_int(1, 0, 0, 2) as usize;
+        let mut root = div().w_full();
+        let pick = indexed(|i| AutoSet { key: 1, value: i });
+        for (i, name) in ["one", "two", "three"].into_iter().enumerate() {
+            let label = text(arena, name, theme.colors.text, 14.0);
+            let action = Action::from_id(pick + i as u64);
+            root = root.child(div().on_click(action).child(label).build(arena));
+        }
+        let copied = arena.auto_bool(2, false);
+        let copy = auto_toggle_action(2);
+        arena.copy_on_action(copy, ["1", "2", "3"][line]);
+        let label = if copied { "Copied" } else { "Copy" };
+        let label = text(arena, label, theme.colors.text, 14.0);
+        let copy = div().on_click(Action::from_id(copy)).child(label);
+        root.child(copy.build(arena)).build(arena)
+    }
+}
+
+#[test]
+fn a_view_picks_and_copies_without_app_code() {
+    let mut harness = TestHarness::new(Lines(EayTheme::dark()));
+    assert!(harness.click("three"));
+    assert_eq!(harness.clipboard(), "", "only the copy action copies");
+    assert!(harness.click("Copy"));
+    assert_eq!(harness.clipboard(), "3");
+    assert!(harness.click("Copied"), "the action itself runs as well");
 }

@@ -72,8 +72,13 @@ pub(super) fn rect_is_visible(arena: &UiArena, rect: Rect, clip: Option<Rect>) -
 /// and the viewport (#186).
 pub(super) fn node_is_visible(arena: &UiArena, node_id: NodeId) -> bool {
     let node = &arena.nodes[node_id];
-    let Some(cull) = effective_cull_rect(arena, node.clip_rect, node.rounded_clip.map(|(r, _)| r))
-    else {
+    let Some(cull) = effective_cull_rect(
+        arena,
+        node.clip_rect,
+        node.rounded_clip
+            .filter(|_| node.clip_turn == 0.0)
+            .map(|(r, _)| r),
+    ) else {
         return true;
     };
     if cull[2] <= cull[0] || cull[3] <= cull[1] {
@@ -120,10 +125,11 @@ pub(super) fn node_is_visible(arena: &UiArena, node_id: NodeId) -> bool {
     }
 
     if node.style.backdrop_blur > 0.0 || node.style.liquid_glass.is_some() {
-        vx0 = vx0.min(b.x - 2.0);
-        vy0 = vy0.min(b.y - 2.0);
-        vx1 = vx1.max(b.x + b.width + 2.0);
-        vy1 = vy1.max(b.y + b.height + 2.0);
+        let pad = 2.0 + node.style.liquid_glass.map_or(0.0, |g| g.shadow_reach());
+        vx0 = vx0.min(b.x - pad);
+        vy0 = vy0.min(b.y - pad);
+        vx1 = vx1.max(b.x + b.width + pad);
+        vy1 = vy1.max(b.y + b.height + pad);
     }
 
     if let NodeKind::Text {

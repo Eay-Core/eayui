@@ -89,7 +89,8 @@ impl DocsApp {
                 border: (1.0, c.border),
                 rounded: t.radius.lg,
                 children: [
-                    LayoutGrid::responsive((preview_w - 40.0).max(240.0), 180.0, 4, columns).gap(t.space.lg),
+                    LayoutGrid::responsive((preview_w - 40.0).max(240.0), 180.0, 4, columns)
+                        .gap(t.space.lg),
                     Separator::horizontal(),
                     Row(
                         wrap,
@@ -98,7 +99,11 @@ impl DocsApp {
                         justify_between,
                         gap: 8.0,
                         children: [
-                            Text("© 2026 EAY Corp. Built 100% in Rust.", color: c.text_muted, size: t.type_scale.caption),
+                            Text(
+                                "© 2026 EAY Corp. Built 100% in Rust.",
+                                color: c.text_muted,
+                                size: t.type_scale.caption,
+                            ),
                             Badge("Zero HTML / CSS", tone: BadgeTone::Neutral),
                         ],
                     ),
@@ -112,8 +117,6 @@ impl DocsApp {
                 index: 8,
                 slug: "footer-01",
                 title: "Multi-Column SaaS Footer",
-                description: "Responsive 4-column application footer that gracefully collapses across Desktop, Tablet, and Mobile viewports.",
-                code: "LayoutGrid::responsive(avail_w, 180.0, 4, [brand, docs, engine, ecosystem])\n    .gap(theme.space.lg)\n    .build(arena, theme)",
             },
             stagger_order,
             preview_w,

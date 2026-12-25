@@ -16,7 +16,7 @@ const CHART_H: f32 = 190.0;
 /// Shown verbatim in the editor; the preview below builds the same tree.
 const SNIPPET: &str = r#"ui!(arena, theme =>
     Card(
-        "Ship v0.14",
+        "Ship v1.0",
         subtitle: "Native + WebAssembly",
         children: [
             ProgressBar(240.0, progress),
@@ -58,7 +58,7 @@ impl DocsApp {
         let progress = 0.15 + 0.85 * arena.loop_phase(6.0);
         let card = ui!(arena, t =>
             Card(
-                "Ship v0.14",
+                "Ship v1.0",
                 subtitle: "Native + WebAssembly",
                 children: [
                     ProgressBar(240.0, progress),

@@ -43,6 +43,18 @@ fn sd_rounded_box_4(p: vec2<f32>, b: vec2<f32>, r: vec4<f32>) -> f32 {
     return min(max(q.x, q.y), 0.0) + length(max(q, vec2<f32>(0.0, 0.0))) - cr;
 }
 
+// Where a pixel lies for the rounded clip. Negative radii (`-1 - r`) mark a clip that is turned
+// as far as this instance, so the pixel is turned back around the middle of the clip.
+fn clip_space(pixel_pos: vec2<f32>, turn: vec2<f32>, clip_rect: vec4<f32>, clip_radii: vec4<f32>, scale: f32) -> vec2<f32> {
+    if (clip_radii.x >= 0.0) {
+        return pixel_pos;
+    }
+    let center = (clip_rect.xy + clip_rect.zw * 0.5) * scale;
+    let c = turn / max(length(turn), 0.0001);
+    let v = pixel_pos - center;
+    return center + vec2<f32>(c.x * v.x + c.y * v.y, c.x * v.y - c.y * v.x);
+}
+
 @vertex
 fn vs_main(@builtin(vertex_index) vid: u32, inst: GlyphInput) -> VertexOutput {
     var quad = array<vec2<f32>, 6>(
@@ -75,9 +87,9 @@ fn vs_main(@builtin(vertex_index) vid: u32, inst: GlyphInput) -> VertexOutput {
     out.clip_pos = vec4<f32>(ndc, 0.0, 1.0);
     out.uv = mix(inst.uv_rect.xy, inst.uv_rect.zw, corner);
     out.color = inst.color;
-    out.world_meta = vec4<f32>(pixel_pos, scale, inst.color_glyph);
+    out.world_meta = vec4<f32>(clip_space(pixel_pos, inst.transform.xy, inst.clip_rect, inst.clip_radii, scale), scale, inst.color_glyph);
     out.clip_rect = inst.clip_rect;
-    out.clip_radii = inst.clip_radii;
+    out.clip_radii = select(inst.clip_radii, -1.0 - inst.clip_radii, inst.clip_radii < vec4<f32>(0.0));
     return out;
 }
 

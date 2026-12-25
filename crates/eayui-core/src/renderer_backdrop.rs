@@ -2,10 +2,15 @@
 //! the per-frame plan that decides which surfaces can share one snapshot of
 //! the scene behind them.
 
-use super::{BackdropBlurCmd, DrawCmd, FrameDrawList, RectInstance};
-use crate::element::{NodeId, Rect, UiArena};
-use crate::motion::Easing;
-use crate::theme::Rgba;
+#[path = "renderer_backdrop_luma.rs"]
+mod luma;
+#[path = "renderer_backdrop_emit.rs"]
+mod surface;
+
+pub(super) use surface::emit_backdrop;
+
+use super::{BackdropBlurCmd, DrawCmd, FrameDrawList};
+use crate::element::Rect;
 
 /// Gaussian sigma per unit of blur radius, matching the softness of the
 /// nine-tap kernel this replaced.
@@ -17,6 +22,9 @@ pub(crate) const MIN_SIGMA: f32 = 0.25;
 /// A group stops accepting members once this many painted boxes sit between
 /// its snapshot and the candidate; testing more costs more than it saves.
 const MAX_DIRTY: usize = 2048;
+
+/// Most shapes one glass group draws (`shapes` in `glass_shader.wgsl`).
+pub(crate) const MAX_DROPS: usize = 8;
 
 /// Axis-aligned box as `[x0, y0, x1, y1]` in logical pixels.
 pub(crate) type Aabb = [f32; 4];
@@ -268,98 +276,12 @@ pub(crate) fn plan_backdrops(
     plan
 }
 
-/// Opaque stand-in for a frosted or glass surface under
-/// [`UiArena::reduced_transparency`]: the fill and a hairline edge.
-pub(crate) fn solid_surface(base: Rgba, glass: Option<crate::LiquidGlass>) -> (Rgba, Rgba) {
-    let luma = |c: Rgba| 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
-    let mut fill = base.with_alpha(1.0);
-    if let Some(g) = glass {
-        // Glass forced dark over a light theme (or the reverse) keeps its side.
-        if (luma(fill) < 0.5) != g.dark {
-            fill = if g.dark {
-                Rgba::rgba8(28, 28, 32, 255)
-            } else {
-                Rgba::rgba8(245, 245, 247, 255)
-            };
-        }
-        if let Some(t) = g.tint {
-            fill = fill.lerp(t.with_alpha(1.0), t.a.clamp(0.0, 1.0));
-        }
-    }
-    let edge = if luma(fill) < 0.5 {
-        Rgba::rgba8(255, 255, 255, 30)
-    } else {
-        Rgba::rgba8(0, 0, 0, 26)
-    };
-    (fill, edge)
-}
-
-/// Emits the backdrop of `node_id`, if it has one: a blur / glass command, or
-/// an opaque fill when the arena asks for reduced transparency.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn emit_backdrop(
-    arena: &UiArena,
-    node_id: NodeId,
-    bounds: Rect,
-    radii: [f32; 4],
-    rounded_clip: ([f32; 4], [f32; 4]),
-    transform: [f32; 4],
-    opacity: f32,
-    draw_list: &mut FrameDrawList,
-) {
-    let node = &arena.nodes[node_id];
-    let glass = node.style.liquid_glass;
-    if (node.style.backdrop_blur <= 0.0 && glass.is_none())
-        || bounds.width <= 0.5
-        || bounds.height <= 0.5
-    {
-        return;
-    }
-    let rect = [bounds.x, bounds.y, bounds.width, bounds.height];
-    if arena.reduced_transparency {
-        let (fill, edge) = solid_surface(arena.solid_surface, glass);
-        // Like the glass it replaces, the fill must cover text painted before
-        // it, and a layer draws its shapes before its text.
-        draw_list.flush_layer();
-        draw_list.push_rect(
-            node.clip_rect,
-            RectInstance {
-                rect,
-                fill_color: fill.with_alpha(opacity).to_array(),
-                border_color: edge.with_alpha(edge.a * opacity).to_array(),
-                params: [0.0; 4],
-                radii,
-                border_widths: [1.0; 4],
-                transform,
-                clip_rect: rounded_clip.0,
-                clip_radii: rounded_clip.1,
-                grad_color1: [0.0; 4],
-                grad_color2: [0.0; 4],
-                grad_params: [0.0; 4],
-                grad_color3: [0.0; 4],
-                grad_color4: [0.0; 4],
-            },
-        );
-        return;
-    }
-    let press = arena.node_press_progress.get(&node_id).copied();
-    draw_list.push_backdrop_blur(BackdropBlurCmd {
-        clip_rect: node.clip_rect,
-        rect,
-        radii,
-        blur_radius: glass.map_or(node.style.backdrop_blur, |g| g.blur),
-        rounded_clip_rect: rounded_clip.0,
-        rounded_clip_radii: rounded_clip.1,
-        transform,
-        glass,
-        press: press.map_or(0.0, |t| Easing::EaseOut.apply(t)),
-    });
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Rgba;
     use crate::element::div;
+    use crate::element::{NodeId, UiArena};
     use crate::layout::compute_layout;
     use crate::renderer::collect_instances;
     use crate::text::TextEngine;
@@ -501,6 +423,43 @@ mod tests {
             vec![true, false],
             "text first, then the fill over it"
         );
+    }
+
+    #[test]
+    fn a_glass_group_should_draw_its_drops_as_one_surface() {
+        let mut arena = UiArena::default();
+        let red = Rgba::rgba8(255, 0, 0, 128);
+        let drops = [None, Some(red)].map(|tint| {
+            let d = div().w(40.0).h(40.0).rounded(20.0).glass_drop(tint);
+            d.build(&mut arena)
+        });
+        // A drop may sit deeper in the tree.
+        let nested = div().p(10.0).child(drops[1]).build(&mut arena);
+        let group = div()
+            .row()
+            .glass_group(LiquidGlass::REGULAR, 12.0)
+            .children([drops[0], nested])
+            .build(&mut arena);
+        let (list, plan) = plan_of(&mut arena, div().items_start().child(group));
+        let cmds: Vec<_> = list
+            .commands
+            .iter()
+            .filter_map(|c| match c {
+                DrawCmd::BackdropBlur(b) => Some(b),
+                _ => None,
+            })
+            .collect();
+        assert_eq!((cmds.len(), plan.groups.len()), (1, 1));
+        assert_eq!(cmds[0].rect, [0.0, 0.0, 90.0, 50.0]);
+        let rects: Vec<_> = cmds[0].drops.iter().map(|d| (d.rect, d.radius)).collect();
+        assert_eq!(
+            rects,
+            [
+                ([0.0, 0.0, 40.0, 40.0], 20.0),
+                ([50.0, 10.0, 40.0, 40.0], 20.0)
+            ]
+        );
+        assert_eq!(cmds[0].drops[1].tint, red.to_array());
     }
 
     #[test]

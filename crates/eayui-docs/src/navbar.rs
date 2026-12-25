@@ -1,10 +1,10 @@
 //! Docs top chrome in the style of shadcn.io: dismissible announcement bar,
 //! frosted sticky header (brand, underlined nav links, search field, GitHub,
-//! theme toggle, CTA) and a hamburger menu panel on narrow viewports.
+//! theme toggle, CTA). Narrow viewports have the brand in the middle and a menu sheet.
 
 use crate::blocks::Tune;
 use crate::live_stats::{current_live_stats, format_compact_count};
-use crate::{DocsApp, Msg, Nav, Route};
+use crate::{DocsApp, Msg, Nav};
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, Image, LiquidGlass,
 };
@@ -23,8 +23,10 @@ pub(crate) const ACT_DISMISS_ANNOUNCE: ActionId = 50;
 pub(crate) const ACT_TOGGLE_NAV_MENU: ActionId = 51;
 /// Toggles glass mode: a liquid-glass header floating over scrolling content.
 pub(crate) const ACT_TOGGLE_GLASS: ActionId = 52;
-/// Below this width the nav links move into the hamburger menu.
-const NARROW_W: f32 = 960.0;
+/// Below this width the nav links move into the menu sheet.
+pub(crate) const NARROW_W: f32 = 768.0;
+/// From this width there is room for more than the links and the icons.
+pub(crate) const WIDE_W: f32 = 960.0;
 
 /// Transparent brand mark for dark canvases (white letters).
 const MARK_DARK: ImageId = ImageId(0xEA1B_0002);
@@ -38,6 +40,8 @@ pub(crate) const GLASS_PREF_KEY: &str = "eayui.glass.v1";
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct NavChrome {
     pub(crate) menu_open: bool,
+    /// The part of the menu that is unfolded.
+    pub(crate) menu_section: Option<usize>,
     pub(crate) announce_dismissed: bool,
     /// Glass mode: the header floats as liquid glass over the page.
     pub(crate) glass: bool,
@@ -76,27 +80,6 @@ pub(crate) fn brand_mark(arena: &mut UiArena, theme: &EayTheme, size: f32) -> No
         .build(arena, theme)
 }
 
-/// `(label, route-active, action)` for every top-level page, in menu order.
-fn nav_entries(route: Route) -> [(&'static str, bool, Msg); 10] {
-    let comp = matches!(route, Route::ComponentsIndex | Route::ComponentDetail(_));
-    [
-        ("Docs", route == Route::Docs, Msg::Nav(Nav::Docs)),
-        ("Components", comp, Msg::Nav(Nav::Components)),
-        ("Blocks", route == Route::Blocks, Msg::Nav(Nav::Blocks)),
-        ("Charts", route == Route::Charts, Msg::Nav(Nav::Charts)),
-        ("Icons", route == Route::Icons, Msg::Nav(Nav::Icons)),
-        ("Themes", route == Route::Themes, Msg::Nav(Nav::Themes)),
-        ("Skills", route == Route::Skills, Msg::Nav(Nav::Skills)),
-        ("Typeset", route == Route::Typeset, Msg::Nav(Nav::Typeset)),
-        ("Motion", route == Route::Motion, Msg::Nav(Nav::Motion)),
-        (
-            "Benchmarks",
-            route == Route::Benchmarks,
-            Msg::Nav(Nav::Benchmarks),
-        ),
-    ]
-}
-
 impl DocsApp {
     /// Total height of the top chrome (announcement bar + header).
     pub(crate) fn chrome_h(&self) -> f32 {
@@ -129,6 +112,8 @@ impl DocsApp {
 
     /// Announcement bar + header, stacked.
     pub(crate) fn render_navbar(&self, arena: &mut UiArena) -> NodeId {
+        let enabled = arena.viewport_width >= NARROW_W && !self.palette_open;
+        self.mega_update(arena, enabled);
         let mut kids = Vec::with_capacity(2);
         if !self.nav.announce_dismissed {
             kids.push(self.render_announce(arena));
@@ -140,13 +125,13 @@ impl DocsApp {
     fn render_announce(&self, arena: &mut UiArena) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let compact = arena.is_compact();
-        let msg = if compact {
-            "Breakpoints, dock layouts & effects"
-        } else {
-            "Responsive breakpoints, dock layouts, named themes & GPU effect components"
-        };
-        let msg = text(arena, msg, c.text_secondary, t.type_scale.small);
+        let mut words = vec![Badge::new("New").tone(BadgeTone::Accent).build(arena, t)];
+        // A phone only has room for the link.
+        if !arena.is_compact() {
+            let msg = "Responsive breakpoints, dock layouts, named themes & GPU effect components";
+            let msg = text(arena, msg, c.text_secondary, t.type_scale.small);
+            words.push(text_no_wrap(arena, msg));
+        }
         let link = text_medium(arena, "See what's new", c.text, t.type_scale.small);
         let arrow = Icon::new(IconKind::ArrowRight)
             .size(12.0)
@@ -164,6 +149,7 @@ impl DocsApp {
             .on_click(Msg::Nav(Nav::Changelog))
             .children([text_no_wrap(arena, link), arrow])
             .build(arena);
+        words.push(cta);
         let center = div()
             .row()
             .items_center()
@@ -172,11 +158,7 @@ impl DocsApp {
             .grow(1.0)
             .min_w(0.0)
             .clip()
-            .children([
-                Badge::new("New").tone(BadgeTone::Accent).build(arena, t),
-                text_no_wrap(arena, msg),
-                cta,
-            ])
+            .children(words)
             .build(arena);
         let close = div()
             .row()
@@ -229,9 +211,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let vw = arena.viewport_width;
-        let narrow = vw < NARROW_W;
-        let show_all_links = vw >= 1340.0;
-        let show_mid_links = vw >= 1140.0;
+        let wide = vw >= WIDE_W;
         let show_search_input = vw >= 1100.0;
         let show_gh_meta = vw >= 1200.0;
 
@@ -250,45 +230,27 @@ impl DocsApp {
             .on_click(Msg::Nav(Nav::Home))
             .children([mark, text_no_wrap(arena, word)])
             .build(arena);
-        let mut left = Vec::with_capacity(4);
-        if narrow {
-            left.push(self.icon_btn(
-                arena,
-                if self.nav.menu_open {
-                    IconKind::Close
-                } else {
-                    IconKind::Menu
-                },
-                Msg::ToggleNavMenu,
-            ));
+        if vw < NARROW_W {
+            let bar = self.render_narrow_bar(arena, brand);
+            return self.header_surface(arena, bar);
         }
+        let mut left = Vec::with_capacity(3);
         left.push(brand);
-        if !arena.is_compact() {
+        if wide {
             left.push(self.version_pill(arena));
         }
-        if !narrow {
-            let links: Vec<NodeId> = nav_entries(self.route)
-                .into_iter()
-                .filter(|&(label, active, _)| {
-                    active
-                        || show_all_links
-                        || (show_mid_links && !matches!(label, "Typeset" | "Benchmarks"))
-                        || !matches!(label, "Typeset" | "Motion" | "Benchmarks")
-                })
-                .map(|(label, active, act)| self.nav_link(arena, label, active, act))
-                .collect();
-            left.push(
-                div()
-                    .row()
-                    .items_center()
-                    .gap(2.0)
-                    .ml(t.space.xs)
-                    .min_w(0.0)
-                    .clip()
-                    .children(links)
-                    .build(arena),
-            );
-        }
+        let links = self.render_mega_links(arena);
+        left.push(
+            div()
+                .row()
+                .items_center()
+                .gap(2.0)
+                .ml(t.space.xs)
+                .min_w(0.0)
+                .clip()
+                .children(links)
+                .build(arena),
+        );
         let left = div()
             .row()
             .grow(1.0)
@@ -390,7 +352,7 @@ impl DocsApp {
             .child(th_ic)
             .build(arena);
         right.push(self.icon_btn_node(arena, th_wrap, Msg::CycleTheme));
-        if !arena.is_compact() {
+        if wide {
             right.push(
                 Button::new("Get Started")
                     .variant(ButtonVariant::Primary)
@@ -414,9 +376,16 @@ impl DocsApp {
             .items_center()
             .justify_between()
             .gap(12.0)
-            .px(if narrow { t.space.md } else { t.space.xl })
+            .px(if wide { t.space.xl } else { t.space.md })
             .children([left, right])
             .build(arena);
+        self.header_surface(arena, inner)
+    }
+
+    /// The bar of the header around its content.
+    fn header_surface(&self, arena: &mut UiArena, inner: NodeId) -> NodeId {
+        let t = &self.theme;
+        let c = &t.colors;
         let bar = div()
             .row()
             .w_full()
@@ -426,21 +395,29 @@ impl DocsApp {
             .justify_center()
             .child(inner);
         if self.nav.glass {
+            if self.mega.get().drawn() {
+                return bar.build(arena);
+            }
             // Liquid glass that bends the page scrolling underneath it and follows live Tune settings.
             let glass = Tune::read(arena).tuned(LiquidGlass::REGULAR.dark(t.is_dark()), false);
             return bar.liquid_glass(glass).build(arena);
         }
         // Frosted glass over the page backdrop glow; skip expensive blur copy during active theme morph.
         let transitioning = self.theme != self.target_theme;
+        let clear = if transitioning {
+            0.92
+        } else if t.is_dark() {
+            0.72
+        } else {
+            0.8
+        };
+        // The header takes the color of the menu that grows out of it.
+        let mega = self.mega.get();
+        let menu = mega.t.max(mega.sheet);
+        let line = c.border.with_alpha(c.border.a * (1.0 - menu));
         let base = bar
-            .bg(c.canvas.with_alpha(if transitioning {
-                0.92
-            } else if t.is_dark() {
-                0.72
-            } else {
-                0.8
-            }))
-            .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border));
+            .bg(c.canvas.with_alpha(clear).lerp(c.surface, menu))
+            .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, line));
         if transitioning {
             base.build(arena)
         } else {
@@ -448,70 +425,13 @@ impl DocsApp {
         }
     }
 
-    /// Full-width menu panel under the header on narrow viewports.
+    /// Full-width menu panel under the header: every page on narrow viewports, the open
+    /// link's menu on wide ones.
     pub(crate) fn render_nav_menu(&self, arena: &mut UiArena) -> Option<NodeId> {
-        if !self.nav.menu_open || arena.viewport_width >= NARROW_W {
-            return None;
-        }
-        let t = &self.theme;
-        let c = &t.colors;
-        let rows: Vec<NodeId> = nav_entries(self.route)
-            .into_iter()
-            .map(|(label, active, act)| {
-                let lbl = if active {
-                    text_semibold(arena, label, c.text, t.type_scale.label)
-                } else {
-                    text(arena, label, c.text_secondary, t.type_scale.label)
-                };
-                let mut row = div()
-                    .row()
-                    .w_full()
-                    .items_center()
-                    .justify_between()
-                    .px(t.space.md)
-                    .py(10.0)
-                    .rounded(t.radius.md)
-                    .hover_bg(c.hover)
-                    .on_click(act)
-                    .child(lbl);
-                if active {
-                    row = row
-                        .bg(c.elevated)
-                        .child(div().w(6.0).h(6.0).rounded(3.0).bg(c.accent).build(arena));
-                }
-                row.build(arena)
-            })
-            .collect();
-        let mut panel = div()
-            .col()
-            .w_full()
-            .gap(2.0)
-            .p(t.space.sm)
-            .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border))
-            .box_shadow(t.shadow.lg)
-            .blocks_pointer()
-            .children(rows);
-        panel = if self.nav.glass {
-            let glass = Tune::read(arena).tuned(LiquidGlass::THICK.dark(t.is_dark()), false);
-            panel.liquid_glass(glass)
+        if arena.viewport_width >= NARROW_W {
+            self.render_mega_panel(arena)
         } else {
-            panel.bg(c.surface)
-        };
-        let panel = panel.build(arena);
-        let scrim = div()
-            .w_full()
-            .grow(1.0)
-            .bg(c.canvas.with_alpha(0.55))
-            .on_click(Msg::ToggleNavMenu)
-            .build(arena);
-        Some(
-            div()
-                .col()
-                .absolute()
-                .inset(Some(self.overlay_h()), Some(0.0), Some(0.0), Some(0.0))
-                .z_index(60)
-                .children([panel, scrim])
-                .build(arena),
-        )
+            self.render_nav_sheet(arena)
+        }
     }
 }

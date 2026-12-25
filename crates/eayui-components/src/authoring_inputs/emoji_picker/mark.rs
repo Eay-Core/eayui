@@ -1,7 +1,7 @@
 //! Draws a catalog item as a GPU icon or shape when the bundled fonts lack its glyph;
 //! everything else (including colour emoji) is drawn as text.
 //!
-//! Inter / JetBrains Mono ship subset, so symbols like ★ ♥ → ◆ render as
+//! Geist / JetBrains Mono ship subset, so symbols like ★ ♥ → ◆ render as
 //! missing-glyph boxes on WASM (desktop hides this via system font fallback).
 
 use super::EmojiItem;

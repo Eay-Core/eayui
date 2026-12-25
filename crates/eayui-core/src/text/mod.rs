@@ -42,7 +42,7 @@ fn to_cosmic_weight(weight: FontWeight) -> Weight {
 
 fn text_attrs(weight: FontWeight, family: FontFamily) -> Attrs<'static> {
     let fam = match family {
-        FontFamily::Sans => Family::Name("Inter"),
+        FontFamily::Sans => Family::Name("Geist"),
         FontFamily::Mono => Family::Name("JetBrains Mono"),
         FontFamily::Named(name) => Family::Name(name),
     };
@@ -140,15 +140,15 @@ impl Default for TextEngine {
     }
 }
 
-/// Fonts compiled into every build: Inter (UI) and JetBrains Mono (code, symbols,
+/// Fonts compiled into every build: Geist (UI) and JetBrains Mono (code, symbols,
 /// box drawing). Noto Sans Arabic (RTL) comes with the `arabic-font` feature, and
 /// WASM gets Noto Color Emoji with `color-emoji`, since browsers provide no system fonts.
 pub(crate) fn bundled_font_db() -> cosmic_text::fontdb::Database {
     let mut db = cosmic_text::fontdb::Database::new();
-    db.load_font_data(include_bytes!("../../assets/Inter-Regular.ttf").to_vec());
-    db.load_font_data(include_bytes!("../../assets/Inter-Medium.ttf").to_vec());
-    db.load_font_data(include_bytes!("../../assets/Inter-SemiBold.ttf").to_vec());
-    db.load_font_data(include_bytes!("../../assets/Inter-Bold.ttf").to_vec());
+    db.load_font_data(include_bytes!("../../assets/Geist-Regular.ttf").to_vec());
+    db.load_font_data(include_bytes!("../../assets/Geist-Medium.ttf").to_vec());
+    db.load_font_data(include_bytes!("../../assets/Geist-SemiBold.ttf").to_vec());
+    db.load_font_data(include_bytes!("../../assets/Geist-Bold.ttf").to_vec());
     db.load_font_data(include_bytes!("../../assets/JetBrainsMono-Regular.ttf").to_vec());
     // Fallback for Arabic (RTL demos); symbols & box drawing come from JetBrains Mono.
     #[cfg(feature = "arabic-font")]
@@ -160,7 +160,7 @@ pub(crate) fn bundled_font_db() -> cosmic_text::fontdb::Database {
 }
 
 impl TextEngine {
-    /// Initializes a new [`TextEngine`] with bundled Inter font weights and an empty atlas.
+    /// Initializes a new [`TextEngine`] with bundled Geist font weights and an empty atlas.
     ///
     /// On native targets the `system-fonts` feature (on by default) also loads the installed
     /// fonts, which lets CJK and emoji fall back to a system face. With ~800 faces on macOS
@@ -183,7 +183,7 @@ impl TextEngine {
         }
         #[cfg(all(target_os = "android", feature = "system-fonts"))]
         db.load_fonts_dir("/system/fonts");
-        db.set_sans_serif_family("Inter");
+        db.set_sans_serif_family("Geist");
         db.set_monospace_family("JetBrains Mono");
         let font_system = FontSystem::new_with_locale_and_db("en-US".to_string(), db);
         Self {
@@ -235,7 +235,7 @@ impl TextEngine {
     }
 
     /// Maps the generic sans tier onto the theme's UI face. Unregistered `Named`
-    /// families fall back to the bundled sans (Inter) so unknown names render predictably.
+    /// families fall back to the bundled sans (Geist) so unknown names render predictably.
     fn resolve_family(&self, family: FontFamily) -> FontFamily {
         let family = if family == FontFamily::Sans {
             self.ui_family

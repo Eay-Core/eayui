@@ -1,71 +1,53 @@
 use crate::DocsApp;
 use eayui_components::{
     AlertBanner, Badge, BadgeTone, BadgeVariant, Button, ButtonVariant, ControlSize, FormField,
-    IconKind, InputGroup, Kbd, TextInput,
+    IconKind, InputGroup, Kbd, TextInput, ui,
 };
-use eayui_core::{NodeId, UiArena, div};
+use eayui_core::{NodeId, UiArena};
 
 impl DocsApp {
     pub(super) fn examples_badge(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
-        let tones = div()
-            .row()
-            .items_center()
-            .gap(t.space.sm)
-            .children([
-                Badge::new("Neutral")
-                    .tone(BadgeTone::Neutral)
-                    .build(arena, t),
-                Badge::new("Accent").tone(BadgeTone::Accent).build(arena, t),
-                Badge::new("Success")
-                    .tone(BadgeTone::Success)
-                    .build(arena, t),
-                Badge::new("Warning")
-                    .tone(BadgeTone::Warning)
-                    .build(arena, t),
-                Badge::new("Danger").tone(BadgeTone::Danger).build(arena, t),
-            ])
-            .build(arena);
+        let tones = ui!(arena, t =>
+            Row(
+                items_center,
+                gap: t.space.sm,
+                children: [
+                    Badge("Neutral", tone: BadgeTone::Neutral),
+                    Badge("Accent", tone: BadgeTone::Accent),
+                    Badge("Success", tone: BadgeTone::Success),
+                    Badge("Warning", tone: BadgeTone::Warning),
+                    Badge("Danger", tone: BadgeTone::Danger),
+                ],
+            )
+        );
 
-        let variants = div()
-            .row()
-            .items_center()
-            .gap(t.space.sm)
-            .children([
-                Badge::new("Solid")
-                    .tone(BadgeTone::Accent)
-                    .variant(BadgeVariant::Solid)
-                    .build(arena, t),
-                Badge::new("Soft")
-                    .tone(BadgeTone::Accent)
-                    .variant(BadgeVariant::Soft)
-                    .build(arena, t),
-                Badge::new("Outline")
-                    .tone(BadgeTone::Accent)
-                    .variant(BadgeVariant::Outline)
-                    .build(arena, t),
-                Badge::new("Soft")
-                    .tone(BadgeTone::Success)
-                    .variant(BadgeVariant::Soft)
-                    .build(arena, t),
-                Badge::new("Outline")
-                    .tone(BadgeTone::Danger)
-                    .variant(BadgeVariant::Outline)
-                    .build(arena, t),
-            ])
-            .build(arena);
+        let variants = ui!(arena, t =>
+            Row(
+                items_center,
+                gap: t.space.sm,
+                children: [
+                    Badge("Solid", tone: BadgeTone::Accent, variant: BadgeVariant::Solid),
+                    Badge("Soft", tone: BadgeTone::Accent, variant: BadgeVariant::Soft),
+                    Badge("Outline", tone: BadgeTone::Accent, variant: BadgeVariant::Outline),
+                    Badge("Soft", tone: BadgeTone::Success, variant: BadgeVariant::Soft),
+                    Badge("Outline", tone: BadgeTone::Danger, variant: BadgeVariant::Outline),
+                ],
+            )
+        );
 
-        let kbds = div()
-            .row()
-            .items_center()
-            .gap(t.space.sm)
-            .children([
-                Kbd::new("Cmd+K").build(arena, t),
-                Kbd::new("Shift").build(arena, t),
-                Kbd::new("Esc").build(arena, t),
-                Kbd::new("Enter").build(arena, t),
-            ])
-            .build(arena);
+        let kbds = ui!(arena, t =>
+            Row(
+                items_center,
+                gap: t.space.sm,
+                children: [
+                    Kbd("Cmd+K"),
+                    Kbd("Shift"),
+                    Kbd("Esc"),
+                    Kbd("Enter"),
+                ],
+            )
+        );
 
         vec![
             self.example_frame(
@@ -91,37 +73,34 @@ impl DocsApp {
 
     pub(super) fn examples_alert(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
-        let stack = div()
-            .col()
-            .w_full()
-            .gap(t.space.sm)
-            .children([
-                AlertBanner::new(
-                    "Heads up!",
-                    "You can add components with cargo add eayui-components.",
-                )
-                .tone(BadgeTone::Accent)
-                .build(arena, t),
-                AlertBanner::new(
-                    "Build Passed",
-                    "All 151 workspace tests passed with 0 clippy warnings.",
-                )
-                .tone(BadgeTone::Success)
-                .build(arena, t),
-                AlertBanner::new(
-                    "Deprecation Notice",
-                    "Legacy raw action hover is replaced by per-NodeId tracking.",
-                )
-                .tone(BadgeTone::Warning)
-                .build(arena, t),
-                AlertBanner::new(
-                    "Error",
-                    "Your session expired. Please re-authenticate to continue.",
-                )
-                .tone(BadgeTone::Danger)
-                .build(arena, t),
-            ])
-            .build(arena);
+        let stack = ui!(arena, t =>
+            Column(
+                w_full,
+                gap: t.space.sm,
+                children: [
+                    AlertBanner(
+                        "Heads up!",
+                        "You can add components with cargo add eayui-components.",
+                        tone: BadgeTone::Accent,
+                    ),
+                    AlertBanner(
+                        "Build Passed",
+                        "All 151 workspace tests passed with 0 clippy warnings.",
+                        tone: BadgeTone::Success,
+                    ),
+                    AlertBanner(
+                        "Deprecation Notice",
+                        "Legacy raw action hover is replaced by per-NodeId tracking.",
+                        tone: BadgeTone::Warning,
+                    ),
+                    AlertBanner(
+                        "Error",
+                        "Your session expired. Please re-authenticate to continue.",
+                        tone: BadgeTone::Danger,
+                    ),
+                ],
+            )
+        );
 
         vec![self.example_frame(
             arena,
@@ -133,38 +112,34 @@ impl DocsApp {
 
     pub(super) fn examples_inputs(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
-        let url_in = TextInput::new("github.com/Eay-Core/eayui")
-            .placeholder("example.com")
-            .build(arena, t);
-        let url_grp = InputGroup::new(url_in)
-            .leading_text("https://")
-            .trailing(Kbd::new("Enter").build(arena, t))
-            .width(360.0)
-            .build(arena, t);
-
-        let search_in = TextInput::new("")
-            .placeholder("Search 49 components...")
-            .build(arena, t);
-        let search_grp = InputGroup::new(search_in)
-            .leading_icon(IconKind::Search)
-            .trailing(
-                Button::new("Go")
-                    .size(ControlSize::Sm)
-                    .variant(ButtonVariant::Primary)
-                    .build(arena, t),
+        let url_grp = ui!(arena, t =>
+            InputGroup(
+                TextInput("github.com/Eay-Core/eayui", placeholder: "example.com"),
+                leading_text: "https://",
+                trailing: Kbd("Enter"),
+                width: 360.0,
             )
-            .width(360.0)
-            .build(arena, t);
+        );
+        let search_grp = ui!(arena, t =>
+            InputGroup(
+                TextInput("", placeholder: "Search 49 components..."),
+                leading_icon: IconKind::Search,
+                trailing: Button("Go", size: ControlSize::Sm, variant: ButtonVariant::Primary),
+                width: 360.0,
+            )
+        );
 
-        let invalid_in = TextInput::new("invalid-email")
-            .invalid(true)
-            .build(arena, t);
-        let field = FormField::new("Workspace Email", invalid_in)
-            .required(true)
-            .error("Please enter a valid email address.")
-            .build(arena, t);
-
-        let field_wrap = div().w(360.0).child(field).build(arena);
+        let field_wrap = ui!(arena, t =>
+            Container(
+                w: 360.0,
+                child: FormField(
+                    "Workspace Email",
+                    TextInput("invalid-email", invalid: true),
+                    required: true,
+                    error: "Please enter a valid email address.",
+                ),
+            )
+        );
 
         vec![
             self.example_frame(

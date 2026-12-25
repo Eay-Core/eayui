@@ -3,51 +3,71 @@ use eayui_components::{
     Animate, AnimateGroup, AnimatePreset, AppShell, Attachment, AvatarStatus, Badge, BadgeTone,
     Breadcrumb, BreadcrumbItem, Button, ButtonVariant, Card, ChatMarker, ChatMessage, ChatRole,
     ControlSize, IconKind, InputPrompt, Kbd, LayoutGrid, Navbar, Separator, Sidebar, SidebarGroup,
-    SidebarItem, UserTile,
+    SidebarItem, UserTile, ui,
 };
-use eayui_core::{NodeId, UiArena, div, text, text_medium, text_semibold};
+use eayui_core::{NodeId, UiArena};
 
 impl DocsApp {
     pub(super) fn examples_navbar(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
         let c = &t.colors;
-
-        let app_nav = Navbar::new()
-            .on_toggle_sidebar(crate::Msg::Preview(crate::PreviewMsg::SidebarCollapse))
-            .left([Breadcrumb::new([
-                BreadcrumbItem::link("Acme", crate::previews::ACT_PREVIEW_SECONDARY),
-                BreadcrumbItem::link("Pipelines", crate::previews::ACT_PREVIEW_SECONDARY),
-                BreadcrumbItem::current("wasm-release"),
-            ])
-            .build(arena, t)])
-            .right([
-                Kbd::new("Cmd+K").build(arena, t),
-                Button::new("Deploy")
-                    .variant(ButtonVariant::Primary)
-                    .size(ControlSize::Sm)
-                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
-                    .build(arena, t),
-            ])
-            .build(arena, t);
-        let app_wrap = div().col().w(480.0).child(app_nav).build(arena);
-
-        let minimal_nav = Navbar::new()
-            .height(42.0)
-            .left([text_semibold(arena, "eayui", c.text, t.type_scale.small)])
-            .right([
-                Button::new("Docs")
-                    .variant(ButtonVariant::Ghost)
-                    .size(ControlSize::Sm)
-                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
-                    .build(arena, t),
-                Button::new("Sign In")
-                    .variant(ButtonVariant::Outline)
-                    .size(ControlSize::Sm)
-                    .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
-                    .build(arena, t),
-            ])
-            .build(arena, t);
-        let min_wrap = div().col().w(480.0).child(minimal_nav).build(arena);
+        let app_wrap = ui!(arena, t =>
+            Column(
+                w: 480.0,
+                child: Navbar(
+                    on_toggle_sidebar: crate::Msg::Preview(crate::PreviewMsg::SidebarCollapse),
+                    left: [
+                        Breadcrumb(
+                            [
+                                BreadcrumbItem::link(
+                                    "Acme",
+                                    crate::previews::ACT_PREVIEW_SECONDARY,
+                                ),
+                                BreadcrumbItem::link(
+                                    "Pipelines",
+                                    crate::previews::ACT_PREVIEW_SECONDARY,
+                                ),
+                                BreadcrumbItem::current("wasm-release"),
+                            ],
+                        ),
+                    ],
+                    right: [
+                        Kbd("Cmd+K"),
+                        Button(
+                            "Deploy",
+                            variant: ButtonVariant::Primary,
+                            size: ControlSize::Sm,
+                            on_click: crate::Msg::Preview(crate::PreviewMsg::Primary),
+                        ),
+                    ],
+                ),
+            )
+        );
+        let min_wrap = ui!(arena, t =>
+            Column(
+                w: 480.0,
+                child: Navbar(
+                    height: 42.0,
+                    left: [
+                        Text("eayui", color: c.text, size: t.type_scale.small, weight: SemiBold),
+                    ],
+                    right: [
+                        Button(
+                            "Docs",
+                            variant: ButtonVariant::Ghost,
+                            size: ControlSize::Sm,
+                            on_click: crate::previews::ACT_PREVIEW_SECONDARY,
+                        ),
+                        Button(
+                            "Sign In",
+                            variant: ButtonVariant::Outline,
+                            size: ControlSize::Sm,
+                            on_click: crate::Msg::Preview(crate::PreviewMsg::Primary),
+                        ),
+                    ],
+                ),
+            )
+        );
 
         vec![
             self.example_frame(
@@ -80,58 +100,64 @@ impl DocsApp {
                 true,
             ),
         ];
-        let mut rows = Vec::new();
-        for (i, &(name, sub, status, selected)) in roster.iter().enumerate() {
-            if i > 0 {
-                rows.push(Separator::horizontal().build(arena, t));
-            }
-            rows.push(
-                UserTile::new(name)
-                    .subtitle(sub)
-                    .status(status)
-                    .show_status_label(true)
-                    .selected(selected)
-                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
-                    .build(arena, t),
-            );
-        }
-        let statuses = div()
-            .col()
-            .w(300.0)
-            .rounded(t.radius.lg)
-            .border(1.0, c.border)
-            .bg(c.surface)
-            .box_shadow(t.shadow.sm)
-            .clip()
-            .children(rows)
-            .build(arena);
+        let statuses = ui!(arena, t =>
+            Column(
+                w: 300.0,
+                rounded: t.radius.lg,
+                border: (1.0, c.border),
+                bg: c.surface,
+                box_shadow: t.shadow.sm,
+                clip,
+                children: [
+                    for (i, &(name, sub, status, selected)) in roster.iter().enumerate() {
+                        if i > 0 {
+                            Separator::horizontal()
+                        }
+                        UserTile(
+                            name,
+                            subtitle: sub,
+                            status: status,
+                            show_status_label: true,
+                            selected: selected,
+                            on_click: crate::previews::ACT_PREVIEW_SECONDARY,
+                        ),
+                    }
+                ],
+            )
+        );
 
-        let compact_row = div()
-            .row()
-            .items_center()
-            .gap(t.space.md)
-            .children([
-                UserTile::new("Ada Lovelace")
-                    .status(AvatarStatus::Online)
-                    .compact(true)
-                    .bordered(true)
-                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
-                    .build(arena, t),
-                UserTile::new("nannndev")
-                    .subtitle("github.com/Eay-Core/eayui")
-                    .status(AvatarStatus::Online)
-                    .show_status_label(true)
-                    .bordered(true)
-                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
-                    .build(arena, t),
-            ])
-            .build(arena);
+        let compact_row = ui!(arena, t =>
+            Row(
+                items_center,
+                gap: t.space.md,
+                children: [
+                    UserTile(
+                        "Ada Lovelace",
+                        status: AvatarStatus::Online,
+                        compact: true,
+                        bordered: true,
+                        on_click: crate::previews::ACT_PREVIEW_SECONDARY,
+                    ),
+                    UserTile(
+                        "nannndev",
+                        subtitle: "github.com/Eay-Core/eayui",
+                        status: AvatarStatus::Online,
+                        show_status_label: true,
+                        bordered: true,
+                        on_click: crate::previews::ACT_PREVIEW_SECONDARY,
+                    ),
+                ],
+            )
+        );
 
-        let quiet = UserTile::new("Sofia Davis")
-            .subtitle("Product · sofia@eay.dev")
-            .status(AvatarStatus::Online)
-            .show_chevron(false)
-            .build(arena, t);
+        let quiet = ui!(arena, t =>
+            UserTile(
+                "Sofia Davis",
+                subtitle: "Product · sofia@eay.dev",
+                status: AvatarStatus::Online,
+                show_chevron: false,
+            )
+        );
 
         vec![
             self.example_frame(
@@ -160,18 +186,19 @@ impl DocsApp {
         let c = &t.colors;
 
         let make_tile = |arena: &mut UiArena, title: &str, sub: &str| {
-            div()
-                .col()
-                .p(t.space.sm)
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .rounded(t.radius.md)
-                .gap(2.0)
-                .children([
-                    text_semibold(arena, title, c.text, t.type_scale.small),
-                    text(arena, sub, c.text_muted, t.type_scale.caption),
-                ])
-                .build(arena)
+            ui!(arena, t =>
+                Column(
+                    p: t.space.sm,
+                    bg: c.surface,
+                    border: (1.0, c.border),
+                    rounded: t.radius.md,
+                    gap: 2.0,
+                    children: [
+                        Text(title, color: c.text, size: t.type_scale.small, weight: SemiBold),
+                        Text(sub, color: c.text_muted, size: t.type_scale.caption),
+                    ],
+                )
+            )
         };
 
         let two_col_tiles = [
@@ -180,18 +207,22 @@ impl DocsApp {
             make_tile(arena, "Asia Pacific", "24.1 ms avg"),
             make_tile(arena, "South America", "31.4 ms avg"),
         ];
-        let grid_2 = LayoutGrid::new(2, two_col_tiles)
-            .gap(t.space.sm)
-            .build(arena, t);
-        let grid_2_wrap = div().col().w(460.0).child(grid_2).build(arena);
+        let grid_2_wrap = ui!(arena, t =>
+            Column(
+                w: 460.0,
+                child: LayoutGrid(2, two_col_tiles, gap: t.space.sm),
+            )
+        );
 
         let four_col_tiles: Vec<NodeId> = (1..=8)
             .map(|i| make_tile(arena, &format!("Slot {i}"), "1fr"))
             .collect();
-        let grid_4 = LayoutGrid::new(4, four_col_tiles)
-            .gap(t.space.xs)
-            .build(arena, t);
-        let grid_4_wrap = div().col().w(460.0).child(grid_4).build(arena);
+        let grid_4_wrap = ui!(arena, t =>
+            Column(
+                w: 460.0,
+                child: LayoutGrid(4, four_col_tiles, gap: t.space.xs),
+            )
+        );
 
         vec![
             self.example_frame(
@@ -212,44 +243,71 @@ impl DocsApp {
     pub(super) fn examples_app_shell(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
         let c = &t.colors;
-
-        let side = Sidebar::new([SidebarGroup::new(
-            "Workspace",
-            [
-                SidebarItem::new("Dashboard", true, crate::previews::ACT_PREVIEW_SECONDARY)
-                    .icon(IconKind::Grid),
-                SidebarItem::new("Deployments", false, crate::previews::ACT_PREVIEW_SECONDARY)
-                    .icon(IconKind::Sparkles),
-                SidebarItem::new("Settings", false, crate::previews::ACT_PREVIEW_SECONDARY)
-                    .icon(IconKind::Settings),
-            ],
-        )])
-        .width(156.0)
-        .build(arena, t);
-        let nav = Navbar::new()
-            .height(40.0)
-            .left([text_semibold(arena, "Console", c.text, t.type_scale.small)])
-            .right([Badge::new("Prod").tone(BadgeTone::Success).build(arena, t)])
-            .build(arena, t);
-        let body = div()
-            .col()
-            .p(t.space.md)
-            .gap(t.space.xs)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .rounded(t.radius.md)
-            .children([
-                text_semibold(arena, "Main Viewport Slot", c.text, t.type_scale.small),
-                text(
-                    arena,
-                    "Routes, dashboards, and split editors mount here while chrome stays anchored.",
-                    c.text_muted,
-                    t.type_scale.caption,
+        let shell_wrap = ui!(arena, t =>
+            Column(
+                w: 480.0,
+                child: AppShell(
+                    Sidebar(
+                        [SidebarGroup::new(
+                            "Workspace",
+                            [
+                                SidebarItem::new(
+                                    "Dashboard",
+                                    true,
+                                    crate::previews::ACT_PREVIEW_SECONDARY,
+                                )
+                                .icon(IconKind::Grid),
+                                SidebarItem::new(
+                                    "Deployments",
+                                    false,
+                                    crate::previews::ACT_PREVIEW_SECONDARY,
+                                )
+                                .icon(IconKind::Sparkles),
+                                SidebarItem::new(
+                                    "Settings",
+                                    false,
+                                    crate::previews::ACT_PREVIEW_SECONDARY,
+                                )
+                                .icon(IconKind::Settings),
+                            ],
+                        )],
+                        width: 156.0,
+                    ),
+                    Navbar(
+                        height: 40.0,
+                        left: [
+                            Text(
+                                "Console",
+                                color: c.text,
+                                size: t.type_scale.small,
+                                weight: SemiBold,
+                            ),
+                        ],
+                        right: [Badge("Prod", tone: BadgeTone::Success)],
+                    ),
+                    Column(
+                        p: t.space.md,
+                        gap: t.space.xs,
+                        bg: c.surface,
+                        border: (1.0, c.border),
+                        rounded: t.radius.md,
+                        children: [
+                            Text(
+                                "Main Viewport Slot",
+                                color: c.text,
+                                size: t.type_scale.small,
+                                weight: SemiBold,
+                            ),
+                            Text(
+                                "Routes, dashboards, and split editors mount here while chrome stays anchored.",
+                                color: c.text_muted,
+                                size: t.type_scale.caption,
+                            ),
+                        ],
+                    ),
                 ),
-            ])
-            .build(arena);
-        let shell = AppShell::new(side, nav, body).build(arena, t);
-        let shell_wrap = div().col().w(480.0).child(shell).build(arena);
+            )
+        );
 
         vec![self.example_frame(
             arena,
@@ -261,37 +319,32 @@ impl DocsApp {
 
     pub(super) fn examples_chat_message(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
-
-        let marker = ChatMarker::new("Yesterday").build(arena, t);
-        let m1 = ChatMessage::new(
-            "You",
-            "Audit our SDF renderer for any redundant draw calls.",
-            ChatRole::User,
-        )
-        .timestamp("09:12")
-        .id(10)
-        .build(arena, t);
-        let att1 = Attachment::new("frame_trace.json")
-            .meta("18.4 KB")
-            .build(arena, t);
-        let att2 = Attachment::new("sdf_quad.wgsl")
-            .meta("3.1 KB")
-            .build(arena, t);
-        let m2 = ChatMessage::new(
-            "Assistant",
-            "Found 1 redundant clear pass. Merging it drops total draw calls to 2 per frame.",
-            ChatRole::Assistant,
-        )
-        .timestamp("09:13")
-        .attachments([att1, att2])
-        .id(11)
-        .build(arena, t);
-        let thread = div()
-            .col()
-            .w(460.0)
-            .gap(t.space.sm)
-            .children([marker, m1, m2])
-            .build(arena);
+        let att1 = ui!(arena, t => Attachment("frame_trace.json", meta: "18.4 KB"));
+        let att2 = ui!(arena, t => Attachment("sdf_quad.wgsl", meta: "3.1 KB"));
+        let thread = ui!(arena, t =>
+            Column(
+                w: 460.0,
+                gap: t.space.sm,
+                children: [
+                    ChatMarker("Yesterday"),
+                    ChatMessage(
+                        "You",
+                        "Audit our SDF renderer for any redundant draw calls.",
+                        ChatRole::User,
+                        timestamp: "09:12",
+                        id: 10,
+                    ),
+                    ChatMessage(
+                        "Assistant",
+                        "Found 1 redundant clear pass. Merging it drops total draw calls to 2 per frame.",
+                        ChatRole::Assistant,
+                        timestamp: "09:13",
+                        attachments: [att1, att2],
+                        id: 11,
+                    ),
+                ],
+            )
+        );
 
         vec![self.example_frame(
             arena,
@@ -303,30 +356,44 @@ impl DocsApp {
 
     pub(super) fn examples_input_prompt(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
+        let bare_wrap = ui!(arena, t =>
+            Column(
+                w: 460.0,
+                child: InputPrompt(
+                    "",
+                    crate::Msg::Preview(crate::PreviewMsg::Primary),
+                    model_badge: "eayui-fast",
+                    on_attach: crate::previews::ACT_PREVIEW_SECONDARY,
+                ),
+            )
+        );
 
-        let bare = InputPrompt::new("", crate::Msg::Preview(crate::PreviewMsg::Primary))
-            .model_badge("eayui-fast")
-            .on_attach(crate::previews::ACT_PREVIEW_SECONDARY)
-            .build(arena, t);
-        let bare_wrap = div().col().w(460.0).child(bare).build(arena);
-
-        let a1 = Attachment::new("theme.rs")
-            .meta("2.4 KB")
-            .on_remove(crate::previews::ACT_PREVIEW_SECONDARY)
-            .build(arena, t);
-        let a2 = Attachment::new("screenshot.png")
-            .meta("142 KB")
-            .on_remove(crate::previews::ACT_PREVIEW_SECONDARY)
-            .build(arena, t);
-        let with_files = InputPrompt::new(
-            "Generate light mode contrast tokens for all 5 semantic tones",
-            crate::Msg::Preview(crate::PreviewMsg::Primary),
-        )
-        .model_badge("eayui-pro")
-        .attachments([a1, a2])
-        .on_attach(crate::previews::ACT_PREVIEW_SECONDARY)
-        .build(arena, t);
-        let files_wrap = div().col().w(460.0).child(with_files).build(arena);
+        let a1 = ui!(arena, t =>
+            Attachment(
+                "theme.rs",
+                meta: "2.4 KB",
+                on_remove: crate::previews::ACT_PREVIEW_SECONDARY,
+            )
+        );
+        let a2 = ui!(arena, t =>
+            Attachment(
+                "screenshot.png",
+                meta: "142 KB",
+                on_remove: crate::previews::ACT_PREVIEW_SECONDARY,
+            )
+        );
+        let files_wrap = ui!(arena, t =>
+            Column(
+                w: 460.0,
+                child: InputPrompt(
+                    "Generate light mode contrast tokens for all 5 semantic tones",
+                    crate::Msg::Preview(crate::PreviewMsg::Primary),
+                    model_badge: "eayui-pro",
+                    attachments: [a1, a2],
+                    on_attach: crate::previews::ACT_PREVIEW_SECONDARY,
+                ),
+            )
+        );
 
         vec![
             self.example_frame(
@@ -348,39 +415,40 @@ impl DocsApp {
         let t = &self.theme;
         let replay_gen = self.preview.animate_replay_gen;
 
-        let replay_btn = Button::new("Replay All Presets")
-            .variant(ButtonVariant::Primary)
-            .size(ControlSize::Sm)
-            .on_click(crate::Msg::Preview(crate::PreviewMsg::AnimateReplay))
-            .build(arena, t);
-
         let make_card = |arena: &mut UiArena, title: &str, preset: AnimatePreset, slot: u64| {
-            let card = Card::new(title)
-                .subtitle("360ms cubic ease-out")
-                .width(136.0)
-                .build(arena, t);
-            Animate::new(8100 + slot * 100 + replay_gen, card)
-                .preset(preset)
-                .duration_ms(360)
-                .distance(18.0)
-                .build(arena)
+            ui!(arena, t =>
+                Animate(
+                    8100 + slot * 100 + replay_gen,
+                    Card(title, subtitle: "360ms cubic ease-out", width: 136.0),
+                    preset: preset,
+                    duration_ms: 360,
+                    distance: 18.0,
+                )
+            )
         };
-
-        let c_fade = make_card(arena, "Fade", AnimatePreset::Fade, 1);
-        let c_up = make_card(arena, "SlideUp", AnimatePreset::SlideUp, 2);
-        let c_pop = make_card(arena, "Pop", AnimatePreset::Pop, 3);
-        let row = div()
-            .row()
-            .items_center()
-            .gap(t.space.sm)
-            .children([c_fade, c_up, c_pop])
-            .build(arena);
-        let col = div()
-            .col()
-            .items_center()
-            .gap(t.space.md)
-            .children([replay_btn, row])
-            .build(arena);
+        let col = ui!(arena, t =>
+            Column(
+                items_center,
+                gap: t.space.md,
+                children: [
+                    Button(
+                        "Replay All Presets",
+                        variant: ButtonVariant::Primary,
+                        size: ControlSize::Sm,
+                        on_click: crate::Msg::Preview(crate::PreviewMsg::AnimateReplay),
+                    ),
+                    Row(
+                        items_center,
+                        gap: t.space.sm,
+                        children: [
+                            make_card(arena, "Fade", AnimatePreset::Fade, 1),
+                            make_card(arena, "SlideUp", AnimatePreset::SlideUp, 2),
+                            make_card(arena, "Pop", AnimatePreset::Pop, 3),
+                        ],
+                    ),
+                ],
+            )
+        );
 
         vec![self.example_frame(
             arena,
@@ -395,12 +463,6 @@ impl DocsApp {
         let c = &t.colors;
         let replay_gen = self.preview.animate_replay_gen;
 
-        let replay_btn = Button::new("Replay Stagger Wave")
-            .variant(ButtonVariant::Primary)
-            .size(ControlSize::Sm)
-            .on_click(crate::Msg::Preview(crate::PreviewMsg::AnimateReplay))
-            .build(arena, t);
-
         let rows: Vec<NodeId> = [
             ("1. Parse Tokens", "0.08 ms", BadgeTone::Success),
             ("2. Compute Taffy Layout", "0.14 ms", BadgeTone::Success),
@@ -409,38 +471,48 @@ impl DocsApp {
         ]
         .into_iter()
         .map(|(step, dur, tone)| {
-            div()
-                .row()
-                .w(420.0)
-                .items_center()
-                .justify_between()
-                .px(t.space.md)
-                .py(t.space.xs)
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .rounded(t.radius.sm)
-                .children([
-                    text_medium(arena, step, c.text, t.type_scale.small),
-                    Badge::new(dur).tone(tone).build(arena, t),
-                ])
-                .build(arena)
+            ui!(arena, t =>
+                Row(
+                    w: 420.0,
+                    items_center,
+                    justify_between,
+                    px: t.space.md,
+                    py: t.space.xs,
+                    bg: c.surface,
+                    border: (1.0, c.border),
+                    rounded: t.radius.sm,
+                    children: [
+                        Text(step, color: c.text, size: t.type_scale.small, weight: Medium),
+                        Badge(dur, tone: tone),
+                    ],
+                )
+            )
         })
         .collect();
 
-        let grp = AnimateGroup::new(8600 + replay_gen, rows)
-            .preset(AnimatePreset::SlideUp)
-            .stagger_ms(65)
-            .duration_ms(320)
-            .distance(16.0)
-            .gap(t.space.xs)
-            .build(arena);
-
-        let col = div()
-            .col()
-            .items_center()
-            .gap(t.space.md)
-            .children([replay_btn, grp])
-            .build(arena);
+        let col = ui!(arena, t =>
+            Column(
+                items_center,
+                gap: t.space.md,
+                children: [
+                    Button(
+                        "Replay Stagger Wave",
+                        variant: ButtonVariant::Primary,
+                        size: ControlSize::Sm,
+                        on_click: crate::Msg::Preview(crate::PreviewMsg::AnimateReplay),
+                    ),
+                    AnimateGroup(
+                        8600 + replay_gen,
+                        rows,
+                        preset: AnimatePreset::SlideUp,
+                        stagger_ms: 65,
+                        duration_ms: 320,
+                        distance: 16.0,
+                        gap: t.space.xs,
+                    ),
+                ],
+            )
+        );
 
         vec![self.example_frame(
             arena,

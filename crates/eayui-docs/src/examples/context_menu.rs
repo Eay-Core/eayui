@@ -7,10 +7,8 @@ use crate::previews::{
     ACT_CTX_TOGGLE_BASE, CTX_SLOT_BASIC, CTX_SLOT_DEMO, CTX_SLOT_GROUPS, CTX_SLOT_ICONS,
     CTX_SLOT_SHORTCUTS, CTX_SLOT_SUBMENU, PreviewState,
 };
-use eayui_components::{ContextMenu, ContextMenuEntry, IconKind};
-use eayui_core::{
-    AccessRole, Accessible, EayTheme, NodeId, UiArena, div, text, text_medium, text_mono,
-};
+use eayui_components::{ContextMenu, ContextMenuEntry, IconKind, ui};
+use eayui_core::{AccessRole, Accessible, EayTheme, NodeId, UiArena};
 
 /// Builds a shadcn-style `ContextMenuTrigger` target surface supporting both real right-click
 /// (`on_context_menu`) and single click (`on_click`) for trackpad/touch convenience.
@@ -24,25 +22,26 @@ pub(super) fn trigger_surface(
 ) -> NodeId {
     let c = &theme.colors;
     let toggle_act = crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Toggle(slot)));
-    div()
-        .col()
-        .w(width)
-        .h(120.0)
-        .items_center()
-        .justify_center()
-        .gap(4.0)
-        .bg(c.surface)
-        .hover_bg(c.hover)
-        .border(1.0, c.border_strong)
-        .rounded(theme.radius.md)
-        .on_context_menu(toggle_act)
-        .on_click(toggle_act)
-        .accessible(Accessible::new(AccessRole::Button, label))
-        .children([
-            text_medium(arena, label, c.text, theme.type_scale.small),
-            text(arena, hint, c.text_muted, theme.type_scale.caption),
-        ])
-        .build(arena)
+    ui!(arena, theme =>
+        Column(
+            w: width,
+            h: 120.0,
+            items_center,
+            justify_center,
+            gap: 4.0,
+            bg: c.surface,
+            hover_bg: c.hover,
+            border: (1.0, c.border_strong),
+            rounded: theme.radius.md,
+            on_context_menu: toggle_act,
+            on_click: toggle_act,
+            accessible: Accessible::new(AccessRole::Button, label),
+            children: [
+                Text(label, color: c.text, size: theme.type_scale.small, weight: Medium),
+                Text(hint, color: c.text_muted, size: theme.type_scale.caption),
+            ],
+        )
+    )
 }
 
 /// Builds the `/docs/components/context-menu` hero preview (`context-menu-demo`).
@@ -61,97 +60,97 @@ pub(crate) fn build_context_menu_hero_preview(
         CTX_SLOT_DEMO,
         300.0,
     );
-
-    let menu = ContextMenu::rich(
-        surface,
-        [
-            ContextMenuEntry::item(
-                "Back",
-                crate::Msg::Demo(crate::DemoMsg::Ctx(crate::demo_msg::CtxMsg::Item(0))),
-            )
-            .shortcut("⌘["),
-            ContextMenuEntry::item(
-                "Forward",
-                crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(1))),
-            )
-            .shortcut("⌘]")
-            .disabled(true),
-            ContextMenuEntry::item(
-                "Reload",
-                crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(2))),
-            )
-            .shortcut("⌘R"),
-            ContextMenuEntry::sub(
-                "More Tools",
-                d.sub_open[CTX_SLOT_DEMO],
-                crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::SubToggle(CTX_SLOT_DEMO))),
-                [
-                    ContextMenuEntry::item(
-                        "Save Page...",
-                        crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(3))),
-                    )
-                    .shortcut("⌘S"),
-                    ContextMenuEntry::item(
-                        "Create Shortcut...",
-                        crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(4))),
-                    ),
-                    ContextMenuEntry::item(
-                        "Name Window...",
-                        crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(5))),
-                    ),
-                    ContextMenuEntry::separator(),
-                    ContextMenuEntry::item(
-                        "Developer Tools",
-                        crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(6))),
-                    ),
-                ],
-            ),
-            ContextMenuEntry::separator(),
-            ContextMenuEntry::checkbox(
-                "Show Bookmarks",
-                d.demo_bookmarks,
-                crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::DemoCheckBookmarks)),
-            )
-            .shortcut("⌘⇧B"),
-            ContextMenuEntry::checkbox(
-                "Show Full URLs",
-                d.demo_full_urls,
-                crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::DemoCheckUrls)),
-            ),
-            ContextMenuEntry::separator(),
-            ContextMenuEntry::label_inset("People"),
-            ContextMenuEntry::radio(
-                "Pedro Duarte",
-                d.demo_person == 0,
-                crate::Msg::Demo(crate::DemoMsg::Ctx(crate::demo_msg::CtxMsg::DemoRadio(0))),
-            ),
-            ContextMenuEntry::radio(
-                "Colm Tuite",
-                d.demo_person == 1,
-                crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::DemoRadio(1))),
-            ),
-        ],
+    ui!(arena, theme =>
+        Column(
+            items_center,
+            gap: theme.space.sm,
+            children: [
+                ContextMenu::rich(
+                    surface,
+                    [
+                        ContextMenuEntry::item(
+                            "Back",
+                            crate::Msg::Demo(crate::DemoMsg::Ctx(crate::demo_msg::CtxMsg::Item(0))),
+                        )
+                        .shortcut("⌘["),
+                        ContextMenuEntry::item(
+                            "Forward",
+                            crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(1))),
+                        )
+                        .shortcut("⌘]")
+                        .disabled(true),
+                        ContextMenuEntry::item(
+                            "Reload",
+                            crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(2))),
+                        )
+                        .shortcut("⌘R"),
+                        ContextMenuEntry::sub(
+                            "More Tools",
+                            d.sub_open[CTX_SLOT_DEMO],
+                            crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::SubToggle(
+                                CTX_SLOT_DEMO,
+                            ))),
+                            [
+                                ContextMenuEntry::item(
+                                    "Save Page...",
+                                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(3))),
+                                )
+                                .shortcut("⌘S"),
+                                ContextMenuEntry::item(
+                                    "Create Shortcut...",
+                                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(4))),
+                                ),
+                                ContextMenuEntry::item(
+                                    "Name Window...",
+                                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(5))),
+                                ),
+                                ContextMenuEntry::separator(),
+                                ContextMenuEntry::item(
+                                    "Developer Tools",
+                                    crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::Item(6))),
+                                ),
+                            ],
+                        ),
+                        ContextMenuEntry::separator(),
+                        ContextMenuEntry::checkbox(
+                            "Show Bookmarks",
+                            d.demo_bookmarks,
+                            crate::Msg::Demo(crate::DemoMsg::Ctx(
+                                crate::CtxMsg::DemoCheckBookmarks,
+                            )),
+                        )
+                        .shortcut("⌘⇧B"),
+                        ContextMenuEntry::checkbox(
+                            "Show Full URLs",
+                            d.demo_full_urls,
+                            crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::DemoCheckUrls)),
+                        ),
+                        ContextMenuEntry::separator(),
+                        ContextMenuEntry::label_inset("People"),
+                        ContextMenuEntry::radio(
+                            "Pedro Duarte",
+                            d.demo_person == 0,
+                            crate::Msg::Demo(crate::DemoMsg::Ctx(
+                                crate::demo_msg::CtxMsg::DemoRadio(0),
+                            )),
+                        ),
+                        ContextMenuEntry::radio(
+                            "Colm Tuite",
+                            d.demo_person == 1,
+                            crate::Msg::Demo(crate::DemoMsg::Ctx(crate::CtxMsg::DemoRadio(1))),
+                        ),
+                    ],
+                )
+                .open(d.open[CTX_SLOT_DEMO])
+                .width(248.0)
+                .anim_id(ACT_CTX_TOGGLE_BASE + CTX_SLOT_DEMO as u64)
+                .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Ctx(
+                    crate::CtxMsg::Dismiss(CTX_SLOT_DEMO),
+                ))),
+                Text(d.last_action.as_str(), color: c.text_muted, size: theme.type_scale.caption),
+            ],
+        )
     )
-    .open(d.open[CTX_SLOT_DEMO])
-    .width(248.0)
-    .anim_id(ACT_CTX_TOGGLE_BASE + CTX_SLOT_DEMO as u64)
-    .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Ctx(
-        crate::CtxMsg::Dismiss(CTX_SLOT_DEMO),
-    )))
-    .build(arena, theme);
-
-    let readout = text(
-        arena,
-        d.last_action.as_str(),
-        c.text_muted,
-        theme.type_scale.caption,
-    );
-    div()
-        .col()
-        .items_center()
-        .gap(theme.space.sm)
-        .children([menu, readout])
-        .build(arena)
 }
 
 impl DocsApp {
@@ -198,32 +197,33 @@ impl DocsApp {
             "                ├── ContextMenuItem\n",
             "                └── ContextMenuItem",
         );
-        let box_node = div()
-            .col()
-            .w_full()
-            .p(t.space.md)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .rounded(t.radius.md)
-            .child(text_mono(
-                arena,
-                tree,
-                c.text_secondary,
-                t.type_scale.caption,
-            ))
-            .build(arena);
-        let card = self.example_frame(
-            arena,
-            "Composition",
-            "Compose ContextMenu from trigger, groups, labels, separators, checkboxes, radio groups, and submenus.",
-            box_node,
+        let box_node = ui!(arena, t =>
+            Column(
+                w_full,
+                p: t.space.md,
+                bg: c.surface,
+                border: (1.0, c.border),
+                rounded: t.radius.md,
+                child: Text(
+                    tree,
+                    color: c.text_secondary,
+                    size: t.type_scale.caption,
+                    family: Mono,
+                ),
+            )
         );
-        div()
-            .col()
-            .w_full()
-            .anchor(ANCHOR_CTX_COMPOSITION)
-            .child(card)
-            .build(arena)
+        ui!(arena, t =>
+            Column(
+                w_full,
+                anchor: ANCHOR_CTX_COMPOSITION,
+                child: self.example_frame(
+                    arena,
+                    "Composition",
+                    "Compose ContextMenu from trigger, groups, labels, separators, checkboxes, radio groups, and submenus.",
+                    box_node,
+                ),
+            )
+        )
     }
 
     fn ex_ctx_basic(&self, arena: &mut UiArena) -> NodeId {
@@ -265,18 +265,18 @@ impl DocsApp {
             crate::CtxMsg::Dismiss(CTX_SLOT_BASIC),
         )))
         .build(arena, t);
-        let card = self.example_frame(
-            arena,
-            "Basic",
-            "A simple context menu with a few actions.",
-            menu,
-        );
-        div()
-            .col()
-            .w_full()
-            .anchor(ANCHOR_CTX_BASIC)
-            .child(card)
-            .build(arena)
+        ui!(arena, t =>
+            Column(
+                w_full,
+                anchor: ANCHOR_CTX_BASIC,
+                child: self.example_frame(
+                    arena,
+                    "Basic",
+                    "A simple context menu with a few actions.",
+                    menu,
+                ),
+            )
+        )
     }
 
     fn ex_ctx_submenu(&self, arena: &mut UiArena) -> NodeId {
@@ -340,18 +340,18 @@ impl DocsApp {
             crate::CtxMsg::Dismiss(CTX_SLOT_SUBMENU),
         )))
         .build(arena, t);
-        let card = self.example_frame(
-            arena,
-            "Submenu",
-            "Use ContextMenuSub to nest secondary actions with spring-animated expansion.",
-            menu,
-        );
-        div()
-            .col()
-            .w_full()
-            .anchor(ANCHOR_CTX_SUBMENU)
-            .child(card)
-            .build(arena)
+        ui!(arena, t =>
+            Column(
+                w_full,
+                anchor: ANCHOR_CTX_SUBMENU,
+                child: self.example_frame(
+                    arena,
+                    "Submenu",
+                    "Use ContextMenuSub to nest secondary actions with spring-animated expansion.",
+                    menu,
+                ),
+            )
+        )
     }
 
     fn ex_ctx_shortcuts(&self, arena: &mut UiArena) -> NodeId {
@@ -403,18 +403,18 @@ impl DocsApp {
             crate::CtxMsg::Dismiss(CTX_SLOT_SHORTCUTS),
         )))
         .build(arena, t);
-        let card = self.example_frame(
-            arena,
-            "Shortcuts",
-            "Add ContextMenuShortcut hints to show keyboard bindings beside each label.",
-            menu,
-        );
-        div()
-            .col()
-            .w_full()
-            .anchor(ANCHOR_CTX_SHORTCUTS)
-            .child(card)
-            .build(arena)
+        ui!(arena, t =>
+            Column(
+                w_full,
+                anchor: ANCHOR_CTX_SHORTCUTS,
+                child: self.example_frame(
+                    arena,
+                    "Shortcuts",
+                    "Add ContextMenuShortcut hints to show keyboard bindings beside each label.",
+                    menu,
+                ),
+            )
+        )
     }
 
     fn ex_ctx_groups(&self, arena: &mut UiArena) -> NodeId {
@@ -475,18 +475,18 @@ impl DocsApp {
             crate::CtxMsg::Dismiss(CTX_SLOT_GROUPS),
         )))
         .build(arena, t);
-        let card = self.example_frame(
-            arena,
-            "Groups",
-            "Group related actions under ContextMenuLabel headers separated by dividers.",
-            menu,
-        );
-        div()
-            .col()
-            .w_full()
-            .anchor(ANCHOR_CTX_GROUPS)
-            .child(card)
-            .build(arena)
+        ui!(arena, t =>
+            Column(
+                w_full,
+                anchor: ANCHOR_CTX_GROUPS,
+                child: self.example_frame(
+                    arena,
+                    "Groups",
+                    "Group related actions under ContextMenuLabel headers separated by dividers.",
+                    menu,
+                ),
+            )
+        )
     }
 
     fn ex_ctx_icons(&self, arena: &mut UiArena) -> NodeId {
@@ -547,17 +547,17 @@ impl DocsApp {
             crate::CtxMsg::Dismiss(CTX_SLOT_ICONS),
         )))
         .build(arena, t);
-        let card = self.example_frame(
-            arena,
-            "Icons",
-            "Combine crisp GPU SDF icons with labels for quick scanning.",
-            menu,
-        );
-        div()
-            .col()
-            .w_full()
-            .anchor(ANCHOR_CTX_ICONS)
-            .child(card)
-            .build(arena)
+        ui!(arena, t =>
+            Column(
+                w_full,
+                anchor: ANCHOR_CTX_ICONS,
+                child: self.example_frame(
+                    arena,
+                    "Icons",
+                    "Combine crisp GPU SDF icons with labels for quick scanning.",
+                    menu,
+                ),
+            )
+        )
     }
 }

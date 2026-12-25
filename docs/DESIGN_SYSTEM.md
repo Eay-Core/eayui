@@ -43,8 +43,8 @@ Token names that do not exist and are commonly guessed: `surface_elevated` (use 
 - **`theme.type_scale`:** `caption` 11, `small` 12, `body` 13, `label` 15, `heading` 18, `title` 22.
 - **`theme.shadow`:** `sm`, `md`, `lg` as `BoxShadow`, with separate dark and light sets. Use `div().box_shadow(theme.shadow.md)` instead of hardcoding shadows.
 - **`theme.motion`:** `fast_ms` 150, `normal_ms` 300, `slow_ms` 450, `easing` `EaseOut`. `Animate`, `AnimateGroup`, and `AnimatedSwitcher` default to `normal_ms`.
-- **`theme.font`:** `ui_family` `Sans` (Inter), `line_height` 1.35, `heading_weight` `SemiBold`.
-- **Bundled typography:** Inter (400, 500, 600, 700) for UI text, JetBrains Mono for code and tabular readouts, and Noto Sans Arabic as the RTL fallback. Custom and system fonts are not yet loadable; see item F4 in [`FOUNDATION_PLAN.md`](FOUNDATION_PLAN.md).
+- **`theme.font`:** `ui_family` `Sans` (Geist), `line_height` 1.35, `heading_weight` `SemiBold`.
+- **Bundled typography:** Geist (400, 500, 600, 700) for UI text, JetBrains Mono for code and tabular readouts, and Noto Sans Arabic as the RTL fallback. Custom and system fonts are not yet loadable; see item F4 in [`FOUNDATION_PLAN.md`](FOUNDATION_PLAN.md).
 
 ---
 

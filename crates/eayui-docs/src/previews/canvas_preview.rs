@@ -4,10 +4,8 @@
 use std::f32::consts::{FRAC_PI_2, PI};
 
 use crate::catalog::ComponentId;
-use eayui_components::{Badge, BadgeTone};
-use eayui_core::{
-    Canvas, CanvasPainter, EayTheme, NodeId, Rgba, UiArena, div, text_mono, text_semibold,
-};
+use eayui_components::{Badge, BadgeTone, ui};
+use eayui_core::{Canvas, CanvasPainter, EayTheme, NodeId, Rgba, UiArena};
 
 /// Returns `(x, y)` on a circle of `radius` around `center` at `angle` radians.
 pub(crate) fn polar(center: (f32, f32), radius: f32, angle: f32) -> (f32, f32) {
@@ -201,28 +199,28 @@ fn tier_tile(
     canvas_node: NodeId,
 ) -> NodeId {
     let c = &theme.colors;
-    div()
-        .col()
-        .items_center()
-        .gap(8.0)
-        .p(12.0)
-        .rounded(theme.radius.md)
-        .bg(c.elevated)
-        .border(1.0, c.border)
-        .children([
-            div()
-                .row()
-                .items_center()
-                .gap(6.0)
-                .children([
-                    Badge::new(tier).tone(tone).build(arena, theme),
-                    text_semibold(arena, title, c.text, 12.0),
-                ])
-                .build(arena),
-            canvas_node,
-            text_mono(arena, caption, c.text_muted, 10.5),
-        ])
-        .build(arena)
+    ui!(arena, theme =>
+        Column(
+            items_center,
+            gap: 8.0,
+            p: 12.0,
+            rounded: theme.radius.md,
+            bg: c.elevated,
+            border: (1.0, c.border),
+            children: [
+                Row(
+                    items_center,
+                    gap: 6.0,
+                    children: [
+                        Badge(tier, tone: tone),
+                        Text(title, color: c.text, size: 12.0, weight: SemiBold),
+                    ],
+                ),
+                canvas_node,
+                Text(caption, color: c.text_muted, size: 10.5, family: Mono),
+            ],
+        )
+    )
 }
 
 /// Builds the main live preview for `ComponentId::Canvas`.
@@ -236,52 +234,53 @@ pub(super) fn build_canvas_preview(
     }
     let c = &theme.colors;
 
-    let ring = Canvas::new(112.0, 112.0)
-        .paint(|p| draw_ring(p, 112.0, 0.72, c.accent, theme))
-        .build(arena);
-    let gauge = Canvas::new(136.0, 136.0)
-        .paint(|p| draw_gauge(p, 136.0, 0.64, theme))
-        .build(arena);
-    let graph = Canvas::new(220.0, 136.0)
-        .paint(|p| draw_node_graph(p, 220.0, 136.0, theme))
-        .build(arena);
+    let ring = ui!(arena, theme =>
+        Canvas(112.0, 112.0, paint: |p| draw_ring(p, 112.0, 0.72, c.accent, theme))
+    );
+    let gauge = ui!(arena, theme =>
+        Canvas(136.0, 136.0, paint: |p| draw_gauge(p, 136.0, 0.64, theme))
+    );
+    let graph = ui!(arena, theme =>
+        Canvas(220.0, 136.0, paint: |p| draw_node_graph(p, 220.0, 136.0, theme))
+    );
 
-    let row = div()
-        .row()
-        .wrap()
-        .items_center()
-        .justify_center()
-        .gap(14.0)
-        .children([
-            tier_tile(
-                arena,
-                theme,
-                "Simple",
-                BadgeTone::Success,
-                "Progress Ring",
-                "2 arc() calls",
-                ring,
-            ),
-            tier_tile(
-                arena,
-                theme,
-                "Intermediate",
-                BadgeTone::Warning,
-                "Custom Gauge",
-                "arc + line + dashed + tri",
-                gauge,
-            ),
-            tier_tile(
-                arena,
-                theme,
-                "Complex",
-                BadgeTone::Accent,
-                "Pipeline Graph",
-                "grid + nodes + arrows",
-                graph,
-            ),
-        ])
-        .build(arena);
+    let row = ui!(arena, theme =>
+        Row(
+            wrap,
+            items_center,
+            justify_center,
+            gap: 14.0,
+            children: [
+                tier_tile(
+                    arena,
+                    theme,
+                    "Simple",
+                    BadgeTone::Success,
+                    "Progress Ring",
+                    "2 arc() calls",
+                    ring,
+                ),
+                tier_tile(
+                    arena,
+                    theme,
+                    "Intermediate",
+                    BadgeTone::Warning,
+                    "Custom Gauge",
+                    "arc + line + dashed + tri",
+                    gauge,
+                ),
+                tier_tile(
+                    arena,
+                    theme,
+                    "Complex",
+                    BadgeTone::Accent,
+                    "Pipeline Graph",
+                    "grid + nodes + arrows",
+                    graph,
+                ),
+            ],
+        )
+    );
 
     Some(row)
 }

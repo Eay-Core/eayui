@@ -1,6 +1,7 @@
 //! Panel bodies for Master-Detail, Featured Preview, Card Grid and Product Suite.
 
 use super::*;
+use eayui_components::{Button, ControlSize, ui};
 
 /// Master-detail item: icon, title, tagline, three highlights.
 type Item = (IconKind, &'static str, &'static str, [&'static str; 3]);
@@ -96,68 +97,87 @@ pub(super) fn master_detail(
     let selected = pick(arena, index, 2, items.len(), 0);
     let hovered = (0..items.len()).find(|&i| arena.pointer_in(row_k(i)).is_some());
     let shown = hovered.unwrap_or(selected).min(items.len() - 1);
-
-    let rows: Vec<NodeId> = items
-        .iter()
-        .enumerate()
-        .map(|(i, (icon, title, tag, _))| {
-            let on = i == shown;
-            let row = dest(arena, t, (*icon, title, tag));
-            let mut b = div()
-                .col()
-                .w_full()
-                .rounded(t.radius.md)
-                .track_bounds(row_k(i))
-                .on_click(set(index, 2, i))
-                .child(row);
-            if on {
-                b = b.bg(c.hover);
-            }
-            b.build(arena)
-        })
-        .collect();
-    let mut list = div().col().gap(2.0).children(rows);
-    list = if narrow {
-        list.w_full()
-    } else {
-        list.w(260.0).shrink_0()
-    };
-    let list = list.build(arena);
+    let list = ui!(arena, t =>
+        Column(
+            gap: 2.0,
+            if narrow { w_full } else { w: 260.0, shrink_0 },
+            children: [
+                for (i, (icon, title, tag, _)) in items.iter().enumerate() {
+                    let on = i == shown;
+                    Column(
+                        w_full,
+                        rounded: t.radius.md,
+                        track_bounds: row_k(i),
+                        on_click: set(index, 2, i),
+                        if on { bg: c.hover },
+                        child: dest(arena, t, (*icon, title, tag)),
+                    )
+                }
+            ],
+        )
+    );
 
     let (icon, title, tag, bullets) = items[shown];
-    let big = tile(arena, t, icon, 44.0);
-    let title = text_semibold(arena, title, c.text, 16.0);
-    let tag = text(arena, tag, c.text_muted, 12.5);
-    let head_copy = div().col().gap(2.0).children([title, tag]).build(arena);
-    let head = group(arena, 12.0, vec![big, head_copy]);
-    let mut kids = vec![head];
-    for b in bullets {
-        let tick = Icon::new(IconKind::Check)
-            .size(13.0)
-            .color(c.success)
-            .build(arena, t);
-        let l = text(arena, b, c.text_secondary, 12.5);
-        kids.push(group(arena, 8.0, vec![tick, l]));
-    }
-    kids.push(btn(arena, t, "Explore", ButtonVariant::Outline));
-    let detail = div()
-        .col()
-        .grow(1.0)
-        .min_w(0.0)
-        .gap(10.0)
-        .p(16.0)
-        .rounded(t.radius.lg)
-        .bg(c.elevated)
-        .children(kids)
-        .build(arena);
-
-    let body = if narrow {
-        div().col().w_full().gap(12.0).children([list, detail])
-    } else {
-        div().row().w_full().gap(16.0).children([list, detail])
-    }
-    .build(arena);
-    panel(arena, t, vec![body])
+    ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 14.0,
+            bg: c.surface,
+            children: [
+                Container(
+                    if narrow { col, w_full, gap: 12.0 } else { row, w_full, gap: 16.0 },
+                    children: [
+                        list,
+                        Column(
+                            grow: 1.0,
+                            min_w: 0.0,
+                            gap: 10.0,
+                            p: 16.0,
+                            rounded: t.radius.lg,
+                            bg: c.elevated,
+                            children: [
+                                Row(
+                                    items_center,
+                                    gap: 12.0,
+                                    children: [
+                                        tile(arena, t, icon, 44.0),
+                                        Column(
+                                            gap: 2.0,
+                                            children: [
+                                                Text(
+                                                    title,
+                                                    color: c.text,
+                                                    size: 16.0,
+                                                    weight: SemiBold,
+                                                ),
+                                                Text(tag, color: c.text_muted, size: 12.5),
+                                            ],
+                                        ),
+                                    ],
+                                ),
+                                for b in bullets {
+                                    Row(
+                                        items_center,
+                                        gap: 8.0,
+                                        children: [
+                                            Icon(IconKind::Check, size: 13.0, color: c.success),
+                                            Text(b, color: c.text_secondary, size: 12.5),
+                                        ],
+                                    )
+                                }
+                                Button(
+                                    "Explore",
+                                    size: ControlSize::Sm,
+                                    variant: ButtonVariant::Outline,
+                                ),
+                            ],
+                        ),
+                    ],
+                ),
+            ],
+        )
+    )
 }
 
 /// Links on the left, a large featured article on the right.
@@ -200,59 +220,70 @@ pub(super) fn featured(arena: &mut UiArena, t: &EayTheme, m: usize, narrow: bool
     ];
     let c = &t.colors;
     let m = m.min(1);
-    let links: Vec<NodeId> = LINKS[m].iter().map(|d| dest(arena, t, *d)).collect();
-    let mut list = div().col().gap(2.0).children(links);
-    list = if narrow {
-        list.w_full()
-    } else {
-        list.w(250.0).shrink_0()
-    };
-    let list = list.build(arena);
 
     let (tag, title, excerpt, by) = FEATURE[m];
-    let chip_t = text_mono(arena, tag, c.text, 10.0);
-    let chip = div()
-        .absolute()
-        .inset(Some(10.0), None, None, Some(10.0))
-        .px(8.0)
-        .py(3.0)
-        .rounded(t.radius.full)
-        .bg(c.surface)
-        .child(chip_t)
-        .build(arena);
-    let image = div()
-        .w_full()
-        .h(if narrow { 110.0 } else { 150.0 })
-        .rounded(t.radius.md)
-        .bg_linear(135.0, c.accent, c.info)
-        .child(chip)
-        .build(arena);
-    let title = text_semibold(arena, title, c.text, 16.0);
-    let excerpt = text(arena, excerpt, c.text_muted, 12.5);
-    let avatar = div()
-        .w(22.0)
-        .h(22.0)
-        .rounded(99.0)
-        .bg_linear(135.0, c.warning, c.danger)
-        .build(arena);
-    let by = text(arena, by, c.text_secondary, 12.0);
-    let author = group(arena, 8.0, vec![avatar, by]);
-    let card = div()
-        .col()
-        .grow(1.0)
-        .min_w(0.0)
-        .gap(10.0)
-        .cursor(CursorStyle::Pointer)
-        .children([image, title, excerpt, author])
-        .build(arena);
-
-    let body = if narrow {
-        div().col().w_full().gap(14.0).children([list, card])
-    } else {
-        div().row().w_full().gap(20.0).children([list, card])
-    }
-    .build(arena);
-    panel(arena, t, vec![body])
+    ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 14.0,
+            bg: c.surface,
+            children: [
+                Container(
+                    if narrow { col, w_full, gap: 14.0 } else { row, w_full, gap: 20.0 },
+                    children: [
+                        Column(
+                            gap: 2.0,
+                            if narrow { w_full } else { w: 250.0, shrink_0 },
+                            children: [
+                                for d in LINKS[m].iter() {
+                                    dest(arena, t, *d)
+                                }
+                            ],
+                        ),
+                        Column(
+                            grow: 1.0,
+                            min_w: 0.0,
+                            gap: 10.0,
+                            cursor: CursorStyle::Pointer,
+                            children: [
+                                Container(
+                                    w_full,
+                                    h: if narrow { 110.0 } else { 150.0 },
+                                    rounded: t.radius.md,
+                                    bg_linear: (135.0, c.accent, c.info),
+                                    child: Container(
+                                        absolute,
+                                        inset: (Some(10.0), None, None, Some(10.0)),
+                                        px: 8.0,
+                                        py: 3.0,
+                                        rounded: t.radius.full,
+                                        bg: c.surface,
+                                        child: Text(tag, color: c.text, size: 10.0, family: Mono),
+                                    ),
+                                ),
+                                Text(title, color: c.text, size: 16.0, weight: SemiBold),
+                                Text(excerpt, color: c.text_muted, size: 12.5),
+                                Row(
+                                    items_center,
+                                    gap: 8.0,
+                                    children: [
+                                        Container(
+                                            w: 22.0,
+                                            h: 22.0,
+                                            rounded: 99.0,
+                                            bg_linear: (135.0, c.warning, c.danger),
+                                        ),
+                                        Text(by, color: c.text_secondary, size: 12.0),
+                                    ],
+                                ),
+                            ],
+                        ),
+                    ],
+                ),
+            ],
+        )
+    )
 }
 
 /// Grid of bordered icon cards.
@@ -287,24 +318,33 @@ pub(super) fn card_grid(arena: &mut UiArena, t: &EayTheme, m: usize, narrow: boo
     let cards: Vec<NodeId> = CARDS[m.min(1)]
         .iter()
         .map(|(icon, title, desc)| {
-            let i = tile(arena, t, *icon, 30.0);
-            let title = text_medium(arena, *title, c.text, 13.0);
-            let desc = text(arena, *desc, c.text_muted, 12.0);
-            div()
-                .col()
-                .w_full()
-                .gap(8.0)
-                .p(12.0)
-                .rounded(t.radius.md)
-                .border(1.0, c.border)
-                .hover_bg(c.hover)
-                .cursor(CursorStyle::Pointer)
-                .children([i, title, desc])
-                .build(arena)
+            ui!(arena, t =>
+                Column(
+                    w_full,
+                    gap: 8.0,
+                    p: 12.0,
+                    rounded: t.radius.md,
+                    border: (1.0, c.border),
+                    hover_bg: c.hover,
+                    cursor: CursorStyle::Pointer,
+                    children: [
+                        tile(arena, t, *icon, 30.0),
+                        Text(*title, color: c.text, size: 13.0, weight: Medium),
+                        Text(*desc, color: c.text_muted, size: 12.0),
+                    ],
+                )
+            )
         })
         .collect();
-    let grid = cols(arena, cards, if narrow { 2 } else { 4 }, 10.0);
-    panel(arena, t, vec![grid])
+    ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 14.0,
+            bg: c.surface,
+            children: [cols(arena, cards, if narrow { 2 } else { 4 }, 10.0)],
+        )
+    )
 }
 
 /// Products grouped by job, with a changelog teaser.
@@ -391,59 +431,91 @@ pub(super) fn suite(arena: &mut UiArena, t: &EayTheme, m: usize, narrow: bool) -
     let groups: Vec<NodeId> = JOBS[m.min(1)]
         .iter()
         .map(|(job, items)| {
-            let mut kids = vec![heading(arena, t, job)];
-            for (icon, title, desc, pro) in items {
-                let row = dest(arena, t, (*icon, title, desc));
-                if *pro {
-                    let badge = Badge::new("Pro").tone(BadgeTone::Accent).build(arena, t);
-                    kids.push(
-                        div()
-                            .row()
-                            .items_center()
-                            .justify_between()
-                            .children([row, badge])
-                            .build(arena),
-                    );
-                } else {
-                    kids.push(row);
-                }
-            }
-            div().col().gap(4.0).children(kids).build(arena)
+            ui!(arena, t =>
+                Column(
+                    gap: 4.0,
+                    children: [
+                        heading(arena, t, job),
+                        for (icon, title, desc, pro) in items {
+                            let row = dest(arena, t, (*icon, title, desc));
+                            if *pro {
+                                Row(
+                                    items_center,
+                                    justify_between,
+                                    children: [
+                                        row,
+                                        Badge("Pro", tone: BadgeTone::Accent),
+                                    ],
+                                )
+                            } else {
+                                row
+                            }
+                        }
+                    ],
+                )
+            )
         })
         .collect();
-    let grid = cols(arena, groups, if narrow { 1 } else { 3 }, 12.0);
-
-    let new = Badge::new("New").tone(BadgeTone::Success).build(arena, t);
-    let date = text_mono(arena, "Mar 14", c.text_muted, 10.5);
-    let head = group(arena, 8.0, vec![new, date]);
-    let title = text_semibold(arena, "Cycles now roll over unfinished work", c.text, 13.0);
-    let more = text_medium(arena, "Read the changelog →", c.accent, 12.0);
-    let mut teaser = div()
-        .col()
-        .gap(8.0)
-        .p(14.0)
-        .rounded(t.radius.lg)
-        .bg(c.elevated)
-        .cursor(CursorStyle::Pointer)
-        .children([head, title, more]);
-    teaser = if narrow {
-        teaser.w_full()
-    } else {
-        teaser.w(220.0).shrink_0()
-    };
-    let teaser = teaser.build(arena);
-    let body = if narrow {
-        div().col().w_full().gap(14.0).children([grid, teaser])
-    } else {
-        div()
-            .row()
-            .w_full()
-            .items_start()
-            .gap(16.0)
-            .children([grid, teaser])
-    }
-    .build(arena);
-    panel(arena, t, vec![body])
+    ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 14.0,
+            bg: c.surface,
+            children: [
+                Container(
+                    if narrow {
+                        col,
+                        w_full,
+                        gap: 14.0,
+                    } else {
+                        row,
+                        w_full,
+                        items_start,
+                        gap: 16.0,
+                    },
+                    children: [
+                        cols(arena, groups, if narrow { 1 } else { 3 }, 12.0),
+                        Column(
+                            gap: 8.0,
+                            p: 14.0,
+                            rounded: t.radius.lg,
+                            bg: c.elevated,
+                            cursor: CursorStyle::Pointer,
+                            if narrow { w_full } else { w: 220.0, shrink_0 },
+                            children: [
+                                Row(
+                                    items_center,
+                                    gap: 8.0,
+                                    children: [
+                                        Badge("New", tone: BadgeTone::Success),
+                                        Text(
+                                            "Mar 14",
+                                            color: c.text_muted,
+                                            size: 10.5,
+                                            family: Mono,
+                                        ),
+                                    ],
+                                ),
+                                Text(
+                                    "Cycles now roll over unfinished work",
+                                    color: c.text,
+                                    size: 13.0,
+                                    weight: SemiBold,
+                                ),
+                                Text(
+                                    "Read the changelog →",
+                                    color: c.accent,
+                                    size: 12.0,
+                                    weight: Medium,
+                                ),
+                            ],
+                        ),
+                    ],
+                ),
+            ],
+        )
+    )
 }
 
 /// "Open menus on: Hover | Click" demo switch above the bar.
@@ -455,41 +527,62 @@ pub(super) fn mode_switch(
 ) -> NodeId {
     let c = &t.colors;
     let seg = |arena: &mut UiArena, label: &str, on: bool, v: usize| {
-        let l = text_medium(arena, label, if on { c.text } else { c.text_muted }, 11.5);
-        let l = text_no_wrap(arena, l);
-        let mut b = div()
-            .row()
-            .px(10.0)
-            .py(3.0)
-            .rounded(t.radius.full)
-            .cursor(CursorStyle::Pointer)
-            .on_click(set(index, 3, v))
-            .child(l);
-        if on {
-            b = b.bg(c.surface).border(1.0, c.border);
-        }
-        b.build(arena)
+        ui!(arena, t =>
+            Row(
+                px: 10.0,
+                py: 3.0,
+                rounded: t.radius.full,
+                cursor: CursorStyle::Pointer,
+                on_click: set(index, 3, v),
+                if on { bg: c.surface, border: (1.0, c.border) },
+                child: Text(
+                    label,
+                    color: if on { c.text } else { c.text_muted },
+                    size: 11.5,
+                    weight: Medium,
+                    no_wrap,
+                ),
+            )
+        )
     };
-    let hover = seg(arena, "Hover", hover_mode, 0);
-    let click = seg(arena, "Click", !hover_mode, 1);
-    let tray = div()
-        .row()
-        .p(2.0)
-        .rounded(t.radius.full)
-        .bg(c.elevated)
-        .children([hover, click])
-        .build(arena);
-    let lbl = text(arena, "Open menus on", c.text_muted, 11.5);
-    let lbl = text_no_wrap(arena, lbl);
-    div()
-        .row()
-        .w_full()
-        .items_center()
-        .justify_end()
-        .gap(8.0)
-        .px(12.0)
-        .py(6.0)
-        .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border))
-        .children([lbl, tray])
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            w_full,
+            items_center,
+            justify_end,
+            gap: 8.0,
+            px: 12.0,
+            py: 6.0,
+            border_sides: BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border),
+            children: [
+                Text("Open menus on", color: c.text_muted, size: 11.5, no_wrap),
+                Row(
+                    p: 2.0,
+                    rounded: t.radius.full,
+                    bg: c.elevated,
+                    children: [
+                        seg(arena, "Hover", hover_mode, 0),
+                        seg(arena, "Click", !hover_mode, 1),
+                    ],
+                ),
+            ],
+        )
+    )
+}
+
+/// Accent icon tile.
+pub(super) fn tile(arena: &mut UiArena, t: &EayTheme, icon: IconKind, size: f32) -> NodeId {
+    let c = &t.colors;
+    ui!(arena, t =>
+        Row(
+            items_center,
+            justify_center,
+            w: size,
+            h: size,
+            shrink_0,
+            rounded: t.radius.md,
+            bg: c.accent_subtle,
+            child: Icon(icon, size: size * 0.5, color: c.accent),
+        )
+    )
 }

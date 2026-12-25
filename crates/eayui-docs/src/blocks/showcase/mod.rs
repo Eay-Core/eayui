@@ -1,15 +1,12 @@
-//! Modular showcase blocks powering all 28 alphabetical `/blocks` categories
-//! (`indices 30..=62`), guaranteeing >= 2 genuinely interactive blocks per category.
-//!
-//! Dedicated ActionId bands:
-//! - `31_000..33_047` — `ACT_SC_TAB_BASE` (`block_idx * 16 + option`)
-//! - `33_100..35_147` — `ACT_SC_TOGGLE_BASE` (`block_idx * 16 + bit`)
+//! Modular showcase blocks of the `/blocks` categories (`indices 30..=62`).
+//! Their state lives in the arena.
 
 mod about_hero;
 mod app_blocks_a;
 mod app_blocks_b;
 mod app_entries;
 mod command_stats;
+mod control_center;
 mod cta;
 mod empty_states;
 mod features_faq;
@@ -18,92 +15,36 @@ mod marketing_entries;
 mod nav_banners;
 mod pricing_billing;
 mod settings_onboarding;
-mod snippets;
+mod stats;
 mod testimonials;
 
 use crate::DocsApp;
 use crate::blocks::catalog::BlockEntry;
 use crate::blocks::explorer::BlockMeta;
-use crate::code_syntax::CodeSyntax;
-use eayui_components::{Icon, IconKind};
-use eayui_core::{
-    ActionId, CursorStyle, EayTheme, NodeId, UiArena, div, text, text_medium, text_no_wrap,
-    text_semibold,
-};
+use crate::blocks::navbar::{flag, pick, set, toggle};
+use eayui_components::{Checkbox, ui};
+use eayui_core::{Action, CursorStyle, EayTheme, NodeId, UiArena};
 
-/// Base `ActionId` for showcase block tab / preset selectors (`31_000 + slot * 16 + opt`).
-pub const ACT_SC_TAB_BASE: ActionId = 31_000;
-/// Base `ActionId` for showcase block boolean toggle bits (`33_100 + slot * 16 + bit`).
-pub const ACT_SC_TOGGLE_BASE: ActionId = 33_100;
-
-/// Compact interactive state shared across all showcase category blocks (`indices 30..=93`).
-#[derive(Debug, Clone)]
-pub(crate) struct ShowcaseState {
-    tabs: [usize; 64],
-    toggles: [u16; 64],
+/// The selected tab or filter of `block`.
+fn tab(arena: &mut UiArena, block: usize) -> usize {
+    pick(arena, block, 0, 16, 0)
 }
 
-impl Default for ShowcaseState {
-    fn default() -> Self {
-        let mut toggles = [0u16; 64];
-        // Pre-open first FAQ / checklist / toggle bits for crisp initial presentation.
-        toggles.fill(0b0000_0001);
-        // Onboarding checklist (#55 -> slot 25): first 2 steps checked by default.
-        toggles[55 - 30] = 0b0000_0011;
-        // Glass Control Center (#58 -> slot 28): Wi-Fi & Bluetooth enabled by default.
-        toggles[58 - 30] = 0b0000_0011;
-        // Banner Cookie (#43 -> slot 13): Essential + Analytics enabled.
-        toggles[43 - 30] = 0b0000_0001;
-        Self {
-            tabs: [0; 64],
-            toggles,
-        }
-    }
+/// Whether switch `bit` of `block` is on. The first one starts on, so nothing opens empty.
+fn is_on(arena: &mut UiArena, block: usize, bit: u8) -> bool {
+    // The onboarding checklist and the control center start with two.
+    let first = bit == 0 || (bit == 1 && matches!(block, 55 | 58));
+    flag(arena, block, 1 + u64::from(bit), first)
 }
 
-impl ShowcaseState {
-    #[inline]
-    pub(super) fn slot(block_idx: usize) -> usize {
-        block_idx.saturating_sub(30).min(63)
-    }
-
-    /// Returns the active tab/filter index for `block_idx`.
-    #[inline]
-    pub(super) fn tab(&self, block_idx: usize) -> usize {
-        self.tabs[Self::slot(block_idx)]
-    }
-
-    /// Returns `true` if toggle `bit` (`0..16`) is enabled for `block_idx`.
-    #[inline]
-    pub(super) fn is_on(&self, block_idx: usize, bit: u8) -> bool {
-        (self.toggles[Self::slot(block_idx)] & (1u16 << (bit & 15))) != 0
-    }
-
-    /// Resets interactive tab and toggle state for showcase `block_idx` back to defaults.
-    pub(crate) fn reset_slot(&mut self, block_idx: usize) {
-        let s = Self::slot(block_idx);
-        let def = Self::default();
-        self.tabs[s] = def.tabs[s];
-        self.toggles[s] = def.toggles[s];
-    }
+/// Click action selecting tab `opt` of `block`.
+const fn act_tab(block: usize, opt: usize) -> Action {
+    set(block, 0, opt)
 }
 
-/// Computes the deterministic `ActionId` for selecting option `opt` (`0..16`) on `block_idx`.
-#[inline]
-pub(super) const fn act_tab(block_idx: usize, opt: usize) -> crate::Msg {
-    let slot = block_idx.saturating_sub(30);
-    crate::Msg::Block(crate::BlockMsg::Misc(
-        crate::block_msg::MiscBlockMsg::ScTabBase(slot * 16 + (opt & 15)),
-    ))
-}
-
-/// Computes the deterministic `Msg` for toggling `bit` (`0..16`) on `block_idx`.
-#[inline]
-pub(super) const fn act_toggle(block_idx: usize, bit: u8) -> crate::Msg {
-    let slot = block_idx.saturating_sub(30);
-    crate::Msg::Block(crate::BlockMsg::Misc(
-        crate::block_msg::MiscBlockMsg::ScToggleBase(slot * 16 + (bit as usize & 15)),
-    ))
+/// Click action flipping switch `bit` of `block`.
+const fn act_toggle(block: usize, bit: u8) -> Action {
+    toggle(block, 1 + bit as u64)
 }
 
 /// Appends all 33 showcase catalog entries (`indices 30..=62`) into `out`.
@@ -112,32 +53,7 @@ pub(crate) fn collect_entries(out: &mut Vec<BlockEntry>) {
     out.extend_from_slice(app_entries::ENTRIES);
 }
 
-/// Returns the `ui!` Macro or Builder snippet for showcase blocks (`30..=62`).
-#[must_use]
-pub(crate) fn snippet(index: usize, syntax: CodeSyntax) -> Option<&'static str> {
-    snippets::snippet(index, syntax)
-}
-
 impl DocsApp {
-    /// Handles tab & toggle interactions originating from any showcase block (`30..=62`).
-    pub(crate) fn handle_showcase_actions(&mut self, action_id: ActionId) -> bool {
-        if (ACT_SC_TAB_BASE..ACT_SC_TAB_BASE + 64 * 16).contains(&action_id) {
-            let off = (action_id - ACT_SC_TAB_BASE) as usize;
-            let slot = off / 16;
-            let opt = off % 16;
-            self.blocks.sc.tabs[slot] = opt;
-            return true;
-        }
-        if (ACT_SC_TOGGLE_BASE..ACT_SC_TOGGLE_BASE + 64 * 16).contains(&action_id) {
-            let off = (action_id - ACT_SC_TOGGLE_BASE) as usize;
-            let slot = off / 16;
-            let bit = (off % 16) as u8;
-            self.blocks.sc.toggles[slot] ^= 1u16 << bit;
-            return true;
-        }
-        false
-    }
-
     /// Dispatches rendering for showcase blocks (`30..=62`).
     pub(crate) fn render_showcase_block(
         &self,
@@ -198,13 +114,7 @@ impl DocsApp {
     ) -> NodeId {
         self.block_frame(
             arena,
-            BlockMeta {
-                index,
-                slug,
-                title,
-                description: "",
-                code: "",
-            },
+            BlockMeta { index, slug, title },
             order,
             preview_w,
             max_w,
@@ -218,37 +128,37 @@ pub(super) fn sc_pill(
     t: &EayTheme,
     label: &str,
     active: bool,
-    action: crate::Msg,
+    action: Action,
 ) -> NodeId {
     let c = &t.colors;
     let sp = arena
         .animate_spring(
-            0x5343_5049_0000_0000 ^ eayui_core::message_id(&action),
+            0x5343_5049_0000_0000 ^ action.id(),
             if active { 1.0 } else { 0.0 },
         )
         .clamp(0.0, 1.0);
-    let lbl = text_medium(
-        arena,
-        label,
-        if active { c.text } else { c.text_muted },
-        11.5,
-    );
-    let mut b = div()
-        .row()
-        .items_center()
-        .px(10.0)
-        .py(5.0)
-        .rounded(t.radius.sm)
-        .hover_bg(c.elevated)
-        .cursor(CursorStyle::Pointer)
-        .on_click(action)
-        .child(text_no_wrap(arena, lbl));
-    if sp > 0.02 {
-        b = b
-            .bg(c.elevated.with_alpha(sp))
-            .border(1.0, c.border_strong.with_alpha(sp));
-    }
-    b.build(arena)
+    ui!(arena, t =>
+        Row(
+            items_center,
+            px: 10.0,
+            py: 5.0,
+            rounded: t.radius.sm,
+            hover_bg: c.elevated,
+            cursor: CursorStyle::Pointer,
+            on_click: action,
+            if sp > 0.02 {
+                bg: c.elevated.with_alpha(sp),
+                border: (1.0, c.border_strong.with_alpha(sp)),
+            },
+            child: Text(
+                label,
+                color: if active { c.text } else { c.text_muted },
+                size: 11.5,
+                weight: Medium,
+                no_wrap,
+            ),
+        )
+    )
 }
 
 pub(super) fn sc_metric(
@@ -259,99 +169,23 @@ pub(super) fn sc_metric(
     delta: &str,
 ) -> NodeId {
     let c = &t.colors;
-    div()
-        .col()
-        .grow(1.0)
-        .basis(0.0)
-        .min_w(130.0)
-        .gap(4.0)
-        .p(14.0)
-        .rounded(t.radius.md)
-        .bg(c.surface)
-        .border(1.0, c.border)
-        .children([
-            text(arena, label, c.text_muted, 11.0),
-            text_semibold(arena, value, c.text, 18.0),
-            text(arena, delta, c.accent, 11.0),
-        ])
-        .build(arena)
-}
-
-pub(super) fn sc_switch_row(
-    arena: &mut UiArena,
-    t: &EayTheme,
-    title: &str,
-    desc: &str,
-    on: bool,
-    action: crate::Msg,
-) -> NodeId {
-    let c = &t.colors;
-    let on_t = arena
-        .animate_spring(
-            0x5343_5357_0000_0000 ^ eayui_core::message_id(&action),
-            if on { 1.0 } else { 0.0 },
+    ui!(arena, t =>
+        Column(
+            grow: 1.0,
+            basis: 0.0,
+            min_w: 130.0,
+            gap: 4.0,
+            p: 14.0,
+            rounded: t.radius.md,
+            bg: c.surface,
+            border: (1.0, c.border),
+            children: [
+                Text(label, color: c.text_muted, size: 11.0),
+                Text(value, color: c.text, size: 18.0, weight: SemiBold),
+                Text(delta, color: c.accent, size: 11.0),
+            ],
         )
-        .clamp(0.0, 1.0);
-    let track = div()
-        .row()
-        .w(36.0)
-        .h(20.0)
-        .shrink_0()
-        .p(2.0)
-        .items_center()
-        .justify_start()
-        .rounded(t.radius.full)
-        .bg(if on_t > 0.5 {
-            c.accent.with_alpha(0.35 + 0.65 * on_t)
-        } else {
-            c.elevated
-        })
-        .border(
-            1.0,
-            if on_t > 0.5 {
-                c.accent
-            } else {
-                c.border_strong
-            },
-        )
-        .child(
-            div()
-                .w(14.0)
-                .h(14.0)
-                .rounded(t.radius.full)
-                .bg(if on_t > 0.5 { c.canvas } else { c.text_muted })
-                .translate(16.0 * on_t, 0.0)
-                .build(arena),
-        )
-        .build(arena);
-    div()
-        .row()
-        .w_full()
-        .items_center()
-        .justify_between()
-        .gap(12.0)
-        .px(12.0)
-        .py(9.0)
-        .rounded(t.radius.md)
-        .bg(c.surface)
-        .border(1.0, c.border)
-        .hover_bg(c.hover)
-        .cursor(CursorStyle::Pointer)
-        .on_click(action)
-        .children([
-            div()
-                .col()
-                .grow(1.0)
-                .min_w(0.0)
-                .gap(2.0)
-                .children([
-                    text_medium(arena, title, c.text, 12.5),
-                    text(arena, desc, c.text_muted, 11.0),
-                ])
-                .build(arena),
-            track,
-        ])
-        .build(arena)
+    )
 }
 
 pub(super) fn sc_check_item(
@@ -359,73 +193,14 @@ pub(super) fn sc_check_item(
     t: &EayTheme,
     label: &str,
     checked: bool,
-    action: crate::Msg,
+    action: Action,
 ) -> NodeId {
-    let c = &t.colors;
-    let ck = arena
-        .animate_spring(
-            0x5343_434B_0000_0000 ^ eayui_core::message_id(&action),
-            if checked { 1.0 } else { 0.0 },
-        )
-        .clamp(0.0, 1.0);
-    let box_node = div()
-        .row()
-        .w(18.0)
-        .h(18.0)
-        .shrink_0()
-        .items_center()
-        .justify_center()
-        .rounded(4.0)
-        .bg(if ck > 0.05 {
-            c.accent.with_alpha(ck)
-        } else {
-            c.canvas
-        })
-        .border(1.0, if ck > 0.5 { c.accent } else { c.border_strong })
-        .children(if ck > 0.05 {
-            vec![
-                div()
-                    .opacity(ck)
-                    .scale(0.6 + 0.4 * ck)
-                    .child(
-                        Icon::new(IconKind::Check)
-                            .size(11.0)
-                            .color(c.canvas)
-                            .build(arena, t),
-                    )
-                    .build(arena),
-            ]
-        } else {
-            vec![]
-        })
-        .build(arena);
-    div()
-        .row()
-        .w_full()
-        .items_center()
-        .gap(10.0)
-        .px(12.0)
-        .py(8.5)
-        .rounded(t.radius.md)
-        .bg(if checked {
-            c.elevated.with_alpha(0.6)
-        } else {
-            c.surface
-        })
-        .border(1.0, c.border)
-        .hover_bg(c.hover)
-        .cursor(CursorStyle::Pointer)
+    Checkbox::from_bool(checked)
+        .label(label)
+        .card(true)
+        .full_width(true)
         .on_click(action)
-        .children([
-            box_node,
-            text(
-                arena,
-                label,
-                if checked { c.text_muted } else { c.text },
-                12.5,
-            ),
-        ])
-        .build(arena)
+        .build(arena, t)
 }
 
 #[allow(dead_code)]
@@ -433,23 +208,18 @@ pub(super) fn sc_bar(arena: &mut UiArena, t: &EayTheme, h: f32, pct: f32) -> Nod
     let c = &t.colors;
     let fill = pct.clamp(0.0, 1.0);
     let rem = (1.0 - fill).max(0.0);
-    div()
-        .row()
-        .w_full()
-        .h(h)
-        .rounded(t.radius.full)
-        .bg(c.elevated)
-        .children([
-            div()
-                .grow(fill)
-                .basis(0.0)
-                .h(h)
-                .rounded(t.radius.full)
-                .bg(c.accent)
-                .build(arena),
-            div().grow(rem).basis(0.0).h(h).build(arena),
-        ])
-        .build(arena)
+    ui!(arena, t =>
+        Row(
+            w_full,
+            h: h,
+            rounded: t.radius.full,
+            bg: c.elevated,
+            children: [
+                Container(grow: fill, basis: 0.0, h: h, rounded: t.radius.full, bg: c.accent),
+                Container(grow: rem, basis: 0.0, h: h),
+            ],
+        )
+    )
 }
 
 pub(super) fn sc_bar_spring(

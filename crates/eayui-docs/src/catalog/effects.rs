@@ -385,11 +385,12 @@ div().liquid_glass(LiquidGlass::THICK).rounded(20.0).child(menu).build(arena)"#,
         slug: "device-mockup",
         name: "DeviceMockup",
         category: Category::Effects,
-        summary: "Sculpted 3D hardware frames for iPhone, Android, Tablet, and Laptop with extruded metallic depth, physical buttons, camera cutouts, specular glass reflection, and spring-damped 3D pointer parallax.",
+        summary: "Sculpted 3D hardware frames for phones, a foldable, tablet, laptop, monitor, TV, watches and a handheld console, with extruded metallic depth, physical buttons, camera cutouts, specular glass reflection, and spring-damped 3D pointer parallax.",
         supports_control_matrix: false,
         import_path: "use eayui_components::{DeviceFinish, DeviceKind, DeviceMockup, DeviceTilt};",
         code_example: r#"DeviceMockup::new(DeviceKind::Iphone, screen_node)
     .id(1)
+    .screen_width(390.0)
     .finish(DeviceFinish::Titanium)
     .tilt(DeviceTilt::Interactive3d)
     .scale(0.9)
@@ -399,7 +400,19 @@ div().liquid_glass(LiquidGlass::THICK).rounded(20.0).child(menu).build(arena)"#,
             (
                 "new",
                 "(DeviceKind, NodeId)",
-                "Form factor (`Iphone`, `Android`, `Tablet`, `Laptop`) and live screen content.",
+                "One of `DeviceKind::ALL` (`Iphone`, `Android`, `Foldable`, `Tablet`, `Laptop`, `Monitor`, `Tv`, `Watch`, `RoundWatch`, `Handheld`) and live screen content.",
+            ),
+            (
+                "screen_width",
+                "f32",
+                "Lays the content out this wide and scales it to the screen, as on the real device.",
+            ),
+            ("band", "Rgba", "Colour of a watch strap."),
+            ("folded", "bool", "Closes a foldable on a spring."),
+            (
+                "on_pad",
+                "([Action; 4], Action)",
+                "Up, right, down, left and the main key of a handheld.",
             ),
             (
                 "finish",
@@ -419,7 +432,7 @@ div().liquid_glass(LiquidGlass::THICK).rounded(20.0).child(menu).build(arena)"#,
             (
                 "scale",
                 "f32",
-                "Uniform scale factor (`0.45..=1.5`, default `1.0`).",
+                "Uniform scale factor (`0.25..=1.5`, default `1.0`).",
             ),
             (
                 "show_status_bar",

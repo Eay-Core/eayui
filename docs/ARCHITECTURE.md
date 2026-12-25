@@ -28,7 +28,7 @@
 | `crates/eayui-core` | Engine: `UiArena`, `taffy` Flexbox solver, `TextEngine` shaping cache, spring/scroll/tween motion, focus management, `BoxDecoration` / `DecorateNode` / `DecoratedBox`, `UiMount`, `EayTheme` tokens, the `winit`/`wgpu` native + WASM runner, and five WGSL shaders. |
 | `crates/eayui-macros` | Proc-macro crate providing the compile-time `ui!(arena, theme => ...)` DSL. |
 | `crates/eayui-icons` | <!-- gen:icons -->1,064<!-- /gen:icons --> rounded-line GPU SDF icons across <!-- gen:icon_categories -->47<!-- /gen:icon_categories --> categories (`IconKind`), re-exported by `eayui-components`. |
-| `crates/eayui-components` | <!-- gen:components -->173<!-- /gen:components --> documented Builder + `ui!` components, the `viz` chart gallery, and motion helpers, with `#![deny(missing_docs)]`. |
+| `crates/eayui-components` | <!-- gen:components -->176<!-- /gen:components --> documented Builder + `ui!` components, the `viz` chart gallery, and motion helpers, with `#![deny(missing_docs)]`. |
 | `crates/eayui-emoji-font` | The colour emoji font as data, for web builds and tests. Its own crate, because crates.io limits the size of one. |
 | `crates/eayui-docs` | Interactive documentation portal (`Home`, `Docs`, `Components`, `Blocks`, `Charts`, `Icons`, `Typeset`, `Motion`, `Themes`, `AI`, `Skills`, `Changelog`, `Benchmarks`) compiled natively and to WASM for GitHub Pages (`landing/`). |
 | `crates/eayui-showcase` | Native desktop component kitchen-sink binary. |
@@ -96,7 +96,7 @@ The price is that nothing looks or behaves like the OS by itself. Each OS servic
 ## 4. Key Runtime Subsystems
 
 - **Application contract (`EayApp`):** `theme()`, `view()`, and the `Msg` associated type are required; `update(msg)` handles messages. Optional callbacks cover drag and drop (`on_drag`, `on_drag_end`, `on_drop`, and `on_drag_out` for nodes marked with `UiArena::drag_out`), text and keys (`on_text_input`, `on_key_named`), clipboard and undo (`on_copy`, `on_cut`, `on_paste`, `on_undo`, `on_select_all`), built-in text fields (`on_field_change`, `on_field_submit`, `on_field_focus`), and theming (`on_system_theme`, `theme_transition_secs`, `on_frame`).
-- **Typography & Shaping Cache (`TextEngine`):** Bundles Inter (4 weights), JetBrains Mono, and Noto Sans Arabic through `cosmic-text`, caches shaped layouts across frames, and packs rasterized alpha masks into a dynamic `R8` GPU atlas.
+- **Typography & Shaping Cache (`TextEngine`):** Bundles Geist (4 weights), JetBrains Mono, and Noto Sans Arabic through `cosmic-text`, caches shaped layouts across frames, and packs rasterized alpha masks into a dynamic `R8` GPU atlas.
 - **Motion & Scroll Physics:** Frame-`dt` springs, tweens with easing, damped scroll containers keyed by `ScrollId`, hierarchical GPU `opacity` / `translate` inheritance, FLIP layout animation through `.layout_key(id)`, and a frame pacer that smooths timer jitter. Animations request frames only while active.
 - **Focus & Keyboard:** Tab / Shift+Tab order, focus traps for modals, roving focus groups, and focus-visible tracking (`element/arena_focus.rs`).
 - **Decoration:** `BoxDecoration` (gradients, layered and inset shadows, per-corner radii, per-side dashed/dotted borders, outline rings, images, backdrop blur, liquid glass, 2D transforms) applies to any node.

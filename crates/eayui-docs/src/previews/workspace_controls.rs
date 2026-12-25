@@ -19,7 +19,7 @@ use eayui_components::{
     TableColumn, TableRow, Tabs, TextArea, TextInput, Timeline, TimelineItem, TimelineStatus,
     Toast, ToastTone, Toggle, ToggleGroup, ToggleGroupItem, ToggleVariant, Toolbar, Tooltip,
     TooltipContent, TooltipPlacement, TooltipProvider, TreeNode, TreeView, TreemapCanvas,
-    TreemapItem, TreemapTone, Typeset, TypesetPreset, UserTile, VirtualList,
+    TreemapItem, TreemapTone, Typeset, TypesetPreset, UserTile, VirtualList, ui,
 };
 use eayui_core::{
     ActionId, EayTheme, NodeId, Rgba, ScrollId, UiArena, div, text, text_bold, text_medium,
@@ -35,17 +35,19 @@ pub(super) fn build_workspace_controls_preview(
     id: ComponentId,
     state: &PreviewState,
 ) -> Option<NodeId> {
-    let component = id;
     let stage_w = (arena.viewport_width - 540.0).clamp(320.0, 560.0);
     let bar_w = stage_w.min(360.0);
-    let _ = (component, stage_w, bar_w);
     let node = match id {
-        ComponentId::Rating => Rating::new(state.rating_value, 5)
-            .label("GPU Engine Craft")
-            .size(state.size)
-            .read_only(state.control_state.disabled)
-            .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::Rating(i)))
-            .build(arena, theme),
+        ComponentId::Rating => ui!(arena, theme =>
+            Rating(
+                state.rating_value,
+                5,
+                label: "GPU Engine Craft",
+                size: state.size,
+                read_only: state.control_state.disabled,
+                on_select: |i| crate::Msg::Preview(crate::PreviewMsg::Rating(i)),
+            )
+        ),
         ComponentId::ColorPicker => {
             let swatches = [
                 ColorSwatch::new("Monochrome", theme.colors.text),
@@ -55,31 +57,19 @@ pub(super) fn build_workspace_controls_preview(
                 ColorSwatch::new("Rose", Rgba::hex(0xF43F5E)),
                 ColorSwatch::new("Amber", Rgba::hex(0xF59E0B)),
             ];
-            let picker = ColorPicker::new(swatches, state.color.selected, |i| {
-                crate::Msg::Preview(crate::PreviewMsg::Color(i))
-            })
-            .label("Accent Token Swatch")
-            .build(arena, theme);
-            div().col().w(bar_w).child(picker).build(arena)
+            ui!(arena, theme =>
+                Column(
+                    w: bar_w,
+                    child: ColorPicker(
+                        swatches,
+                        state.color.selected,
+                        |i| { crate::Msg::Preview(crate::PreviewMsg::Color(i)) },
+                        label: "Accent Token Swatch",
+                    ),
+                )
+            )
         }
         ComponentId::Meter => {
-            let step_btn = Button::new(format!(
-                "Load: {}% (step +18%)",
-                state.meter_value.round() as u32
-            ))
-            .variant(ButtonVariant::Secondary)
-            .size(ControlSize::Sm)
-            .on_click(crate::Msg::Preview(crate::PreviewMsg::MeterStep))
-            .build(arena, theme);
-            let seg_btn = Button::new(if state.meter_segmented {
-                "Style: Segmented"
-            } else {
-                "Style: Continuous"
-            })
-            .variant(ButtonVariant::Ghost)
-            .size(ControlSize::Sm)
-            .on_click(crate::Msg::Preview(crate::PreviewMsg::MeterSegments))
-            .build(arena, theme);
             let mut m1 = Meter::new("GPU VRAM Allocation", state.meter_value * 0.08, 8.0)
                 .unit("GB")
                 .width(bar_w)
@@ -90,20 +80,40 @@ pub(super) fn build_workspace_controls_preview(
             let m2 = Meter::new("Glyph Atlas Occupancy", 42.0, 100.0)
                 .width(bar_w)
                 .tone(MeterTone::Accent);
-            div()
-                .col()
-                .w(bar_w)
-                .gap(theme.space.md)
-                .children([
-                    div()
-                        .row()
-                        .gap(theme.space.xs)
-                        .children([step_btn, seg_btn])
-                        .build(arena),
-                    m1.build(arena, theme),
-                    m2.build(arena, theme),
-                ])
-                .build(arena)
+            ui!(arena, theme =>
+                Column(
+                    w: bar_w,
+                    gap: theme.space.md,
+                    children: [
+                        Row(
+                            gap: theme.space.xs,
+                            children: [
+                                Button(
+                                    format!(
+                                        "Load: {}% (step +18%)",
+                                        state.meter_value.round() as u32
+                                    ),
+                                    variant: ButtonVariant::Secondary,
+                                    size: ControlSize::Sm,
+                                    on_click: crate::Msg::Preview(crate::PreviewMsg::MeterStep),
+                                ),
+                                Button(
+                                    if state.meter_segmented {
+                                        "Style: Segmented"
+                                    } else {
+                                        "Style: Continuous"
+                                    },
+                                    variant: ButtonVariant::Ghost,
+                                    size: ControlSize::Sm,
+                                    on_click: crate::Msg::Preview(crate::PreviewMsg::MeterSegments),
+                                ),
+                            ],
+                        ),
+                        m1,
+                        m2,
+                    ],
+                )
+            )
         }
         ComponentId::BarList => {
             let folder = |name: &'static str, megabytes: u64, detail: &'static str| {
@@ -118,8 +128,7 @@ pub(super) fn build_workspace_controls_preview(
                 folder("Screenshots and screen recordings", 940, "212 items"),
                 folder("Invoices", 38, "57 items"),
             ];
-            let list = BarList::new(folders).percent(true).build(arena, theme);
-            div().col().w(bar_w).child(list).build(arena)
+            ui!(arena, theme => Column(w: bar_w, child: BarList(folders, percent: true)))
         }
         ComponentId::Island => crate::examples::island::status_island(arena, theme, true),
         ComponentId::InteractiveTabs => {
@@ -128,21 +137,6 @@ pub(super) fn build_workspace_controls_preview(
                 ("Pill", TabVariant::Pill),
                 ("Enclosed", TabVariant::Enclosed),
             ];
-            let variant_btns: Vec<NodeId> = variants
-                .iter()
-                .enumerate()
-                .map(|(i, (lbl, var))| {
-                    Button::new(*lbl)
-                        .variant(if state.itabs_variant == *var {
-                            ButtonVariant::Primary
-                        } else {
-                            ButtonVariant::Secondary
-                        })
-                        .size(ControlSize::Sm)
-                        .on_click(crate::Msg::Preview(crate::PreviewMsg::ItabsVariant(i)))
-                        .build(arena, theme)
-                })
-                .collect();
 
             let tab_defs: [(&str, IconKind, &str, &str, &str); 3] = [
                 (
@@ -175,19 +169,24 @@ pub(super) fn build_workspace_controls_preview(
                     continue;
                 }
                 let rendered_idx = items.len();
-                let panel = div()
-                    .col()
-                    .gap(theme.space.xs)
-                    .children([
-                        text_semibold(arena, *heading, theme.colors.text, theme.type_scale.label),
-                        text(
-                            arena,
-                            *body_copy,
-                            theme.colors.text_muted,
-                            theme.type_scale.small,
-                        ),
-                    ])
-                    .build(arena);
+                let panel = ui!(arena, theme =>
+                    Column(
+                        gap: theme.space.xs,
+                        children: [
+                            Text(
+                                *heading,
+                                color: theme.colors.text,
+                                size: theme.type_scale.label,
+                                weight: SemiBold,
+                            ),
+                            Text(
+                                *body_copy,
+                                color: theme.colors.text_muted,
+                                size: theme.type_scale.small,
+                            ),
+                        ],
+                    )
+                );
                 items.push(
                     InteractiveTabItem::new(
                         *label,
@@ -203,55 +202,65 @@ pub(super) fn build_workspace_controls_preview(
                 InteractiveTabItem::new("Legacy", eayui_core::Action::from_id(0)).disabled(true),
             );
 
-            let restore_btn = div()
-                .row()
-                .items_center()
-                .justify_center()
-                .p(5.0)
-                .rounded(theme.radius.sm)
-                .hover_bg(theme.colors.hover)
-                .accessible(eayui_core::Accessible::new(
-                    eayui_core::AccessRole::Button,
-                    "Restore all tabs",
-                ))
-                .on_click(crate::Msg::Preview(crate::PreviewMsg::ItabsReset))
-                .child(
-                    Icon::new(IconKind::Plus)
-                        .size(13.0)
-                        .color(theme.colors.text_muted)
-                        .build(arena, theme),
+            ui!(arena, theme =>
+                Column(
+                    w: stage_w,
+                    gap: theme.space.md,
+                    children: [
+                        Row(
+                            gap: theme.space.xs,
+                            children: [
+                                for (i, (lbl, var)) in variants.iter().enumerate() {
+                                    Button(
+                                        *lbl,
+                                        variant: if state.itabs_variant == *var {
+                                            ButtonVariant::Primary
+                                        } else {
+                                            ButtonVariant::Secondary
+                                        },
+                                        size: ControlSize::Sm,
+                                        on_click: crate::Msg::Preview(crate::PreviewMsg::ItabsVariant(i)),
+                                    )
+                                }
+                            ],
+                        ),
+                        InteractiveTabs(
+                            items,
+                            state.itabs_active,
+                            variant: state.itabs_variant,
+                            size: state.size,
+                            trailing: Row(
+                                items_center,
+                                justify_center,
+                                p: 5.0,
+                                rounded: theme.radius.sm,
+                                hover_bg: theme.colors.hover,
+                                accessible: eayui_core::Accessible::new(
+                                    eayui_core::AccessRole::Button,
+                                    "Restore all tabs",
+                                ),
+                                on_click: crate::Msg::Preview(crate::PreviewMsg::ItabsReset),
+                                child: Icon(
+                                    IconKind::Plus,
+                                    size: 13.0,
+                                    color: theme.colors.text_muted,
+                                ),
+                            ),
+                        ),
+                        if state.itabs_open.iter().all(|&open| !open) {
+                            let empty_btn = ui!(arena, theme =>
+                                Button(
+                                    "Restore All Tabs",
+                                    variant: ButtonVariant::Secondary,
+                                    size: ControlSize::Sm,
+                                    on_click: crate::Msg::Preview(crate::PreviewMsg::ItabsReset),
+                                )
+                            );
+                            empty_btn
+                        }
+                    ],
                 )
-                .build(arena);
-
-            let tabs_widget = InteractiveTabs::new(items, state.itabs_active)
-                .variant(state.itabs_variant)
-                .size(state.size)
-                .trailing(restore_btn)
-                .build(arena, theme);
-
-            let mut col_children = vec![
-                div()
-                    .row()
-                    .gap(theme.space.xs)
-                    .children(variant_btns)
-                    .build(arena),
-                tabs_widget,
-            ];
-            if state.itabs_open.iter().all(|&open| !open) {
-                let empty_btn = Button::new("Restore All Tabs")
-                    .variant(ButtonVariant::Secondary)
-                    .size(ControlSize::Sm)
-                    .on_click(crate::Msg::Preview(crate::PreviewMsg::ItabsReset))
-                    .build(arena, theme);
-                col_children.push(empty_btn);
-            }
-
-            div()
-                .col()
-                .w(stage_w)
-                .gap(theme.space.md)
-                .children(col_children)
-                .build(arena)
+            )
         }
         ComponentId::ModalDialog => {
             let sizes = [
@@ -260,21 +269,6 @@ pub(super) fn build_workspace_controls_preview(
                 ("Lg", DialogSize::Lg),
                 ("Xl", DialogSize::Xl),
             ];
-            let size_btns: Vec<NodeId> = sizes
-                .iter()
-                .enumerate()
-                .map(|(i, (lbl, sz))| {
-                    Button::new(*lbl)
-                        .variant(if state.mdialog_size == *sz {
-                            ButtonVariant::Primary
-                        } else {
-                            ButtonVariant::Secondary
-                        })
-                        .size(ControlSize::Sm)
-                        .on_click(crate::Msg::Preview(crate::PreviewMsg::MdialogSize(i)))
-                        .build(arena, theme)
-                })
-                .collect();
 
             let tones = [
                 ("Neutral", DialogTone::Neutral),
@@ -282,85 +276,70 @@ pub(super) fn build_workspace_controls_preview(
                 ("Warning", DialogTone::Warning),
                 ("Destructive", DialogTone::Destructive),
             ];
-            let tone_btns: Vec<NodeId> = tones
-                .iter()
-                .enumerate()
-                .map(|(i, (lbl, tn))| {
-                    Button::new(*lbl)
-                        .variant(if state.mdialog_tone == *tn {
-                            ButtonVariant::Primary
-                        } else {
-                            ButtonVariant::Secondary
-                        })
-                        .size(ControlSize::Sm)
-                        .on_click(crate::Msg::Preview(crate::PreviewMsg::MdialogTone(i)))
-                        .build(arena, theme)
-                })
-                .collect();
 
-            let scrim_btn = Button::new(if state.mdialog_dismiss_scrim {
-                "Backdrop Click: Dismiss"
-            } else {
-                "Backdrop Click: Locked"
-            })
-            .variant(ButtonVariant::Ghost)
-            .size(ControlSize::Sm)
-            .on_click(crate::Msg::Preview(crate::PreviewMsg::MdialogScrimToggle))
-            .build(arena, theme);
-
-            let open_btn = Button::new("Open Modal Dialog")
-                .variant(if state.mdialog_tone == DialogTone::Destructive {
-                    ButtonVariant::Danger
-                } else {
-                    ButtonVariant::Primary
-                })
-                .on_click(crate::Msg::Preview(crate::PreviewMsg::MdialogOpen))
-                .build(arena, theme);
-
-            div()
-                .col()
-                .items_center()
-                .gap(theme.space.sm)
-                .children([
-                    div().row().gap(4.0).children(size_btns).build(arena),
-                    div().row().gap(4.0).children(tone_btns).build(arena),
-                    scrim_btn,
-                    open_btn,
-                ])
-                .build(arena)
+            ui!(arena, theme =>
+                Column(
+                    items_center,
+                    gap: theme.space.sm,
+                    children: [
+                        Row(
+                            gap: 4.0,
+                            children: [
+                                for (i, (lbl, sz)) in sizes.iter().enumerate() {
+                                    Button(
+                                        *lbl,
+                                        variant: if state.mdialog_size == *sz {
+                                            ButtonVariant::Primary
+                                        } else {
+                                            ButtonVariant::Secondary
+                                        },
+                                        size: ControlSize::Sm,
+                                        on_click: crate::Msg::Preview(crate::PreviewMsg::MdialogSize(i)),
+                                    )
+                                }
+                            ],
+                        ),
+                        Row(
+                            gap: 4.0,
+                            children: [
+                                for (i, (lbl, tn)) in tones.iter().enumerate() {
+                                    Button(
+                                        *lbl,
+                                        variant: if state.mdialog_tone == *tn {
+                                            ButtonVariant::Primary
+                                        } else {
+                                            ButtonVariant::Secondary
+                                        },
+                                        size: ControlSize::Sm,
+                                        on_click: crate::Msg::Preview(crate::PreviewMsg::MdialogTone(i)),
+                                    )
+                                }
+                            ],
+                        ),
+                        Button(
+                            if state.mdialog_dismiss_scrim {
+                                "Backdrop Click: Dismiss"
+                            } else {
+                                "Backdrop Click: Locked"
+                            },
+                            variant: ButtonVariant::Ghost,
+                            size: ControlSize::Sm,
+                            on_click: crate::Msg::Preview(crate::PreviewMsg::MdialogScrimToggle),
+                        ),
+                        Button(
+                            "Open Modal Dialog",
+                            variant: if state.mdialog_tone == DialogTone::Destructive {
+                                ButtonVariant::Danger
+                            } else {
+                                ButtonVariant::Primary
+                            },
+                            on_click: crate::Msg::Preview(crate::PreviewMsg::MdialogOpen),
+                        ),
+                    ],
+                )
+            )
         }
         ComponentId::Typeset => {
-            let preset_btns: Vec<NodeId> = TypesetPreset::ALL
-                .iter()
-                .enumerate()
-                .map(|(i, &p)| {
-                    Button::new(p.label())
-                        .variant(if state.typeset_preview_preset == p {
-                            ButtonVariant::Primary
-                        } else {
-                            ButtonVariant::Secondary
-                        })
-                        .size(ControlSize::Sm)
-                        .on_click(crate::Msg::Preview(crate::PreviewMsg::TypesetPreset(i)))
-                        .build(arena, theme)
-                })
-                .collect();
-            let open_builder = Button::new("Open Typeset Builder")
-                .variant(ButtonVariant::Ghost)
-                .size(ControlSize::Sm)
-                .on_click(crate::Msg::Preview(crate::PreviewMsg::TypesetOpenBuilder))
-                .build(arena, theme);
-            let top_bar = div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .children([
-                    div().row().gap(4.0).children(preset_btns).build(arena),
-                    open_builder,
-                ])
-                .build(arena);
-
             let sample = "\
 ## Pure Rust Typeset
 
@@ -373,24 +352,54 @@ Three controls — **size**, **leading**, and **flow** — drive headings, lists
 Typeset::markdown(src).preset(TypesetPreset::Docs).build(arena, theme)
 ```
 ";
-            let prose = Typeset::markdown(sample)
-                .preset(state.typeset_preview_preset)
-                .build(arena, theme);
-            let card = div()
-                .col()
-                .w_full()
-                .p(theme.space.lg)
-                .bg(theme.colors.canvas)
-                .border(1.0, theme.colors.border)
-                .rounded(theme.radius.lg)
-                .child(prose)
-                .build(arena);
-            div()
-                .col()
-                .w(stage_w)
-                .gap(theme.space.md)
-                .children([top_bar, card])
-                .build(arena)
+            ui!(arena, theme =>
+                Column(
+                    w: stage_w,
+                    gap: theme.space.md,
+                    children: [
+                        Row(
+                            w_full,
+                            items_center,
+                            justify_between,
+                            children: [
+                                Row(
+                                    gap: 4.0,
+                                    children: [
+                                        for (i, &p) in TypesetPreset::ALL.iter().enumerate() {
+                                            Button(
+                                                p.label(),
+                                                variant: if state.typeset_preview_preset == p {
+                                                    ButtonVariant::Primary
+                                                } else {
+                                                    ButtonVariant::Secondary
+                                                },
+                                                size: ControlSize::Sm,
+                                                on_click: crate::Msg::Preview(
+                                                    crate::PreviewMsg::TypesetPreset(i),
+                                                ),
+                                            )
+                                        }
+                                    ],
+                                ),
+                                Button(
+                                    "Open Typeset Builder",
+                                    variant: ButtonVariant::Ghost,
+                                    size: ControlSize::Sm,
+                                    on_click: crate::Msg::Preview(crate::PreviewMsg::TypesetOpenBuilder),
+                                ),
+                            ],
+                        ),
+                        Column(
+                            w_full,
+                            p: theme.space.lg,
+                            bg: theme.colors.canvas,
+                            border: (1.0, theme.colors.border),
+                            rounded: theme.radius.lg,
+                            child: Typeset::markdown(sample).preset(state.typeset_preview_preset),
+                        ),
+                    ],
+                )
+            )
         }
         _ => return None,
     };

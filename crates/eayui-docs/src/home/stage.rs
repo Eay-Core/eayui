@@ -8,7 +8,9 @@ use eayui_components::{
     Animate, AnimatePreset, Badge, BadgeTone, BoxDecoration, Button, ButtonSize, ButtonVariant,
     ControlSize, Gradient, Icon, IconKind, LiquidGlass,
 };
-use eayui_core::{ActionId, NodeId, Rgba, UiArena, div, text, text_bold, text_medium};
+use eayui_core::{
+    ActionId, NodeId, Rgba, UiArena, div, text, text_bold, text_medium, text_no_wrap,
+};
 
 impl DocsApp {
     /// Renders a unified, viewport-fixed atmospheric backdrop shared by both
@@ -192,6 +194,14 @@ impl DocsApp {
         };
         let line1 = text_bold(arena, "Native-speed interfaces,", c.text, h_size);
         let line2 = text_bold(arena, "engineered in pure Rust.", c.text_muted, h_size);
+        if vw >= 680.0 {
+            // Large type needs less air between the letters. Not where the lines may have to
+            // wrap: wrapping does not count the spacing.
+            for line in [line1, line2] {
+                text_no_wrap(arena, line);
+                arena.nodes[line].style.text_layout.letter_spacing = h_size * -0.03;
+            }
+        }
         let title_col = div().col().children([line1, line2]).build(arena);
 
         let hero_sub = div()
@@ -314,8 +324,8 @@ impl DocsApp {
                     .size(ButtonSize::Xs)
                     .on_click(crate::Msg::ToggleGlass)
                     .build(arena, t),
-                Button::new("Replay")
-                    .leading_icon(IconKind::Sparkles)
+                Button::new("Shuffle")
+                    .leading_icon(IconKind::Shuffle)
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Xs)
                     .on_click(crate::Msg::from(

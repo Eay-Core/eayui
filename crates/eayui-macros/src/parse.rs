@@ -5,10 +5,10 @@ use syn::{
     Expr, Ident, Local, Pat, Path, Result, Stmt, Token, braced, bracketed, parenthesized, token,
 };
 
-/// `arena, theme => Item` (a root `if` / `match` must yield exactly one widget per branch).
+/// `arena, theme => Item`, or `arena => Item` for a tree without themed widgets (a root `if` / `match` must yield exactly one widget per branch).
 pub struct UiInput {
     pub arena: Expr,
-    pub theme: Expr,
+    pub theme: Option<Expr>,
     pub root: Item,
 }
 
@@ -22,9 +22,22 @@ pub enum Node {
 pub struct Widget {
     pub path: Path,
     pub positional: Vec<Arg>,
-    pub props: Vec<Prop>,
+    pub props: Vec<Entry>,
     pub child: Option<Item>,
     pub children: Option<Vec<Item>>,
+}
+
+/// One entry of a widget's named part.
+pub enum Entry {
+    Prop(Prop),
+    If(IfProps),
+}
+
+/// `if cond { props } else { props }`: props that depend on a condition.
+pub struct IfProps {
+    pub cond: Expr,
+    pub then: Vec<Entry>,
+    pub els: Vec<Entry>,
 }
 
 /// `key: value`, or a bare `key` flag (`value == None`).
@@ -44,6 +57,8 @@ pub enum Arg {
 /// One entry of a `children: [...]` list.
 pub enum Item {
     Node(Node),
+    /// `..nodes` — every node of an iterator of `NodeId`s.
+    Spread(Box<Expr>),
     /// `let pat = expr;` — scoped to the rest of the enclosing list.
     Let(Box<Local>),
     If {
@@ -73,14 +88,19 @@ pub struct MatchArm {
 
 const PRELUDE_VARIANTS: [&str; 3] = ["Some", "Ok", "Err"];
 
+/// Layout shorthands without positional args.
+const NAMED_ONLY: [&str; 3] = ["Expanded", "Center", "Spacer"];
+
 /// Built-in `div()` shorthands; these take no positional args, so a bare ident is a flag.
 pub const DIV_SHORTHANDS: [&str; 5] = ["Column", "Row", "Container", "SizedBox", "Grid"];
 
 impl Parse for UiInput {
     fn parse(input: ParseStream) -> Result<Self> {
         let arena = input.parse()?;
-        input.parse::<Token![,]>()?;
-        let theme = input.parse()?;
+        let theme = match input.parse::<Option<Token![,]>>()? {
+            Some(_) => Some(input.parse()?),
+            None => None,
+        };
         input.parse::<Token![=>]>()?;
         let root = input.parse()?;
         input.parse::<Option<Token![,]>>()?;
@@ -139,7 +159,7 @@ impl Parse for Widget {
         let path: Path = input.call(Path::parse_mod_style)?;
         let is_div = path
             .get_ident()
-            .is_some_and(|i| DIV_SHORTHANDS.iter().any(|s| i == s));
+            .is_some_and(|i| DIV_SHORTHANDS.iter().chain(&NAMED_ONLY).any(|s| i == s));
         let is_text = path.get_ident().is_some_and(|i| i == "Text");
         let content;
         parenthesized!(content in input);
@@ -155,7 +175,12 @@ impl Parse for Widget {
             if content.is_empty() {
                 break;
             }
-            content.parse::<Token![,]>()?;
+            // `if cond { .. }` may leave out its comma, like a statement.
+            if matches!(widget.props.last(), Some(Entry::If(_))) {
+                content.parse::<Option<Token![,]>>()?;
+            } else {
+                content.parse::<Token![,]>()?;
+            }
         }
         Ok(widget)
     }
@@ -177,14 +202,20 @@ impl Widget {
                 self.children = Some(parse_items(&list)?);
             } else {
                 let value = input.parse()?;
-                self.props.push(Prop {
+                self.props.push(Entry::Prop(Prop {
                     key,
                     value: Some(value),
-                });
+                }));
             }
-        } else if (is_div || (is_text && !self.positional.is_empty())) && is_bare_ident(input) {
+        } else if input.peek(Token![if]) && !is_text && (is_div || !self.props.is_empty()) {
+            // Before the first named prop of a component this is a positional argument.
+            self.props.push(Entry::If(input.parse()?));
+        } else if (is_div || !self.props.is_empty() || (is_text && !self.positional.is_empty()))
+            && is_bare_ident(input)
+        {
+            // On a component a bare name before the first `key: value` is a positional argument.
             let key = input.parse()?;
-            self.props.push(Prop { key, value: None });
+            self.props.push(Entry::Prop(Prop { key, value: None }));
         } else {
             if !self.props.is_empty() || self.child.is_some() || self.children.is_some() {
                 return Err(input.error("positional arguments must come before named ones"));
@@ -193,6 +224,54 @@ impl Widget {
         }
         Ok(())
     }
+}
+
+impl Parse for IfProps {
+    fn parse(input: ParseStream) -> Result<Self> {
+        input.parse::<Token![if]>()?;
+        let cond = input.call(Expr::parse_without_eager_brace)?;
+        let then = parse_prop_block(input)?;
+        let els = if input.parse::<Option<Token![else]>>()?.is_none() {
+            Vec::new()
+        } else if input.peek(Token![if]) {
+            vec![Entry::If(input.parse()?)]
+        } else {
+            parse_prop_block(input)?
+        };
+        Ok(Self { cond, then, els })
+    }
+}
+
+/// `{ key: value, flag, if cond { .. } }`
+fn parse_prop_block(input: ParseStream) -> Result<Vec<Entry>> {
+    let body;
+    braced!(body in input);
+    let mut entries = Vec::new();
+    while !body.is_empty() {
+        if body.peek(Token![if]) {
+            entries.push(Entry::If(body.parse()?));
+            body.parse::<Option<Token![,]>>()?;
+            continue;
+        }
+        let key: Ident = body.parse()?;
+        if key == "child" || key == "children" {
+            return Err(syn::Error::new(
+                key.span(),
+                format!(
+                    "`{key}` cannot depend on a condition here; use `if` inside `children: [...]`"
+                ),
+            ));
+        }
+        let value = match body.parse::<Option<Token![:]>>()? {
+            Some(_) => Some(body.parse()?),
+            None => None,
+        };
+        entries.push(Entry::Prop(Prop { key, value }));
+        if !body.is_empty() {
+            body.parse::<Token![,]>()?;
+        }
+    }
+    Ok(entries)
 }
 
 impl Parse for Arg {
@@ -248,7 +327,7 @@ fn parse_items(input: ParseStream) -> Result<Vec<Item>> {
     let mut items = Vec::new();
     while !input.is_empty() {
         let item: Item = input.parse()?;
-        let is_block = !matches!(item, Item::Node(_));
+        let is_block = !matches!(item, Item::Node(_) | Item::Spread(_));
         items.push(item);
         if input.is_empty() {
             break;
@@ -276,6 +355,9 @@ impl Parse for Item {
                 Stmt::Local(local) => Ok(Self::Let(Box::new(local))),
                 other => Err(syn::Error::new_spanned(other, "expected `let pat = expr;`")),
             }
+        } else if input.peek(Token![..]) {
+            input.parse::<Token![..]>()?;
+            Ok(Self::Spread(Box::new(input.parse()?)))
         } else if input.peek(Token![if]) {
             input.parse::<Token![if]>()?;
             let cond = Box::new(input.call(Expr::parse_without_eager_brace)?);

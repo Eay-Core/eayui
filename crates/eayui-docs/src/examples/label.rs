@@ -12,9 +12,9 @@ use crate::{DocsApp, FocusedField};
 use eayui_components::{
     AlertBanner, Badge, BadgeTone, Button, ButtonVariant, Card, Checkbox, CheckboxDirection,
     ControlSize, Field, FieldDescription, FieldError, FieldLabel, IconKind, Label, LabelDirection,
-    Separator, TextArea, TextInput,
+    Separator, TextArea, TextInput, ui,
 };
-use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_mono, text_semibold};
+use eayui_core::{EayTheme, NodeId, UiArena};
 
 const MONTHS: [&str; 12] = [
     "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12",
@@ -32,69 +32,62 @@ pub(crate) fn build_label_hero_preview(
     let c = &theme.colors;
     let panel_w = (arena.viewport_width - 140.0).clamp(240.0, 380.0);
 
-    // 1. Classic shadcn `label-demo`: Checkbox + linked Label (`html_for`)
-    let cb = Checkbox::from_bool(fd.label_demo_terms)
-        .on_click(crate::Msg::Demo(crate::DemoMsg::Label(
-            crate::LabelMsg::DemoTerms,
-        )))
-        .build(arena, theme);
-    let terms_lbl = Label::new("Accept terms and conditions")
-        .html_for(crate::Msg::Demo(crate::DemoMsg::Label(
-            crate::LabelMsg::DemoTerms,
-        )))
-        .no_wrap(true)
-        .build(arena, theme);
-    let terms_badge = Badge::new(if fd.label_demo_terms {
-        "Accepted"
-    } else {
-        "Unchecked"
-    })
-    .tone(if fd.label_demo_terms {
-        BadgeTone::Success
-    } else {
-        BadgeTone::Neutral
-    })
-    .build(arena, theme);
-    let terms_row = div()
-        .row()
-        .wrap()
-        .items_center()
-        .gap(theme.space.sm)
-        .children([cb, terms_lbl, terms_badge])
-        .build(arena);
-
-    let hint = text(
-        arena,
-        "Click the label text itself — Label::html_for(action) forwards clicks to the associated control.",
-        c.text_muted,
-        theme.type_scale.caption,
-    );
-
     // 2. Usage snippet paired preview (`<Label htmlFor="email">Your email address</Label>`)
     let email_act = crate::Msg::Demo(crate::DemoMsg::Label(crate::LabelMsg::Focus(
         LABEL_FIELD_EMAIL as usize,
     )));
-    let email_lbl = Label::new("Your email address")
-        .html_for(email_act)
-        .required(true)
-        .build(arena, theme);
-    let email_input = TextInput::new(&fd.label_inputs[LABEL_FIELD_EMAIL as usize])
-        .placeholder("name@example.com")
-        .focused(fd.label_email_focused)
-        .width(panel_w)
-        .field_id(crate::fields_bridge::fid(crate::FocusedField::LabelField(
-            LABEL_FIELD_EMAIL,
-        )))
-        .on_click(email_act)
-        .build(arena, theme);
-    let email_field = Field::new([email_lbl, email_input]).build(arena, theme);
+    let email_lbl = ui!(arena, theme =>
+        Label("Your email address", html_for: email_act, required: true)
+    );
+    let email_input = ui!(arena, theme =>
+        TextInput(
+            &fd.label_inputs[LABEL_FIELD_EMAIL as usize],
+            placeholder: "name@example.com",
+            focused: fd.label_email_focused,
+            width: panel_w,
+            field_id: crate::fields_bridge::fid(crate::FocusedField::LabelField(LABEL_FIELD_EMAIL)),
+            on_click: email_act,
+        )
+    );
 
-    div()
-        .col()
-        .w(panel_w)
-        .gap(theme.space.md)
-        .children([terms_row, email_field, hint])
-        .build(arena)
+    ui!(arena, theme =>
+        Column(
+            w: panel_w,
+            gap: theme.space.md,
+            children: [
+                Row(
+                    wrap,
+                    items_center,
+                    gap: theme.space.sm,
+                    children: [
+                        // 1. Classic shadcn `label-demo`: Checkbox + linked Label (`html_for`)
+                        Checkbox::from_bool(fd.label_demo_terms).on_click(crate::Msg::Demo(
+                            crate::DemoMsg::Label(crate::LabelMsg::DemoTerms),
+                        )),
+                        Label(
+                            "Accept terms and conditions",
+                            html_for: crate::Msg::Demo(crate::DemoMsg::Label(crate::LabelMsg::DemoTerms)),
+                            no_wrap: true,
+                        ),
+                        Badge(
+                            if fd.label_demo_terms { "Accepted" } else { "Unchecked" },
+                            tone: if fd.label_demo_terms {
+                                BadgeTone::Success
+                            } else {
+                                BadgeTone::Neutral
+                            },
+                        ),
+                    ],
+                ),
+                Field([email_lbl, email_input]),
+                Text(
+                    "Click the label text itself — Label::html_for(action) forwards clicks to the associated control.",
+                    color: c.text_muted,
+                    size: theme.type_scale.caption,
+                ),
+            ],
+        )
+    )
 }
 
 impl DocsApp {
@@ -106,13 +99,13 @@ impl DocsApp {
         desc: &str,
         body: NodeId,
     ) -> NodeId {
-        let frame = self.example_frame(arena, title, desc, body);
-        div()
-            .col()
-            .w_full()
-            .anchor(anchor)
-            .child(frame)
-            .build(arena)
+        ui!(arena =>
+            Column(
+                w_full,
+                anchor: anchor,
+                child: self.example_frame(arena, title, desc, body),
+            )
+        )
     }
 
     pub(super) fn examples_label(&self, arena: &mut UiArena) -> Vec<NodeId> {
@@ -123,24 +116,26 @@ impl DocsApp {
 
         // 1. Base-Nova Callout recommending Field / FormField
         let field_doc_act = crate::Msg::SelectComponent(catalog::index_of(ComponentId::FormField));
-        let callout = AlertBanner::new(
-            "Use Field for complete form controls",
-            "For form fields, use Field (or FormField) which combines FieldLabel, FieldDescription, and FieldError with automatic invalid tinting and RTL alignment.",
-        )
-        .tone(BadgeTone::Accent)
-        .build(arena, t);
-        let open_field_btn = Button::new("Open FormField Documentation")
-            .variant(ButtonVariant::Outline)
-            .size(ControlSize::Sm)
-            .trailing_icon(IconKind::ArrowRight)
-            .on_click(field_doc_act)
-            .build(arena, t);
-        let callout_body = div()
-            .col()
-            .w_full()
-            .gap(t.space.sm)
-            .children([callout, open_field_btn])
-            .build(arena);
+        let callout_body = ui!(arena, t =>
+            Column(
+                w_full,
+                gap: t.space.sm,
+                children: [
+                    AlertBanner(
+                        "Use Field for complete form controls",
+                        "For form fields, use Field (or FormField) which combines FieldLabel, FieldDescription, and FieldError with automatic invalid tinting and RTL alignment.",
+                        tone: BadgeTone::Accent,
+                    ),
+                    Button(
+                        "Open FormField Documentation",
+                        variant: ButtonVariant::Outline,
+                        size: ControlSize::Sm,
+                        trailing_icon: IconKind::ArrowRight,
+                        on_click: field_doc_act,
+                    ),
+                ],
+            )
+        );
         let sec_callout = self.label_section(
             arena,
             ANCHOR_LABEL_CALLOUT,
@@ -151,58 +146,56 @@ impl DocsApp {
 
         // 2. Label in Field (`field-demo` — Interactive Payment Method form)
         let sec_field = self.build_label_in_field_section(arena, card_w);
-
-        // 3. States & Composition (Required, Optional, Disabled, Invalid, Leading Icon)
-        let st_req = Field::new([
-            FieldLabel::new("Workspace slug")
-                .required(true)
-                .html_for(crate::Msg::Demo(crate::DemoMsg::Label(
-                    crate::LabelMsg::Focus(LABEL_FIELD_EMAIL as usize),
-                )))
-                .build(arena, t),
-            FieldDescription::new("Required indicator renders a semantic danger `*`.")
-                .build(arena, t),
-        ])
-        .build(arena, t);
-        let st_opt = Field::new([
-            Label::new("Company website")
-                .optional(true)
-                .leading_icon(IconKind::Sparkles)
-                .build(arena, t),
-            FieldDescription::new("Leading icon + muted `(optional)` cue.").build(arena, t),
-        ])
-        .build(arena, t);
-        let st_dis = Field::new([
-            Label::new("Organization ID (read-only)")
-                .disabled(true)
-                .html_for(crate::Msg::Demo(crate::DemoMsg::Label(
-                    crate::LabelMsg::DemoTerms,
-                )))
-                .build(arena, t),
-            TextInput::new("org_eayui_9f2a")
-                .disabled(true)
-                .width(card_w)
-                .build(arena, t),
-        ])
-        .build(arena, t);
-        let st_inv = Field::new([
-            FieldLabel::new("API Signing Key")
-                .required(true)
-                .invalid(true)
-                .build(arena, t),
-            TextInput::new("sk_short")
-                .invalid(true)
-                .width(card_w)
-                .build(arena, t),
-            FieldError::new("Key must be at least 32 characters long.").build(arena, t),
-        ])
-        .build(arena, t);
-        let states_body = div()
-            .col()
-            .w(card_w)
-            .gap(t.space.md)
-            .children([st_req, st_opt, st_dis, st_inv])
-            .build(arena);
+        let states_body = ui!(arena, t =>
+            Column(
+                w: card_w,
+                gap: t.space.md,
+                children: [
+                    // 3. States & Composition (Required, Optional, Disabled, Invalid, Leading Icon)
+                    Field(
+                        [
+                            FieldLabel(
+                                "Workspace slug",
+                                required: true,
+                                html_for: crate::Msg::Demo(crate::DemoMsg::Label(crate::LabelMsg::Focus(
+                                    LABEL_FIELD_EMAIL as usize,
+                                ))),
+                            ),
+                            FieldDescription("Required indicator renders a semantic danger `*`."),
+                        ],
+                    ),
+                    Field(
+                        [
+                            Label(
+                                "Company website",
+                                optional: true,
+                                leading_icon: IconKind::Sparkles,
+                            ),
+                            FieldDescription("Leading icon + muted `(optional)` cue."),
+                        ],
+                    ),
+                    Field(
+                        [
+                            Label(
+                                "Organization ID (read-only)",
+                                disabled: true,
+                                html_for: crate::Msg::Demo(crate::DemoMsg::Label(
+                                    crate::LabelMsg::DemoTerms,
+                                )),
+                            ),
+                            TextInput("org_eayui_9f2a", disabled: true, width: card_w),
+                        ],
+                    ),
+                    Field(
+                        [
+                            FieldLabel("API Signing Key", required: true, invalid: true),
+                            TextInput("sk_short", invalid: true, width: card_w),
+                            FieldError("Key must be at least 32 characters long."),
+                        ],
+                    ),
+                ],
+            )
+        );
         let sec_states = self.label_section(
             arena,
             ANCHOR_LABEL_STATES,
@@ -217,64 +210,68 @@ impl DocsApp {
         )));
         let rtl_email_focused =
             self.focused_field == Some(FocusedField::LabelField(LABEL_FIELD_RTL_EMAIL));
-        let rtl_cb = Checkbox::from_bool(fd.label_rtl_terms)
-            .direction(CheckboxDirection::Rtl)
-            .on_click(crate::Msg::Demo(crate::DemoMsg::Label(
-                crate::LabelMsg::RtlTerms,
-            )))
-            .build(arena, t);
-        let rtl_terms_lbl = Label::new("Accept terms and conditions (RTL)")
-            .direction(LabelDirection::Rtl)
-            .required(true)
-            .html_for(crate::Msg::Demo(crate::DemoMsg::Label(
-                crate::LabelMsg::RtlTerms,
-            )))
-            .no_wrap(true)
-            .build(arena, t);
-        let rtl_terms_row = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_center()
-            .justify_end()
-            .gap(t.space.sm)
-            .children([rtl_terms_lbl, rtl_cb])
-            .build(arena);
-
-        let rtl_email_field = Field::new([
-            FieldLabel::new("Your email address (RTL)")
-                .required(true)
-                .direction(LabelDirection::Rtl)
-                .html_for(rtl_email_act)
-                .build(arena, t),
-            TextInput::new(&fd.label_inputs[LABEL_FIELD_RTL_EMAIL as usize])
-                .placeholder("user@example.com")
-                .focused(rtl_email_focused)
-                .width(card_w)
-                .field_id(crate::fields_bridge::fid(crate::FocusedField::LabelField(LABEL_FIELD_RTL_EMAIL)))
-                .on_click(rtl_email_act)
-                .build(arena, t),
-            FieldDescription::new(
-                "LabelDirection::Rtl aligns labels to inline-start on the right and mirrors icons & asterisks.",
+        let rtl_body = ui!(arena, t =>
+            Column(
+                w: card_w,
+                items_end,
+                gap: t.space.md,
+                children: [
+                    Row(
+                        wrap,
+                        w_full,
+                        items_center,
+                        justify_end,
+                        gap: t.space.sm,
+                        children: [
+                            Label(
+                                "Accept terms and conditions (RTL)",
+                                direction: LabelDirection::Rtl,
+                                required: true,
+                                html_for: crate::Msg::Demo(crate::DemoMsg::Label(
+                                    crate::LabelMsg::RtlTerms,
+                                )),
+                                no_wrap: true,
+                            ),
+                            Checkbox::from_bool(fd.label_rtl_terms)
+                                .direction(CheckboxDirection::Rtl)
+                                .on_click(crate::Msg::Demo(crate::DemoMsg::Label(
+                                    crate::LabelMsg::RtlTerms,
+                                ))),
+                        ],
+                    ),
+                    Field(
+                        [
+                            FieldLabel(
+                                "Your email address (RTL)",
+                                required: true,
+                                direction: LabelDirection::Rtl,
+                                html_for: rtl_email_act,
+                            ),
+                            TextInput(
+                                &fd.label_inputs[LABEL_FIELD_RTL_EMAIL as usize],
+                                placeholder: "user@example.com",
+                                focused: rtl_email_focused,
+                                width: card_w,
+                                field_id: crate::fields_bridge::fid(crate::FocusedField::LabelField(
+                                    LABEL_FIELD_RTL_EMAIL,
+                                )),
+                                on_click: rtl_email_act,
+                            ),
+                            FieldDescription(
+                                "LabelDirection::Rtl aligns labels to inline-start on the right and mirrors icons & asterisks.",
+                            ),
+                        ],
+                        direction: LabelDirection::Rtl,
+                    ),
+                    Text(
+                        "Field::new([...]).direction(LabelDirection::Rtl)",
+                        color: c.text_muted,
+                        size: 11.0,
+                        family: Mono,
+                    ),
+                ],
             )
-            .build(arena, t),
-        ])
-        .direction(LabelDirection::Rtl)
-        .build(arena, t);
-
-        let rtl_note = text_mono(
-            arena,
-            "Field::new([...]).direction(LabelDirection::Rtl)",
-            c.text_muted,
-            11.0,
         );
-        let rtl_body = div()
-            .col()
-            .w(card_w)
-            .items_end()
-            .gap(t.space.md)
-            .children([rtl_terms_row, rtl_email_field, rtl_note])
-            .build(arena);
         let sec_rtl = self.label_section(
             arena,
             ANCHOR_LABEL_RTL,
@@ -307,244 +304,235 @@ impl DocsApp {
         let name_act = crate::Msg::Demo(crate::DemoMsg::Label(crate::LabelMsg::Focus(
             LABEL_FIELD_CARD_NAME as usize,
         )));
-        let name_input = TextInput::new(name_val)
-            .placeholder("Evil Rabbit")
-            .focused(self.focused_field == Some(FocusedField::LabelField(LABEL_FIELD_CARD_NAME)))
-            .invalid(name_err)
-            .width(inner_w)
-            .field_id(crate::fields_bridge::fid(crate::FocusedField::LabelField(
-                LABEL_FIELD_CARD_NAME,
-            )))
-            .on_click(name_act)
-            .build(arena, t);
+        let name_input = ui!(arena, t =>
+            TextInput(
+                name_val,
+                placeholder: "Evil Rabbit",
+                focused: self.focused_field == Some(FocusedField::LabelField(LABEL_FIELD_CARD_NAME)),
+                invalid: name_err,
+                width: inner_w,
+                field_id: crate::fields_bridge::fid(crate::FocusedField::LabelField(
+                    LABEL_FIELD_CARD_NAME,
+                )),
+                on_click: name_act,
+            )
+        );
         let mut name_slots = vec![
-            FieldLabel::new("Name on Card")
-                .required(true)
-                .invalid(name_err)
-                .html_for(name_act)
-                .build(arena, t),
+            ui!(arena, t =>
+                FieldLabel("Name on Card", required: true, invalid: name_err, html_for: name_act)
+            ),
             name_input,
         ];
         if name_err {
-            name_slots.push(FieldError::new("Enter the cardholder name.").build(arena, t));
+            name_slots.push(ui!(arena, t => FieldError("Enter the cardholder name.")));
         }
-        let f_name = Field::new(name_slots).build(arena, t);
+        let f_name = ui!(arena, t => Field(name_slots));
 
         // Card Number
         let num_act = crate::Msg::Demo(crate::DemoMsg::Label(crate::LabelMsg::Focus(
             LABEL_FIELD_CARD_NUM as usize,
         )));
-        let num_input = TextInput::new(num_val)
-            .placeholder("1234 5678 9012 3456")
-            .focused(self.focused_field == Some(FocusedField::LabelField(LABEL_FIELD_CARD_NUM)))
-            .invalid(num_err)
-            .width(inner_w)
-            .field_id(crate::fields_bridge::fid(crate::FocusedField::LabelField(
-                LABEL_FIELD_CARD_NUM,
-            )))
-            .on_click(num_act)
-            .build(arena, t);
+        let num_input = ui!(arena, t =>
+            TextInput(
+                num_val,
+                placeholder: "1234 5678 9012 3456",
+                focused: self.focused_field == Some(FocusedField::LabelField(LABEL_FIELD_CARD_NUM)),
+                invalid: num_err,
+                width: inner_w,
+                field_id: crate::fields_bridge::fid(crate::FocusedField::LabelField(LABEL_FIELD_CARD_NUM)),
+                on_click: num_act,
+            )
+        );
         let mut num_slots = vec![
-            FieldLabel::new("Card Number")
-                .required(true)
-                .invalid(num_err)
-                .html_for(num_act)
-                .build(arena, t),
+            ui!(arena, t =>
+                FieldLabel("Card Number", required: true, invalid: num_err, html_for: num_act)
+            ),
             num_input,
-            FieldDescription::new("Enter your 16-digit card number").build(arena, t),
+            ui!(arena, t => FieldDescription("Enter your 16-digit card number")),
         ];
         if num_err {
-            num_slots.push(
-                FieldError::new("Card number must contain at least 12 digits.").build(arena, t),
-            );
+            num_slots.push(ui!(arena, t =>
+                FieldError("Card number must contain at least 12 digits.")
+            ));
         }
-        let f_num = Field::new(num_slots).build(arena, t);
-
-        // Expiry Month / Year / CVV responsive row
-        let month_btn = Button::new(format!("Month: {}", MONTHS[fd.label_field_month]))
-            .variant(ButtonVariant::Outline)
-            .size(ControlSize::Sm)
-            .trailing_icon(IconKind::ChevronDown)
-            .on_click(crate::Msg::Demo(crate::DemoMsg::Label(
-                crate::LabelMsg::FieldMonthNext,
-            )))
-            .build(arena, t);
-        let f_month = div()
-            .col()
-            .gap(4.0)
-            .children([
-                FieldLabel::new("Month")
-                    .html_for(crate::Msg::Demo(crate::DemoMsg::Label(
-                        crate::LabelMsg::FieldMonthNext,
-                    )))
-                    .build(arena, t),
-                month_btn,
-            ])
-            .build(arena);
-
-        let year_btn = Button::new(format!("Year: {}", YEARS[fd.label_field_year]))
-            .variant(ButtonVariant::Outline)
-            .size(ControlSize::Sm)
-            .trailing_icon(IconKind::ChevronDown)
-            .on_click(crate::Msg::Demo(crate::DemoMsg::Label(
-                crate::LabelMsg::FieldYearNext,
-            )))
-            .build(arena, t);
-        let f_year = div()
-            .col()
-            .gap(4.0)
-            .children([
-                FieldLabel::new("Year")
-                    .html_for(crate::Msg::Demo(crate::DemoMsg::Label(
-                        crate::LabelMsg::FieldYearNext,
-                    )))
-                    .build(arena, t),
-                year_btn,
-            ])
-            .build(arena);
+        let f_num = ui!(arena, t => Field(num_slots));
 
         let cvv_act = crate::Msg::Demo(crate::DemoMsg::Label(crate::LabelMsg::Focus(
             LABEL_FIELD_CVV as usize,
         )));
-        let cvv_input = TextInput::new(cvv_val)
-            .placeholder("123")
-            .size(ControlSize::Sm)
-            .focused(self.focused_field == Some(FocusedField::LabelField(LABEL_FIELD_CVV)))
-            .invalid(cvv_err)
-            .width(86.0)
-            .field_id(crate::fields_bridge::fid(crate::FocusedField::LabelField(
-                LABEL_FIELD_CVV,
-            )))
-            .on_click(cvv_act)
-            .build(arena, t);
-        let f_cvv = div()
-            .col()
-            .gap(4.0)
-            .children([
-                FieldLabel::new("CVV")
-                    .required(true)
-                    .invalid(cvv_err)
-                    .html_for(cvv_act)
-                    .build(arena, t),
-                cvv_input,
-            ])
-            .build(arena);
 
-        let expiry_row = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_end()
-            .gap(t.space.sm)
-            .children([f_month, f_year, f_cvv])
-            .build(arena);
+        let expiry_row = ui!(arena, t =>
+            Row(
+                wrap,
+                w_full,
+                items_end,
+                gap: t.space.sm,
+                children: [
+                    Column(
+                        gap: 4.0,
+                        children: [
+                            FieldLabel(
+                                "Month",
+                                html_for: crate::Msg::Demo(crate::DemoMsg::Label(
+                                    crate::LabelMsg::FieldMonthNext,
+                                )),
+                            ),
+                            // Expiry Month / Year / CVV responsive row
+                            Button(
+                                format!("Month: {}", MONTHS[fd.label_field_month]),
+                                variant: ButtonVariant::Outline,
+                                size: ControlSize::Sm,
+                                trailing_icon: IconKind::ChevronDown,
+                                on_click: crate::Msg::Demo(crate::DemoMsg::Label(
+                                    crate::LabelMsg::FieldMonthNext,
+                                )),
+                            ),
+                        ],
+                    ),
+                    Column(
+                        gap: 4.0,
+                        children: [
+                            FieldLabel(
+                                "Year",
+                                html_for: crate::Msg::Demo(crate::DemoMsg::Label(
+                                    crate::LabelMsg::FieldYearNext,
+                                )),
+                            ),
+                            Button(
+                                format!("Year: {}", YEARS[fd.label_field_year]),
+                                variant: ButtonVariant::Outline,
+                                size: ControlSize::Sm,
+                                trailing_icon: IconKind::ChevronDown,
+                                on_click: crate::Msg::Demo(crate::DemoMsg::Label(
+                                    crate::LabelMsg::FieldYearNext,
+                                )),
+                            ),
+                        ],
+                    ),
+                    Column(
+                        gap: 4.0,
+                        children: [
+                            FieldLabel("CVV", required: true, invalid: cvv_err, html_for: cvv_act),
+                            TextInput(
+                                cvv_val,
+                                placeholder: "123",
+                                size: ControlSize::Sm,
+                                focused: self.focused_field
+                                    == Some(FocusedField::LabelField(LABEL_FIELD_CVV)),
+                                invalid: cvv_err,
+                                width: 86.0,
+                                field_id: crate::fields_bridge::fid(crate::FocusedField::LabelField(
+                                    LABEL_FIELD_CVV,
+                                )),
+                                on_click: cvv_act,
+                            ),
+                        ],
+                    ),
+                ],
+            )
+        );
 
         // Billing Address section
         let sep_billing = Separator::horizontal().build(arena, t);
-        let billing_hdr = text_semibold(arena, "Billing Address", c.text, t.type_scale.small);
-        let billing_sub = text(
-            arena,
-            "The billing address associated with your payment method",
-            c.text_muted,
-            t.type_scale.caption,
+        let billing_hdr = ui!(arena, t =>
+            Text("Billing Address", color: c.text, size: t.type_scale.small, weight: SemiBold)
         );
-        let same_cb = Checkbox::from_bool(fd.label_field_same_addr)
-            .on_click(crate::Msg::Demo(crate::DemoMsg::Label(
-                crate::LabelMsg::FieldSameAddr,
-            )))
-            .build(arena, t);
-        let same_lbl = Label::new("Same as shipping address")
-            .html_for(crate::Msg::Demo(crate::DemoMsg::Label(
-                crate::LabelMsg::FieldSameAddr,
-            )))
-            .no_wrap(true)
-            .build(arena, t);
-        let same_row = div()
-            .row()
-            .wrap()
-            .items_center()
-            .gap(t.space.sm)
-            .children([same_cb, same_lbl])
-            .build(arena);
+        let billing_sub = ui!(arena, t =>
+            Text(
+                "The billing address associated with your payment method",
+                color: c.text_muted,
+                size: t.type_scale.caption,
+            )
+        );
+        let same_row = ui!(arena, t =>
+            Row(
+                wrap,
+                items_center,
+                gap: t.space.sm,
+                children: [
+                    Checkbox::from_bool(fd.label_field_same_addr).on_click(crate::Msg::Demo(
+                        crate::DemoMsg::Label(crate::LabelMsg::FieldSameAddr),
+                    )),
+                    Label(
+                        "Same as shipping address",
+                        html_for: crate::Msg::Demo(crate::DemoMsg::Label(crate::LabelMsg::FieldSameAddr)),
+                        no_wrap: true,
+                    ),
+                ],
+            )
+        );
 
         // Comments field
         let sep_comments = Separator::horizontal().build(arena, t);
         let comments_act = crate::Msg::Demo(crate::DemoMsg::Label(crate::LabelMsg::Focus(
             LABEL_FIELD_COMMENTS as usize,
         )));
-        let comments_area = TextArea::new(comments_val)
-            .placeholder("Add any additional comments")
-            .min_rows(3)
-            .width(inner_w)
-            .focused(self.focused_field == Some(FocusedField::LabelField(LABEL_FIELD_COMMENTS)))
-            .field_id(crate::fields_bridge::fid(crate::FocusedField::LabelField(
-                LABEL_FIELD_COMMENTS,
-            )))
-            .on_click(comments_act)
-            .build(arena, t);
-        let f_comments = Field::new([
-            FieldLabel::new("Comments")
-                .optional(true)
-                .html_for(comments_act)
-                .build(arena, t),
-            comments_area,
-        ])
-        .build(arena, t);
+        let f_comments = ui!(arena, t =>
+            Field(
+                [
+                    FieldLabel("Comments", optional: true, html_for: comments_act),
+                    TextArea(
+                        comments_val,
+                        placeholder: "Add any additional comments",
+                        min_rows: 3,
+                        width: inner_w,
+                        focused: self.focused_field
+                            == Some(FocusedField::LabelField(LABEL_FIELD_COMMENTS)),
+                        field_id: crate::fields_bridge::fid(crate::FocusedField::LabelField(
+                            LABEL_FIELD_COMMENTS,
+                        )),
+                        on_click: comments_act,
+                    ),
+                ],
+            )
+        );
+        let action_row = ui!(arena, t =>
+            Row(
+                wrap,
+                items_center,
+                gap: t.space.sm,
+                children: [
+                    // Submit & Cancel action row
+                    Button(
+                        "Submit",
+                        variant: ButtonVariant::Primary,
+                        size: ControlSize::Sm,
+                        on_click: crate::Msg::Demo(crate::DemoMsg::Label(crate::LabelMsg::FieldSubmit)),
+                    ),
+                    Button(
+                        "Cancel",
+                        variant: ButtonVariant::Outline,
+                        size: ControlSize::Sm,
+                        on_click: crate::Msg::Demo(crate::DemoMsg::Label(crate::LabelMsg::FieldReset)),
+                    ),
+                    if all_valid {
+                        Badge("Payment details verified", tone: BadgeTone::Success)
+                    } else if fd.label_field_submitted {
+                        Badge("Fix highlighted fields", tone: BadgeTone::Danger)
+                    }
+                ],
+            )
+        );
 
-        // Submit & Cancel action row
-        let submit_btn = Button::new("Submit")
-            .variant(ButtonVariant::Primary)
-            .size(ControlSize::Sm)
-            .on_click(crate::Msg::Demo(crate::DemoMsg::Label(
-                crate::LabelMsg::FieldSubmit,
-            )))
-            .build(arena, t);
-        let cancel_btn = Button::new("Cancel")
-            .variant(ButtonVariant::Outline)
-            .size(ControlSize::Sm)
-            .on_click(crate::Msg::Demo(crate::DemoMsg::Label(
-                crate::LabelMsg::FieldReset,
-            )))
-            .build(arena, t);
-        let mut actions = vec![submit_btn, cancel_btn];
-        if all_valid {
-            actions.push(
-                Badge::new("Payment details verified")
-                    .tone(BadgeTone::Success)
-                    .build(arena, t),
-            );
-        } else if fd.label_field_submitted {
-            actions.push(
-                Badge::new("Fix highlighted fields")
-                    .tone(BadgeTone::Danger)
-                    .build(arena, t),
-            );
-        }
-        let action_row = div()
-            .row()
-            .wrap()
-            .items_center()
-            .gap(t.space.sm)
-            .children(actions)
-            .build(arena);
-
-        let form_card = Card::new("Payment Method")
-            .subtitle("All transactions are secure and encrypted")
-            .children([
-                f_name,
-                f_num,
-                expiry_row,
-                sep_billing,
-                billing_hdr,
-                billing_sub,
-                same_row,
-                sep_comments,
-                f_comments,
-                action_row,
-            ])
-            .build(arena, t);
-
-        let wrapped = div().col().w(card_w).child(form_card).build(arena);
+        let wrapped = ui!(arena, t =>
+            Column(
+                w: card_w,
+                child: Card::new("Payment Method")
+                    .subtitle("All transactions are secure and encrypted")
+                    .children([
+                        f_name,
+                        f_num,
+                        expiry_row,
+                        sep_billing,
+                        billing_hdr,
+                        billing_sub,
+                        same_row,
+                        sep_comments,
+                        f_comments,
+                        action_row,
+                    ]),
+            )
+        );
         self.label_section(
             arena,
             ANCHOR_LABEL_FIELD,

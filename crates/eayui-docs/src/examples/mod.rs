@@ -39,6 +39,7 @@ mod field_extra;
 mod forms_extra;
 mod forms_more;
 pub(crate) mod glass_controls;
+mod hardware;
 mod image;
 pub(crate) mod input_group;
 mod input_group_extra;
@@ -75,16 +76,14 @@ mod workspace_more;
 use crate::DocsApp;
 use crate::catalog::ComponentId;
 use eayui_components::Separator;
-use eayui_core::{NodeId, UiArena, div, text, text_medium, text_semibold};
+use eayui_components::ui;
+use eayui_core::{NodeId, UiArena};
 
 impl DocsApp {
     /// Builds the scrollable "Examples & Variants" showcase section for `id`.
     pub(crate) fn render_component_examples(&self, arena: &mut UiArena, id: ComponentId) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-
-        let hdr = text_semibold(arena, "Examples & Variants", c.text, t.type_scale.heading);
-        let sep = Separator::horizontal().build(arena, t);
 
         let cards = match id {
             ComponentId::Button => self.examples_button(arena),
@@ -188,6 +187,7 @@ impl DocsApp {
             ComponentId::RefreshIndicator => self.examples_refresh_indicator(arena),
             ComponentId::ExpansionTile => self.examples_expansion_tile(arena),
             ComponentId::BottomNavigationBar => self.examples_bottom_navigation_bar(arena),
+            ComponentId::FloatingTabBar => self.examples_floating_tab_bar(arena),
             ComponentId::FloatingActionButton => self.examples_floating_action_button(arena),
             ComponentId::NavigationRail => self.examples_navigation_rail(arena),
             ComponentId::TagInput => self.examples_tag_input(arena),
@@ -262,6 +262,9 @@ impl DocsApp {
             | ComponentId::GlassPanel
             | ComponentId::PatternBackground
             | ComponentId::DeviceMockup => self.examples_effects(arena, id),
+            ComponentId::HardwareKnob | ComponentId::HardwareSwitch => {
+                self.examples_hardware(arena, id)
+            }
             ComponentId::TextReveal
             | ComponentId::RollingNumber
             | ComponentId::LoadingDots
@@ -270,17 +273,22 @@ impl DocsApp {
             | ComponentId::Confetti => self.examples_motion_fx(arena, id),
         };
 
-        let mut children = Vec::with_capacity(cards.len() + 2);
-        children.push(hdr);
-        children.push(sep);
-        children.extend(cards);
-
-        div()
-            .col()
-            .w_full()
-            .gap(t.space.md)
-            .children(children)
-            .build(arena)
+        ui!(arena, t =>
+            Column(
+                w_full,
+                gap: t.space.md,
+                children: [
+                    Text(
+                        "Examples & Variants",
+                        color: c.text,
+                        size: t.type_scale.heading,
+                        weight: SemiBold,
+                    ),
+                    Separator::horizontal(),
+                    ..cards,
+                ],
+            )
+        )
     }
 
     pub(super) fn example_frame(
@@ -292,27 +300,26 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let stage = div()
-            .row()
-            .w_full()
-            .items_center()
-            .justify_center()
-            .p(t.space.lg)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.md)
-            .child(body)
-            .build(arena);
 
-        div()
-            .col()
-            .w_full()
-            .gap(t.space.xs)
-            .children([
-                text_medium(arena, title, c.text, t.type_scale.small),
-                text(arena, desc, c.text_muted, t.type_scale.caption),
-                stage,
-            ])
-            .build(arena)
+        ui!(arena, t =>
+            Column(
+                w_full,
+                gap: t.space.xs,
+                children: [
+                    Text(title, color: c.text, size: t.type_scale.small, weight: Medium),
+                    Text(desc, color: c.text_muted, size: t.type_scale.caption),
+                    Row(
+                        w_full,
+                        items_center,
+                        justify_center,
+                        p: t.space.lg,
+                        bg: c.canvas,
+                        border: (1.0, c.border),
+                        rounded: t.radius.md,
+                        child: body,
+                    ),
+                ],
+            )
+        )
     }
 }

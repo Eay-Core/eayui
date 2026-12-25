@@ -15,7 +15,7 @@ use eayui_core::{Easing, Gradient, NodeId, UiArena, div, text};
 
 #[path = "view_host_backdrop.rs"]
 mod backdrop;
-pub(crate) use backdrop::{GLASS_BACKDROP_PREF_KEY, GLASS_BACKDROPS, glass_backdrop_lights};
+pub(crate) use backdrop::{GLASS_BACKDROP_PREF_KEY, GLASS_BACKDROPS, glass_swatch};
 
 /// `AnimatedSwitcher` id for the article area's route-change transition.
 const ROUTE_MOTION_ID: u64 = 0x0052_4F55_5445;

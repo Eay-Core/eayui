@@ -1,5 +1,6 @@
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{flag, pick, set, toggle};
 use eayui_components::{
     AppShell, AvatarStatus, Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant,
     ControlSize, IconKind, LayoutGrid, Navbar, ProgressBar, Sidebar, SidebarGroup, SidebarItem,
@@ -69,12 +70,12 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let b = &self.blocks;
+        let current = pick(arena, 1, 0, 8, 0);
+        let collapsed = flag(arena, 1, 1, false);
+        let playground_open = flag(arena, 1, 2, true);
         let preview_w = self.block_preview_width(arena, 1, max_w);
-        let active = b.side07_active_item % S07_ITEMS.len();
+        let active = current % S07_ITEMS.len();
         let (item_name, group_name, metric_val, item_desc) = S07_ITEMS[active];
-
-        let collapsed = b.side07_collapsed;
 
         let inner_w = (preview_w - if collapsed { 96.0 } else { 268.0 }).max(220.0);
         // `LayoutGrid::responsive` is a plain call, so its cards are mounted up front.
@@ -114,28 +115,28 @@ impl DocsApp {
                         SidebarGroup::new(
                             "Platform",
                             [
-                                SidebarItem::new("Playground", active <= 2, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07TogglePlayground)))
+                                SidebarItem::new("Playground", active <= 2, toggle(1, 2))
                                     .icon(IconKind::Grid)
-                                    .expanded(b.side07_playground_open)
+                                    .expanded(playground_open)
                                     .children([
-                                        SidebarSubItem::new("History", active == 0, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(0)))),
-                                        SidebarSubItem::new("Starred", active == 1, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(1)))),
-                                        SidebarSubItem::new("Settings", active == 2, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(2)))),
+                                        SidebarSubItem::new("History", active == 0, set(1, 0, 0)),
+                                        SidebarSubItem::new("Starred", active == 1, set(1, 0, 1)),
+                                        SidebarSubItem::new("Settings", active == 2, set(1, 0, 2)),
                                     ]),
-                                SidebarItem::new("Models", active == 3, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(3))))
+                                SidebarItem::new("Models", active == 3, set(1, 0, 3))
                                     .icon(IconKind::Sparkles),
-                                SidebarItem::new("Documentation", active == 4, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(4))))
+                                SidebarItem::new("Documentation", active == 4, set(1, 0, 4))
                                     .icon(IconKind::File),
                             ],
                         ),
                         SidebarGroup::new(
                             "Projects",
                             [
-                                SidebarItem::new("Design Engineering", active == 5, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(5))))
+                                SidebarItem::new("Design Engineering", active == 5, set(1, 0, 5))
                                     .icon(IconKind::Folder),
-                                SidebarItem::new("Sales & Marketing", active == 6, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(6))))
+                                SidebarItem::new("Sales & Marketing", active == 6, set(1, 0, 6))
                                     .icon(IconKind::Star),
-                                SidebarItem::new("Travel", active == 7, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(7))))
+                                SidebarItem::new("Travel", active == 7, set(1, 0, 7))
                                     .icon(IconKind::Calendar),
                             ],
                         ),
@@ -151,24 +152,33 @@ impl DocsApp {
                         subtitle: "Enterprise",
                         compact: collapsed,
                         bordered: true,
-                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksS07Collapse),
+                        on_click: toggle(1, 1),
                     ),
                     footer: UserTile(
                         "nannndev",
                         subtitle: "github.com/Eay-Core/eayui",
                         status: AvatarStatus::Online,
                         compact: collapsed,
-                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksS07ItemBase(2_usize)),
+                        on_click: set(1, 0, 2_usize),
                     ),
                 ),
                 Navbar(
                     height: 48.0,
-                    on_toggle_sidebar: crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07Collapse)),
-                    left: [Breadcrumb([
-                        BreadcrumbItem::link(group_name, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksS07TogglePlayground))),
-                        BreadcrumbItem::current(item_name),
-                    ])],
-                    right: [Badge(if collapsed { "Icon Rail" } else { "Expanded" }, tone: BadgeTone::Neutral)],
+                    on_toggle_sidebar: toggle(1, 1),
+                    left: [
+                        Breadcrumb(
+                            [
+                                BreadcrumbItem::link(group_name, toggle(1, 2)),
+                                BreadcrumbItem::current(item_name),
+                            ],
+                        ),
+                    ],
+                    right: [
+                        Badge(
+                            if collapsed { "Icon Rail" } else { "Expanded" },
+                            tone: BadgeTone::Neutral,
+                        ),
+                    ],
                 ),
                 Column(
                     w_full,
@@ -209,20 +219,24 @@ impl DocsApp {
                                     gap: 8.0,
                                     children: [
                                         Button(
-                                            if collapsed { "Expand Sidebar" } else { "Collapse to Icons" },
+                                            if collapsed {
+                                                "Expand Sidebar"
+                                            } else {
+                                                "Collapse to Icons"
+                                            },
                                             variant: ButtonVariant::Outline,
                                             size: ControlSize::Sm,
-                                            on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksS07Collapse),
+                                            on_click: toggle(1, 1),
                                         ),
                                         Button(
-                                            if b.side07_playground_open {
+                                            if playground_open {
                                                 "Hide Playground Sub-items"
                                             } else {
                                                 "Expand Playground Sub-items"
                                             },
                                             variant: ButtonVariant::Ghost,
                                             size: ControlSize::Sm,
-                                            on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksS07TogglePlayground),
+                                            on_click: toggle(1, 2),
                                         ),
                                     ],
                                 ),
@@ -239,8 +253,6 @@ impl DocsApp {
                 index: 1,
                 slug: "sidebar-07",
                 title: "Collapsible Icon-Rail Shell",
-                description: "Spring-animated sidebar that collapses smoothly to an icon rail with nested expandable children and live breadcrumb sync.",
-                code: "let sidebar = Sidebar::new([platform_group, projects_group])\n    .width(226.0)\n    .collapsed(state.collapsed)\n    .header(workspace_tile)\n    .footer(user_tile)\n    .build(arena, theme);\nAppShell::new(sidebar, navbar_with_breadcrumb, workspace_content).build(arena, theme)",
             },
             stagger_order,
             preview_w,

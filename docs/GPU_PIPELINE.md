@@ -14,7 +14,7 @@ All shaders live in `crates/eayui-core/src/`:
 | `text_shader.wgsl` | Instanced glyph quads sampled from the `R8` atlas |
 | `image_shader.wgsl` | Textured quads for `DecorationImage` / `Image` with rounded clipping |
 | `blur_shader.wgsl` | Backdrop blur: halving downscale, two-pass Gaussian at the reduced size, and the masked draw-back of a frosted surface |
-| `glass_shader.wgsl` | `LiquidGlass` refraction over the backdrop snapshot |
+| `glass_shader.wgsl` | `LiquidGlass` refraction over the backdrop snapshot, with fused shapes and its own shadow |
 
 **Uniform control flow rule:** never call `textureSample`, `dpdx`, `dpdy`, or `fwidth` inside a per-instance branch (`if (in.mode == ...)`). Sample unconditionally before branching, or use `textureSampleLevel(..., 0.0)`, so WebGPU validation (Naga/Tint) accepts the pipeline.
 

@@ -23,6 +23,7 @@ mod form_nav_button;
 mod forms_demo_state;
 pub(crate) mod ft_state;
 mod glass_playground;
+mod hardware_view;
 pub(crate) mod image_state;
 pub(crate) mod image_textures;
 mod input_group_item_state;
@@ -69,7 +70,7 @@ pub use input_group_item_state::*;
 pub use layout_views_state::*;
 pub(crate) use media_preview_state::*;
 pub(crate) use media_preview_view::sample_doc_pages;
-pub(crate) use motion_fx_view::{captioned, step_button, swap_toggle};
+pub(crate) use motion_fx_view::{captioned, swap_toggle};
 pub use pro_widgets_state::*;
 pub use productivity_preview::build_productivity_preview;
 pub use productivity_state::ProductivityDemoState;
@@ -117,6 +118,7 @@ pub fn build_preview(
         })
         .or_else(|| rich_widgets_view::build_rich_widgets_preview(arena, theme, id, state))
         .or_else(|| effects_view::build_effects_preview(arena, theme, id))
+        .or_else(|| hardware_view::build_hardware_preview(arena, theme, id))
         .or_else(|| motion_fx_view::build_motion_fx_preview(arena, theme, id))
         .expect("every ComponentId has a preview builder")
 }

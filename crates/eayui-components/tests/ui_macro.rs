@@ -313,3 +313,165 @@ fn enum_variant_props_are_values_not_widgets() {
     );
     assert!(a.nodes.get(root).is_some());
 }
+
+#[test]
+fn spread_adds_every_node_in_place() {
+    let theme = &EayTheme::default();
+    let (mut a, mut b) = (UiArena::default(), UiArena::default());
+    let arena = &mut a;
+    let made: Vec<NodeId> = ["x", "y"].map(|s| ui!(arena, theme => Text(s))).to_vec();
+    let root = ui!(arena, theme =>
+        Row(children: [..made.clone(), if made.len() == 2 { ..made.iter().copied() }, Text("z")])
+    );
+    let got = dump(&a, root);
+
+    let arena = &mut b;
+    let (c, size) = (theme.colors.text, theme.type_scale.body);
+    let [x, y] = ["x", "y"].map(|s| text(arena, s, c, size));
+    let z = text(arena, "z", c, size);
+    let root = div().row().children([x, y, x, y, z]).build(arena);
+    assert_eq!(got, dump(&b, root));
+}
+
+#[test]
+fn component_flags_follow_a_named_prop() {
+    let theme = &EayTheme::default();
+    let (mut a, mut b) = (UiArena::default(), UiArena::default());
+    let root = ui!(&mut a, theme => LiquidLike("pill", w: 40.0, round));
+    let same = div().w(40.0).rounded(99.0).build(&mut b);
+    assert_eq!(dump(&a, root), dump(&b, same));
+}
+
+/// A component whose `round` takes no value.
+struct LiquidLike(eayui_core::DivBuilder);
+impl LiquidLike {
+    fn new(_name: &str) -> Self {
+        Self(div())
+    }
+    fn w(self, w: f32) -> Self {
+        Self(self.0.w(w))
+    }
+    fn round(self) -> Self {
+        Self(self.0.rounded(99.0))
+    }
+}
+impl eayui_core::UiMount for LiquidLike {
+    fn mount(self, arena: &mut UiArena, _: &EayTheme) -> NodeId {
+        self.0.build(arena)
+    }
+}
+
+#[test]
+fn branches_of_one_widget_may_start_with_let() {
+    let theme = &EayTheme::default();
+    for on in [true, false] {
+        let (mut a, mut b) = (UiArena::default(), UiArena::default());
+        let arena = &mut a;
+        let root = ui!(arena, theme =>
+            if on {
+                let word = "on";
+                let color = theme.colors.success;
+                Text(word, color: color)
+            } else {
+                Text("off")
+            }
+        );
+        let (word, color) = if on {
+            ("on", theme.colors.success)
+        } else {
+            ("off", theme.colors.text)
+        };
+        let same = text(&mut b, word, color, theme.type_scale.body);
+        assert_eq!(dump(&a, root), dump(&b, same));
+    }
+}
+
+#[test]
+fn a_tree_without_themed_widgets_needs_no_theme() {
+    let theme = &EayTheme::default();
+    let color = theme.colors.accent;
+    let (mut a, mut b) = (UiArena::default(), UiArena::default());
+    let arena = &mut a;
+    let made = div().build(arena);
+    let root = ui!(arena =>
+        Row(gap: 4.0, children: [
+            made,
+            Expanded(child: Text("x", color: color, size: 12.0, no_wrap)),
+            for w in [1.0, 2.0] { Container(w: w) }
+        ])
+    );
+    let arena = &mut b;
+    let made = div().build(arena);
+    let same = ui!(arena, theme =>
+        Row(gap: 4.0, children: [
+            made,
+            Expanded(child: Text("x", color: color, size: 12.0, no_wrap)),
+            for w in [1.0, 2.0] { Container(w: w) }
+        ])
+    );
+    assert_eq!(dump(&a, root), dump(&b, same));
+}
+
+#[test]
+fn props_may_depend_on_a_condition() {
+    let theme = &EayTheme::default();
+    let c = &theme.colors;
+    for (on, act) in [(true, Some(Msg::Save)), (false, None)] {
+        let (mut a, mut b) = (UiArena::default(), UiArena::default());
+        let arena = &mut a;
+        let root = ui!(arena, theme =>
+            Row(
+                px: 10.0,
+                if on { bg: c.surface, border: (1.0, c.border), shadow_sm } else { col }
+                if let Some(act) = act.clone() { on_click: act },
+                gap: 4.0,
+                children: [
+                    Button("x", size: eayui_components::ButtonSize::Sm, if on { disabled: true }),
+                    Expanded(if on { bg: c.accent }, child: Text("y")),
+                ],
+            )
+        );
+        let arena = &mut b;
+        let mut button = Button::new("x").size(eayui_components::ButtonSize::Sm);
+        if on {
+            button = button.disabled(true);
+        }
+        let button = button.build(arena, theme);
+        let y = ui!(arena, theme => if on {
+            Expanded(bg: c.accent, child: Text("y"))
+        } else {
+            Expanded(child: Text("y"))
+        });
+        let mut row = div().row().px(10.0);
+        row = if on {
+            row.bg(c.surface).border(1.0, c.border).shadow_sm()
+        } else {
+            row.col()
+        };
+        if let Some(act) = act {
+            row = row.on_click(act);
+        }
+        let same = row.gap(4.0).children([button, y]).build(arena);
+        assert_eq!(dump(&a, root), dump(&b, same));
+    }
+}
+
+#[test]
+fn composed_parts_mount_like_their_builders() {
+    use eayui_components::{ItemContent, ListView, Stack};
+    let theme = &EayTheme::default();
+    let (mut a, mut b) = (UiArena::default(), UiArena::default());
+    let arena = &mut a;
+    let word = |arena: &mut UiArena| ui!(arena, theme => Text("x"));
+    let (one, two, three) = (word(arena), word(arena), word(arena));
+    let root = ui!(arena, theme =>
+        Column(children: [Stack(one), ItemContent([two]), ListView::separated([three])])
+    );
+    let arena = &mut b;
+    let (one, two, three) = (word(arena), word(arena), word(arena));
+    let one = Stack::new(one).build(arena, theme);
+    let two = ItemContent::new([two]).build(arena);
+    let three = ListView::separated([three]).build(arena, theme);
+    let same = div().col().children([one, two, three]).build(arena);
+    assert_eq!(dump(&a, root), dump(&b, same));
+}

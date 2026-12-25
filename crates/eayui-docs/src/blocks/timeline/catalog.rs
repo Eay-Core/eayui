@@ -30,7 +30,7 @@ macro_rules! tl {
             short_name: $short,
             title: $title,
             category: BlockCategory::Timeline,
-            subgroup: Some($sub),
+            subgroup: $sub,
             summary: $sum,
             overview: $sum,
             widgets: TIMELINE_WIDGETS,

@@ -69,7 +69,7 @@ pub const MOTION_DEFAULT: MotionScale = MotionScale {
     easing: Easing::EaseOut,
 };
 
-/// Default typography: Inter, 1.35 line height, semibold headings.
+/// Default typography: Geist, 1.35 line height, semibold headings.
 pub const FONT_DEFAULT: FontTokens = FontTokens {
     ui_family: FontFamily::Sans,
     line_height: 1.35,

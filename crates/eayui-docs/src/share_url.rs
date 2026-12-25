@@ -89,6 +89,8 @@ impl DocsApp {
         {
             self.blocks.selected_block = Some(entry.index);
             self.blocks.cats_open[entry.category.index()] = true;
+        } else if path == "blocks" {
+            self.blocks.selected_block = None;
         }
         let Some(query) = extract_query(hash) else {
             return;

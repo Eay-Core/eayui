@@ -5,62 +5,59 @@ use crate::DocsApp;
 use eayui_components::{
     DateRangePicker, DateRangePreset, DockPane, DockPanel, IconKind, KanbanBoard, KanbanCard,
     KanbanColumn, KanbanPriority, MarkdownEditor, MarkdownEditorMode, MarkdownEditorVariant,
-    SegmentOption, SegmentedControl, SegmentedSize, TypesetConfig,
+    SegmentOption, SegmentedControl, SegmentedSize, TypesetConfig, ui,
 };
-use eayui_core::{NodeId, UiArena, div, text, text_mono};
+use eayui_core::{NodeId, UiArena};
 
 impl DocsApp {
     pub(super) fn examples_segmented_control(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
 
-        let sizes = div()
-            .col()
-            .items_center()
-            .gap(10.0)
-            .children([
-                SegmentedControl::new(
-                    [
-                        SegmentOption::new("Day", crate::previews::ACT_PREVIEW_SECONDARY),
-                        SegmentOption::new("Week", crate::previews::ACT_PREVIEW_SECONDARY),
-                        SegmentOption::new("Month", crate::previews::ACT_PREVIEW_SECONDARY),
-                    ],
-                    0,
-                )
-                .size(SegmentedSize::Sm)
-                .build(arena, t),
-                SegmentedControl::new(
-                    [
-                        SegmentOption::new("Code", crate::previews::ACT_PREVIEW_SECONDARY)
-                            .icon(IconKind::Command),
-                        SegmentOption::new("Preview", crate::previews::ACT_PREVIEW_SECONDARY)
-                            .icon(IconKind::Eye),
-                        SegmentOption::new("Diff", crate::previews::ACT_PREVIEW_SECONDARY)
-                            .badge("+4"),
-                    ],
-                    1,
-                )
-                .size(SegmentedSize::Lg)
-                .build(arena, t),
-            ])
-            .build(arena);
+        let sizes = ui!(arena, t =>
+            Column(
+                items_center,
+                gap: 10.0,
+                children: [
+                    SegmentedControl(
+                        [
+                            SegmentOption::new("Day", crate::previews::ACT_PREVIEW_SECONDARY),
+                            SegmentOption::new("Week", crate::previews::ACT_PREVIEW_SECONDARY),
+                            SegmentOption::new("Month", crate::previews::ACT_PREVIEW_SECONDARY),
+                        ],
+                        0,
+                        size: SegmentedSize::Sm,
+                    ),
+                    SegmentedControl(
+                        [
+                            SegmentOption::new("Code", crate::previews::ACT_PREVIEW_SECONDARY)
+                                .icon(IconKind::Command),
+                            SegmentOption::new("Preview", crate::previews::ACT_PREVIEW_SECONDARY)
+                                .icon(IconKind::Eye),
+                            SegmentOption::new("Diff", crate::previews::ACT_PREVIEW_SECONDARY)
+                                .badge("+4"),
+                        ],
+                        1,
+                        size: SegmentedSize::Lg,
+                    ),
+                ],
+            )
+        );
 
-        let full = div()
-            .col()
-            .w_full()
-            .max_w(460.0)
-            .child(
-                SegmentedControl::new(
+        let full = ui!(arena, t =>
+            Column(
+                w_full,
+                max_w: 460.0,
+                child: SegmentedControl(
                     [
                         SegmentOption::new("Monthly", crate::previews::ACT_PREVIEW_SECONDARY),
                         SegmentOption::new("Annual", crate::previews::ACT_PREVIEW_SECONDARY)
                             .badge("-20%"),
                     ],
                     0,
-                )
-                .full_width(true)
-                .build(arena, t),
+                    full_width: true,
+                ),
             )
-            .build(arena);
+        );
 
         vec![
             self.example_frame(
@@ -81,68 +78,65 @@ impl DocsApp {
     pub(super) fn examples_dock_panel(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
         let c = &t.colors;
-        let left = text(arena, "• src/lib.rs\n• src/shader.wgsl", c.text_muted, 11.5);
-        let center = text_mono(
-            arena,
-            "pub struct EayApp { /* GPU layout */ }",
-            c.text,
-            12.0,
+        let left = ui!(arena, t =>
+            Text("• src/lib.rs\n• src/shader.wgsl", color: c.text_muted, size: 11.5)
         );
-        let bottom = text_mono(arena, "0 errors · 120 FPS WebGPU", c.accent, 11.0);
-        let compact = div()
-            .col()
-            .w_full()
-            .max_w(580.0)
-            .child(
-                DockPanel::new("Compact Inspector Layout", "lib.rs", center)
-                    .left_pane(DockPane::new(
+        let bottom = ui!(arena, t =>
+            Text("0 errors · 120 FPS WebGPU", color: c.accent, size: 11.0, family: Mono)
+        );
+        let compact = ui!(arena, t =>
+            Column(
+                w_full,
+                max_w: 580.0,
+                child: DockPanel(
+                    "Compact Inspector Layout",
+                    "lib.rs",
+                    Text(
+                        "pub struct EayApp { /* GPU layout */ }",
+                        color: c.text,
+                        size: 12.0,
+                        family: Mono,
+                    ),
+                    left_pane: DockPane::new(
                         "Files",
                         true,
                         130.0,
                         left,
                         eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
-                    ))
-                    .bottom_pane(DockPane::new(
+                    ),
+                    bottom_pane: DockPane::new(
                         "Output",
                         true,
                         56.0,
                         bottom,
                         eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
-                    ))
-                    .height(230.0)
-                    .build(arena, t),
+                    ),
+                    height: 230.0,
+                ),
             )
-            .build(arena);
-
-        let right_only_center = text(
-            arena,
-            "Canvas Viewport (Left & Bottom hidden)",
-            c.text,
-            12.0,
         );
-        let right_props = text(
-            arena,
-            "Width: 100%\nRadius: 10px\nShadow: Md",
-            c.text_muted,
-            11.5,
+        let right_props = ui!(arena, t =>
+            Text("Width: 100%\nRadius: 10px\nShadow: Md", color: c.text_muted, size: 11.5)
         );
-        let right_only = div()
-            .col()
-            .w_full()
-            .max_w(580.0)
-            .child(
-                DockPanel::new("Design Tool Frame", "Artboard 1", right_only_center)
-                    .right_pane(DockPane::new(
+        let right_only = ui!(arena, t =>
+            Column(
+                w_full,
+                max_w: 580.0,
+                child: DockPanel(
+                    "Design Tool Frame",
+                    "Artboard 1",
+                    Text("Canvas Viewport (Left & Bottom hidden)", color: c.text, size: 12.0),
+                    right_pane: DockPane::new(
                         "Properties",
                         true,
                         160.0,
                         right_props,
                         eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
-                    ))
-                    .height(200.0)
-                    .build(arena, t),
+                    ),
+                    height: 200.0,
+                ),
             )
-            .build(arena);
+        );
 
         vec![
             self.example_frame(
@@ -175,20 +169,18 @@ Pure Rust GPU rendering powered by **wgpu**, *taffy Flexbox*, and `cosmic-text`.
 - [ ] Optional custom plugin hooks
 
 > Every surface pulls tokens directly from `EayTheme`.";
-        let preview_only = div()
-            .col()
-            .w_full()
-            .max_w(700.0)
-            .child(
-                MarkdownEditor::preview_only(preview_doc)
+        let preview_only = ui!(arena, t =>
+            Column(
+                w_full,
+                max_w: 700.0,
+                child: MarkdownEditor::preview_only(preview_doc)
                     .title("ARCHITECTURE.md")
                     .on_copy(
                         crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::MdCopy)),
                         p.md_copied,
-                    )
-                    .build(arena, t),
+                    ),
             )
-            .build(arena);
+        );
 
         // 2. Editor Only (Dedicated Write Mode)
         let editor_only_doc = "\
@@ -198,21 +190,19 @@ Write clean **Markdown** with `eayui-components` formatting shortcuts.
 
 - Focus click to type live
 - Use toolbar buttons for `H2`, **Bold**, *Italic*, `Code`, `Task`, and `Table`";
-        let editor_only = div()
-            .col()
-            .w_full()
-            .max_w(700.0)
-            .child(
-                MarkdownEditor::editor_only(
+        let editor_only = ui!(arena, t =>
+            Column(
+                w_full,
+                max_w: 700.0,
+                child: MarkdownEditor::editor_only(
                     editor_only_doc,
                     eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
                     |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i))),
                 )
                 .title("NOTES.md")
-                .min_height(155.0)
-                .build(arena, t),
+                .min_height(155.0),
             )
-            .build(arena);
+        );
 
         // 3. Editor + Preview (Locked Split Workbench)
         let split_doc = format!(
@@ -229,33 +219,30 @@ Ships **{components} GPU widgets** & `{icons}` SDF icons.
             components = crate::stats::COMPONENT_COUNT,
             icons = crate::stats::thousands(crate::stats::ICON_COUNT),
         );
-        let split_workbench = div()
-            .col()
-            .w_full()
-            .max_w(740.0)
-            .child(
-                MarkdownEditor::new(
+        let split_workbench = ui!(arena, t =>
+            Column(
+                w_full,
+                max_w: 740.0,
+                child: MarkdownEditor(
                     &split_doc,
                     MarkdownEditorMode::Split,
                     eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
                     |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdMode(i))),
                     |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i))),
-                )
-                .title("RELEASE.md")
-                .show_mode_switcher(false)
-                .min_height(185.0)
-                .build(arena, t),
+                    title: "RELEASE.md",
+                    show_mode_switcher: false,
+                    min_height: 185.0,
+                ),
             )
-            .build(arena);
+        );
 
         // 4. Minimal Distraction-Free Writer (No Line Numbers, No Footer)
         let minimal_doc = "Quick note: **Remember** to verify `wasm32-unknown-unknown` bundle size and *WCAG contrast* before tagging.";
-        let minimal_writer = div()
-            .col()
-            .w_full()
-            .max_w(700.0)
-            .child(
-                MarkdownEditor::editor_only(
+        let minimal_writer = ui!(arena, t =>
+            Column(
+                w_full,
+                max_w: 700.0,
+                child: MarkdownEditor::editor_only(
                     minimal_doc,
                     eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
                     |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i))),
@@ -263,19 +250,17 @@ Ships **{components} GPU widgets** & `{icons}` SDF icons.
                 .variant(MarkdownEditorVariant::Minimal)
                 .show_line_numbers(false)
                 .show_footer(false)
-                .min_height(105.0)
-                .build(arena, t),
+                .min_height(105.0),
             )
-            .build(arena);
+        );
 
         // 5. Compact Comment Box (Interactive Write / Split / Preview Toggle)
         let comment_doc = "Looks great! Verified `MarkdownEditor` inline **bold** + `code` pills and checked the footer layout — zero clipping now.";
-        let comment_box = div()
-            .col()
-            .w_full()
-            .max_w(700.0)
-            .child(
-                MarkdownEditor::new(
+        let comment_box = ui!(arena, t =>
+            Column(
+                w_full,
+                max_w: 700.0,
+                child: MarkdownEditor(
                     comment_doc,
                     p.md_comment_mode,
                     eayui_core::Action::from_id(eayui_core::AUTO_ACTION),
@@ -285,13 +270,12 @@ Ships **{components} GPU widgets** & `{icons}` SDF icons.
                         ))
                     },
                     |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::MdInsert(i))),
-                )
-                .variant(MarkdownEditorVariant::Minimal)
-                .show_line_numbers(false)
-                .min_height(115.0)
-                .build(arena, t),
+                    variant: MarkdownEditorVariant::Minimal,
+                    show_line_numbers: false,
+                    min_height: 115.0,
+                ),
             )
-            .build(arena);
+        );
 
         // 6. Rich Editorial Document Preview (Code Fence + GFM Table + Docs Rhythm)
         let rich_doc = "\
@@ -308,18 +292,16 @@ let card = MarkdownEditor::preview_only(doc)
 | Layout | `taffy` Flexbox | 120 FPS |
 | Glyphs | `cosmic-text` SDF | Crisp HiDPI |
 | Shaders | `wgpu` WGSL | Native + WASM |";
-        let rich_document = div()
-            .col()
-            .w_full()
-            .max_w(700.0)
-            .child(
-                MarkdownEditor::preview_only(rich_doc)
+        let rich_document = ui!(arena, t =>
+            Column(
+                w_full,
+                max_w: 700.0,
+                child: MarkdownEditor::preview_only(rich_doc)
                     .variant(MarkdownEditorVariant::Document)
                     .typeset_config(TypesetConfig::docs())
-                    .show_footer(true)
-                    .build(arena, t),
+                    .show_footer(true),
             )
-            .build(arena);
+        );
 
         vec![
             self.example_frame(
@@ -363,38 +345,38 @@ let card = MarkdownEditor::preview_only(doc)
 
     pub(super) fn examples_date_range_picker(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
-        let minimal = DateRangePicker::new(
-            2026,
-            12,
-            |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::DrDay(i))),
-            crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPrev)),
-            crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrNext)),
-        )
-        .range(Some(3), Some(11))
-        .on_clear(crate::Msg::Demo(crate::DemoMsg::Pro(
-            crate::ProMsg::DrClear,
-        )))
-        .build(arena, t);
+        let minimal = ui!(arena, t =>
+            DateRangePicker(
+                2026,
+                12,
+                |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::DrDay(i))),
+                crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPrev)),
+                crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrNext)),
+                range: (Some(3), Some(11)),
+                on_clear: crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrClear)),
+            )
+        );
 
-        let with_presets = DateRangePicker::new(
-            2026,
-            12,
-            |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::DrDay(i))),
-            crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPrev)),
-            crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrNext)),
-        )
-        .range(Some(1), Some(14))
-        .presets([
-            DateRangePreset::new(
-                "7d",
-                crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::DrPreset(0))),
-            ),
-            DateRangePreset::new(
-                "14d",
-                crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPreset(1))),
-            ),
-        ])
-        .build(arena, t);
+        let with_presets = ui!(arena, t =>
+            DateRangePicker(
+                2026,
+                12,
+                |i| crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::DrDay(i))),
+                crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPrev)),
+                crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrNext)),
+                range: (Some(1), Some(14)),
+                presets: [
+                    DateRangePreset::new(
+                        "7d",
+                        crate::Msg::Demo(crate::DemoMsg::Pro(crate::demo_msg::ProMsg::DrPreset(0))),
+                    ),
+                    DateRangePreset::new(
+                        "14d",
+                        crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::DrPreset(1))),
+                    ),
+                ],
+            )
+        );
 
         vec![
             self.example_frame(
@@ -414,36 +396,36 @@ let card = MarkdownEditor::preview_only(doc)
 
     pub(super) fn examples_kanban_board(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
-        let compact_board = div()
-            .col()
-            .w_full()
-            .max_w(680.0)
-            .child(
-                KanbanBoard::new([
-                    KanbanColumn::new(
-                        "Queued",
-                        [KanbanCard::new("Audit focus traps", "A11y", "Ada L.")
-                            .priority(KanbanPriority::Medium)
-                            .progress(0.2)],
-                    )
-                    .on_add(crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::KbAdd))),
-                    KanbanColumn::new(
-                        "Active (WIP Exceeded)",
-                        [
-                            KanbanCard::new("Optimize atlas packing", "GPU", "Grace H.")
-                                .priority(KanbanPriority::Urgent)
-                                .progress(0.75),
-                            KanbanCard::new("WASM gzip headers", "Web", "Alan T.")
-                                .priority(KanbanPriority::High)
-                                .progress(0.55),
-                        ],
-                    )
-                    .wip_limit(1),
-                ])
-                .compact(true)
-                .build(arena, t),
+        let compact_board = ui!(arena, t =>
+            Column(
+                w_full,
+                max_w: 680.0,
+                child: KanbanBoard(
+                    [
+                        KanbanColumn::new(
+                            "Queued",
+                            [KanbanCard::new("Audit focus traps", "A11y", "Ada L.")
+                                .priority(KanbanPriority::Medium)
+                                .progress(0.2)],
+                        )
+                        .on_add(crate::Msg::Demo(crate::DemoMsg::Pro(crate::ProMsg::KbAdd))),
+                        KanbanColumn::new(
+                            "Active (WIP Exceeded)",
+                            [
+                                KanbanCard::new("Optimize atlas packing", "GPU", "Grace H.")
+                                    .priority(KanbanPriority::Urgent)
+                                    .progress(0.75),
+                                KanbanCard::new("WASM gzip headers", "Web", "Alan T.")
+                                    .priority(KanbanPriority::High)
+                                    .progress(0.55),
+                            ],
+                        )
+                        .wip_limit(1),
+                    ],
+                    compact: true,
+                ),
             )
-            .build(arena);
+        );
 
         vec![self.example_frame(
             arena,

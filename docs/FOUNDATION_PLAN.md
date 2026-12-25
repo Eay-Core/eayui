@@ -66,7 +66,7 @@ These block real applications. Without them an app cannot accept Japanese text, 
 
 ### F4. Custom fonts, system fallback, colour emoji
 
-- **Today:** `text/mod.rs` builds its font database from six bundled files (Inter ×4, JetBrains Mono, Noto Sans Arabic). There is no public API to add a font and system fonts are not loaded, so CJK text and emoji render as missing glyphs. The glyph atlas is single-channel `R8`, which cannot hold colour glyphs.
+- **Today:** `text/mod.rs` builds its font database from six bundled files (Geist ×4, JetBrains Mono, Noto Sans Arabic). There is no public API to add a font and system fonts are not loaded, so CJK text and emoji render as missing glyphs. The glyph atlas is single-channel `R8`, which cannot hold colour glyphs.
 - **Status:** custom fonts (`#103`), native system-font fallback for CJK (`#104`), and colour emoji (`#105`) are done. System fonts load by default on native through the `system-fonts` feature (793 faces on macOS: 13–16 ms with a warm disk cache, 252 ms on the first load; bundled fonts alone take under 1 ms), and CI checks Japanese, Chinese and Korean on macOS, Windows and Linux; WASM needs CJK fonts registered with `FontRegistry`. Colour emoji use a colour (RGBA) glyph atlas on both targets. WASM bundles Noto Color Emoji (11 MB, CBDT bitmaps) and routes emoji runs to it; native uses the system emoji face. Decision (`#188`): the `color-emoji` and `arabic-font` features stay on by default so text works without setup, and size-sensitive apps opt out and load fonts later with `AppHandle::load_font`.
 - **Build:**
   - `TextEngine::load_font_data(bytes)` and a way to reach it before the first frame (`EayApp::fonts()` or through `AppHandle`).

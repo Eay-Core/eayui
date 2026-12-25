@@ -3,15 +3,14 @@
 
 mod ascii_logo;
 mod col_charts;
-mod col_controls;
 mod col_live;
-mod col_media;
 mod col_motion;
 mod col_new;
 mod col_spotlight;
 mod col_studio;
 mod stage;
 pub(crate) mod state;
+mod wall;
 
 pub(crate) use state::{ACT_HOME_GOAL_CREATE, HomeState};
 
@@ -57,6 +56,26 @@ impl DocsApp {
         accent_tint: Rgba,
         highlight_top: bool,
         children: Vec<NodeId>,
+    ) -> NodeId {
+        let raw = div()
+            .col()
+            .w_full()
+            .min_w(0.0)
+            .clip()
+            .gap(12.0)
+            .p(18.0)
+            .children(children)
+            .build(arena);
+        self.studio_surface(arena, accent_tint, highlight_top, raw)
+    }
+
+    /// Paints the shell of [`Self::studio_card`] on `raw`.
+    fn studio_surface(
+        &self,
+        arena: &mut UiArena,
+        accent_tint: Rgba,
+        highlight_top: bool,
+        raw: NodeId,
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
@@ -135,15 +154,6 @@ impl DocsApp {
             d
         };
 
-        let raw = div()
-            .col()
-            .w_full()
-            .min_w(0.0)
-            .clip()
-            .gap(12.0)
-            .p(18.0)
-            .children(children)
-            .build(arena);
         decorate_node(arena, raw, dec)
     }
 
@@ -238,29 +248,7 @@ impl DocsApp {
         let hero = self.render_home_code_preview_card(arena, tint, !arena.is_compact());
         let hero = anim(arena, 1, 520, hero);
 
-        // shortcut: heights are hand estimates for column balancing; re-tune when cards change.
-        let cards: [(NodeId, f32); 14] = [
-            (self.render_home_controls_shader_card(arena, tint), 330.0),
-            (self.render_home_signup_card(arena, tint), 560.0),
-            (self.render_home_agent_card(arena, tint), 300.0),
-            (self.render_home_chat_card(arena, tint), 460.0),
-            (self.render_home_qr_card(arena, tint, col_w), 300.0),
-            (self.render_home_object_orders_card(arena, tint), 380.0),
-            (self.render_home_audio_card(arena, tint, col_w), 210.0),
-            (
-                self.render_home_focus_tasks_card(arena, tint, col_w - 44.0),
-                420.0,
-            ),
-            (
-                self.render_home_builds_guide_card(arena, tint, col_w - 44.0),
-                440.0,
-            ),
-            (self.render_home_notifications_card(arena, tint), 330.0),
-            (self.render_home_sheet_card(arena, tint, col_w), 330.0),
-            (self.render_home_media_nav_card(arena, tint), 420.0),
-            (self.render_home_motion_lab_card(arena, tint), 340.0),
-            (self.render_home_pricing_card(arena, tint), 400.0),
-        ];
+        let cards = self.render_home_wall(arena, cols, col_w, tint);
         // Glass mode leads with the glass tuning card (its own tracking key).
         let tuner = tune.map(|tune| {
             let body = crate::blocks::tuning_card_body(arena, &self.theme, tune, col_w - 44.0);
@@ -273,12 +261,13 @@ impl DocsApp {
         });
         let items: Vec<MasonryItem> = tuner
             .into_iter()
-            .chain(cards.into_iter().enumerate().map(|(i, (node, h))| {
-                // Pack by last frame's measured height (falls back to the estimate on frame 1).
-                let key = 0xEA_0A50 + i as u64;
-                let h = arena.tracked_bounds(key).map_or(h, |r| r.height);
+            .chain(cards.into_iter().enumerate().map(|(i, (slot, node))| {
+                // Pack by last frame's measured height; the first frame packs evenly.
+                let key = 0xEA_0A50 + slot as u64;
+                let h = arena.tracked_bounds(key).map_or(380.0, |r| r.height);
                 let node = anim(arena, 2 + i as u64, 100 + 30 * i as u32, node);
-                let node = div().w_full().track_bounds(key).child(node).build(arena);
+                // A width in pixels: a percentage makes rows that wrap count as taller than they are.
+                let node = div().w(col_w).track_bounds(key).child(node).build(arena);
                 MasonryItem::new(node, h)
             }))
             .collect();

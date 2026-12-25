@@ -20,7 +20,7 @@ macro_rules! nb {
             short_name: $short,
             title: $title,
             category: BlockCategory::Navbar,
-            subgroup: Some($sub),
+            subgroup: $sub,
             summary: $sum,
             overview: $sum,
             widgets: NAV_WIDGETS,

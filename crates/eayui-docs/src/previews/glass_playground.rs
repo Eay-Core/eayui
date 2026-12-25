@@ -3,10 +3,9 @@
 //! the pointer. All state lives in arena auto-state, so no app handlers.
 
 use super::effects_view::glass_backdrop;
-use eayui_components::{Button, ButtonSize, ButtonVariant, LiquidGlass, Slider};
+use eayui_components::{Button, ButtonSize, ButtonVariant, LiquidGlass, Slider, ui};
 use eayui_core::{
-    BoxDecoration, EayTheme, NodeId, UiArena, auto_drag_action, auto_set_action,
-    auto_toggle_action, div, text, text_semibold,
+    BoxDecoration, EayTheme, NodeId, UiArena, auto_drag_action, auto_set_action, auto_toggle_action,
 };
 
 const KEY: u64 = 0x61A5_0000;
@@ -68,15 +67,14 @@ fn current_glass(arena: &mut UiArena) -> (usize, LiquidGlass) {
 }
 
 fn chip(arena: &mut UiArena, theme: &EayTheme, label: &str, on: bool, action: u64) -> NodeId {
-    Button::new(label.to_string())
-        .variant(if on {
-            ButtonVariant::Primary
-        } else {
-            ButtonVariant::Secondary
-        })
-        .size(ButtonSize::Sm)
-        .on_click(eayui_core::Action::from_id(action))
-        .build(arena, theme)
+    ui!(arena, theme =>
+        Button(
+            label.to_string(),
+            variant: if on { ButtonVariant::Primary } else { ButtonVariant::Secondary },
+            size: ButtonSize::Sm,
+            on_click: eayui_core::Action::from_id(action),
+        )
+    )
 }
 
 /// Builds the playground: stage with movable glass on the left, controls right.
@@ -98,50 +96,6 @@ pub(crate) fn glass_playground(arena: &mut UiArena, theme: &EayTheme) -> NodeId 
     let (cx, cy) = arena
         .pointer_in(STAGE)
         .map_or((sw / 2.0, sh / 2.0), |(x, y, _)| (x, y));
-    let label = text_semibold(arena, PRESETS[preset].0, c.text, 15.0);
-    let piece = div()
-        .absolute()
-        .inset(
-            Some((cy - h / 2.0).clamp(0.0, sh - h)),
-            None,
-            None,
-            Some((cx - w / 2.0).clamp(0.0, (sw - w).max(0.0))),
-        )
-        .w(w)
-        .h(h)
-        .rounded(r)
-        .decoration(BoxDecoration::new().liquid_glass(glass))
-        .row()
-        .items_center()
-        .justify_center()
-        .child(label)
-        .build(arena);
-    let backdrop = glass_backdrop(arena, theme);
-    let stage = div()
-        .w(sw)
-        .h(sh)
-        .shrink_0()
-        .rounded(20.0)
-        .clip()
-        .track_bounds(STAGE)
-        .children([backdrop, piece])
-        .build(arena);
-
-    // Controls.
-    let presets: Vec<NodeId> = PRESETS
-        .iter()
-        .enumerate()
-        .map(|(i, (name, _))| {
-            chip(
-                arena,
-                theme,
-                name,
-                i == preset,
-                auto_set_action(PRESET, i as u16),
-            )
-        })
-        .collect();
-    let presets = div().row().wrap().gap(6.0).children(presets).build(arena);
     let shapes: Vec<NodeId> = ["Card", "Capsule", "Circle"]
         .iter()
         .enumerate()
@@ -158,42 +112,94 @@ pub(crate) fn glass_playground(arena: &mut UiArena, theme: &EayTheme) -> NodeId 
     let dark_chip = chip(arena, theme, "Dark glass", dark, auto_toggle_action(DARK));
     let mut shapes = shapes;
     shapes.push(dark_chip);
-    let shapes = div().row().wrap().gap(6.0).children(shapes).build(arena);
     let mut g = glass;
-    let sliders: Vec<NodeId> = PARAMS
-        .iter()
-        .enumerate()
-        .map(|(i, &(name, min, max))| {
-            Slider::new(*param(&mut g, i), min, max)
-                .label(name)
-                .width(220.0)
-                .on_change(eayui_core::Action::from_id(auto_drag_action(
-                    SLIDER + i as u64,
-                )))
-                .build(arena, theme)
-        })
-        .collect();
-    let sliders = div().col().gap(10.0).children(sliders).build(arena);
-    let hint = text(
-        arena,
-        "Move the pointer over the stage to drag the glass.",
-        c.text_muted,
-        12.0,
-    );
-    let controls = div()
-        .col()
-        .gap(14.0)
-        .w(240.0)
-        .children([presets, shapes, sliders, hint])
-        .build(arena);
-    div()
-        .row()
-        .wrap()
-        .gap(24.0)
-        .items_start()
-        .justify_center()
-        .children([stage, controls])
-        .build(arena)
+    ui!(arena, theme =>
+        Row(
+            wrap,
+            gap: 24.0,
+            items_start,
+            justify_center,
+            children: [
+                Container(
+                    w: sw,
+                    h: sh,
+                    shrink_0,
+                    rounded: 20.0,
+                    clip,
+                    track_bounds: STAGE,
+                    children: [
+                        glass_backdrop(arena, theme),
+                        Row(
+                            absolute,
+                            inset: (
+                                Some((cy - h / 2.0).clamp(0.0, sh - h)),
+                                None,
+                                None,
+                                Some((cx - w / 2.0).clamp(0.0, (sw - w).max(0.0))),
+                            ),
+                            w: w,
+                            h: h,
+                            rounded: r,
+                            decoration: BoxDecoration::new().liquid_glass(glass),
+                            items_center,
+                            justify_center,
+                            child: Text(
+                                PRESETS[preset].0,
+                                color: c.text,
+                                size: 15.0,
+                                weight: SemiBold,
+                            ),
+                        ),
+                    ],
+                ),
+                Column(
+                    gap: 14.0,
+                    w: 240.0,
+                    children: [
+                        Row(
+                            wrap,
+                            gap: 6.0,
+                            children: [
+                                // Controls.
+                                for (i, (name, _)) in PRESETS.iter().enumerate() {
+                                    chip(
+                                        arena,
+                                        theme,
+                                        name,
+                                        i == preset,
+                                        auto_set_action(PRESET, i as u16),
+                                    )
+                                }
+                            ],
+                        ),
+                        Row(wrap, gap: 6.0, children: [..shapes]),
+                        Column(
+                            gap: 10.0,
+                            children: [
+                                for (i, &(name, min, max)) in PARAMS.iter().enumerate() {
+                                    Slider(
+                                        *param(&mut g, i),
+                                        min,
+                                        max,
+                                        label: name,
+                                        width: 220.0,
+                                        on_change: eayui_core::Action::from_id(auto_drag_action(
+                                            SLIDER + i as u64,
+                                        )),
+                                    )
+                                }
+                            ],
+                        ),
+                        Text(
+                            "Move the pointer over the stage to drag the glass.",
+                            color: c.text_muted,
+                            size: 12.0,
+                        ),
+                    ],
+                ),
+            ],
+        )
+    )
 }
 
 #[cfg(test)]

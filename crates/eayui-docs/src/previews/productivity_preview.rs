@@ -12,9 +12,9 @@ use eayui_components::{
     Button, ButtonVariant, CircularProgress, ControlSize, CopyButton, DiffKind, DiffViewer, Image,
     ImagePhase, LogLevel, LogLine, LogViewer, Notice, NotificationCenter, NumberInput,
     PropertyInspector, RangeSlider, SplitButton, SplitItem, StatusBar, TimePicker, clamp_number,
-    range_high_from_ratio, range_low_from_ratio, range_targets_high, step_clock,
+    range_high_from_ratio, range_low_from_ratio, range_targets_high, step_clock, ui,
 };
-use eayui_core::{ActionId, EayTheme, ImageFit, ImageId, NodeId, UiArena, div};
+use eayui_core::{ActionId, EayTheme, ImageFit, ImageId, NodeId, UiArena};
 
 const DEMO_IMAGE: ImageId = ImageId(0x1A6E_0001);
 const SPLIT: [&str; 3] = ["Staging", "Prod", "Rollback"];
@@ -51,37 +51,45 @@ pub fn build_productivity_preview(
 ) -> Option<NodeId> {
     let p = &state.pack;
     let node = match id {
-        ComponentId::RangeSlider => RangeSlider::new(p.range_low, p.range_high, 0.0, 100.0)
-            .width(320.0)
-            .label("Price range")
-            .on_slide(crate::Msg::Demo(crate::DemoMsg::Pack(
-                crate::PackMsg::Range,
-            )))
-            .build(arena, theme),
-        ComponentId::NumberInput => NumberInput::currency(p.amount)
-            .range(0.0, 50_000.0)
-            .step(50.0)
-            .on_decrement(crate::Msg::Demo(crate::DemoMsg::Pack(
-                crate::PackMsg::NumDec,
-            )))
-            .on_increment(crate::Msg::Demo(crate::DemoMsg::Pack(
-                crate::PackMsg::NumInc,
-            )))
-            .build(arena, theme),
-        ComponentId::TimePicker => TimePicker::new(p.hour, p.minute)
-            .hour_12(true)
-            .on_hour(
-                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::HourDn)),
-                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::HourUp)),
+        ComponentId::RangeSlider => ui!(arena, theme =>
+            RangeSlider(
+                p.range_low,
+                p.range_high,
+                0.0,
+                100.0,
+                width: 320.0,
+                label: "Price range",
+                on_slide: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Range)),
             )
-            .on_minute(
-                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::MinDn)),
-                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::MinUp)),
+        ),
+        ComponentId::NumberInput => ui!(arena, theme =>
+            NumberInput(
+                p.amount,
+                prefix: "$",
+                decimals: 2,
+                grouping: true,
+                range: (0.0, 50_000.0),
+                step: 50.0,
+                on_decrement: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::NumDec)),
+                on_increment: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::NumInc)),
             )
-            .on_toggle_period(crate::Msg::Demo(crate::DemoMsg::Pack(
-                crate::PackMsg::Period,
-            )))
-            .build(arena, theme),
+        ),
+        ComponentId::TimePicker => ui!(arena, theme =>
+            TimePicker(
+                p.hour,
+                p.minute,
+                hour_12: true,
+                on_hour: (
+                    crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::HourDn)),
+                    crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::HourUp)),
+                ),
+                on_minute: (
+                    crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::MinDn)),
+                    crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::MinUp)),
+                ),
+                on_toggle_period: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Period)),
+            )
+        ),
         ComponentId::Image => {
             ensure_demo_image(arena);
             let phase = match p.image_phase % 3 {
@@ -89,65 +97,63 @@ pub fn build_productivity_preview(
                 2 => ImagePhase::Error,
                 _ => ImagePhase::Ready,
             };
-            let frame = Image::new(DEMO_IMAGE)
-                .size(160.0, 120.0)
-                .fit(ImageFit::Cover)
-                .phase(phase)
-                .alt("Portrait unavailable")
-                .on_click(crate::Msg::Demo(crate::DemoMsg::Pack(
-                    crate::PackMsg::Image,
-                )))
-                .build(arena, theme);
-            let cycle = Button::new("Cycle")
-                .variant(ButtonVariant::Ghost)
-                .size(ControlSize::Sm)
-                .on_click(crate::Msg::Demo(crate::DemoMsg::Pack(
-                    crate::PackMsg::Image,
-                )))
-                .build(arena, theme);
-            div()
-                .col()
-                .items_center()
-                .gap(theme.space.sm)
-                .children([frame, cycle])
-                .build(arena)
-        }
-        ComponentId::CircularProgress => {
-            let ring = CircularProgress::new(p.progress)
-                .size(72.0)
-                .build(arena, theme);
-            let dec = Button::new("−")
-                .variant(ButtonVariant::Outline)
-                .size(ControlSize::Sm)
-                .on_click(crate::Msg::Demo(crate::DemoMsg::Pack(
-                    crate::PackMsg::ProgDec,
-                )))
-                .build(arena, theme);
-            let inc = Button::new("+")
-                .variant(ButtonVariant::Outline)
-                .size(ControlSize::Sm)
-                .on_click(crate::Msg::Demo(crate::DemoMsg::Pack(
-                    crate::PackMsg::ProgInc,
-                )))
-                .build(arena, theme);
-            div()
-                .row()
-                .items_center()
-                .gap(theme.space.md)
-                .children([dec, ring, inc])
-                .build(arena)
-        }
-        ComponentId::StatusBar => StatusBar::new()
-            .item("main", None::<eayui_core::Action>)
-            .item("eayui", None::<eayui_core::Action>)
-            .trailing(
-                STATUS[p.status_idx as usize % 3],
-                Some(eayui_core::Action::from(crate::Msg::Demo(
-                    crate::DemoMsg::Pack(crate::PackMsg::Status),
-                ))),
+            ui!(arena, theme =>
+                Column(
+                    items_center,
+                    gap: theme.space.sm,
+                    children: [
+                        Image(
+                            DEMO_IMAGE,
+                            size: (160.0, 120.0),
+                            fit: ImageFit::Cover,
+                            phase: phase,
+                            alt: "Portrait unavailable",
+                            on_click: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Image)),
+                        ),
+                        Button(
+                            "Cycle",
+                            variant: ButtonVariant::Ghost,
+                            size: ControlSize::Sm,
+                            on_click: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Image)),
+                        ),
+                    ],
+                )
             )
-            .trailing("60 FPS", None::<eayui_core::Action>)
-            .build(arena, theme),
+        }
+        ComponentId::CircularProgress => ui!(arena, theme =>
+            Row(
+                items_center,
+                gap: theme.space.md,
+                children: [
+                    Button(
+                        "−",
+                        variant: ButtonVariant::Outline,
+                        size: ControlSize::Sm,
+                        on_click: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::ProgDec)),
+                    ),
+                    CircularProgress(p.progress, size: 72.0),
+                    Button(
+                        "+",
+                        variant: ButtonVariant::Outline,
+                        size: ControlSize::Sm,
+                        on_click: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::ProgInc)),
+                    ),
+                ],
+            )
+        ),
+        ComponentId::StatusBar => ui!(arena, theme =>
+            StatusBar(
+                item: ("main", None::<eayui_core::Action>),
+                item: ("eayui", None::<eayui_core::Action>),
+                trailing: (
+                    STATUS[p.status_idx as usize % 3],
+                    Some(eayui_core::Action::from(crate::Msg::Demo(
+                        crate::DemoMsg::Pack(crate::PackMsg::Status),
+                    ))),
+                ),
+                trailing: ("60 FPS", None::<eayui_core::Action>),
+            )
+        ),
         ComponentId::LogViewer => {
             let mut view = LogViewer::new(sample_logs()).height(140.0);
             view = match p.log_filter % 4 {
@@ -156,86 +162,92 @@ pub fn build_productivity_preview(
                 3 => view.filter(LogLevel::Error),
                 _ => view,
             };
-            let logs = view.build(arena, theme);
-            let cycle = Button::new("Filter level")
-                .variant(ButtonVariant::Ghost)
-                .size(ControlSize::Sm)
-                .on_click(crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Log)))
-                .build(arena, theme);
-            div()
-                .col()
-                .w(360.0)
-                .gap(theme.space.sm)
-                .children([cycle, logs])
-                .build(arena)
-        }
-        ComponentId::DiffViewer => DiffViewer::new([
-            (DiffKind::Context, "fn frame() {"),
-            (DiffKind::Remove, "    draw(old);"),
-            (DiffKind::Add, "    draw(next);"),
-            (DiffKind::Context, "}"),
-        ])
-        .build(arena, theme),
-        ComponentId::SplitButton => {
-            let mut btn = SplitButton::new(
-                SPLIT[p.split_choice as usize % 3],
-                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Split)),
+            ui!(arena, theme =>
+                Column(
+                    w: 360.0,
+                    gap: theme.space.sm,
+                    children: [
+                        Button(
+                            "Filter level",
+                            variant: ButtonVariant::Ghost,
+                            size: ControlSize::Sm,
+                            on_click: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Log)),
+                        ),
+                        view,
+                    ],
+                )
             )
-            .on_toggle(crate::Msg::Demo(crate::DemoMsg::Pack(
-                crate::PackMsg::Split,
-            )))
-            .open(p.split_open);
-            for (i, label) in SPLIT.iter().enumerate() {
-                btn = btn.item(SplitItem::new(
-                    *label,
-                    crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::SplitItem(i))),
-                ));
-            }
-            btn.build(arena, theme)
+        }
+        ComponentId::DiffViewer => ui!(arena, theme =>
+            DiffViewer(
+                [
+                    (DiffKind::Context, "fn frame() {"),
+                    (DiffKind::Remove, "    draw(old);"),
+                    (DiffKind::Add, "    draw(next);"),
+                    (DiffKind::Context, "}"),
+                ],
+            )
+        ),
+        ComponentId::SplitButton => {
+            let item = |i: usize| {
+                let pick = crate::PackMsg::SplitItem(i);
+                SplitItem::new(SPLIT[i], crate::Msg::Demo(crate::DemoMsg::Pack(pick)))
+            };
+            ui!(arena, theme =>
+                SplitButton(
+                    SPLIT[p.split_choice as usize % 3],
+                    crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Split)),
+                    open: p.split_open,
+                    on_toggle: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Split)),
+                    item: item(0),
+                    item: item(1),
+                    item: item(2),
+                )
+            )
         }
         ComponentId::PropertyInspector => {
-            let amount = NumberInput::new(p.amount)
-                .prefix("$")
-                .decimals(0)
-                .grouping(true)
-                .on_decrement(crate::Msg::Demo(crate::DemoMsg::Pack(
-                    crate::PackMsg::NumDec,
-                )))
-                .on_increment(crate::Msg::Demo(crate::DemoMsg::Pack(
-                    crate::PackMsg::NumInc,
-                )))
-                .build(arena, theme);
-            let ring = CircularProgress::new(p.progress)
-                .size(36.0)
-                .show_label(false)
-                .build(arena, theme);
-            PropertyInspector::new()
-                .width(320.0)
-                .row("Budget", amount)
-                .row("Load", ring)
-                .build(arena, theme)
+            let amount = ui!(arena, theme =>
+                NumberInput(
+                    p.amount,
+                    prefix: "$",
+                    decimals: 0,
+                    grouping: true,
+                    on_decrement: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::NumDec)),
+                    on_increment: crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::NumInc)),
+                )
+            );
+            let ring = ui!(arena, theme =>
+                CircularProgress(p.progress, size: 36.0, show_label: false)
+            );
+            ui!(arena, theme =>
+                PropertyInspector(width: 320.0, row: ("Budget", amount), row: ("Load", ring))
+            )
         }
-        ComponentId::CopyButton => CopyButton::new(
-            "Copy token",
-            crate::Msg::Demo(crate::DemoMsg::Pack(crate::demo_msg::PackMsg::Copy)),
-        )
-        .copied(p.copied)
-        .build(arena, theme),
-        ComponentId::NotificationCenter => NotificationCenter::new([
-            Notice::new(
-                "Build",
-                "GPU bundle ready",
-                !p.notice_read,
-                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
-            ),
-            Notice::new(
-                "Sync",
-                "Theme tokens saved",
-                false,
-                crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
-            ),
-        ])
-        .build(arena, theme),
+        ComponentId::CopyButton => ui!(arena, theme =>
+            CopyButton(
+                "Copy token",
+                crate::Msg::Demo(crate::DemoMsg::Pack(crate::demo_msg::PackMsg::Copy)),
+                copied: p.copied,
+            )
+        ),
+        ComponentId::NotificationCenter => ui!(arena, theme =>
+            NotificationCenter(
+                [
+                    Notice::new(
+                        "Build",
+                        "GPU bundle ready",
+                        !p.notice_read,
+                        crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
+                    ),
+                    Notice::new(
+                        "Sync",
+                        "Theme tokens saved",
+                        false,
+                        crate::Msg::Demo(crate::DemoMsg::Pack(crate::PackMsg::Notice)),
+                    ),
+                ],
+            )
+        ),
         _ => return None,
     };
     Some(node)

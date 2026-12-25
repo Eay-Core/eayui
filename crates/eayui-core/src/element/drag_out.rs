@@ -84,6 +84,7 @@ impl UiArena {
 
     /// Remembers the topmost drag source under a press at `(x, y)`.
     pub(crate) fn hold_drag_source(&mut self, (x, y): (f32, f32)) {
+        self.begin_press((x, y));
         self.drag_sources.held = self.drag_source_at((x, y));
     }
 

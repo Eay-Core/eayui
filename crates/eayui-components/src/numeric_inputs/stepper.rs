@@ -333,7 +333,9 @@ impl<'a> Stepper<'a> {
                 dec_btn = dec_btn.hover_bg(hbg);
             }
             if let Some(act) = self.on_decrement {
-                dec_btn = dec_btn.on_click(Action::from_id(act));
+                dec_btn = dec_btn
+                    .on_click(Action::from_id(act))
+                    .press_effect(Action::from_id(act));
             }
         }
         let dec_node = dec_btn
@@ -393,7 +395,9 @@ impl<'a> Stepper<'a> {
                 inc_btn = inc_btn.hover_bg(hbg);
             }
             if let Some(act) = self.on_increment {
-                inc_btn = inc_btn.on_click(Action::from_id(act));
+                inc_btn = inc_btn
+                    .on_click(Action::from_id(act))
+                    .press_effect(Action::from_id(act));
             }
         }
         let inc_node = inc_btn

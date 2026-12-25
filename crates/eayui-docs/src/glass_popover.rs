@@ -6,8 +6,8 @@ use crate::navbar::GLASS_PREF_KEY;
 use crate::view_host::{GLASS_BACKDROP_PREF_KEY, GLASS_BACKDROPS};
 use crate::{DocsApp, copy_to_clipboard};
 use eayui_components::{
-    Badge, BadgeTone, Button, ButtonSize, ButtonVariant, Icon, IconKind, LiquidGlass, Slider,
-    Switch,
+    Badge, BadgeTone, Button, ButtonSize, ButtonVariant, Icon, IconKind, LayoutGrid, LiquidGlass,
+    Slider, Switch,
 };
 use eayui_core::{
     ActionId, EayTheme, NodeId, UiArena, auto_drag_action, auto_toggle_action, div, text,
@@ -30,9 +30,9 @@ pub(crate) const ACT_GLASS_BACKDROP_BASE: ActionId = 18_950;
 
 /// Generates a copy-ready Rust `BoxDecoration` + `LiquidGlass` snippet reflecting `tune`.
 #[must_use]
-pub(crate) fn generate_glass_rust_code(preset_idx: usize, tune: Tune, dark: bool) -> String {
-    let (_, base, _) = GLASS_PRESETS[preset_idx % GLASS_PRESETS.len()];
-    let g = tune.tuned(base.dark(dark), false);
+pub(crate) fn generate_glass_rust_code(tune: Tune, dark: bool) -> String {
+    // The material of the cards on the page.
+    let g = tune.tuned(LiquidGlass::REGULAR.dark(dark), false);
     format!(
         "use eayui_components::{{BoxDecoration, LiquidGlass}};\n\n\
          let dec = BoxDecoration::new()\n\
@@ -104,7 +104,7 @@ impl DocsApp {
             }
             id if (ACT_GLASS_PRESET_BASE..ACT_GLASS_PRESET_BASE + 4).contains(&id) => {
                 let idx = (id - ACT_GLASS_PRESET_BASE) as usize;
-                let (_, _, mults) = GLASS_PRESETS[idx];
+                let (_, mults) = GLASS_PRESETS[idx];
                 self.nav.glass = true;
                 self.nav.glass_preset = idx;
                 self.pending_glass_tune_cell.set(Some(mults));
@@ -126,11 +126,8 @@ impl DocsApp {
                 true
             }
             ACT_GLASS_COPY_CODE => {
-                let code = generate_glass_rust_code(
-                    self.nav.glass_preset,
-                    self.last_tune_cell.get(),
-                    self.theme.is_dark(),
-                );
+                let code =
+                    generate_glass_rust_code(self.last_tune_cell.get(), self.theme.is_dark());
                 copy_to_clipboard(&code);
                 self.nav.glass_code_copied = true;
                 true
@@ -225,7 +222,7 @@ impl DocsApp {
         let preset_btns: Vec<NodeId> = GLASS_PRESETS
             .iter()
             .enumerate()
-            .map(|(i, &(name, _, _))| {
+            .map(|(i, &(name, _))| {
                 let active = self.nav.glass && self.nav.glass_preset == i;
                 let lbl = if active {
                     text_medium(arena, name, c.on_accent, 11.5)
@@ -266,15 +263,7 @@ impl DocsApp {
             .enumerate()
             .map(|(i, &name)| {
                 let active = self.nav.glass && self.nav.glass_backdrop == i;
-                // Swatch: the option's two strongest lights.
-                let lights = crate::view_host::glass_backdrop_lights(i, t);
-                let (a, b) = (lights[0].2, lights[1 % lights.len()].2);
-                let swatch = div()
-                    .w_full()
-                    .h(22.0)
-                    .rounded(t.radius.sm)
-                    .bg_linear(120.0, c.canvas.lerp(a, 0.75), c.canvas.lerp(b, 0.75))
-                    .build(arena);
+                let swatch = crate::view_host::glass_swatch(arena, i, t);
                 let lbl = text(
                     arena,
                     name,
@@ -311,12 +300,7 @@ impl DocsApp {
             .gap(5.0)
             .children([
                 text_medium(arena, "Backdrop", c.text_secondary, 11.0),
-                div()
-                    .row()
-                    .w_full()
-                    .gap(4.0)
-                    .children(backdrop_btns)
-                    .build(arena),
+                LayoutGrid::new(4, backdrop_btns).gap(4.0).build(arena, t),
             ])
             .build(arena);
 
@@ -338,7 +322,7 @@ impl DocsApp {
         let slider_col = div().col().w_full().gap(6.0).children(sliders).build(arena);
 
         // Live Rust exporter preview
-        let rust_code = generate_glass_rust_code(self.nav.glass_preset, tune, t.is_dark());
+        let rust_code = generate_glass_rust_code(tune, t.is_dark());
         let code_lines: Vec<NodeId> = rust_code
             .lines()
             .take(10)

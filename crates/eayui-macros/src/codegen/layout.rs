@@ -7,7 +7,7 @@ use syn::spanned::Spanned;
 use syn::{Error, Ident, Result};
 
 use super::Ctx;
-use crate::parse::{Arg, Prop, Widget};
+use crate::parse::{Arg, Entry, Prop, Widget};
 
 /// Bare-identifier widget names lowered by [`Ctx::layout_shorthand`].
 pub const LAYOUT_SHORTHANDS: [&str; 4] = ["Expanded", "Center", "Padding", "Spacer"];
@@ -19,12 +19,11 @@ impl Ctx<'_> {
         let span = w.path.span();
         let flexible = matches!(name, "Expanded" | "Spacer");
         let mut flex = None;
-        let mut props: Vec<&Prop> = Vec::new();
-        for prop in &w.props {
-            if flexible && prop.key == "flex" {
-                flex = Some(prop);
-            } else {
-                props.push(prop);
+        let mut props: Vec<&Entry> = Vec::new();
+        for entry in &w.props {
+            match entry {
+                Entry::Prop(prop) if flexible && prop.key == "flex" => flex = Some(prop),
+                _ => props.push(entry),
             }
         }
         let flex = match flex {
@@ -81,12 +80,8 @@ impl Ctx<'_> {
             ));
         }
 
-        let (arena, theme) = (self.arena, self.theme);
         let mut pre = TokenStream::new();
-        let mut chain = Vec::new();
-        for prop in props {
-            chain.push(self.prop_call(prop, true, &mut pre)?);
-        }
+        let mut built = self.with_props(base, props, true, &mut pre)?;
         if let Some(child) = &w.child {
             if name == "Spacer" {
                 return Err(Error::new(span, "`Spacer` takes no child"));
@@ -97,21 +92,16 @@ impl Ctx<'_> {
             if name == "Expanded" {
                 // The fill node grows down the `Expanded` column and stretches across it, so
                 // `child:` covers both axes of the box.
-                pre.extend(quote! {
-                    let #id = ::eayui_core::UiMount::mount(
-                        ::eayui_core::div().col().items_stretch()
-                            .grow(1.0).basis_0().min_w(0.0).min_h(0.0).child(#id),
-                        #arena,
-                        #theme,
-                    );
+                let fill = self.mount_div(quote! {
+                    ::eayui_core::div().col().items_stretch()
+                        .grow(1.0).basis_0().min_w(0.0).min_h(0.0).child(#id)
                 });
+                pre.extend(quote!(let #id = #fill;));
             }
-            chain.push(quote!(.child(#id)));
+            built.extend(quote!(.child(#id)));
         }
 
-        Ok(quote! {{
-            #pre
-            ::eayui_core::UiMount::mount(#base #(#chain)*, #arena, #theme)
-        }})
+        let node = self.mount_div(built);
+        Ok(quote! {{ #pre #node }})
     }
 }

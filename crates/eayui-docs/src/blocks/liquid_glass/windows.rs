@@ -2,59 +2,50 @@
 //! Notes, Photos, Settings, Trash).
 
 use super::widgets::{
-    BLUETOOTH, BRIGHT, CLEAR, FOCUS, SOFT, VOLUME, WHITE, WIFI, album_art, icon, label, month_grid,
-    transport,
+    BLUETOOTH, BRIGHT, CLEAR, FOCUS, SOFT, VOLUME, WHITE, WIFI, album_art, month_grid, transport,
 };
-use eayui_components::{ControlSize, IconKind, Slider, Switch};
-use eayui_core::{
-    EayTheme, FontWeight, Gradient, NodeId, Rgba, UiArena, auto_drag_action, auto_toggle_action,
-    div, text,
-};
+use eayui_components::{ControlSize, Icon, IconKind, Slider, Switch, ui};
+use eayui_core::{EayTheme, Gradient, NodeId, Rgba, UiArena, auto_drag_action, auto_toggle_action};
 
 fn row_text(arena: &mut UiArena, theme: &EayTheme, kind: IconKind, s: &str, sub: &str) -> NodeId {
-    let g = icon(arena, theme, kind, 16.0);
-    let t = text(arena, s, WHITE, 13.0);
-    let d = text(arena, sub, SOFT, 12.0);
-    let l = div()
-        .row()
-        .items_center()
-        .gap(10.0)
-        .children([g, t])
-        .build(arena);
-    div()
-        .row()
-        .w_full()
-        .py(7.0)
-        .px(10.0)
-        .rounded(8.0)
-        .justify_between()
-        .hover_bg(WHITE.with_alpha(0.07))
-        .children([l, d])
-        .build(arena)
+    ui!(arena, theme =>
+        Row(
+            w_full,
+            py: 7.0,
+            px: 10.0,
+            rounded: 8.0,
+            justify_between,
+            hover_bg: WHITE.with_alpha(0.07),
+            children: [
+                Row(
+                    items_center,
+                    gap: 10.0,
+                    children: [
+                        Icon(kind, size: 16.0, color: WHITE),
+                        Text(s, color: WHITE, size: 13.0),
+                    ],
+                ),
+                Text(sub, color: SOFT, size: 12.0),
+            ],
+        )
+    )
 }
 
 fn bubble(arena: &mut UiArena, s: &str, mine: bool) -> NodeId {
-    let t = text(arena, s, WHITE, 13.0);
-    let b = div()
-        .max_w(260.0)
-        .px(12.0)
-        .py(8.0)
-        .rounded(16.0)
-        .bg(if mine {
-            Rgba::hex(0x0A84FF)
-        } else {
-            WHITE.with_alpha(0.16)
-        })
-        .child(t)
-        .build(arena);
-    let row = div().row().w_full();
-    if mine {
-        row.justify_end()
-    } else {
-        row.justify_start()
-    }
-    .child(b)
-    .build(arena)
+    ui!(arena =>
+        Row(
+            w_full,
+            if mine { justify_end } else { justify_start },
+            child: Container(
+                max_w: 260.0,
+                px: 12.0,
+                py: 8.0,
+                rounded: 16.0,
+                bg: if mine { Rgba::hex(0x0A84FF) } else { WHITE.with_alpha(0.16) },
+                child: Text(s, color: WHITE, size: 13.0),
+            ),
+        )
+    )
 }
 
 fn control_row(
@@ -66,28 +57,32 @@ fn control_row(
     init: bool,
 ) -> NodeId {
     let on = arena.auto_bool(key, init);
-    let g = icon(arena, theme, kind, 16.0);
-    let t = label(arena, name, 13.0, FontWeight::Medium);
-    let l = div()
-        .row()
-        .items_center()
-        .gap(10.0)
-        .children([g, t])
-        .build(arena);
-    let sw = Switch::new("", on)
-        .size(ControlSize::Sm)
-        .on_click(eayui_core::Action::from_id(auto_toggle_action(key)))
-        .build(arena, theme);
-    div()
-        .row()
-        .w_full()
-        .p(12.0)
-        .rounded(16.0)
-        .items_center()
-        .justify_between()
-        .liquid_glass(CLEAR)
-        .children([l, sw])
-        .build(arena)
+    ui!(arena, theme =>
+        Row(
+            w_full,
+            p: 12.0,
+            rounded: 16.0,
+            items_center,
+            justify_between,
+            liquid_glass: CLEAR,
+            children: [
+                Row(
+                    items_center,
+                    gap: 10.0,
+                    children: [
+                        Icon(kind, size: 16.0, color: WHITE),
+                        Text(name, color: WHITE, size: 13.0, weight: Medium),
+                    ],
+                ),
+                Switch(
+                    "",
+                    on,
+                    size: ControlSize::Sm,
+                    on_click: eayui_core::Action::from_id(auto_toggle_action(key)),
+                ),
+            ],
+        )
+    )
 }
 
 fn slider_row(
@@ -100,35 +95,41 @@ fn slider_row(
     w: f32,
 ) -> NodeId {
     let v = arena.auto_ratio(key, init);
-    let head = div()
-        .row()
-        .items_center()
-        .gap(8.0)
-        .children([
-            icon(arena, theme, kind, 14.0),
-            label(arena, name, 12.5, FontWeight::Medium),
-        ])
-        .build(arena);
-    let s = Slider::new(v, 0.0, 1.0)
-        .width(w - 24.0)
-        .show_value(false)
-        .on_change(eayui_core::Action::from_id(auto_drag_action(key)))
-        .build(arena, theme);
-    div()
-        .col()
-        .w_full()
-        .p(12.0)
-        .gap(8.0)
-        .rounded(16.0)
-        .liquid_glass(CLEAR)
-        .children([head, s])
-        .build(arena)
+    ui!(arena, theme =>
+        Column(
+            w_full,
+            p: 12.0,
+            gap: 8.0,
+            rounded: 16.0,
+            liquid_glass: CLEAR,
+            children: [
+                Row(
+                    items_center,
+                    gap: 8.0,
+                    children: [
+                        Icon(kind, size: 14.0, color: WHITE),
+                        Text(name, color: WHITE, size: 12.5, weight: Medium),
+                    ],
+                ),
+                Slider(
+                    v,
+                    0.0,
+                    1.0,
+                    width: w - 24.0,
+                    show_value: false,
+                    on_change: eayui_core::Action::from_id(auto_drag_action(key)),
+                ),
+            ],
+        )
+    )
 }
 
 /// Body of app window `app`.
 pub(super) fn window_body(arena: &mut UiArena, theme: &EayTheme, app: usize, w: f32) -> NodeId {
     let col = |arena: &mut UiArena, kids: Vec<NodeId>| {
-        div().col().w_full().gap(6.0).children(kids).build(arena)
+        ui!(arena, theme =>
+            Column(w_full, gap: 6.0, children: [..kids])
+        )
     };
     match app {
         0 => {
@@ -170,75 +171,50 @@ pub(super) fn window_body(arena: &mut UiArena, theme: &EayTheme, app: usize, w: 
                 "- Widgets refract the ridges",
                 "- Settings dims the wallpaper",
             ]
-            .map(|s| text(arena, s, WHITE.with_alpha(0.9), 13.0));
+            .map(|s| ui!(arena, theme => Text(s, color: WHITE.with_alpha(0.9), size: 13.0)));
             col(arena, kids.to_vec())
         }
-        5 => {
-            let tiles: Vec<NodeId> = [0x8C6A4F, 0x3E4A61, 0xB98B73, 0x5B4B6B, 0x2F3B3A, 0xA27C5B]
-                .iter()
-                .map(|&hex| {
-                    let s = (w - 32.0 - 16.0) / 3.0;
-                    div()
-                        .w(s)
-                        .h(s)
-                        .rounded(10.0)
-                        .bg_gradient(Gradient::linear_stops(
-                            160.0,
-                            &[Rgba::hex(hex), Rgba::hex(hex).with_alpha(0.55)],
-                        ))
-                        .build(arena)
-                })
-                .collect();
-            div()
-                .row()
-                .wrap()
-                .w_full()
-                .gap(8.0)
-                .children(tiles)
-                .build(arena)
-        }
-        6 => {
-            let kids = vec![
-                control_row(arena, theme, IconKind::Wifi, "Wi-Fi", WIFI, true),
-                control_row(
-                    arena,
-                    theme,
-                    IconKind::Bluetooth,
-                    "Bluetooth",
-                    BLUETOOTH,
-                    false,
-                ),
-                control_row(arena, theme, IconKind::Moon, "Focus", FOCUS, false),
-                slider_row(
-                    arena,
-                    theme,
-                    IconKind::Sun,
-                    "Display",
-                    BRIGHT,
-                    1.0,
-                    w - 32.0,
-                ),
-                slider_row(
-                    arena,
-                    theme,
-                    IconKind::Volume2,
-                    "Sound",
-                    VOLUME,
-                    0.6,
-                    w - 32.0,
-                ),
-            ];
-            div().col().w_full().gap(8.0).children(kids).build(arena)
-        }
-        _ => {
-            let t = text(arena, "Trash is empty.", SOFT, 13.0);
-            div()
-                .row()
-                .w_full()
-                .py(24.0)
-                .justify_center()
-                .child(t)
-                .build(arena)
-        }
+        5 => ui!(arena, theme =>
+            Row(
+                wrap,
+                w_full,
+                gap: 8.0,
+                children: [
+                    for &hex in [0x8C6A4F, 0x3E4A61, 0xB98B73, 0x5B4B6B, 0x2F3B3A, 0xA27C5B].iter() {
+                        let s = (w - 32.0 - 16.0) / 3.0;
+                        Container(
+                            w: s,
+                            h: s,
+                            rounded: 10.0,
+                            bg_gradient: Gradient::linear_stops(
+                                160.0,
+                                &[Rgba::hex(hex), Rgba::hex(hex).with_alpha(0.55)],
+                            ),
+                        )
+                    }
+                ],
+            )
+        ),
+        6 => ui!(arena, theme =>
+            Column(
+                w_full,
+                gap: 8.0,
+                children: [
+                    control_row(arena, theme, IconKind::Wifi, "Wi-Fi", WIFI, true),
+                    control_row(arena, theme, IconKind::Bluetooth, "Bluetooth", BLUETOOTH, false),
+                    control_row(arena, theme, IconKind::Moon, "Focus", FOCUS, false),
+                    slider_row(arena, theme, IconKind::Sun, "Display", BRIGHT, 1.0, w - 32.0),
+                    slider_row(arena, theme, IconKind::Volume2, "Sound", VOLUME, 0.6, w - 32.0),
+                ],
+            )
+        ),
+        _ => ui!(arena, theme =>
+            Row(
+                w_full,
+                py: 24.0,
+                justify_center,
+                child: Text("Trash is empty.", color: SOFT, size: 13.0),
+            )
+        ),
     }
 }

@@ -3,16 +3,13 @@
 //! - `Banner`: `banner-announcement` (#42), `banner-cookie` (#43)
 //! - `Footer`: `footer-minimal` (#44)
 
-use super::{act_tab, act_toggle, sc_pill, sc_switch_row};
+use super::{act_tab, act_toggle, is_on, sc_pill, tab};
 use crate::DocsApp;
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon,
-    IconKind,
+    IconKind, Switch, ui,
 };
-use eayui_core::{
-    BorderSides, CursorStyle, LiquidGlass, NodeId, UiArena, div, text, text_medium, text_mono,
-    text_no_wrap, text_semibold,
-};
+use eayui_core::{BorderSides, CursorStyle, LiquidGlass, NodeId, UiArena, text_no_wrap};
 
 impl DocsApp {
     /// #40 `navbar-saas` — SaaS top navigation bar with active underline, search trigger & bell toggle.
@@ -25,159 +22,187 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 40, max_w);
-        let route = self.blocks.sc.tab(40) % 4;
-        let unread = self.blocks.sc.is_on(40, 0);
+        let route = tab(arena, 40) % 4;
+        let unread = is_on(arena, 40, 0);
 
         const ROUTES: [&str; 4] = ["Overview", "Deployments", "Analytics", "Settings"];
-        let nav_links: Vec<NodeId> = ROUTES
-            .iter()
-            .enumerate()
-            .map(|(i, &lbl)| {
-                let act = i == route;
-                let act_t =
-                    arena.animate_spring(0xA40_0000 + i as u64, if act { 1.0 } else { 0.0 });
-                let txt = if act {
-                    text_semibold(arena, lbl, c.text, 12.5)
-                } else {
-                    text(arena, lbl, c.text_muted.lerp(c.text, act_t), 12.5)
-                };
-                div()
-                    .row()
-                    .px(10.0)
-                    .py(6.0)
-                    .rounded(t.radius.sm)
-                    .hover_bg(c.hover)
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(act_tab(40, i))
-                    .border_sides(BorderSides::only(
-                        0.0,
-                        0.0,
-                        (2.0 * act_t).max(0.0),
-                        0.0,
-                        c.accent.with_alpha(act_t),
-                    ))
-                    .child(text_no_wrap(arena, txt))
-                    .build(arena)
-            })
-            .collect();
 
-        let bar = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .gap(10.0)
-            .px(16.0)
-            .py(10.0)
-            .bg(c.surface)
-            .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border))
-            .children([
-                div()
-                    .row()
-                    .items_center()
-                    .gap(12.0)
-                    .children([
-                        div()
-                            .row()
-                            .items_center()
-                            .gap(6.0)
-                            .children([
-                                Icon::new(IconKind::Zap)
-                                    .size(15.0)
-                                    .color(c.accent)
-                                    .build(arena, t),
-                                text_semibold(arena, "Orbit", c.text, 13.5),
-                            ])
-                            .build(arena),
-                        div().row().wrap().gap(2.0).children(nav_links).build(arena),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        div()
-                            .row()
-                            .items_center()
-                            .gap(8.0)
-                            .px(10.0)
-                            .py(5.0)
-                            .rounded(t.radius.md)
-                            .bg(c.canvas)
-                            .border(1.0, c.border)
-                            .children([
-                                text(arena, "Search...", c.text_muted, 11.5),
-                                text_mono(arena, "⌘K", c.text_muted, 10.0),
-                            ])
-                            .build(arena),
-                        div()
-                            .row()
-                            .items_center()
-                            .gap(4.0)
-                            .px(8.0)
-                            .py(5.0)
-                            .rounded(t.radius.sm)
-                            .border(1.0, c.border)
-                            .hover_bg(c.elevated)
-                            .cursor(CursorStyle::Pointer)
-                            .on_click(act_toggle(40, 0))
-                            .children([
-                                Icon::new(IconKind::Bell)
-                                    .size(13.5)
-                                    .color(if unread { c.accent } else { c.text_muted })
-                                    .build(arena, t),
-                                text_mono(
-                                    arena,
-                                    if unread { "3" } else { "0" },
-                                    c.text_muted,
-                                    10.0,
-                                ),
-                            ])
-                            .build(arena),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
-
-        let body = div()
-            .col()
-            .w_full()
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .clip()
-            .children([
-                bar,
-                {
-                    let panel = div()
-                        .col()
-                        .w_full()
-                        .p(20.0)
-                        .gap(6.0)
-                        .children([
-                            text_semibold(arena, format!("Active Route: {}", ROUTES[route]), c.text, 14.5),
-                            text(
-                                arena,
-                                if unread {
-                                    "3 unread deployment notifications waiting — click the bell icon to mark all read."
-                                } else {
-                                    "All notifications cleared."
-                                },
-                                c.text_muted,
-                                12.5,
+        let body = ui!(arena, t =>
+            Column(
+                w_full,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                clip,
+                children: [
+                    Row(
+                        wrap,
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: 10.0,
+                        px: 16.0,
+                        py: 10.0,
+                        bg: c.surface,
+                        border_sides: BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border),
+                        children: [
+                            Row(
+                                items_center,
+                                gap: 12.0,
+                                children: [
+                                    Row(
+                                        items_center,
+                                        gap: 6.0,
+                                        children: [
+                                            Icon(IconKind::Zap, size: 15.0, color: c.accent),
+                                            Text(
+                                                "Orbit",
+                                                color: c.text,
+                                                size: 13.5,
+                                                weight: SemiBold,
+                                            ),
+                                        ],
+                                    ),
+                                    Row(
+                                        wrap,
+                                        gap: 2.0,
+                                        children: [
+                                            for (i, &lbl) in ROUTES.iter().enumerate() {
+                                                let act = i == route;
+                                                let act_t = arena.animate_spring(
+                                                    0xA40_0000 + i as u64,
+                                                    if act { 1.0 } else { 0.0 },
+                                                );
+                                                let txt = if act {
+                                                    ui!(arena, t =>
+                                                        Text(
+                                                            lbl,
+                                                            color: c.text,
+                                                            size: 12.5,
+                                                            weight: SemiBold,
+                                                        )
+                                                    )
+                                                } else {
+                                                    ui!(arena, t =>
+                                                        Text(
+                                                            lbl,
+                                                            color: c.text_muted.lerp(c.text, act_t),
+                                                            size: 12.5,
+                                                        )
+                                                    )
+                                                };
+                                                Row(
+                                                    px: 10.0,
+                                                    py: 6.0,
+                                                    rounded: t.radius.sm,
+                                                    hover_bg: c.hover,
+                                                    cursor: CursorStyle::Pointer,
+                                                    on_click: act_tab(40, i),
+                                                    border_sides: BorderSides::only(
+                                                        0.0,
+                                                        0.0,
+                                                        (2.0 * act_t).max(0.0),
+                                                        0.0,
+                                                        c.accent.with_alpha(act_t),
+                                                    ),
+                                                    child: text_no_wrap(arena, txt),
+                                                )
+                                            }
+                                        ],
+                                    ),
+                                ],
                             ),
-                        ])
-                        .build(arena);
-                    AnimatedSwitcher::new(0xA40_0100, route as u64, panel)
-                        .preset(AnimatePreset::SlideUp)
-                        .distance(8.0)
-                        .motion(t.motion)
-                        .build(arena)
-                },
-            ])
-            .build(arena);
+                            Row(
+                                items_center,
+                                gap: 8.0,
+                                children: [
+                                    Row(
+                                        items_center,
+                                        gap: 8.0,
+                                        px: 10.0,
+                                        py: 5.0,
+                                        rounded: t.radius.md,
+                                        bg: c.canvas,
+                                        border: (1.0, c.border),
+                                        children: [
+                                            Text("Search...", color: c.text_muted, size: 11.5),
+                                            Text(
+                                                "⌘K",
+                                                color: c.text_muted,
+                                                size: 10.0,
+                                                family: Mono,
+                                            ),
+                                        ],
+                                    ),
+                                    Row(
+                                        items_center,
+                                        gap: 4.0,
+                                        px: 8.0,
+                                        py: 5.0,
+                                        rounded: t.radius.sm,
+                                        border: (1.0, c.border),
+                                        hover_bg: c.elevated,
+                                        cursor: CursorStyle::Pointer,
+                                        on_click: act_toggle(40, 0),
+                                        children: [
+                                            Icon(
+                                                IconKind::Bell,
+                                                size: 13.5,
+                                                color: if unread { c.accent } else { c.text_muted },
+                                            ),
+                                            Text(
+                                                if unread { "3" } else { "0" },
+                                                color: c.text_muted,
+                                                size: 10.0,
+                                                family: Mono,
+                                            ),
+                                        ],
+                                    ),
+                                ],
+                            ),
+                        ],
+                    ),
+                    {
+                        {
+                            let panel = ui!(arena, t =>
+                                Column(
+                                    w_full,
+                                    p: 20.0,
+                                    gap: 6.0,
+                                    children: [
+                                        Text(
+                                            format!("Active Route: {}", ROUTES[route]),
+                                            color: c.text,
+                                            size: 14.5,
+                                            weight: SemiBold,
+                                        ),
+                                        Text(
+                                            if unread {
+                                                "3 unread deployment notifications waiting — click the bell icon to mark all read."
+                                            } else {
+                                                "All notifications cleared."
+                                            },
+                                            color: c.text_muted,
+                                            size: 12.5,
+                                        ),
+                                    ],
+                                )
+                            );
+                            ui!(arena, t =>
+                                AnimatedSwitcher(
+                                    0xA40_0100,
+                                    route as u64,
+                                    panel,
+                                    preset: AnimatePreset::SlideUp,
+                                    distance: 8.0,
+                                    motion: t.motion,
+                                )
+                            )
+                        }
+                    },
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,
@@ -201,76 +226,78 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 41, max_w);
-        let style = self.blocks.sc.tab(41) % 3;
+        let style = tab(arena, 41) % 3;
 
-        let links: Vec<NodeId> = ["Features", "Blocks", "Pricing", "Docs"]
-            .iter()
-            .enumerate()
-            .map(|(i, &lbl)| {
-                let lbl_n = text_medium(arena, lbl, c.text_secondary, 12.0);
-                div()
-                    .row()
-                    .px(9.0)
-                    .py(5.0)
-                    .rounded(t.radius.full)
-                    .hover_bg(c.hover)
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(act_toggle(41, i as u8))
-                    .child(text_no_wrap(arena, lbl_n))
-                    .build(arena)
-            })
-            .collect();
-
-        let mut pill = div()
-            .row()
-            .wrap()
-            .items_center()
-            .gap(12.0)
-            .px(16.0)
-            .py(8.0)
-            .rounded(t.radius.full)
-            .bg(c.surface)
-            .border(1.0, c.border_strong)
-            .children([
-                text_semibold(arena, "eayui", c.text, 13.0),
-                div().row().wrap().gap(2.0).children(links).build(arena),
-                Button::new("Sign In")
-                    .variant(ButtonVariant::Primary)
-                    .size(ControlSize::Sm)
-                    .on_click(act_tab(41, (style + 1) % 3))
-                    .build(arena, t),
-            ]);
-        if style == 1 {
-            pill = pill.shadow_lg();
-        } else if style == 2 {
-            pill = pill.liquid_glass(LiquidGlass::REGULAR);
-        }
-
-        let style_pills: Vec<NodeId> = ["Surface", "Elevated Shadow", "Liquid Glass"]
-            .iter()
-            .enumerate()
-            .map(|(i, &lbl)| sc_pill(arena, t, lbl, style == i, act_tab(41, i)))
-            .collect();
-
-        let body = div()
-            .col()
-            .w_full()
-            .items_center()
-            .gap(18.0)
-            .p(24.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                pill.build(arena),
-                div()
-                    .row()
-                    .wrap()
-                    .gap(6.0)
-                    .children(style_pills)
-                    .build(arena),
-            ])
-            .build(arena);
+        let body = ui!(arena, t =>
+            Column(
+                w_full,
+                items_center,
+                gap: 18.0,
+                p: 24.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                children: [
+                    Row(
+                        wrap,
+                        items_center,
+                        gap: 12.0,
+                        px: 16.0,
+                        py: 8.0,
+                        rounded: t.radius.full,
+                        bg: c.surface,
+                        border: (1.0, c.border_strong),
+                        if style == 1 {
+                            shadow_lg,
+                        } else if style == 2 { liquid_glass: LiquidGlass::REGULAR },
+                        children: [
+                            Text("eayui", color: c.text, size: 13.0, weight: SemiBold),
+                            Row(
+                                wrap,
+                                gap: 2.0,
+                                children: [
+                                    for (i, &lbl) in ["Features", "Blocks", "Pricing", "Docs"].iter().enumerate() {
+                                        Row(
+                                            px: 9.0,
+                                            py: 5.0,
+                                            rounded: t.radius.full,
+                                            hover_bg: c.hover,
+                                            cursor: CursorStyle::Pointer,
+                                            on_click: act_toggle(41, i as u8),
+                                            child: Text(
+                                                lbl,
+                                                color: c.text_secondary,
+                                                size: 12.0,
+                                                weight: Medium,
+                                                no_wrap,
+                                            ),
+                                        )
+                                    }
+                                ],
+                            ),
+                            Button(
+                                "Sign In",
+                                variant: ButtonVariant::Primary,
+                                size: ControlSize::Sm,
+                                on_click: act_tab(41, (style + 1) % 3),
+                            ),
+                        ],
+                    ),
+                    Row(
+                        wrap,
+                        gap: 6.0,
+                        children: [
+                            for (i, &lbl) in ["Surface", "Elevated Shadow", "Liquid Glass"]
+                                .iter()
+                                .enumerate()
+                            {
+                                sc_pill(arena, t, lbl, style == i, act_tab(41, i))
+                            }
+                        ],
+                    ),
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,
@@ -294,128 +321,107 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 42, max_w);
-        let style = self.blocks.sc.tab(42) % 3;
-        let dismissed = self.blocks.sc.is_on(42, 1);
-
-        let pills: Vec<NodeId> = ["Accent", "Surface", "Liquid Glass"]
-            .iter()
-            .enumerate()
-            .map(|(i, &lbl)| sc_pill(arena, t, lbl, style == i, act_tab(42, i)))
-            .collect();
+        let style = tab(arena, 42) % 3;
+        let dismissed = is_on(arena, 42, 1);
 
         let active_box = arena.collapsible_box(0xA42_0001, !dismissed, |arena| {
-            let mut active_b = div()
-                .row()
-                .wrap()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .gap(10.0)
-                .px(16.0)
-                .py(11.0)
-                .rounded(t.radius.md)
-                .bg(if style == 0 {
-                    c.accent.with_alpha(0.16)
-                } else {
-                    c.surface
-                })
-                .border(
-                    1.0,
-                    if style == 0 {
-                        c.accent
-                    } else {
-                        c.border_strong
-                    },
+            ui!(arena, t =>
+                Row(
+                    wrap,
+                    w_full,
+                    items_center,
+                    justify_between,
+                    gap: 10.0,
+                    px: 16.0,
+                    py: 11.0,
+                    rounded: t.radius.md,
+                    bg: if style == 0 { c.accent.with_alpha(0.16) } else { c.surface },
+                    border: (1.0, if style == 0 { c.accent } else { c.border_strong }),
+                    if style == 2 { liquid_glass: LiquidGlass::REGULAR },
+                    children: [
+                        Row(
+                            wrap,
+                            items_center,
+                            gap: 8.0,
+                            children: [
+                                Badge("v0.18.0", tone: BadgeTone::Accent),
+                                Text(
+                                    "28 alphabetical block categories are now live in pure Rust.",
+                                    color: c.text,
+                                    size: 12.5,
+                                    weight: Medium,
+                                ),
+                            ],
+                        ),
+                        Row(
+                            items_center,
+                            gap: 6.0,
+                            children: [
+                                Button(
+                                    "Read Changelog",
+                                    variant: ButtonVariant::Outline,
+                                    size: ControlSize::Sm,
+                                    on_click: act_tab(42, (style + 1) % 3),
+                                ),
+                                Row(
+                                    p: 5.0,
+                                    rounded: t.radius.sm,
+                                    hover_bg: c.hover,
+                                    cursor: CursorStyle::Pointer,
+                                    on_click: act_toggle(42, 1),
+                                    child: Icon(IconKind::Close, size: 13.0, color: c.text_muted),
+                                ),
+                            ],
+                        ),
+                    ],
                 )
-                .children([
-                    div()
-                        .row()
-                        .wrap()
-                        .items_center()
-                        .gap(8.0)
-                        .children([
-                            Badge::new("v0.18.0")
-                                .tone(BadgeTone::Accent)
-                                .build(arena, t),
-                            text_medium(
-                                arena,
-                                "28 alphabetical block categories are now live in pure Rust.",
-                                c.text,
-                                12.5,
-                            ),
-                        ])
-                        .build(arena),
-                    div()
-                        .row()
-                        .items_center()
-                        .gap(6.0)
-                        .children([
-                            Button::new("Read Changelog")
-                                .variant(ButtonVariant::Outline)
-                                .size(ControlSize::Sm)
-                                .on_click(act_tab(42, (style + 1) % 3))
-                                .build(arena, t),
-                            div()
-                                .row()
-                                .p(5.0)
-                                .rounded(t.radius.sm)
-                                .hover_bg(c.hover)
-                                .cursor(CursorStyle::Pointer)
-                                .on_click(act_toggle(42, 1))
-                                .child(
-                                    Icon::new(IconKind::Close)
-                                        .size(13.0)
-                                        .color(c.text_muted)
-                                        .build(arena, t),
-                                )
-                                .build(arena),
-                        ])
-                        .build(arena),
-                ]);
-            if style == 2 {
-                active_b = active_b.liquid_glass(LiquidGlass::REGULAR);
-            }
-            active_b.build(arena)
+            )
         });
         let restored_box = arena.collapsible_box(0xA42_0002, dismissed, |arena| {
-            div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .p(14.0)
-                .rounded(t.radius.md)
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .children([
-                    text(arena, "Announcement banner dismissed.", c.text_muted, 12.5),
-                    Button::new("Restore Banner")
-                        .variant(ButtonVariant::Outline)
-                        .size(ControlSize::Sm)
-                        .on_click(act_toggle(42, 1))
-                        .build(arena, t),
-                ])
-                .build(arena)
+            ui!(arena, t =>
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    p: 14.0,
+                    rounded: t.radius.md,
+                    bg: c.surface,
+                    border: (1.0, c.border),
+                    children: [
+                        Text("Announcement banner dismissed.", color: c.text_muted, size: 12.5),
+                        Button(
+                            "Restore Banner",
+                            variant: ButtonVariant::Outline,
+                            size: ControlSize::Sm,
+                            on_click: act_toggle(42, 1),
+                        ),
+                    ],
+                )
+            )
         });
-        let banner = div()
-            .col()
-            .w_full()
-            .children(active_box.into_iter().chain(restored_box))
-            .build(arena);
 
-        let body = div()
-            .col()
-            .w_full()
-            .gap(14.0)
-            .p(20.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                banner,
-                div().row().wrap().gap(6.0).children(pills).build(arena),
-            ])
-            .build(arena);
+        let body = ui!(arena, t =>
+            Column(
+                w_full,
+                gap: 14.0,
+                p: 20.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                children: [
+                    Column(w_full, children: [..active_box.into_iter().chain(restored_box)]),
+                    Row(
+                        wrap,
+                        gap: 6.0,
+                        children: [
+                            for (i, &lbl) in ["Accent", "Surface", "Liquid Glass"].iter().enumerate() {
+                                sc_pill(arena, t, lbl, style == i, act_tab(42, i))
+                            }
+                        ],
+                    ),
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,
@@ -439,82 +445,75 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 43, max_w);
-        let analytics = self.blocks.sc.is_on(43, 0);
-        let marketing = self.blocks.sc.is_on(43, 1);
-        let saved = self.blocks.sc.is_on(43, 2);
+        let analytics = is_on(arena, 43, 0);
+        let marketing = is_on(arena, 43, 1);
+        let saved = is_on(arena, 43, 2);
 
-        let body = div()
-            .col()
-            .w_full()
-            .gap(12.0)
-            .p(20.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                div()
-                    .row()
-                    .w_full()
-                    .justify_between()
-                    .items_center()
-                    .children([
-                        text_semibold(arena, "Privacy & Telemetry Preferences", c.text, 15.0),
-                        Badge::new(if saved {
-                            "Preferences Saved"
-                        } else {
-                            "Action Needed"
-                        })
-                        .tone(if saved {
-                            BadgeTone::Success
-                        } else {
-                            BadgeTone::Neutral
-                        })
-                        .build(arena, t),
-                    ])
-                    .build(arena),
-                sc_switch_row(
-                    arena,
-                    t,
-                    "Performance Analytics",
-                    "Measure anonymous GPU frame times and WASM boot speed.",
-                    analytics,
-                    act_toggle(43, 0),
-                ),
-                sc_switch_row(
-                    arena,
-                    t,
-                    "Release Announcements",
-                    "Show subtle in-app banners for major eayui updates.",
-                    marketing,
-                    act_toggle(43, 1),
-                ),
-                div()
-                    .row()
-                    .wrap()
-                    .justify_between()
-                    .items_center()
-                    .gap(8.0)
-                    .pt(4.0)
-                    .children([
-                        text(
-                            arena,
-                            "Essential storage stays enabled for theme & layout state.",
-                            c.text_muted,
-                            11.5,
-                        ),
-                        Button::new(if saved {
-                            "Update Consent"
-                        } else {
-                            "Save Preferences"
-                        })
-                        .variant(ButtonVariant::Primary)
-                        .size(ControlSize::Sm)
-                        .on_click(act_toggle(43, 2))
-                        .build(arena, t),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
+        let body = ui!(arena, t =>
+            Column(
+                w_full,
+                gap: 12.0,
+                p: 20.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                children: [
+                    Row(
+                        w_full,
+                        justify_between,
+                        items_center,
+                        children: [
+                            Text(
+                                "Privacy & Telemetry Preferences",
+                                color: c.text,
+                                size: 15.0,
+                                weight: SemiBold,
+                            ),
+                            Badge(
+                                if saved { "Preferences Saved" } else { "Action Needed" },
+                                tone: if saved { BadgeTone::Success } else { BadgeTone::Neutral },
+                            ),
+                        ],
+                    ),
+                    Switch(
+                        "Performance Analytics",
+                        analytics,
+                        description: "Measure anonymous GPU frame times and WASM boot speed.",
+                        card: true,
+                        full_width: true,
+                        on_click: act_toggle(43, 0),
+                    ),
+                    Switch(
+                        "Release Announcements",
+                        marketing,
+                        description: "Show subtle in-app banners for major eayui updates.",
+                        card: true,
+                        full_width: true,
+                        on_click: act_toggle(43, 1),
+                    ),
+                    Row(
+                        wrap,
+                        justify_between,
+                        items_center,
+                        gap: 8.0,
+                        pt: 4.0,
+                        children: [
+                            Text(
+                                "Essential storage stays enabled for theme & layout state.",
+                                color: c.text_muted,
+                                size: 11.5,
+                            ),
+                            Button(
+                                if saved { "Update Consent" } else { "Save Preferences" },
+                                variant: ButtonVariant::Primary,
+                                size: ControlSize::Sm,
+                                on_click: act_toggle(43, 2),
+                            ),
+                        ],
+                    ),
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,

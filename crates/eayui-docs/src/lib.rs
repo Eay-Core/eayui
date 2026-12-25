@@ -16,6 +16,7 @@ mod actions_keys;
 mod actions_ranges;
 mod ai;
 mod anchors;
+mod backdrop_art;
 mod benchmarks;
 mod block_msg;
 mod blocks;
@@ -49,6 +50,7 @@ mod home;
 mod icons_page;
 mod input_group_item_handlers;
 mod live_stats;
+mod mega_menu;
 mod motion_page;
 mod msg;
 mod navbar;
@@ -63,6 +65,7 @@ mod routing;
 mod share_url;
 mod sidebar_icons;
 mod skills_page;
+mod source;
 mod starter_gen;
 mod theme_popover;
 mod theme_wave;
@@ -207,6 +210,7 @@ pub struct DocsApp {
     playground: playground::PlaygroundState,
     home: home::HomeState,
     nav: navbar::NavChrome,
+    mega: Cell<mega_menu::Mega>,
     blocks: blocks::BlocksState,
     icons: icons_page::IconsPageState,
     benchmarks: benchmarks::BenchmarksState,
@@ -296,11 +300,13 @@ impl DocsApp {
             preview: PreviewState::default(),
             playground: playground::PlaygroundState::default(),
             home: home::HomeState::default(),
+            mega: Cell::default(),
             nav: navbar::NavChrome {
                 glass: browser_interop::load_pref(navbar::GLASS_PREF_KEY).as_deref() == Some("1"),
                 glass_backdrop: browser_interop::load_pref(view_host::GLASS_BACKDROP_PREF_KEY)
                     .and_then(|v| v.parse::<usize>().ok())
                     .map_or(0, |i| i.min(view_host::GLASS_BACKDROPS.len() - 1)),
+                glass_preset: 3,
                 ..navbar::NavChrome::default()
             },
             blocks: blocks::BlocksState::default(),
@@ -333,8 +339,11 @@ impl DocsApp {
             Route::Docs => SCROLL_MAIN,
             Route::ComponentsIndex => SCROLL_MAIN + 100,
             Route::Themes => SCROLL_MAIN + 101,
-            Route::Typeset => SCROLL_MAIN + 102,
-            Route::Blocks => SCROLL_MAIN + 102,
+            Route::Typeset => SCROLL_MAIN + 104,
+            Route::Blocks => match self.blocks.selected_block {
+                Some(block) => SCROLL_BLOCK + block as ScrollId,
+                None => SCROLL_MAIN + 102,
+            },
             Route::Motion => SCROLL_MAIN + 103,
             Route::Ai => SCROLL_MAIN + 106,
             Route::Changelog => SCROLL_MAIN + 109,

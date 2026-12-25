@@ -1,6 +1,6 @@
 //! Where something is painted, for windows that let clicks through elsewhere (#275).
 
-use super::super::transform::inverse_transform_point;
+use super::super::transform::{inverse_transform_point, transform_around_pivot, transform_point};
 use super::super::{BorderRadius, GpuShape, NodeKind, Rect, UiNode};
 use super::UiArena;
 
@@ -37,9 +37,12 @@ fn on_scrollbar_x(node: &UiNode, x: f32, y: f32) -> bool {
 fn paints_at(node: &UiNode, x: f32, y: f32) -> bool {
     let style = &node.style;
     let clipped = node.clip_rect.is_some_and(|clip| !clip.contains(x, y))
-        || node
-            .rounded_clip
-            .is_some_and(|(clip, radii)| !in_rounded(clip, radii, x, y));
+        || node.rounded_clip.is_some_and(|(clip, radii)| {
+            let (cx, cy) = (clip.x + clip.width * 0.5, clip.y + clip.height * 0.5);
+            let back = transform_around_pivot(cx, cy, 1.0, -node.clip_turn);
+            let (x, y) = transform_point(back, x, y);
+            !in_rounded(clip, radii, x, y)
+        });
     if clipped || node.effective_opacity <= 0.001 || !node.contains_point(x, y) {
         return false;
     }
@@ -68,7 +71,8 @@ fn paints_at(node: &UiNode, x: f32, y: f32) -> bool {
         || style.gradient.is_some()
         || style.bg_image.is_some()
         || style.backdrop_blur > 0.0
-        || style.liquid_glass.is_some()
+        || (style.liquid_glass.is_some() && style.glass_fuse.is_none())
+        || style.glass_drop.is_some()
         || style.system_glass.is_some()
         || style.shadows.iter().any(|s| s.inset && s.color.a > 0.0);
     filled || (style.border_color.is_some_and(|c| c.a > 0.0) && on_border(node, x, y))

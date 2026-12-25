@@ -6,7 +6,7 @@
 //! `y' = b * x + a * y + ty`
 //! where `a = s * cos(theta)` and `b = s * sin(theta)`.
 
-use super::UiNode;
+use super::{Rect, UiNode};
 
 /// Identity 2D similarity transform (`a = 1, b = 0, tx = 0, ty = 0`).
 pub(crate) const TRANSFORM_IDENTITY: [f32; 4] = [1.0, 0.0, 0.0, 0.0];
@@ -48,6 +48,25 @@ pub(crate) fn transform_point(transform: [f32; 4], x: f32, y: f32) -> (f32, f32)
     (a * x - b * y + tx, b * x + a * y + ty)
 }
 
+/// The box around `rect` where `transform` paints it, and the scale it is painted at.
+pub(crate) fn transform_rect(transform: [f32; 4], rect: Rect) -> (Rect, f32) {
+    let [a, b, ..] = transform;
+    let (cx, cy) = transform_point(
+        transform,
+        rect.x + rect.width * 0.5,
+        rect.y + rect.height * 0.5,
+    );
+    let width = a.abs() * rect.width + b.abs() * rect.height;
+    let height = b.abs() * rect.width + a.abs() * rect.height;
+    let painted = Rect {
+        x: cx - width * 0.5,
+        y: cy - height * 0.5,
+        width,
+        height,
+    };
+    (painted, a.hypot(b))
+}
+
 /// Applies the inverse of `transform` (`[a, b, tx, ty]`) to screen-space `(x, y)`.
 /// Returns `None` when the transform is degenerate (`scale == 0`).
 #[inline]
@@ -71,5 +90,34 @@ impl UiNode {
             return false;
         };
         self.computed_bounds.contains(lx, ly)
+    }
+
+    /// The rounded clip as the shaders take it: rect and radii, all zero without a clip.
+    /// Radii `-1 - r` tell them that the clip is turned as far as this node. A clip turned
+    /// any other way is replaced by the box around it.
+    pub(crate) fn clip_arrays(&self) -> ([f32; 4], [f32; 4]) {
+        let Some((r, radii)) = self.rounded_clip else {
+            return ([0.0; 4], [0.0; 4]);
+        };
+        let radii = radii.to_array();
+        if self.clip_turn.abs() < 1e-4 {
+            return ([r.x, r.y, r.width, r.height], radii);
+        }
+        let [a, b, ..] = self.effective_transform;
+        if (b.atan2(a) - self.clip_turn).abs() < 1e-4 {
+            return ([r.x, r.y, r.width, r.height], radii.map(|r| -1.0 - r));
+        }
+        self.clip_box()
+    }
+
+    /// Like [`Self::clip_arrays`], but always without a turn, for the backdrop shaders.
+    pub(crate) fn clip_box(&self) -> ([f32; 4], [f32; 4]) {
+        let Some((r, radii)) = self.rounded_clip else {
+            return ([0.0; 4], [0.0; 4]);
+        };
+        let (cx, cy) = (r.x + r.width * 0.5, r.y + r.height * 0.5);
+        let turn = transform_around_pivot(cx, cy, 1.0, self.clip_turn);
+        let (r, _) = transform_rect(turn, r);
+        ([r.x, r.y, r.width, r.height], radii.to_array())
     }
 }

@@ -32,6 +32,7 @@ mod field_state;
 pub mod form_controls;
 pub mod form_state;
 pub mod forms_extended;
+pub mod hardware;
 pub use eayui_icons as icons;
 /// Smooth rounded-corner GPU SDF icons (`eayui-icons`).
 pub use glass_lens::lens_pose;
@@ -65,6 +66,7 @@ pub mod switch;
 pub mod tabs;
 mod text_field_extras;
 pub mod text_input;
+mod thumb;
 pub mod treemap_canvas;
 pub mod typeset;
 pub mod virtual_list;
@@ -87,7 +89,8 @@ pub use animate::{
 };
 pub use app_chrome::{
     BottomNavItem, BottomNavStyle, BottomNavigationBar, ExpansionTile, FabDialItem, FabSize,
-    FabTone, FloatingActionButton, NavRailDestination, NavigationRail, TagInput, add_unique_tag,
+    FabTone, FloatingActionButton, FloatingTabBar, NavRailDestination, NavigationRail,
+    TabBarMetrics, TagInput, add_unique_tag, resolve_tab_bar_metrics,
 };
 pub use app_shell::{
     AppShell, LayoutGrid, Navbar, NavbarStyle, ResolvedNavbarStyle, ResolvedUserTileStyle,
@@ -205,6 +208,10 @@ pub use forms_extended::{
     prev_month, resolve_calendar_style, resolve_combobox_style, resolve_form_field_style,
     resolve_input_otp_style, resolve_label_style, resolve_label_style_ex, time_slots, week_of_year,
     weekday_of_day,
+};
+pub use hardware::{
+    HardwareKnob, HardwareStyle, HardwareSwitch, KnobKind, KnobScale, ResolvedHardwareStyle,
+    SwitchKind, resolve_hardware_style,
 };
 pub use icons::{Icon, IconCategory, IconKind, IconStyle};
 pub use input_group::{

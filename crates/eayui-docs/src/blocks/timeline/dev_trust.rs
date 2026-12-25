@@ -3,12 +3,9 @@
 use crate::DocsApp;
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, ProgressBar, Status,
-    StatusKind,
+    StatusKind, ui,
 };
-use eayui_core::{
-    CursorStyle, EayTheme, NodeId, UiArena, auto_set_action, auto_step_action, div, text,
-    text_mono, text_semibold,
-};
+use eayui_core::{CursorStyle, EayTheme, NodeId, UiArena, auto_set_action, auto_step_action};
 
 /// Renders Developer Logs (`156..=164`) and Trust & Operations (`165..=169`).
 pub(super) fn render_dev_or_trust(
@@ -24,16 +21,7 @@ pub(super) fn render_dev_or_trust(
     } else {
         render_trust_ops_body(arena, &app.theme, index)
     };
-    app.block_card(
-        arena,
-        index,
-        entry.slug,
-        entry.title,
-        entry.summary,
-        body,
-        max_w,
-        order,
-    )
+    app.block_card(arena, index, entry.slug, entry.title, body, max_w, order)
 }
 
 fn render_dev_logs_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
@@ -46,22 +34,6 @@ fn render_dev_logs_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> Node
         164 => ["All Events", "Auth", "RBAC"],
         _ => ["All", "Passed", "Running"],
     };
-
-    let tabs: Vec<NodeId> = filter_labels
-        .iter()
-        .enumerate()
-        .map(|(i, lbl)| {
-            Button::new(*lbl)
-                .size(ControlSize::Sm)
-                .variant(if i == filter {
-                    ButtonVariant::Primary
-                } else {
-                    ButtonVariant::Ghost
-                })
-                .on_click(eayui_core::Action::from_id(auto_set_action(key, i as u16)))
-                .build(arena, t)
-        })
-        .collect();
 
     let records = match index {
         156 => [
@@ -202,79 +174,103 @@ fn render_dev_logs_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> Node
         ],
     };
 
-    let rows: Vec<NodeId> = records
-        .iter()
-        .filter(|(_, _, _, _, _, group)| filter == 0 || filter == *group)
-        .map(|(code, msg, meta, tag, tone, _)| {
-            div()
-                .row()
-                .wrap()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .gap(8.0)
-                .p(11.0)
-                .rounded(t.radius.md)
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .children([
-                    div()
-                        .row()
-                        .items_center()
-                        .gap(10.0)
-                        .children([
-                            div()
-                                .px(7.0)
-                                .py(3.0)
-                                .rounded(t.radius.sm)
-                                .bg(c.elevated)
-                                .border(1.0, c.border_strong)
-                                .child(text_mono(arena, *code, c.accent, 11.0))
-                                .build(arena),
-                            text_semibold(arena, *msg, c.text, 12.5),
-                        ])
-                        .build(arena),
-                    div()
-                        .row()
-                        .items_center()
-                        .gap(8.0)
-                        .children([
-                            Badge::new(*tag).tone(*tone).build(arena, t),
-                            text_mono(arena, *meta, c.text_muted, 11.0),
-                        ])
-                        .build(arena),
-                ])
-                .build(arena)
-        })
-        .collect();
-
-    div()
-        .col()
-        .w_full()
-        .gap(10.0)
-        .p(16.0)
-        .children([
-            div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .children([
-                    div()
-                        .row()
-                        .gap(4.0)
-                        .p(3.0)
-                        .rounded(t.radius.md)
-                        .bg(c.elevated)
-                        .border(1.0, c.border)
-                        .children(tabs)
-                        .build(arena),
-                    Status::new("Telemetry Live", StatusKind::Online).build(arena, t),
-                ])
-                .build(arena),
-            div().col().w_full().gap(6.0).children(rows).build(arena),
-        ])
-        .build(arena)
+    ui!(arena, t =>
+        Column(
+            w_full,
+            gap: 10.0,
+            p: 16.0,
+            children: [
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    children: [
+                        Row(
+                            gap: 4.0,
+                            p: 3.0,
+                            rounded: t.radius.md,
+                            bg: c.elevated,
+                            border: (1.0, c.border),
+                            children: [
+                                for (i, lbl) in filter_labels.iter().enumerate() {
+                                    Button(
+                                        *lbl,
+                                        size: ControlSize::Sm,
+                                        variant: if i == filter {
+                                            ButtonVariant::Primary
+                                        } else {
+                                            ButtonVariant::Ghost
+                                        },
+                                        on_click: eayui_core::Action::from_id(auto_set_action(
+                                            key, i as u16,
+                                        )),
+                                    )
+                                }
+                            ],
+                        ),
+                        Status("Telemetry Live", StatusKind::Online),
+                    ],
+                ),
+                Column(
+                    w_full,
+                    gap: 6.0,
+                    children: [
+                        for (code, msg, meta, tag, tone, _) in records
+                            .iter()
+                            .filter(|(_, _, _, _, _, group)| filter == 0 || filter == *group)
+                        {
+                            Row(
+                                wrap,
+                                w_full,
+                                items_center,
+                                justify_between,
+                                gap: 8.0,
+                                p: 11.0,
+                                rounded: t.radius.md,
+                                bg: c.surface,
+                                border: (1.0, c.border),
+                                children: [
+                                    Row(
+                                        items_center,
+                                        gap: 10.0,
+                                        children: [
+                                            Container(
+                                                px: 7.0,
+                                                py: 3.0,
+                                                rounded: t.radius.sm,
+                                                bg: c.elevated,
+                                                border: (1.0, c.border_strong),
+                                                child: Text(
+                                                    *code,
+                                                    color: c.accent,
+                                                    size: 11.0,
+                                                    family: Mono,
+                                                ),
+                                            ),
+                                            Text(*msg, color: c.text, size: 12.5, weight: SemiBold),
+                                        ],
+                                    ),
+                                    Row(
+                                        items_center,
+                                        gap: 8.0,
+                                        children: [
+                                            Badge(*tag, tone: *tone),
+                                            Text(
+                                                *meta,
+                                                color: c.text_muted,
+                                                size: 11.0,
+                                                family: Mono,
+                                            ),
+                                        ],
+                                    ),
+                                ],
+                            )
+                        }
+                    ],
+                ),
+            ],
+        )
+    )
 }
 
 fn render_trust_ops_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
@@ -358,152 +354,144 @@ fn render_trust_ops_body(arena: &mut UiArena, t: &EayTheme, index: usize) -> Nod
 
     let mut uptime_strip = None;
     if index == 167 {
-        let bars: Vec<NodeId> = (0..28)
-            .map(|i| {
-                div()
-                    .grow(1.0)
-                    .h(22.0)
-                    .rounded(2.0)
-                    .bg(if i == 19 { c.warning } else { c.success })
-                    .build(arena)
-            })
-            .collect();
-        uptime_strip = Some(
-            div()
-                .row()
-                .w_full()
-                .gap(3.0)
-                .p(8.0)
-                .rounded(t.radius.md)
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .children(bars)
-                .build(arena),
-        );
-    }
-
-    let rows: Vec<NodeId> = steps
-        .iter()
-        .enumerate()
-        .map(|(i, (title, sub))| {
-            let done = i <= step;
-            let cur = i == step;
-            div()
-                .row()
-                .w_full()
-                .items_center()
-                .gap(12.0)
-                .p(11.0)
-                .rounded(t.radius.md)
-                .bg(if cur { c.elevated } else { c.surface })
-                .border(1.0, if cur { c.accent } else { c.border })
-                .cursor(CursorStyle::Pointer)
-                .on_click(eayui_core::Action::from_id(auto_set_action(key, i as u16)))
-                .children([
-                    div()
-                        .row()
-                        .w(24.0)
-                        .h(24.0)
-                        .shrink_0()
-                        .items_center()
-                        .justify_center()
-                        .rounded(99.0)
-                        .bg(if done {
-                            c.success.with_alpha(0.18)
-                        } else {
-                            c.elevated
-                        })
-                        .border(1.5, if done { c.success } else { c.border_strong })
-                        .child(
-                            Icon::new(if done {
-                                IconKind::Check
-                            } else {
-                                IconKind::Clock
-                            })
-                            .size(12.0)
-                            .color(if done { c.success } else { c.text_muted })
-                            .build(arena, t),
+        uptime_strip = Some(ui!(arena, t =>
+            Row(
+                w_full,
+                gap: 3.0,
+                p: 8.0,
+                rounded: t.radius.md,
+                bg: c.surface,
+                border: (1.0, c.border),
+                children: [
+                    for i in 0..28 {
+                        Container(
+                            grow: 1.0,
+                            h: 22.0,
+                            rounded: 2.0,
+                            bg: if i == 19 { c.warning } else { c.success },
                         )
-                        .build(arena),
-                    div()
-                        .col()
-                        .grow(1.0)
-                        .gap(2.0)
-                        .children([
-                            text_semibold(arena, *title, c.text, 12.5),
-                            text(arena, *sub, c.text_muted, 11.5),
-                        ])
-                        .build(arena),
-                    Badge::new(if cur {
-                        "Current"
-                    } else if done {
-                        "Verified"
-                    } else {
-                        "Upcoming"
-                    })
-                    .tone(if cur {
-                        BadgeTone::Accent
-                    } else if done {
-                        BadgeTone::Success
-                    } else {
-                        BadgeTone::Neutral
-                    })
-                    .build(arena, t),
-                ])
-                .build(arena)
-        })
-        .collect();
-
-    let mut kids = vec![
-        div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .gap(8.0)
-            .children([
-                div()
-                    .row()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        text_semibold(arena, header_title, c.text, 13.5),
-                        Badge::new(badge_txt)
-                            .tone(BadgeTone::Success)
-                            .build(arena, t),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .gap(6.0)
-                    .children([
-                        Button::new("Prev")
-                            .size(ControlSize::Sm)
-                            .variant(ButtonVariant::Outline)
-                            .on_click(eayui_core::Action::from_id(auto_step_action(key, -1)))
-                            .build(arena, t),
-                        Button::new("Advance")
-                            .size(ControlSize::Sm)
-                            .variant(ButtonVariant::Primary)
-                            .on_click(eayui_core::Action::from_id(auto_step_action(key, 1)))
-                            .build(arena, t),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena),
-        ProgressBar::new(360.0, (step + 1) as f32 / steps.len() as f32).build(arena, t),
-    ];
-    if let Some(strip) = uptime_strip {
-        kids.push(strip);
+                    }
+                ],
+            )
+        ));
     }
-    kids.push(div().col().w_full().gap(6.0).children(rows).build(arena));
 
-    div()
-        .col()
-        .w_full()
-        .gap(10.0)
-        .p(16.0)
-        .children(kids)
-        .build(arena)
+    ui!(arena, t =>
+        Column(
+            w_full,
+            gap: 10.0,
+            p: 16.0,
+            children: [
+                Row(
+                    wrap,
+                    w_full,
+                    items_center,
+                    justify_between,
+                    gap: 8.0,
+                    children: [
+                        Row(
+                            items_center,
+                            gap: 8.0,
+                            children: [
+                                Text(header_title, color: c.text, size: 13.5, weight: SemiBold),
+                                Badge(badge_txt, tone: BadgeTone::Success),
+                            ],
+                        ),
+                        Row(
+                            gap: 6.0,
+                            children: [
+                                Button(
+                                    "Prev",
+                                    size: ControlSize::Sm,
+                                    variant: ButtonVariant::Outline,
+                                    on_click: eayui_core::Action::from_id(auto_step_action(key, -1)),
+                                ),
+                                Button(
+                                    "Advance",
+                                    size: ControlSize::Sm,
+                                    variant: ButtonVariant::Primary,
+                                    on_click: eayui_core::Action::from_id(auto_step_action(key, 1)),
+                                ),
+                            ],
+                        ),
+                    ],
+                ),
+                ProgressBar(360.0, (step + 1) as f32 / steps.len() as f32),
+                if let Some(strip) = uptime_strip {
+                    strip
+                }
+                Column(
+                    w_full,
+                    gap: 6.0,
+                    children: [
+                        for (i, (title, sub)) in steps.iter().enumerate() {
+                            let done = i <= step;
+                            let cur = i == step;
+                            Row(
+                                w_full,
+                                items_center,
+                                gap: 12.0,
+                                p: 11.0,
+                                rounded: t.radius.md,
+                                bg: if cur { c.elevated } else { c.surface },
+                                border: (1.0, if cur { c.accent } else { c.border }),
+                                cursor: CursorStyle::Pointer,
+                                on_click: eayui_core::Action::from_id(auto_set_action(key, i as u16)),
+                                children: [
+                                    Row(
+                                        w: 24.0,
+                                        h: 24.0,
+                                        shrink_0,
+                                        items_center,
+                                        justify_center,
+                                        rounded: 99.0,
+                                        bg: if done {
+                                            c.success.with_alpha(0.18)
+                                        } else {
+                                            c.elevated
+                                        },
+                                        border: (1.5, if done { c.success } else { c.border_strong }),
+                                        child: Icon(
+                                            if done { IconKind::Check } else { IconKind::Clock },
+                                            size: 12.0,
+                                            color: if done { c.success } else { c.text_muted },
+                                        ),
+                                    ),
+                                    Column(
+                                        grow: 1.0,
+                                        gap: 2.0,
+                                        children: [
+                                            Text(
+                                                *title,
+                                                color: c.text,
+                                                size: 12.5,
+                                                weight: SemiBold,
+                                            ),
+                                            Text(*sub, color: c.text_muted, size: 11.5),
+                                        ],
+                                    ),
+                                    Badge(
+                                        if cur {
+                                            "Current"
+                                        } else if done {
+                                            "Verified"
+                                        } else {
+                                            "Upcoming"
+                                        },
+                                        tone: if cur {
+                                            BadgeTone::Accent
+                                        } else if done {
+                                            BadgeTone::Success
+                                        } else {
+                                            BadgeTone::Neutral
+                                        },
+                                    ),
+                                ],
+                            )
+                        }
+                    ],
+                ),
+            ],
+        )
+    )
 }

@@ -3,13 +3,11 @@
 
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{ask, asked, pick, put, set};
 use eayui_components::{
-    Icon, IconKind, Separator, SidebarSide, build_sidebar_resize_handle, resolve_sidebar_resize,
+    Icon, IconKind, Separator, SidebarSide, build_sidebar_resize_handle, resolve_sidebar_resize, ui,
 };
-use eayui_core::{
-    BorderSides, CursorStyle, NodeId, UiArena, div, text, text_medium, text_mono, text_no_wrap,
-    text_semibold,
-};
+use eayui_core::{BorderSides, CursorStyle, NodeId, UiArena, text_no_wrap};
 
 struct WidthPreset {
     name: &'static str,
@@ -130,12 +128,19 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let sv = &self.blocks.sv;
+        // Choosing a width also opens a collapsed sidebar.
+        if let Some(width) = asked(arena, 22, 3, 4) {
+            put(arena, 22, 0, width);
+            put(arena, 22, 2, 0);
+        }
+        let width_at = pick(arena, 22, 0, 4, 1);
+        let page = pick(arena, 22, 1, 10, 0);
+        let collapsed = pick(arena, 22, 2, 2, 0) == 1;
         let preview_w = self.block_preview_width(arena, 22, max_w);
         let compact = preview_w < 640.0;
-        let preset_idx = sv.cw_width_idx % CW_PRESETS.len();
+        let preset_idx = width_at % CW_PRESETS.len();
         let preset = &CW_PRESETS[preset_idx];
-        let active_item = sv.cw_item % CW_NAV.len();
+        let active_item = page % CW_NAV.len();
         let (_, _, active_title, active_desc) = CW_NAV[active_item];
 
         let pref_w = if compact {
@@ -153,7 +158,7 @@ impl DocsApp {
             None,
         );
         let open_t = arena
-            .animate_spring(0x5356_4357_0002, if sv.cw_collapsed { 0.0 } else { 1.0 })
+            .animate_spring(0x5356_4357_0002, if collapsed { 0.0 } else { 1.0 })
             .clamp(0.0, 1.0);
         let smooth_w = if rs.dragging {
             rs.width
@@ -167,330 +172,7 @@ impl DocsApp {
             .filter(|(_, _, lbl, _)| lbl.chars().count() > dyn_max_chars)
             .count();
 
-        let mut shell_cols: Vec<NodeId> = Vec::with_capacity(2);
-        if rail_w > 2.0 {
-            let brand_badge = div()
-                .row()
-                .w(28.0)
-                .h(28.0)
-                .shrink_0()
-                .items_center()
-                .justify_center()
-                .rounded(t.radius.md)
-                .bg(c.text)
-                .child(
-                    Icon::new(IconKind::Sliders)
-                        .size(14.0)
-                        .color(c.canvas)
-                        .build(arena, t),
-                )
-                .build(arena);
-            let brand_row = div()
-                .row()
-                .w_full()
-                .items_center()
-                .gap(9.0)
-                .px(6.0)
-                .pb(10.0)
-                .children([
-                    brand_badge,
-                    div()
-                        .col()
-                        .min_w(0.0)
-                        .children([
-                            text_semibold(arena, "Spanbench", c.text, 12.5),
-                            text(arena, "Settings console", c.text_muted, 10.5),
-                        ])
-                        .build(arena),
-                ])
-                .build(arena);
-
-            let build_group = |arena: &mut UiArena, group_id: usize, heading: &str| {
-                let mut rows = vec![
-                    div()
-                        .px(8.0)
-                        .pt(8.0)
-                        .pb(4.0)
-                        .child(text_medium(arena, heading, c.text_muted, 11.0))
-                        .build(arena),
-                ];
-                for (i, &(gid, ic, label, _)) in CW_NAV.iter().enumerate() {
-                    if gid != group_id {
-                        continue;
-                    }
-                    let is_act = i == active_item;
-                    let shown = truncate_label(label, dyn_max_chars);
-                    let lbl_node = if is_act {
-                        text_medium(arena, shown, c.text, 12.0)
-                    } else {
-                        text(arena, shown, c.text_secondary, 12.0)
-                    };
-                    let mut row = div()
-                        .row()
-                        .w_full()
-                        .items_center()
-                        .gap(8.0)
-                        .px(8.0)
-                        .py(6.5)
-                        .rounded(t.radius.md)
-                        .hover_bg(c.elevated)
-                        .cursor(CursorStyle::Pointer)
-                        .on_click(crate::Msg::from(
-                            crate::block_msg::MiscBlockMsg::SvCwItemBase((i as u64) as usize),
-                        ))
-                        .children([
-                            Icon::new(ic)
-                                .size(13.5)
-                                .color(if is_act { c.text } else { c.text_muted })
-                                .build(arena, t),
-                            div()
-                                .row()
-                                .grow(1.0)
-                                .min_w(0.0)
-                                .clip()
-                                .child(text_no_wrap(arena, lbl_node))
-                                .build(arena),
-                        ]);
-                    if is_act {
-                        row = row.bg(c.elevated);
-                    }
-                    rows.push(row.build(arena));
-                }
-                div().col().w_full().gap(1.5).children(rows).build(arena)
-            };
-
-            let project_grp = build_group(arena, 0, "Project");
-            let account_grp = build_group(arena, 1, "Account");
-
-            let avatar = div()
-                .row()
-                .w(28.0)
-                .h(28.0)
-                .shrink_0()
-                .items_center()
-                .justify_center()
-                .rounded(t.radius.full)
-                .bg(c.elevated)
-                .border(1.0, c.border)
-                .child(text_medium(arena, "TD", c.text, 10.5))
-                .build(arena);
-            let footer = div()
-                .row()
-                .w_full()
-                .items_center()
-                .gap(8.0)
-                .px(6.0)
-                .pt(12.0)
-                .children([
-                    avatar,
-                    div()
-                        .col()
-                        .min_w(0.0)
-                        .clip()
-                        .children([
-                            text_medium(arena, "Tamsin Dray", c.text, 12.0),
-                            text(arena, "tamsin@spanbench.example", c.text_muted, 10.5),
-                        ])
-                        .build(arena),
-                ])
-                .build(arena);
-
-            let mut rail_kids = vec![
-                div()
-                    .col()
-                    .w_full()
-                    .gap(4.0)
-                    .children([brand_row, project_grp, account_grp])
-                    .build(arena),
-                footer,
-            ];
-            if !sv.cw_collapsed && open_t > 0.85 {
-                rail_kids.push(build_sidebar_resize_handle(
-                    arena,
-                    t,
-                    SidebarSide::Left,
-                    eayui_core::Action::from_id(rs.action),
-                    rs.dragging,
-                ));
-            }
-
-            let rail = div()
-                .col()
-                .w(rail_w)
-                .min_w(rail_w)
-                .max_w(rail_w)
-                .shrink_0()
-                .clip()
-                .opacity(open_t)
-                .p(12.0)
-                .justify_between()
-                .bg(c.surface)
-                .border_sides(BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border))
-                .children(rail_kids)
-                .build(arena);
-            shell_cols.push(rail);
-        }
-
-        let toggle_ic = div()
-            .row()
-            .w(26.0)
-            .h(26.0)
-            .shrink_0()
-            .items_center()
-            .justify_center()
-            .rounded(t.radius.sm)
-            .hover_bg(c.elevated)
-            .cursor(CursorStyle::Pointer)
-            .on_click(crate::Msg::from(
-                crate::block_msg::MiscBlockMsg::SvCwCollapse,
-            ))
-            .child(
-                Icon::new(IconKind::PanelLeft)
-                    .size(14.0)
-                    .color(c.text_muted)
-                    .build(arena, t),
-            )
-            .build(arena);
-        let preset_btns: Vec<NodeId> = CW_PRESETS
-            .iter()
-            .enumerate()
-            .map(|(i, p)| {
-                let act = i == preset_idx && !sv.cw_collapsed;
-                let lbl = text_medium(arena, p.name, if act { c.text } else { c.text_muted }, 12.0);
-                let mut btn = div()
-                    .row()
-                    .items_center()
-                    .px(10.0)
-                    .py(5.0)
-                    .rounded(t.radius.sm)
-                    .hover_bg(c.elevated)
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(crate::Msg::from(
-                        crate::block_msg::MiscBlockMsg::SvCwWidthBase((i as u64) as usize),
-                    ))
-                    .child(text_no_wrap(arena, lbl));
-                if act {
-                    btn = btn.bg(c.elevated).border(1.0, c.border);
-                }
-                btn.build(arena)
-            })
-            .collect();
-        let main_hdr = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .gap(10.0)
-            .px(16.0)
-            .py(11.0)
-            .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border))
-            .children([
-                div()
-                    .row()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        toggle_ic,
-                        Separator::vertical().length(14.0).build(arena, t),
-                        text_semibold(arena, active_title, c.text, 13.0),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .wrap()
-                    .items_center()
-                    .gap(4.0)
-                    .children(preset_btns)
-                    .build(arena),
-            ])
-            .build(arena);
-
-        let mut table_rows: Vec<NodeId> = Vec::with_capacity(CW_PRESETS.len());
-        for (i, p) in CW_PRESETS.iter().enumerate() {
-            let is_cur = i == preset_idx;
-            let left_txt = format!("{}, {} ({:.0} px)", p.name, p.rem, p.px);
-            let right_txt = format!("{} of 10", p.cut_count);
-            let l_node = if is_cur {
-                text_semibold(arena, left_txt, c.text, 12.0)
-            } else {
-                text(arena, left_txt, c.text_secondary, 12.0)
-            };
-            let r_node = text_mono(
-                arena,
-                right_txt,
-                if p.cut_count == 0 {
-                    c.success
-                } else if is_cur {
-                    c.text
-                } else {
-                    c.text_muted
-                },
-                11.5,
-            );
-            let mut row = div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .gap(10.0)
-                .px(12.0)
-                .py(9.5)
-                .hover_bg(c.elevated)
-                .cursor(CursorStyle::Pointer)
-                .on_click(crate::Msg::from(
-                    crate::block_msg::MiscBlockMsg::SvCwWidthBase((i as u64) as usize),
-                ))
-                .children([text_no_wrap(arena, l_node), text_no_wrap(arena, r_node)]);
-            if is_cur {
-                row = row.bg(c.elevated.with_alpha(0.75));
-            }
-            if i + 1 < CW_PRESETS.len() {
-                row = row.border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border));
-            }
-            table_rows.push(row.build(arena));
-        }
-        let table_card = div()
-            .col()
-            .w_full()
-            .max_w(380.0)
-            .rounded(t.radius.md)
-            .bg(c.surface.with_alpha(0.55))
-            .border(1.0, c.border)
-            .clip()
-            .children(table_rows)
-            .build(arena);
-
-        let body = div()
-            .col()
-            .w_full()
-            .grow(1.0)
-            .gap(14.0)
-            .p(20.0)
-            .children([
-                text_medium(arena, active_desc, c.text, 12.5),
-                div()
-                    .col()
-                    .w_full()
-                    .gap(8.0)
-                    .children([
-                        text_semibold(arena, "Labels cut at each width", c.text, 12.5),
-                        table_card,
-                        div()
-                            .max_w(380.0)
-                            .child(text(
-                                arena,
-                                "A label is cut when it is wider than the rail leaves for it. A compact viewport transitions to an 18rem slide-over drawer below 768 px.",
-                                c.text_muted,
-                                11.5,
-                            ))
-                            .build(arena),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
-
-        let status_line = if sv.cw_collapsed {
+        let status_line = if collapsed {
             "Rail collapsed: 0 px — click the panel icon or any width preset to restore."
                 .to_string()
         } else {
@@ -508,38 +190,397 @@ impl DocsApp {
                 )
             }
         };
-        let main_footer = div()
-            .row()
-            .w_full()
-            .items_center()
-            .px(16.0)
-            .py(10.0)
-            .border_sides(BorderSides::only(1.0, 0.0, 0.0, 0.0, c.border))
-            .child(text_mono(arena, status_line, c.text_muted, 11.0))
-            .build(arena);
 
-        let main_pane = div()
-            .col()
-            .grow(1.0)
-            .min_w(0.0)
-            .justify_between()
-            .children([
-                div().col().w_full().children([main_hdr, body]).build(arena),
-                main_footer,
-            ])
-            .build(arena);
-        shell_cols.push(main_pane);
-
-        let shell = div()
-            .row()
-            .w_full()
-            .min_h(520.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .clip()
-            .children(shell_cols)
-            .build(arena);
+        let shell = ui!(arena, t =>
+            Row(
+                w_full,
+                min_h: 520.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                clip,
+                children: [
+                    if rail_w > 2.0 {
+                        let build_group = |arena: &mut UiArena, group_id: usize, heading: &str| {
+                            let mut rows = vec![ui!(arena, t =>
+                                Container(
+                                    px: 8.0,
+                                    pt: 8.0,
+                                    pb: 4.0,
+                                    child: Text(
+                                        heading,
+                                        color: c.text_muted,
+                                        size: 11.0,
+                                        weight: Medium,
+                                    ),
+                                )
+                            )];
+                            for (i, &(gid, ic, label, _)) in CW_NAV.iter().enumerate() {
+                                if gid != group_id {
+                                    continue;
+                                }
+                                let is_act = i == active_item;
+                                let shown = truncate_label(label, dyn_max_chars);
+                                let lbl_node = if is_act {
+                                    ui!(arena, t =>
+                                        Text(shown, color: c.text, size: 12.0, weight: Medium)
+                                    )
+                                } else {
+                                    ui!(arena, t =>
+                                        Text(shown, color: c.text_secondary, size: 12.0)
+                                    )
+                                };
+                                rows.push(ui!(arena, t =>
+                                    Row(
+                                        w_full,
+                                        items_center,
+                                        gap: 8.0,
+                                        px: 8.0,
+                                        py: 6.5,
+                                        rounded: t.radius.md,
+                                        hover_bg: c.elevated,
+                                        cursor: CursorStyle::Pointer,
+                                        on_click: set(22, 1, i),
+                                        if is_act { bg: c.elevated },
+                                        children: [
+                                            Icon(
+                                                ic,
+                                                size: 13.5,
+                                                color: if is_act { c.text } else { c.text_muted },
+                                            ),
+                                            Row(
+                                                grow: 1.0,
+                                                min_w: 0.0,
+                                                clip,
+                                                child: text_no_wrap(arena, lbl_node),
+                                            ),
+                                        ],
+                                    )
+                                ));
+                            }
+                            ui!(arena, t => Column(w_full, gap: 1.5, children: [..rows]))
+                        };
+                        let rail = ui!(arena, t =>
+                            Column(
+                                w: rail_w,
+                                min_w: rail_w,
+                                max_w: rail_w,
+                                shrink_0,
+                                clip,
+                                opacity: open_t,
+                                p: 12.0,
+                                justify_between,
+                                bg: c.surface,
+                                border_sides: BorderSides::only(0.0, 1.0, 0.0, 0.0, c.border),
+                                children: [
+                                    Column(
+                                        w_full,
+                                        gap: 4.0,
+                                        children: [
+                                            Row(
+                                                w_full,
+                                                items_center,
+                                                gap: 9.0,
+                                                px: 6.0,
+                                                pb: 10.0,
+                                                children: [
+                                                    Row(
+                                                        w: 28.0,
+                                                        h: 28.0,
+                                                        shrink_0,
+                                                        items_center,
+                                                        justify_center,
+                                                        rounded: t.radius.md,
+                                                        bg: c.text,
+                                                        child: Icon(
+                                                            IconKind::Sliders,
+                                                            size: 14.0,
+                                                            color: c.canvas,
+                                                        ),
+                                                    ),
+                                                    Column(
+                                                        min_w: 0.0,
+                                                        children: [
+                                                            Text(
+                                                                "Spanbench",
+                                                                color: c.text,
+                                                                size: 12.5,
+                                                                weight: SemiBold,
+                                                            ),
+                                                            Text(
+                                                                "Settings console",
+                                                                color: c.text_muted,
+                                                                size: 10.5,
+                                                            ),
+                                                        ],
+                                                    ),
+                                                ],
+                                            ),
+                                            build_group(arena, 0, "Project"),
+                                            build_group(arena, 1, "Account"),
+                                        ],
+                                    ),
+                                    Row(
+                                        w_full,
+                                        items_center,
+                                        gap: 8.0,
+                                        px: 6.0,
+                                        pt: 12.0,
+                                        children: [
+                                            Row(
+                                                w: 28.0,
+                                                h: 28.0,
+                                                shrink_0,
+                                                items_center,
+                                                justify_center,
+                                                rounded: t.radius.full,
+                                                bg: c.elevated,
+                                                border: (1.0, c.border),
+                                                child: Text(
+                                                    "TD",
+                                                    color: c.text,
+                                                    size: 10.5,
+                                                    weight: Medium,
+                                                ),
+                                            ),
+                                            Column(
+                                                min_w: 0.0,
+                                                clip,
+                                                children: [
+                                                    Text(
+                                                        "Tamsin Dray",
+                                                        color: c.text,
+                                                        size: 12.0,
+                                                        weight: Medium,
+                                                    ),
+                                                    Text(
+                                                        "tamsin@spanbench.example",
+                                                        color: c.text_muted,
+                                                        size: 10.5,
+                                                    ),
+                                                ],
+                                            ),
+                                        ],
+                                    ),
+                                    if !collapsed && open_t > 0.85 {
+                                        build_sidebar_resize_handle(
+                                            arena,
+                                            t,
+                                            SidebarSide::Left,
+                                            eayui_core::Action::from_id(rs.action),
+                                            rs.dragging,
+                                        )
+                                    }
+                                ],
+                            )
+                        );
+                        rail
+                    }
+                    Column(
+                        grow: 1.0,
+                        min_w: 0.0,
+                        justify_between,
+                        children: [
+                            Column(
+                                w_full,
+                                children: [
+                                    Row(
+                                        wrap,
+                                        w_full,
+                                        items_center,
+                                        justify_between,
+                                        gap: 10.0,
+                                        px: 16.0,
+                                        py: 11.0,
+                                        border_sides: BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border),
+                                        children: [
+                                            Row(
+                                                items_center,
+                                                gap: 8.0,
+                                                children: [
+                                                    Row(
+                                                        w: 26.0,
+                                                        h: 26.0,
+                                                        shrink_0,
+                                                        items_center,
+                                                        justify_center,
+                                                        rounded: t.radius.sm,
+                                                        hover_bg: c.elevated,
+                                                        cursor: CursorStyle::Pointer,
+                                                        on_click: set(22, 2, usize::from(!collapsed)),
+                                                        child: Icon(
+                                                            IconKind::PanelLeft,
+                                                            size: 14.0,
+                                                            color: c.text_muted,
+                                                        ),
+                                                    ),
+                                                    Separator::vertical().length(14.0),
+                                                    Text(
+                                                        active_title,
+                                                        color: c.text,
+                                                        size: 13.0,
+                                                        weight: SemiBold,
+                                                    ),
+                                                ],
+                                            ),
+                                            Row(
+                                                wrap,
+                                                items_center,
+                                                gap: 4.0,
+                                                children: [
+                                                    for (i, p) in CW_PRESETS.iter().enumerate() {
+                                                        let act = i == preset_idx && !collapsed;
+                                                        Row(
+                                                            items_center,
+                                                            px: 10.0,
+                                                            py: 5.0,
+                                                            rounded: t.radius.sm,
+                                                            hover_bg: c.elevated,
+                                                            cursor: CursorStyle::Pointer,
+                                                            on_click: ask(22, 3, i),
+                                                            if act {
+                                                                bg: c.elevated,
+                                                                border: (1.0, c.border),
+                                                            },
+                                                            child: Text(
+                                                                p.name,
+                                                                color: if act { c.text } else { c.text_muted },
+                                                                size: 12.0,
+                                                                weight: Medium,
+                                                                no_wrap,
+                                                            ),
+                                                        )
+                                                    }
+                                                ],
+                                            ),
+                                        ],
+                                    ),
+                                    Column(
+                                        w_full,
+                                        grow: 1.0,
+                                        gap: 14.0,
+                                        p: 20.0,
+                                        children: [
+                                            Text(
+                                                active_desc,
+                                                color: c.text,
+                                                size: 12.5,
+                                                weight: Medium,
+                                            ),
+                                            Column(
+                                                w_full,
+                                                gap: 8.0,
+                                                children: [
+                                                    Text(
+                                                        "Labels cut at each width",
+                                                        color: c.text,
+                                                        size: 12.5,
+                                                        weight: SemiBold,
+                                                    ),
+                                                    Column(
+                                                        w_full,
+                                                        max_w: 380.0,
+                                                        rounded: t.radius.md,
+                                                        bg: c.surface.with_alpha(0.55),
+                                                        border: (1.0, c.border),
+                                                        clip,
+                                                        children: [
+                                                            for (i, p) in CW_PRESETS.iter().enumerate() {
+                                                                let is_cur = i == preset_idx;
+                                                                let left_txt = format!(
+                                                                    "{}, {} ({:.0} px)",
+                                                                    p.name, p.rem, p.px
+                                                                );
+                                                                let right_txt =
+                                                                    format!("{} of 10", p.cut_count);
+                                                                let l_node = if is_cur {
+                                                                    ui!(arena, t =>
+                                                                        Text(
+                                                                            left_txt,
+                                                                            color: c.text,
+                                                                            size: 12.0,
+                                                                            weight: SemiBold,
+                                                                        )
+                                                                    )
+                                                                } else {
+                                                                    ui!(arena, t =>
+                                                                        Text(
+                                                                            left_txt,
+                                                                            color: c.text_secondary,
+                                                                            size: 12.0,
+                                                                        )
+                                                                    )
+                                                                };
+                                                                Row(
+                                                                    w_full,
+                                                                    items_center,
+                                                                    justify_between,
+                                                                    gap: 10.0,
+                                                                    px: 12.0,
+                                                                    py: 9.5,
+                                                                    hover_bg: c.elevated,
+                                                                    cursor: CursorStyle::Pointer,
+                                                                    on_click: ask(22, 3, i),
+                                                                    if is_cur {
+                                                                        bg: c.elevated.with_alpha(0.75),
+                                                                    },
+                                                                    if i + 1 < CW_PRESETS.len() {
+                                                                        border_sides: BorderSides::only(
+                                                                            0.0, 0.0, 1.0, 0.0, c.border,
+                                                                        ),
+                                                                    },
+                                                                    children: [
+                                                                        text_no_wrap(arena, l_node),
+                                                                        Text(
+                                                                            right_txt,
+                                                                            color: if p.cut_count == 0 {
+                                                                                c.success
+                                                                            } else if is_cur {
+                                                                                c.text
+                                                                            } else {
+                                                                                c.text_muted
+                                                                            },
+                                                                            size: 11.5,
+                                                                            family: Mono,
+                                                                            no_wrap,
+                                                                        ),
+                                                                    ],
+                                                                )
+                                                            }
+                                                        ],
+                                                    ),
+                                                    Container(
+                                                        max_w: 380.0,
+                                                        child: Text(
+                                                            "A label is cut when it is wider than the rail leaves for it. A compact viewport transitions to an 18rem slide-over drawer below 768 px.",
+                                                            color: c.text_muted,
+                                                            size: 11.5,
+                                                        ),
+                                                    ),
+                                                ],
+                                            ),
+                                        ],
+                                    ),
+                                ],
+                            ),
+                            Row(
+                                w_full,
+                                items_center,
+                                px: 16.0,
+                                py: 10.0,
+                                border_sides: BorderSides::only(1.0, 0.0, 0.0, 0.0, c.border),
+                                child: Text(
+                                    status_line,
+                                    color: c.text_muted,
+                                    size: 11.0,
+                                    family: Mono,
+                                ),
+                            ),
+                        ],
+                    ),
+                ],
+            )
+        );
 
         self.block_frame(
             arena,
@@ -547,8 +588,6 @@ impl DocsApp {
                 index: 22,
                 slug: "sidebar-custom-width",
                 title: "Custom Width Sidebar",
-                description: "Compare Narrow, Default, Wide, and Roomy sidebar widths live with spring-interpolated resize and truncation counts.",
-                code: "",
             },
             order,
             preview_w,

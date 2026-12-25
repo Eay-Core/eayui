@@ -144,7 +144,11 @@ let wrapped = DecoratedBox::new(
 - It reads a snapshot of the scene behind it, blurred by the material's own `LiquidGlass::blur` (`0` = clear), and redraws it bent. Leave `bg` empty or translucent so the glass shows. It only looks like glass over a busy backdrop such as images, gradients or text.
 - On any component: `Button::new("Go").decoration(BoxDecoration::new().liquid_glass(LiquidGlass::CLEAR))`, or `.decorate(arena, BoxDecoration::new().liquid_glass(..))` on any built `NodeId`. The component's own fill is dropped and its hover fill becomes a faint sheen, unless the same decoration sets `color` or `gradient`, which then acts as a tint.
 - Scale, translate and rotation all work: a rotated surface bends the backdrop along its turned edge and is still lit from the top of the screen.
-- Pressed glass brightens and its rim sharpens (any node with `on_click`); add `.press_scale(0.97)` for the squeeze.
+- Pressed glass brightens and its rim sharpens (any node with `on_click`); add `.press_effect(action)` so it also swells, leans to the pointer and lights up where it is touched. It works on solid surfaces too; `Button`, `Checkbox`, `RadioGroup`, `Stepper` and `FloatingActionButton` have it built in. `.press_scale(0.97)` only shrinks.
+- `LiquidGlass::floating()` adds continuous corners and a coloured shadow (`smoothing`, `shadow*` fields). `.scaled(k)` fits the optics to another size, `.presence(t)` lets glass appear by thickening.
+- Fused shapes: `div().glass_group(glass, fuse)` draws up to 8 `.glass_drop(tint)` nodes inside it as one body; drops closer than `fuse` px run together.
+- Light or dark by content: `let t = arena.backdrop_darkness(key, dark_theme)`, then `.watch_backdrop(key).liquid_glass(glass.darkness(t))`, and blend the label colours with `t`.
+- Sliding controls of your own: `arena.slide_press(action)` returns the held pointer, `arena.slide_release(action, run)` decides what letting go does; `rubber_band(distance, limit)` softens the ends.
 - Glass controls: `SegmentedControl::glass(true)` (frosted strip, clear thumb that swells while pressed), `Switch::glass(true)` and `Slider::glass(true)` (the knob turns into a `LENS` while held). Use them on controls that float over content.
 - Prefer `GlassPanel` from `eayui-components` when you want padding plus theme-aware dark/light glass.
 

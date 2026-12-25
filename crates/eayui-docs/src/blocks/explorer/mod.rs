@@ -5,11 +5,12 @@
 pub(crate) mod chrome;
 pub(crate) mod detail;
 pub(crate) mod fullscreen;
+mod miniature;
 mod mobile_bar;
 mod overview_grid;
 pub(crate) mod sections;
 pub(crate) mod sidebar;
-mod thumbnails;
+mod sidebar_scroll;
 
 pub(crate) use chrome::BlockMeta;
 pub(crate) use detail::install_copy_payload;

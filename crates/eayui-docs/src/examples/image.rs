@@ -18,7 +18,7 @@ use eayui_components::{
     ImageCacheStatus, ImageLoadProgress, ImageLoadingPreset, ImagePhase, ImageShape, ProgressBar,
     Spinner,
 };
-use eayui_core::{ImageFit, NodeId, Rgba, UiArena, div, text, text_medium, text_mono};
+use eayui_core::{ImageFit, NodeId, Rgba, UiArena};
 
 mod layout;
 mod parts;

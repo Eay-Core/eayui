@@ -4,7 +4,7 @@ use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
 use eayui_components::{
     CodeEditor, DockPane, DockPanel, IconKind, Terminal, TerminalLine, TerminalTone, TreeNode,
-    TreeView,
+    TreeView, ui,
 };
 use eayui_core::{AUTO_ACTION, NodeId, UiArena};
 
@@ -38,91 +38,95 @@ impl DocsApp {
             let leaf = |name, icon| {
                 TreeNode::leaf(name, eayui_core::Action::from_id(AUTO_ACTION)).icon(icon)
             };
-            let tree = TreeView::new([
-                TreeNode::branch(
-                    "src",
-                    true,
-                    eayui_core::Action::from_id(AUTO_ACTION),
+            let tree = ui!(arena, t =>
+                TreeView(
                     [
-                        leaf("main.rs", IconKind::Code).selected(true),
-                        leaf("app.rs", IconKind::Code),
-                        leaf("theme.rs", IconKind::Code),
+                        TreeNode::branch(
+                            "src",
+                            true,
+                            eayui_core::Action::from_id(AUTO_ACTION),
+                            [
+                                leaf("main.rs", IconKind::Code).selected(true),
+                                leaf("app.rs", IconKind::Code),
+                                leaf("theme.rs", IconKind::Code),
+                            ],
+                        ),
+                        TreeNode::branch(
+                            "assets",
+                            false,
+                            eayui_core::Action::from_id(AUTO_ACTION),
+                            [leaf("logo.svg", IconKind::Image)],
+                        ),
+                        leaf("Cargo.toml", IconKind::File),
                     ],
-                ),
-                TreeNode::branch(
-                    "assets",
-                    false,
-                    eayui_core::Action::from_id(AUTO_ACTION),
-                    [leaf("logo.svg", IconKind::Image)],
-                ),
-                leaf("Cargo.toml", IconKind::File),
-            ])
-            .build(arena, t);
-            let outline = TreeView::new([
-                leaf("struct Workspace", IconKind::Layers),
-                TreeNode::branch(
-                    "impl EayApp",
-                    true,
-                    eayui_core::Action::from_id(AUTO_ACTION),
-                    [leaf("fn render", IconKind::Code)],
-                ),
-            ])
-            .build(arena, t);
-            let editor = CodeEditor::new(DOCK_SRC)
-                .filename("main.rs")
-                .language("rust")
-                .cursor(6, 9)
-                .build(arena, t);
-            let term = Terminal::new(
-                "cargo run",
-                [
-                    TerminalLine::command("cargo run -p workspace"),
-                    TerminalLine::toned("   Compiling workspace v0.1.0", TerminalTone::Muted),
-                    TerminalLine::toned("    Finished dev in 1.42s", TerminalTone::Success),
-                ],
-            )
-            .cwd("~/workspace")
-            .build(arena, t);
+                )
+            );
+            let outline = ui!(arena, t =>
+                TreeView(
+                    [
+                        leaf("struct Workspace", IconKind::Layers),
+                        TreeNode::branch(
+                            "impl EayApp",
+                            true,
+                            eayui_core::Action::from_id(AUTO_ACTION),
+                            [leaf("fn render", IconKind::Code)],
+                        ),
+                    ],
+                )
+            );
+            let term = ui!(arena, t =>
+                Terminal(
+                    "cargo run",
+                    [
+                        TerminalLine::command("cargo run -p workspace"),
+                        TerminalLine::toned("   Compiling workspace v0.1.0", TerminalTone::Muted),
+                        TerminalLine::toned("    Finished dev in 1.42s", TerminalTone::Success),
+                    ],
+                    cwd: "~/workspace",
+                )
+            );
 
-            let problems = Terminal::new(
-                "problems",
-                [TerminalLine::toned(
-                    "warning: unused variable `theme` (src/app.rs:42)",
-                    TerminalTone::Warning,
-                )],
-            )
-            .build(arena, t);
-            let output = Terminal::new(
-                "output",
-                [TerminalLine::toned(
-                    "[rust-analyzer] indexing done",
-                    TerminalTone::Muted,
-                )],
-            )
-            .build(arena, t);
+            let problems = ui!(arena, t =>
+                Terminal(
+                    "problems",
+                    [TerminalLine::toned(
+                        "warning: unused variable `theme` (src/app.rs:42)",
+                        TerminalTone::Warning,
+                    )],
+                )
+            );
+            let output = ui!(arena, t =>
+                Terminal(
+                    "output",
+                    [TerminalLine::toned("[rust-analyzer] indexing done", TerminalTone::Muted)],
+                )
+            );
             let bottom_tabs = [
                 ("Terminal", term),
                 ("Problems", problems),
                 ("Output", output),
             ];
 
-            DockPanel::new("eayui workspace", "main.rs", editor)
-                .left_pane(DockPane::new(
-                    "Explorer",
-                    true,
-                    210.0,
-                    tree,
-                    eayui_core::Action::from_id(AUTO_ACTION),
-                ))
-                .right_pane(DockPane::new(
-                    "Outline",
-                    true,
-                    200.0,
-                    outline,
-                    eayui_core::Action::from_id(AUTO_ACTION),
-                ))
-                .bottom_pane(
-                    DockPane::new(
+            ui!(arena, t =>
+                DockPanel(
+                    "eayui workspace",
+                    "main.rs",
+                    CodeEditor(DOCK_SRC, filename: "main.rs", language: "rust", cursor: (6, 9)),
+                    left_pane: DockPane::new(
+                        "Explorer",
+                        true,
+                        210.0,
+                        tree,
+                        eayui_core::Action::from_id(AUTO_ACTION),
+                    ),
+                    right_pane: DockPane::new(
+                        "Outline",
+                        true,
+                        200.0,
+                        outline,
+                        eayui_core::Action::from_id(AUTO_ACTION),
+                    ),
+                    bottom_pane: DockPane::new(
                         "Terminal",
                         true,
                         130.0,
@@ -130,11 +134,11 @@ impl DocsApp {
                         eayui_core::Action::from_id(AUTO_ACTION),
                     )
                     .tabs(&bottom_tabs),
+                    height: 480.0,
+                    status: "main · rust-analyzer ready",
+                    id: 0xD0C_0001,
                 )
-                .height(480.0)
-                .status("main · rust-analyzer ready")
-                .id(0xD0C_0001)
-                .build(arena, t)
+            )
         });
 
         self.block_frame(
@@ -143,8 +147,6 @@ impl DocsApp {
                 index: INDEX,
                 slug: "dock-01",
                 title: "Dock Workspace Layout",
-                description: "IDE-style DockPanel: drag splitters to resize, toggle panes from the top bar. Switch to Mobile and the side panes become slide-over drawers.",
-                code: "",
             },
             stagger_order,
             preview_w,

@@ -1,7 +1,11 @@
 //! Continuous and stepped range [`Slider`].
 
+use crate::thumb::{Flex, Thumb, ThumbPose, tuned};
 use crate::{BORDER_W, ControlSize, ControlState, FOCUS_RING_W};
-use eayui_core::{Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono};
+use eayui_core::{
+    Action, ActionId, EayTheme, NodeId, Rgba, Spring, UiArena, div, rubber_band, text_medium,
+    text_mono,
+};
 use std::borrow::Cow;
 
 const SLIDER_DEFAULT_WIDTH: f32 = 240.0;
@@ -308,27 +312,36 @@ impl<'a> Slider<'a> {
         let is_hovered = interactive_act.is_some()
             && arena.hovered_action == interactive_act
             && !self.state.disabled;
-        let ratio = if let Some(act) = interactive_act {
-            let anim_key = 0x511D_0000_0000_0000 | act;
-            if is_dragging {
-                arena
-                    .animated_values
-                    .insert(anim_key, (raw_ratio, raw_ratio));
-                raw_ratio
-            } else {
-                arena.animate_value(anim_key, raw_ratio)
+        let usable_w = (self.width - s.thumb_width).max(1.0);
+        let pose = match interactive_act {
+            Some(act) => {
+                let key = 0x511D_0000_0000_0000 | act;
+                let target = raw_ratio + slide_overshoot(arena, act) / usable_w;
+                let thumb = Thumb {
+                    key,
+                    unit: usable_w,
+                    rest: (s.thumb_width, s.thumb_height),
+                    lifted: slider_lifted(&s, self.glass),
+                    flex: Flex::Thumb,
+                    hop: false,
+                };
+                let follow =
+                    slider_follow(arena, &thumb, target, is_dragging && self.step.is_none());
+                thumb.step(arena, target, follow, is_dragging)
             }
-        } else {
-            raw_ratio
+            None => ThumbPose {
+                pos: raw_ratio,
+                lift: 0.0,
+                size: (s.thumb_width, s.thumb_height),
+            },
         };
 
         let rail_h = s.thumb_height.max(22.0);
-        let usable_w = (self.width - s.thumb_width).max(0.0);
-        let thumb_left = usable_w * ratio;
+        let thumb_x = usable_w * pose.pos + s.thumb_width * 0.5;
         let max_fill = self.width.max(s.track_height);
-        let fill_w = (thumb_left + s.thumb_width * 0.5).clamp(s.track_height, max_fill);
+        let fill_w = thumb_x.clamp(s.track_height, max_fill);
         let track_top = ((rail_h - s.track_height) * 0.5).max(0.0);
-        let thumb_top = ((rail_h - s.thumb_height) * 0.5).max(0.0);
+        let (thumb_w, thumb_h) = pose.size;
 
         let fill = div()
             .w(fill_w)
@@ -361,24 +374,24 @@ impl<'a> Slider<'a> {
             s.thumb_border
         };
 
-        let lens = match interactive_act {
-            Some(act) if self.glass => {
-                crate::glass_lens::lens_progress(arena, 0x511D_6C00_0000_0000 ^ act, is_dragging)
-            }
-            _ => 0.0,
-        };
+        let lens = if self.glass { pose.lift } else { 0.0 };
         // The ring fades with the fill so the held thumb is all lens.
         let ring = thumb_border.with_alpha(thumb_border.a * crate::lens_pose(lens, 0.0).0);
         let thumb = div()
             .absolute()
-            .inset(Some(thumb_top), None, None, Some(thumb_left))
-            .w(s.thumb_width)
-            .h(s.thumb_height)
+            .inset(
+                Some((rail_h - thumb_h) * 0.5),
+                None,
+                None,
+                Some(thumb_x - thumb_w * 0.5),
+            )
+            .w(thumb_w)
+            .h(thumb_h)
             .border(thumb_border_w, ring)
             .rounded(theme.radius.full)
             .box_shadow(theme.shadow.sm);
         let thumb =
-            crate::glass_lens::lens_thumb(arena, thumb, s.thumb_bg, lens, 0.45).build(arena);
+            crate::glass_lens::lens_thumb(arena, thumb, s.thumb_bg, lens, thumb_h).build(arena);
 
         let mut slider_rail = div().row().w(self.width).h(rail_h).children([track, thumb]);
 
@@ -452,4 +465,29 @@ impl<'a> Slider<'a> {
             .children([header, rail_node])
             .build(arena)
     }
+}
+
+/// Size of a held slider thumb.
+pub(super) fn slider_lifted(s: &ResolvedSliderStyle, glass: bool) -> (f32, f32) {
+    let (w, h) = if glass { (2.0, 1.5) } else { (1.3, 1.2) };
+    (s.thumb_width * w, s.thumb_height * h)
+}
+
+/// Pixels the thumb gives past the end of the rail while `action` is dragged beyond it.
+pub(super) fn slide_overshoot(arena: &UiArena, action: ActionId) -> f32 {
+    let drag = arena.drag.filter(|d| d.source == action);
+    drag.map_or(0.0, |d| {
+        let b = d.source_bounds;
+        rubber_band(d.pos.0 - d.pos.0.clamp(b.x, b.x + b.width), 10.0)
+    })
+}
+
+/// Tight under the finger, loose while catching up after a press elsewhere.
+pub(super) fn slider_follow(arena: &UiArena, thumb: &Thumb, target: f32, held: bool) -> Spring {
+    if !held {
+        return tuned(0.30, 0.82);
+    }
+    let gap = (Thumb::now(arena, thumb.key, target) - target).abs() * thumb.unit;
+    let t = ((gap / thumb.lifted.0 - 0.4) / 1.2).clamp(0.0, 1.0);
+    tuned(0.085 + 0.16 * t * t * (3.0 - 2.0 * t), 0.92)
 }

@@ -1,6 +1,8 @@
 //! Screen canvas chrome, status bars, camera cutouts, specular glass sheen,
 //! and extruded hardware side buttons for [`super::DeviceMockup`].
 
+use std::f32::consts::PI;
+
 use eayui_core::{EayTheme, Gradient, NodeId, Rgba, UiArena, div, text_semibold};
 
 use super::hardware::BuildParams;
@@ -13,14 +15,20 @@ pub(super) enum ScreenChrome {
     Android,
     Tablet,
     Laptop,
+    Foldable,
+    /// A menu bar like a laptop, but no camera notch.
+    Monitor,
+    /// Nothing but the screen: watches, TVs and consoles.
+    Plain,
 }
 
-/// Builds the clipped live screen canvas, top OS status bar, hardware camera cutout,
+/// Builds the clipped live screen canvas of `(width, height)`, top OS status bar, hardware camera cutout,
 /// home indicator bar, and non-blocking pointer-reactive specular glass reflection.
 pub(super) fn build_screen_canvas(
     arena: &mut UiArena,
     theme: &EayTheme,
     p: &BuildParams,
+    (width, height): (f32, f32),
     radius: f32,
     chrome: ScreenChrome,
 ) -> NodeId {
@@ -31,13 +39,14 @@ pub(super) fn build_screen_canvas(
     let top_inset = match (chrome, p.show_status_bar) {
         (ScreenChrome::Iphone, true) if !p.is_landscape => 30.0 * s,
         (ScreenChrome::Android, true) if !p.is_landscape => 24.0 * s,
+        (ScreenChrome::Foldable, true) => 24.0 * s,
         (ScreenChrome::Tablet, true) => 20.0 * s,
-        (ScreenChrome::Laptop, true) => 22.0 * s,
+        (ScreenChrome::Laptop | ScreenChrome::Monitor, true) => 22.0 * s,
         _ => 0.0,
     };
     let bottom_inset = match chrome {
-        ScreenChrome::Iphone | ScreenChrome::Android | ScreenChrome::Tablet => 14.0 * s,
-        ScreenChrome::Laptop => 0.0,
+        ScreenChrome::Laptop | ScreenChrome::Monitor | ScreenChrome::Plain => 0.0,
+        _ => 14.0 * s,
     };
     layers.push(
         div()
@@ -46,22 +55,27 @@ pub(super) fn build_screen_canvas(
             .h_full()
             .pt(top_inset)
             .pb(bottom_inset)
-            .child(p.screen)
+            .child(fit_screen(
+                arena,
+                p,
+                width,
+                height - top_inset - bottom_inset,
+            ))
             .build(arena),
     );
 
     // 2. Optional top OS status bar / macOS menu bar.
-    if p.show_status_bar {
+    if p.show_status_bar && !matches!(chrome, ScreenChrome::Plain) {
         layers.push(build_status_bar(arena, theme, chrome, s, p.is_landscape));
     }
 
     // 3. Hardware camera cutout (Dynamic Island / punch-hole / MacBook notch).
-    if let Some(cutout) = build_camera_cutout(arena, chrome, s, p.is_landscape) {
+    if let Some(cutout) = build_camera_cutout(arena, chrome, s, p.is_landscape, p.fold) {
         layers.push(cutout);
     }
 
     // 4. Bottom gesture home pill for touch devices.
-    if !matches!(chrome, ScreenChrome::Laptop) {
+    if bottom_inset > 0.0 {
         let bar_w = match chrome {
             ScreenChrome::Tablet => 112.0 * s,
             _ => 86.0 * s,
@@ -84,6 +98,11 @@ pub(super) fn build_screen_canvas(
         );
     }
 
+    // The crease, and the shade of a half that is on its way.
+    if matches!(chrome, ScreenChrome::Foldable) && p.fold < 0.98 {
+        layers.push(build_crease(arena, p.fold, s));
+    }
+
     // 5. Non-pointer-blocking diagonal specular glass reflection.
     if p.show_reflection {
         layers.push(build_glass_sheen(arena, p.pose, radius));
@@ -100,6 +119,61 @@ pub(super) fn build_screen_canvas(
         .build(arena)
 }
 
+/// The app inside: as wide as the screen, or laid out at `screen_width` and scaled to fit.
+fn fit_screen(arena: &mut UiArena, p: &BuildParams, width: f32, height: f32) -> NodeId {
+    let Some(own) = p.screen_width else {
+        return p.screen;
+    };
+    let fit = width / own.max(1.0);
+    let tall = height / fit;
+    let page = div()
+        .absolute()
+        .inset(
+            Some((height - tall) * 0.5),
+            None,
+            None,
+            Some((width - own) * 0.5),
+        )
+        .col()
+        .w(own)
+        .h(tall)
+        .scale(fit)
+        .child(p.screen)
+        .build(arena);
+    div().w(width).h(height).child(page).build(arena)
+}
+
+/// The line where a foldable screen bends, with shade beside it while it moves.
+fn build_crease(arena: &mut UiArena, fold: f32, s: f32) -> NodeId {
+    let open = 1.0 - fold.clamp(0.0, 1.0);
+    let moving = (fold.clamp(0.0, 1.0) * PI).sin();
+    let dark = |a: f32| Rgba::rgba8(0, 0, 0, (a * 255.0) as u8);
+    let light = Rgba::rgba8(255, 255, 255, (open * 16.0) as u8);
+    let shade = div()
+        .grow(1.0)
+        .basis_0()
+        .h_full()
+        .bg_linear(90.0, dark(moving * 0.7), dark(moving * 0.15))
+        .build(arena);
+    let line = div()
+        .w(14.0 * s)
+        .h_full()
+        .bg_linear_3(90.0, CLEAR, light, dark(open * 0.16))
+        .build(arena);
+    let other = div()
+        .grow(1.0)
+        .basis_0()
+        .h_full()
+        .bg_linear(90.0, dark(moving * 0.35), CLEAR)
+        .build(arena);
+    div()
+        .absolute()
+        .inset_all(0.0)
+        .row()
+        .children([shade, line, other])
+        .build(arena)
+}
+
 fn build_status_bar(
     arena: &mut UiArena,
     theme: &EayTheme,
@@ -113,11 +187,12 @@ fn build_status_bar(
     let h = match chrome {
         ScreenChrome::Iphone if !is_landscape => 28.0 * s,
         ScreenChrome::Android if !is_landscape => 24.0 * s,
+        ScreenChrome::Foldable => 24.0 * s,
         _ => 20.0 * s,
     };
 
     let left = match chrome {
-        ScreenChrome::Laptop => {
+        ScreenChrome::Laptop | ScreenChrome::Monitor => {
             let dot = div()
                 .w(5.5 * s)
                 .h(5.5 * s)
@@ -132,7 +207,7 @@ fn build_status_bar(
                 .children([dot, lbl])
                 .build(arena)
         }
-        ScreenChrome::Android => text_semibold(arena, "12:30", fg, font),
+        ScreenChrome::Android | ScreenChrome::Foldable => text_semibold(arena, "12:30", fg, font),
         _ => text_semibold(arena, "9:41", fg, font),
     };
 
@@ -162,7 +237,8 @@ fn build_status_bar(
         .child(bat_fill)
         .build(arena);
     // A laptop menu bar shows a clock, not cellular bars.
-    let status = if matches!(chrome, ScreenChrome::Laptop) {
+    let desk = matches!(chrome, ScreenChrome::Laptop | ScreenChrome::Monitor);
+    let status = if desk {
         text_semibold(arena, "Mon 9:41", fg, font)
     } else {
         bars
@@ -174,7 +250,7 @@ fn build_status_bar(
         .children([status, battery])
         .build(arena);
 
-    let bg = if matches!(chrome, ScreenChrome::Laptop) {
+    let bg = if desk {
         theme.colors.surface.with_alpha(0.75)
     } else {
         CLEAR
@@ -198,6 +274,7 @@ fn build_camera_cutout(
     chrome: ScreenChrome,
     s: f32,
     is_landscape: bool,
+    fold: f32,
 ) -> Option<NodeId> {
     let lens_ring = |arena: &mut UiArena, d: f32| {
         let glint = div()
@@ -311,7 +388,21 @@ fn build_camera_cutout(
                     .build(arena),
             )
         }
-        ScreenChrome::Tablet => None,
+        // Beside the crease when open, and in the middle of the outer screen when closed.
+        ScreenChrome::Foldable => {
+            let lens = lens_ring(arena, 9.5 * s);
+            Some(
+                div()
+                    .absolute()
+                    .inset(Some(7.0 * s), Some(0.0), None, Some(0.0))
+                    .row()
+                    .justify_center()
+                    .child(lens)
+                    .translate(118.0 * s * (1.0 - fold), 0.0)
+                    .build(arena),
+            )
+        }
+        ScreenChrome::Tablet | ScreenChrome::Monitor | ScreenChrome::Plain => None,
     }
 }
 

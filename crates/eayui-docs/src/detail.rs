@@ -1,12 +1,13 @@
 //! Per-component interactive documentation page (`/docs/components/<slug>`),
 //! redesigned to match the modern 3-column explorer architecture: breadcrumb + circular
-//! Prev/Next arrows, `ui! Macro | Builder API` syntax bar, unified Preview/Code/Playground
+//! Prev/Next arrows, unified Preview/Code/Playground
 //! stage, 3-tab Installation card, Usage, Examples, API Reference, FAQ, and Related.
 
 use crate::catalog::{COMPONENTS, ComponentId, find_by_id, index_of};
-use crate::code_syntax::{CodeSyntax, format_import_for_syntax};
+use crate::code_syntax::format_import_for_syntax;
 use crate::page_msg::DetailPageMsg;
 use crate::previews::build_preview;
+use crate::source::component_code;
 use crate::{
     ANCHOR_COMP_API, ANCHOR_COMP_EXAMPLES, ANCHOR_COMP_PREVIEW, ANCHOR_COMP_USAGE, DetailTab,
     DocsApp,
@@ -15,9 +16,7 @@ use eayui_components::{
     Badge, BadgeTone, Breadcrumb, BreadcrumbItem, Button, ButtonVariant, ControlSize, DataTable,
     Icon, IconKind, Separator, TableColumn, TableRow,
 };
-use eayui_core::{
-    CursorStyle, NodeId, UiArena, div, text, text_bold, text_medium, text_mono, text_no_wrap,
-};
+use eayui_core::{CursorStyle, NodeId, UiArena, div, text, text_bold, text_medium, text_no_wrap};
 
 impl DocsApp {
     pub(crate) fn render_component_detail(&self, arena: &mut UiArena, id: ComponentId) -> NodeId {
@@ -120,106 +119,11 @@ impl DocsApp {
             ])
             .build(arena);
 
-        // 2. Hero title + description + syntax switcher bar
+        // 2. Hero title + description
         let title = text_bold(arena, doc.name, c.text, 30.0);
         let summary = div()
             .max_w(720.0)
             .child(text(arena, doc.summary, c.text_muted, 14.5))
-            .build(arena);
-
-        let syntax_pill = |arena: &mut UiArena, label: &str, active: bool, act: crate::Msg| {
-            let ic = Icon::new(if act == crate::Msg::from(DetailPageMsg::CodeSyntaxUi) {
-                IconKind::Sparkles
-            } else {
-                IconKind::Code
-            })
-            .size(12.5)
-            .color(if active { c.accent } else { c.text_muted })
-            .build(arena, t);
-            let txt = text_medium(
-                arena,
-                label,
-                if active { c.text } else { c.text_muted },
-                12.0,
-            );
-            div()
-                .row()
-                .items_center()
-                .gap(6.0)
-                .px(11.0)
-                .py(5.0)
-                .rounded(t.radius.full)
-                .bg(if active {
-                    c.elevated
-                } else {
-                    c.canvas.with_alpha(0.0)
-                })
-                .border(
-                    if active { 1.0 } else { 0.0 },
-                    if active {
-                        c.border_strong
-                    } else {
-                        c.canvas.with_alpha(0.0)
-                    },
-                )
-                .hover_bg(c.hover)
-                .cursor(CursorStyle::Pointer)
-                .on_click(act)
-                .children([ic, text_no_wrap(arena, txt)])
-                .build(arena)
-        };
-        let syntax_group = div()
-            .row()
-            .items_center()
-            .gap(2.0)
-            .p(3.0)
-            .rounded(t.radius.full)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .children([
-                syntax_pill(
-                    arena,
-                    "ui! Macro",
-                    self.code_syntax == CodeSyntax::UiMacro,
-                    crate::Msg::from(DetailPageMsg::CodeSyntaxUi),
-                ),
-                syntax_pill(
-                    arena,
-                    "Builder API",
-                    self.code_syntax == CodeSyntax::Builder,
-                    crate::Msg::from(DetailPageMsg::CodeSyntaxBuilder),
-                ),
-            ])
-            .build(arena);
-
-        let engine_lbl = text_mono(arena, "eayui 0.20 · wgpu", c.text_secondary, 11.0);
-        let engine_pill = div()
-            .row()
-            .items_center()
-            .gap(6.0)
-            .px(11.0)
-            .py(6.0)
-            .rounded(t.radius.full)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .children([
-                Icon::new(IconKind::Layers)
-                    .size(12.5)
-                    .color(c.accent)
-                    .build(arena, t),
-                text_no_wrap(arena, engine_lbl),
-            ])
-            .build(arena);
-
-        let syntax_bar = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .gap(10.0)
-            .pt(4.0)
-            .children([syntax_group, engine_pill])
             .build(arena);
 
         // 3. Unified Preview | Code | Playground stage card
@@ -349,12 +253,11 @@ impl DocsApp {
                     .build(arena)
             }
             DetailTab::Code => {
-                let full_snippet = self.component_code_snippet(id);
-                let code_card = self.render_syntax_code_block(
+                let code_card = self.render_source_card(
                     arena,
-                    &format!("examples/{}.rs", doc.slug.replace('-', "_")),
-                    &full_snippet,
-                    true,
+                    0x2000 + id as u64,
+                    &format!("previews/{}.rs", doc.slug.replace('-', "_")),
+                    component_code(id),
                     crate::Msg::CopyCode,
                     self.code_copied,
                 );
@@ -479,7 +382,6 @@ impl DocsApp {
                     .gap(8.0)
                     .children([title, summary])
                     .build(arena),
-                syntax_bar,
                 stage_card,
                 install_section,
                 div()

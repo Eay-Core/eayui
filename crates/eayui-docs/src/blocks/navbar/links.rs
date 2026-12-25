@@ -1,14 +1,12 @@
 //! `Navbar -> Link highlights` (`indices 200..=208`).
 
-use super::{
-    ROUTES, bar, brand, btn, flag, group, icon_btn, key, link, page_stub, pick, set, spread, stage,
-    toggle,
-};
+use super::{ROUTES, bar, brand, flag, icon_btn, key, link, page_stub, pick, set, toggle};
 use crate::DocsApp;
-use eayui_components::{ButtonVariant, IconKind, NavIndicator, NavLink, NavLinks};
+use eayui_components::{
+    Button, ButtonVariant, ControlSize, IconKind, NavIndicator, NavLink, NavLinks, ui,
+};
 use eayui_core::{
-    BorderSides, CursorStyle, EayTheme, NodeId, UiArena, auto_drag_action, div, text, text_medium,
-    text_mono, text_no_wrap, text_semibold,
+    BorderSides, CursorStyle, EayTheme, NodeId, UiArena, auto_drag_action, text_no_wrap,
 };
 
 /// [`NavLinks`] row whose link `i` sets slot 0 of block `index` to `i`.
@@ -24,10 +22,7 @@ pub(super) fn nav_links(
         .into_iter()
         .enumerate()
         .map(|(i, l)| l.on_click(set(index, 0, i)));
-    NavLinks::new(key(index, 9), links)
-        .active(Some(active))
-        .indicator(indicator)
-        .build(arena, t)
+    ui!(arena, t => NavLinks(key(index, 9), links, active: Some(active), indicator: indicator))
 }
 
 /// Plain-label links for [`nav_links`].
@@ -53,9 +48,20 @@ pub(super) fn render(app: &DocsApp, arena: &mut UiArena, index: usize, w: f32) -
             };
             let nav = nav_links(arena, t, index, labels(links), active, ind);
             let b = brand(arena, t, "Lumen", IconKind::Zap);
-            let sign = btn(arena, t, "Sign in", ButtonVariant::Ghost);
-            let go = btn(arena, t, "Start free", ButtonVariant::Primary);
-            let right = group(arena, 6.0, vec![sign, go]);
+            let right = ui!(arena, t =>
+                Row(
+                    items_center,
+                    gap: 6.0,
+                    children: [
+                        Button("Sign in", size: ControlSize::Sm, variant: ButtonVariant::Ghost),
+                        Button(
+                            "Start free",
+                            size: ControlSize::Sm,
+                            variant: ButtonVariant::Primary,
+                        ),
+                    ],
+                )
+            );
             let top = bar(arena, t, vec![b, nav, right]);
             vec![top, page_stub(arena, t, 140.0)]
         }
@@ -67,96 +73,125 @@ pub(super) fn render(app: &DocsApp, arena: &mut UiArena, index: usize, w: f32) -
                     if i != active {
                         return link(arena, t, l, false, set(index, 0, i));
                     }
-                    let lbl = text_medium(arena, *l, c.text, 13.0);
-                    let lbl = text_no_wrap(arena, lbl);
-                    let inner = div()
-                        .row()
-                        .px(12.0)
-                        .py(5.0)
-                        .rounded(t.radius.full)
-                        .bg(c.surface)
-                        .child(lbl)
-                        .build(arena);
-                    div()
-                        .row()
-                        .p(1.5)
-                        .rounded(t.radius.full)
-                        .bg_linear(90.0, c.accent, c.info)
-                        .child(inner)
-                        .build(arena)
+                    ui!(arena, t =>
+                        Row(
+                            p: 1.5,
+                            rounded: t.radius.full,
+                            bg_linear: (90.0, c.accent, c.info),
+                            child: Row(
+                                px: 12.0,
+                                py: 5.0,
+                                rounded: t.radius.full,
+                                bg: c.surface,
+                                child: Text(*l, color: c.text, size: 13.0, weight: Medium, no_wrap),
+                            ),
+                        )
+                    )
                 })
                 .collect();
-            let nav = group(arena, 2.0, nav_items);
-            let b = brand(arena, t, "Prism", IconKind::Layers);
-            let go = btn(arena, t, "Launch app", ButtonVariant::Primary);
-            let row = spread(arena, vec![b, nav, go]);
-            let content = div()
-                .row()
-                .w_full()
-                .px(16.0)
-                .py(10.0)
-                .child(row)
-                .build(arena);
-            let hair = div()
-                .w_full()
-                .h(1.5)
-                .bg_linear(90.0, c.accent.with_alpha(0.0), c.accent)
-                .build(arena);
-            let top = div()
-                .col()
-                .w_full()
-                .bg(c.surface)
-                .children([content, hair])
-                .build(arena);
+            let top = ui!(arena, t =>
+                Column(
+                    w_full,
+                    bg: c.surface,
+                    children: [
+                        Row(
+                            w_full,
+                            px: 16.0,
+                            py: 10.0,
+                            child: Row(
+                                w_full,
+                                items_center,
+                                justify_between,
+                                gap: 12.0,
+                                children: [
+                                    brand(arena, t, "Prism", IconKind::Layers),
+                                    Row(items_center, gap: 2.0, children: [..nav_items]),
+                                    Button(
+                                        "Launch app",
+                                        size: ControlSize::Sm,
+                                        variant: ButtonVariant::Primary,
+                                    ),
+                                ],
+                            ),
+                        ),
+                        Container(
+                            w_full,
+                            h: 1.5,
+                            bg_linear: (90.0, c.accent.with_alpha(0.0), c.accent),
+                        ),
+                    ],
+                )
+            );
             vec![top, page_stub(arena, t, 140.0)]
         }
         203 => landing(arena, t, index, links, active),
         204 => {
-            let word = text_semibold(arena, "fieldnote.", c.text, 15.0);
-            let nav_items: Vec<NodeId> = links
-                .iter()
-                .enumerate()
-                .map(|(i, l)| {
-                    let lbl = if i == active {
-                        text_semibold(arena, *l, c.text, 13.0)
-                    } else {
-                        text(arena, *l, c.text_muted, 13.0)
-                    };
-                    let lbl = text_no_wrap(arena, lbl);
-                    div()
-                        .row()
-                        .px(4.0)
-                        .py(4.0)
-                        .cursor(CursorStyle::Pointer)
-                        .on_click(set(index, 0, i))
-                        .child(lbl)
-                        .build(arena)
-                })
-                .collect();
-            let nav = group(arena, 18.0, nav_items);
-            let contact = text_medium(arena, "Contact →", c.text, 13.0);
-            let contact = text_no_wrap(arena, contact);
-            let row = spread(arena, vec![word, nav, contact]);
-            let top = div()
-                .row()
-                .w_full()
-                .px(24.0)
-                .py(18.0)
-                .child(row)
-                .build(arena);
+            let top = ui!(arena, t =>
+                Row(
+                    w_full,
+                    px: 24.0,
+                    py: 18.0,
+                    child: Row(
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: 12.0,
+                        children: [
+                            Text("fieldnote.", color: c.text, size: 15.0, weight: SemiBold),
+                            Row(
+                                items_center,
+                                gap: 18.0,
+                                children: [
+                                    for (i, l) in links.iter().enumerate() {
+                                        let lbl = if i == active {
+                                            ui!(arena, t =>
+                                                Text(
+                                                    *l,
+                                                    color: c.text,
+                                                    size: 13.0,
+                                                    weight: SemiBold,
+                                                )
+                                            )
+                                        } else {
+                                            ui!(arena, t =>
+                                                Text(*l, color: c.text_muted, size: 13.0)
+                                            )
+                                        };
+                                        Row(
+                                            px: 4.0,
+                                            py: 4.0,
+                                            cursor: CursorStyle::Pointer,
+                                            on_click: set(index, 0, i),
+                                            child: text_no_wrap(arena, lbl),
+                                        )
+                                    }
+                                ],
+                            ),
+                            Text("Contact →", color: c.text, size: 13.0, weight: Medium, no_wrap),
+                        ],
+                    ),
+                )
+            );
             vec![top, page_stub(arena, t, 140.0)]
         }
         205 => {
             let tray = nav_links(arena, t, index, labels(links), active, NavIndicator::Pill);
             let b = brand(arena, t, "Tidal", IconKind::Globe);
-            let search = icon_btn(arena, t, IconKind::Search, None);
-            let avatar = div()
-                .w(28.0)
-                .h(28.0)
-                .rounded(99.0)
-                .bg_linear(135.0, c.accent, c.info)
-                .build(arena);
-            let right = group(arena, 6.0, vec![search, avatar]);
+            let right = ui!(arena, t =>
+                Row(
+                    items_center,
+                    gap: 6.0,
+                    children: [
+                        icon_btn(arena, t, IconKind::Search, None),
+                        Container(
+                            w: 28.0,
+                            h: 28.0,
+                            rounded: 99.0,
+                            bg_linear: (135.0, c.accent, c.info),
+                        ),
+                    ],
+                )
+            );
             let top = bar(arena, t, vec![b, tray, right]);
             vec![top, page_stub(arena, t, 140.0)]
         }
@@ -164,7 +199,16 @@ pub(super) fn render(app: &DocsApp, arena: &mut UiArena, index: usize, w: f32) -
         207 => segmented(arena, t, index, compact),
         _ => tabs_underline(arena, t, index, compact),
     };
-    stage(arena, t, kids)
+    ui!(arena, t =>
+        Column(
+            w_full,
+            rounded: t.radius.lg,
+            border: (1.0, c.border),
+            bg: c.canvas,
+            clip,
+            children: [..kids],
+        )
+    )
 }
 
 fn landing(
@@ -175,64 +219,97 @@ fn landing(
     active: usize,
 ) -> Vec<NodeId> {
     let c = &t.colors;
-    let nav_items: Vec<NodeId> = links
-        .iter()
-        .enumerate()
-        .map(|(i, l)| link(arena, t, l, i == active, set(index, 0, i)))
-        .collect();
-    let nav = group(arena, 2.0, nav_items);
-    let b = brand(arena, t, "Halcyon", IconKind::Sparkles);
-    let login = btn(arena, t, "Log in", ButtonVariant::Ghost);
-    let demo = btn(arena, t, "Book a demo", ButtonVariant::Primary);
-    let right = group(arena, 6.0, vec![login, demo]);
-    let top = div()
-        .row()
-        .w_full()
-        .px(20.0)
-        .py(12.0)
-        .child(spread(arena, vec![b, nav, right]))
-        .build(arena);
-
-    // Hero below the bar, with the announcement chip the bar links to.
-    let dot = div().w(6.0).h(6.0).rounded(99.0).bg(c.success).build(arena);
-    let chip_t = text_medium(
-        arena,
-        "New · Workflows 2.4 is live  →",
-        c.text_secondary,
-        11.5,
+    let top = ui!(arena, t =>
+        Row(
+            w_full,
+            px: 20.0,
+            py: 12.0,
+            child: Row(
+                w_full,
+                items_center,
+                justify_between,
+                gap: 12.0,
+                children: [
+                    brand(arena, t, "Halcyon", IconKind::Sparkles),
+                    Row(
+                        items_center,
+                        gap: 2.0,
+                        children: [
+                            for (i, l) in links.iter().enumerate() {
+                                link(arena, t, l, i == active, set(index, 0, i))
+                            }
+                        ],
+                    ),
+                    Row(
+                        items_center,
+                        gap: 6.0,
+                        children: [
+                            Button("Log in", size: ControlSize::Sm, variant: ButtonVariant::Ghost),
+                            Button(
+                                "Book a demo",
+                                size: ControlSize::Sm,
+                                variant: ButtonVariant::Primary,
+                            ),
+                        ],
+                    ),
+                ],
+            ),
+        )
     );
-    let chip_t = text_no_wrap(arena, chip_t);
-    let chip = div()
-        .row()
-        .items_center()
-        .gap(6.0)
-        .px(10.0)
-        .py(4.0)
-        .rounded(t.radius.full)
-        .border(1.0, c.border)
-        .bg(c.surface)
-        .children([dot, chip_t])
-        .build(arena);
-    let h1 = text_semibold(arena, "Ship calmer releases", c.text, 26.0);
-    let sub = text(
-        arena,
-        "Plan, review and roll out in one place — no spreadsheets.",
-        c.text_muted,
-        13.5,
+    let hero = ui!(arena, t =>
+        Column(
+            w_full,
+            items_center,
+            gap: 12.0,
+            px: 20.0,
+            pt: 34.0,
+            pb: 40.0,
+            children: [
+                Row(
+                    items_center,
+                    gap: 6.0,
+                    px: 10.0,
+                    py: 4.0,
+                    rounded: t.radius.full,
+                    border: (1.0, c.border),
+                    bg: c.surface,
+                    children: [
+                        // Hero below the bar, with the announcement chip the bar links to.
+                        Container(w: 6.0, h: 6.0, rounded: 99.0, bg: c.success),
+                        Text(
+                            "New · Workflows 2.4 is live  →",
+                            color: c.text_secondary,
+                            size: 11.5,
+                            weight: Medium,
+                            no_wrap,
+                        ),
+                    ],
+                ),
+                Text("Ship calmer releases", color: c.text, size: 26.0, weight: SemiBold),
+                Text(
+                    "Plan, review and roll out in one place — no spreadsheets.",
+                    color: c.text_muted,
+                    size: 13.5,
+                ),
+                Row(
+                    items_center,
+                    gap: 8.0,
+                    children: [
+                        Button(
+                            "Start free",
+                            size: ControlSize::Sm,
+                            variant: ButtonVariant::Primary,
+                        ),
+                        Button(
+                            "Take the tour",
+                            size: ControlSize::Sm,
+                            variant: ButtonVariant::Outline,
+                        ),
+                    ],
+                ),
+            ],
+        )
     );
-    let start = btn(arena, t, "Start free", ButtonVariant::Primary);
-    let tour = btn(arena, t, "Take the tour", ButtonVariant::Outline);
-    let ctas = group(arena, 8.0, vec![start, tour]);
-    let hero = div()
-        .col()
-        .w_full()
-        .items_center()
-        .gap(12.0)
-        .px(20.0)
-        .pt(34.0)
-        .pb(40.0)
-        .children([chip, h1, sub, ctas])
-        .build(arena);
     vec![top, hero]
 }
 
@@ -242,112 +319,108 @@ fn scroll_spy(arena: &mut UiArena, t: &EayTheme, index: usize) -> Vec<NodeId> {
     let rk = key(index, 1);
     let ratio = arena.auto_ratio(rk, 0.18);
     let cur = ((ratio * SECTIONS.len() as f32) as usize).min(SECTIONS.len() - 1);
-
-    let nav_items: Vec<NodeId> = SECTIONS
-        .iter()
-        .enumerate()
-        .map(|(i, s)| {
-            let on = i == cur;
-            let dot = div()
-                .w(6.0)
-                .h(6.0)
-                .rounded(99.0)
-                .bg(if on { c.accent } else { c.border_strong })
-                .build(arena);
-            let lbl = if on {
-                text_medium(arena, *s, c.text, 13.0)
-            } else {
-                text(arena, *s, c.text_muted, 13.0)
-            };
-            let lbl = text_no_wrap(arena, lbl);
-            div()
-                .row()
-                .items_center()
-                .gap(6.0)
-                .px(8.0)
-                .py(6.0)
-                .rounded(t.radius.sm)
-                .bg(if on {
-                    c.accent_subtle
-                } else {
-                    c.surface.with_alpha(0.0)
-                })
-                .children([dot, lbl])
-                .build(arena)
-        })
-        .collect();
-    let nav = group(arena, 2.0, nav_items);
+    let nav = ui!(arena, t =>
+        Row(
+            items_center,
+            gap: 2.0,
+            children: [
+                for (i, s) in SECTIONS.iter().enumerate() {
+                    let on = i == cur;
+                    let lbl = if on {
+                        ui!(arena, t => Text(*s, color: c.text, size: 13.0, weight: Medium))
+                    } else { ui!(arena, t => Text(*s, color: c.text_muted, size: 13.0)) };
+                    Row(
+                        items_center,
+                        gap: 6.0,
+                        px: 8.0,
+                        py: 6.0,
+                        rounded: t.radius.sm,
+                        bg: if on { c.accent_subtle } else { c.surface.with_alpha(0.0) },
+                        children: [
+                            Container(
+                                w: 6.0,
+                                h: 6.0,
+                                rounded: 99.0,
+                                bg: if on { c.accent } else { c.border_strong },
+                            ),
+                            text_no_wrap(arena, lbl),
+                        ],
+                    )
+                }
+            ],
+        )
+    );
     let b = brand(arena, t, "Atlas", IconKind::Compass);
-    let pct = text_mono(
-        arena,
-        format!("{:>3}%", (ratio * 100.0) as u32),
-        c.text_muted,
-        11.0,
+    let pct = ui!(arena, t =>
+        Text(
+            format!("{:>3}%", (ratio * 100.0) as u32),
+            color: c.text_muted,
+            size: 11.0,
+            family: Mono,
+        )
     );
     let top = bar(arena, t, vec![b, nav, pct]);
 
     // The progress rail doubles as a scrubber standing in for page scroll.
-    let fill = div().w_full().h(2.0).bg(c.accent).build(arena);
-    let fill_wrap = div()
-        .row()
-        .w(0.0)
-        .grow(ratio.max(0.001))
-        .child(fill)
-        .build(arena);
-    let rest = div().grow((1.0 - ratio).max(0.001)).build(arena);
-    let rail = div()
-        .row()
-        .w_full()
-        .h(10.0)
-        .items_start()
-        .cursor(CursorStyle::Pointer)
-        .on_drag(eayui_core::Action::from_id(auto_drag_action(rk)))
-        .children([fill_wrap, rest])
-        .build(arena);
-
-    let hint = text(
-        arena,
-        "Drag the rail under the bar to scroll the page",
-        c.text_muted,
-        12.0,
+    let fill = ui!(arena, t => Container(w_full, h: 2.0, bg: c.accent));
+    let rail = ui!(arena, t =>
+        Row(
+            w_full,
+            h: 10.0,
+            items_start,
+            cursor: CursorStyle::Pointer,
+            on_drag: eayui_core::Action::from_id(auto_drag_action(rk)),
+            children: [
+                Row(w: 0.0, grow: ratio.max(0.001), child: fill),
+                Container(grow: (1.0 - ratio).max(0.001)),
+            ],
+        )
     );
-    let sections: Vec<NodeId> = SECTIONS
-        .iter()
-        .enumerate()
-        .map(|(i, s)| {
-            let on = i == cur;
-            let h = text_semibold(arena, *s, if on { c.text } else { c.text_muted }, 13.0);
-            let line = div()
-                .w_full()
-                .h(6.0)
-                .rounded(3.0)
-                .bg(if on { c.accent_subtle } else { c.elevated })
-                .build(arena);
-            div()
-                .col()
-                .grow(1.0)
-                .basis_0()
-                .gap(8.0)
-                .p(12.0)
-                .rounded(t.radius.md)
-                .border(1.0, if on { c.accent } else { c.border })
-                .children([h, line])
-                .build(arena)
-        })
-        .collect();
-    let grid = div()
-        .row()
-        .w_full()
-        .gap(8.0)
-        .children(sections)
-        .build(arena);
-    let page = div()
-        .col()
-        .w_full()
-        .p(16.0)
-        .gap(12.0)
-        .children([hint, grid])
-        .build(arena);
+    let page = ui!(arena, t =>
+        Column(
+            w_full,
+            p: 16.0,
+            gap: 12.0,
+            children: [
+                Text(
+                    "Drag the rail under the bar to scroll the page",
+                    color: c.text_muted,
+                    size: 12.0,
+                ),
+                Row(
+                    w_full,
+                    gap: 8.0,
+                    children: [
+                        for (i, s) in SECTIONS.iter().enumerate() {
+                            let on = i == cur;
+                            Column(
+                                grow: 1.0,
+                                basis_0,
+                                gap: 8.0,
+                                p: 12.0,
+                                rounded: t.radius.md,
+                                border: (1.0, if on { c.accent } else { c.border }),
+                                children: [
+                                    Text(
+                                        *s,
+                                        color: if on { c.text } else { c.text_muted },
+                                        size: 13.0,
+                                        weight: SemiBold,
+                                    ),
+                                    Container(
+                                        w_full,
+                                        h: 6.0,
+                                        rounded: 3.0,
+                                        bg: if on { c.accent_subtle } else { c.elevated },
+                                    ),
+                                ],
+                            )
+                        }
+                    ],
+                ),
+            ],
+        )
+    );
     vec![top, rail, page]
 }
 
@@ -362,16 +435,19 @@ fn segmented(arena: &mut UiArena, t: &EayTheme, index: usize, compact: bool) -> 
     let segs = SEGS
         .iter()
         .map(|(l, icon, n)| NavLink::new(*l).icon(*icon).count(*n));
-    let seg = NavLinks::new(
-        key(index, 9),
-        segs.enumerate().map(|(i, l)| l.on_click(set(index, 0, i))),
-    )
-    .active(Some(active))
-    .indicator(NavIndicator::Pill)
-    .icons_only(compact)
-    .build(arena, t);
+    let seg = ui!(arena, t =>
+        NavLinks(
+            key(index, 9),
+            segs.enumerate().map(|(i, l)| l.on_click(set(index, 0, i))),
+            active: Some(active),
+            indicator: NavIndicator::Pill,
+            icons_only: compact,
+        )
+    );
     let b = brand(arena, t, "Relay", IconKind::Mail);
-    let compose = btn(arena, t, "Compose", ButtonVariant::Primary);
+    let compose = ui!(arena, t =>
+        Button("Compose", size: ControlSize::Sm, variant: ButtonVariant::Primary)
+    );
     let top = bar(arena, t, vec![b, seg, compose]);
     vec![top, page_stub(arena, t, 140.0)]
 }
@@ -382,50 +458,78 @@ fn tabs_underline(arena: &mut UiArena, t: &EayTheme, index: usize, compact: bool
     let tabs = if compact { &TABS[..3] } else { &TABS[..] };
     let active = pick(arena, index, 0, tabs.len(), 0);
     let bell_on = flag(arena, index, 2, true);
-
-    let b = brand(arena, t, "Kiln", IconKind::Flame);
-    let slash = text(arena, "/", c.border_strong, 16.0);
-    let proj = text_medium(arena, "marketing-site", c.text, 13.0);
-    let proj = text_no_wrap(arena, proj);
-    let left = group(arena, 10.0, vec![b, slash, proj]);
     let bell = icon_btn(arena, t, IconKind::Bell, Some(toggle(index, 2)));
-    let bell = if bell_on {
-        let dot = div()
-            .absolute()
-            .inset(Some(6.0), Some(6.0), None, None)
-            .w(6.0)
-            .h(6.0)
-            .rounded(99.0)
-            .bg(c.danger)
-            .build(arena);
-        div().row().children([bell, dot]).build(arena)
-    } else {
-        bell
-    };
-    let avatar = div()
-        .w(26.0)
-        .h(26.0)
-        .rounded(99.0)
-        .bg_linear(135.0, c.warning, c.danger)
-        .build(arena);
-    let right = group(arena, 6.0, vec![bell, avatar]);
-    let row1 = div()
-        .row()
-        .w_full()
-        .px(16.0)
-        .pt(12.0)
-        .pb(6.0)
-        .child(spread(arena, vec![left, right]))
-        .build(arena);
-
-    let strip = nav_links(arena, t, index, labels(tabs), active, NavIndicator::Tab);
-    let row2 = div().row().w_full().px(4.0).child(strip).build(arena);
-    let header = div()
-        .col()
-        .w_full()
-        .bg(c.surface)
-        .border_sides(BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border))
-        .children([row1, row2])
-        .build(arena);
+    let header = ui!(arena, t =>
+        Column(
+            w_full,
+            bg: c.surface,
+            border_sides: BorderSides::only(0.0, 0.0, 1.0, 0.0, c.border),
+            children: [
+                Row(
+                    w_full,
+                    px: 16.0,
+                    pt: 12.0,
+                    pb: 6.0,
+                    child: Row(
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: 12.0,
+                        children: [
+                            Row(
+                                items_center,
+                                gap: 10.0,
+                                children: [
+                                    brand(arena, t, "Kiln", IconKind::Flame),
+                                    Text("/", color: c.border_strong, size: 16.0),
+                                    Text(
+                                        "marketing-site",
+                                        color: c.text,
+                                        size: 13.0,
+                                        weight: Medium,
+                                        no_wrap,
+                                    ),
+                                ],
+                            ),
+                            Row(
+                                items_center,
+                                gap: 6.0,
+                                children: [
+                                    if bell_on {
+                                        Row(
+                                            children: [
+                                                bell,
+                                                Container(
+                                                    absolute,
+                                                    inset: (Some(6.0), Some(6.0), None, None),
+                                                    w: 6.0,
+                                                    h: 6.0,
+                                                    rounded: 99.0,
+                                                    bg: c.danger,
+                                                ),
+                                            ],
+                                        )
+                                    } else {
+                                        bell
+                                    }
+                                    Container(
+                                        w: 26.0,
+                                        h: 26.0,
+                                        rounded: 99.0,
+                                        bg_linear: (135.0, c.warning, c.danger),
+                                    ),
+                                ],
+                            ),
+                        ],
+                    ),
+                ),
+                Row(
+                    w_full,
+                    px: 4.0,
+                    child: nav_links(arena, t, index, labels(tabs), active, NavIndicator::Tab),
+                ),
+            ],
+        )
+    );
     vec![header, page_stub(arena, t, 140.0)]
 }

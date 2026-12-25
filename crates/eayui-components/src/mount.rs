@@ -26,6 +26,8 @@ impl_ui_mount!(plain: Animate, AnimateGroup, AnimateLoop, AnimatedSwitcher, Avat
 
 impl_ui_mount!(plain: Magnetic, Swap);
 
+impl_ui_mount!(themed: FloatingTabBar);
+
 impl_ui_mount!(themed: Confetti, LoadingDots, RollingNumber, TextReveal);
 
 impl_ui_mount!(themed:
@@ -44,7 +46,7 @@ impl_ui_mount!(themed:
     Kbd<'_>, Label<'_>, LayoutGrid, LogViewer<'_>, Menubar<'_>, Meter<'_>, Modal<'_>, ModalDialog<'_>,
     NotificationCenter<'_>, NumberInput<'_>,
     MultiSelect<'_>, Navbar, NavLinks<'_>, NavigationMenu<'_>, Pagination, Popover,     ProgressBar, PropertyInspector<'_>,
-    RadioGroup<'_>, Rating<'_>, Resizable, ScrollArea, Select<'_>, Separator, Sheet<'_>,
+    RadioGroup<'_>, Rating<'_>, Resizable, ScrollArea, SegmentedControl<'_>, Select<'_>, Separator, Sheet<'_>,
     Sidebar<'_>, Skeleton, Slider<'_>, RangeSlider<'_>, Sonner<'_>, SplitButton<'_>, SplitDrawer<'_>,
     Spinner, StatTile<'_>, StatusBar<'_>, TimePicker,
     Status<'_>, Stepper<'_>, Steps<'_>, Switch<'_>, Table<'_>, Tabs<'_>, TextArea<'_>,
@@ -55,7 +57,7 @@ impl_ui_mount!(themed:
 impl_ui_mount!(themed: DescriptionList<'_>, Form<'_>);
 impl_ui_mount!(themed: AnimatedNumber, Marquee<'_>, Typewriter);
 
-impl_ui_mount!(themed: AnimatedIcon, BentoGrid, GlassPanel, BorderBeam, Countdown, DeviceMockup, GlowCard, IconDock<'_>, OrbitingCircles, PatternBackground, PulseRings, WordRotate<'_>);
+impl_ui_mount!(themed: AnimatedIcon, BentoGrid, GlassPanel, BorderBeam, Countdown, DeviceMockup, GlowCard, HardwareKnob<'_>, HardwareSwitch<'_>, IconDock<'_>, OrbitingCircles, PatternBackground, PulseRings, WordRotate<'_>);
 
 impl_ui_mount!(themed:
     AudioPlayer<'_>, CodeEditor<'_>, CsvViewer<'_>, CurrencyInput<'_>, DocumentViewer<'_>,
@@ -79,7 +81,36 @@ impl_ui_mount!(themed:
     TreeChart<'_>, VectorFieldChart, ViolinPlot<'_>, WaffleChart<'_>, WaterfallChart<'_>,
 );
 
+impl_ui_mount!(plain:
+    ItemActions, ItemContent, ItemFooter, ItemHeader, NavigationMenuContent, PopoverContent,
+    PopoverHeader, QuestionnaireChoices, TabsContent,
+);
+
+impl_ui_mount!(themed:
+    BottomNavigationBar, DateRangePicker<'_>, DateTimePicker<'_>, Dismissible, DockPanel<'_>,
+    ExpansionTile, FieldContent, FieldGroup, FieldLegend<'_>, FieldSeparator<'_>, FieldSet,
+    FieldTitle<'_>, FloatingActionButton, GridView, InputGroupButton<'_>, InputGroupInput<'_>,
+    InputGroupText<'_>, InputGroupTextarea<'_>, Item, ItemDescription<'_>, ItemGroup, ItemMedia,
+    ItemSeparator, ItemTitle<'_>, KanbanBoard<'_>, ListView, MarkdownEditor<'_>, MasonryGrid,
+    NavigationMenuLink<'_>, NavigationMenuList, NavigationMenuTrigger<'_>, NavigationRail,
+    PageView, PopoverDescription<'_>, PopoverTitle<'_>, Questionnaire, QuestionnaireActions,
+    QuestionnaireChoice<'_>, QuestionnaireDescription<'_>, QuestionnaireError<'_>,
+    QuestionnaireInput<'_>, QuestionnaireItem, QuestionnaireNext<'_>, QuestionnairePrevious<'_>,
+    QuestionnaireProgress, QuestionnaireSkip<'_>, QuestionnaireSubmit<'_>, QuestionnaireTitle<'_>,
+    RefreshIndicator, ReorderableListView, SliverAppBar, Stack, TabsList, TabsRoot,
+    TabsTrigger<'_>, TagInput<'_>, Wrap,
+);
+
 impl<F> UiMount for VirtualList<F>
+where
+    F: FnMut(&mut UiArena, &EayTheme, usize) -> NodeId,
+{
+    fn mount(self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+        self.build(arena, theme)
+    }
+}
+
+impl<F> UiMount for ListViewBuilder<F>
 where
     F: FnMut(&mut UiArena, &EayTheme, usize) -> NodeId,
 {

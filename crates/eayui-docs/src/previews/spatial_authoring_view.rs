@@ -4,9 +4,9 @@ use crate::catalog::ComponentId;
 use eayui_components::{
     CurrencyInput, EmojiPicker, FlowEdge, FlowEdgeAnim, FlowEdgeCurve, FlowEditor, FlowNode,
     FlowNodeTone, FlowNodeVariant, GanttBoard, GanttTask, GanttTaskTone, MentionCandidate,
-    MentionInput, PasswordInput, PhoneInput, RichTextEditor, SignaturePad, Spreadsheet,
+    MentionInput, PasswordInput, PhoneInput, RichTextEditor, SignaturePad, Spreadsheet, ui,
 };
-use eayui_core::{EayTheme, NodeId, UiArena, div};
+use eayui_core::{EayTheme, NodeId, UiArena};
 
 /// Builds live hero previews for all 10 Spatial Tools & Authoring Inputs components.
 pub(super) fn build_spatial_authoring_preview(
@@ -63,25 +63,25 @@ pub(super) fn build_spatial_authoring_preview(
                         .curve(FlowEdgeCurve::Smooth),
                 );
             }
-            FlowEditor::new(&nodes, &edges)
-                .selected(sa.flow_selected)
-                .zoom(sa.flow_zoom)
-                .size(700.0, 360.0)
-                .edge_curve(FlowEdgeCurve::Soft)
-                .edge_anim(FlowEdgeAnim::Flow)
-                .on_node_drag(|i| {
-                    crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::FlowNodeDrag(i)))
-                })
-                .snap_to_grid(true)
-                .on_zoom(
-                    crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::FlowZoomOut)),
-                    crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::FlowZoomIn)),
+            ui!(arena, theme =>
+                FlowEditor(
+                    &nodes,
+                    &edges,
+                    selected: sa.flow_selected,
+                    zoom: sa.flow_zoom,
+                    size: (700.0, 360.0),
+                    edge_curve: FlowEdgeCurve::Soft,
+                    edge_anim: FlowEdgeAnim::Flow,
+                    on_node_drag: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::FlowNodeDrag(i))),
+                    snap_to_grid: true,
+                    on_zoom: (
+                        crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::FlowZoomOut)),
+                        crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::FlowZoomIn)),
+                    ),
+                    on_add_node: crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::FlowAdd)),
+                    on_reset: crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::FlowReset)),
                 )
-                .on_add_node(crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::FlowAdd)))
-                .on_reset(crate::Msg::Demo(crate::DemoMsg::Sa(
-                    crate::SaMsg::FlowReset,
-                )))
-                .build(arena, theme)
+            )
         }
         ComponentId::GanttBoard => {
             let p = sa.gantt_progress;
@@ -115,114 +115,112 @@ pub(super) fn build_spatial_authoring_preview(
                     .milestone(true)
                     .tone(GanttTaskTone::Success),
             ];
-            GanttBoard::new("eayui v0.76 Roadmap", &tasks)
-                .total_days(22)
-                .today_day(6.5)
-                .selected(sa.gantt_selected)
-                .zoom(sa.gantt_zoom)
-                .on_select(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::GanttSelect(i))))
-                .on_zoom(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::GanttZoom(i))))
-                .on_advance_progress(crate::Msg::Demo(crate::DemoMsg::Sa(
-                    crate::SaMsg::GanttAdvance,
-                )))
-                .on_drag(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::GanttDrag(i))))
-                .build(arena, theme)
+            ui!(arena, theme =>
+                GanttBoard(
+                    "eayui v0.76 Roadmap",
+                    &tasks,
+                    total_days: 22,
+                    today_day: 6.5,
+                    selected: sa.gantt_selected,
+                    zoom: sa.gantt_zoom,
+                    on_select: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::GanttSelect(i))),
+                    on_zoom: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::GanttZoom(i))),
+                    on_advance_progress: crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::GanttAdvance)),
+                    on_drag: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::GanttDrag(i))),
+                )
+            )
         }
-        ComponentId::Spreadsheet => Spreadsheet::new(&sa.sheet_rows)
-            .active_cell(sa.sheet_row, sa.sheet_col)
-            .editing(active_slot == Some(SLOT_SPREADSHEET))
-            .on_cell_click(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SheetCell(i))))
-            .on_formula_click(crate::Msg::Demo(crate::DemoMsg::Sa(
-                crate::SaMsg::SheetFxFocus,
-            )))
-            .on_preset(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SheetPreset(i))))
-            .build(arena, theme),
-        ComponentId::SignaturePad => SignaturePad::new(&sa.sig_strokes)
-            .size(560.0, 210.0)
-            .active_color(sa.sig_color)
-            .active_width(sa.sig_width)
-            .on_draw_drag(crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigDrag)))
-            .on_color(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigColor(i))))
-            .on_width(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigWidth(i))))
-            .on_actions(
-                crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigUndo)),
-                crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigClear)),
-                crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigSample)),
+        ComponentId::Spreadsheet => ui!(arena, theme =>
+            Spreadsheet(
+                &sa.sheet_rows,
+                active_cell: (sa.sheet_row, sa.sheet_col),
+                editing: active_slot == Some(SLOT_SPREADSHEET),
+                on_cell_click: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SheetCell(i))),
+                on_formula_click: crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SheetFxFocus)),
+                on_preset: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SheetPreset(i))),
             )
-            .build(arena, theme),
-        ComponentId::RichTextEditor => RichTextEditor::new(&sa.rich_blocks)
-            .active_block(sa.rich_active)
-            .focused(active_slot == Some(SLOT_RICH_TEXT))
-            .slash_open(sa.rich_slash_open)
-            .on_block_click(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichBlk(i))))
-            .on_check_toggle(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichChk(i))))
-            .on_format(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichFmt(i))))
-            .on_bold_toggle(crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichBold)))
-            .on_add_block(crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichAdd)))
-            .on_slash_toggle(crate::Msg::Demo(crate::DemoMsg::Sa(
-                crate::SaMsg::RichSlash,
-            )))
-            .build(arena, theme),
-        ComponentId::PasswordInput => div()
-            .w(420.0)
-            .child(
-                PasswordInput::new(&sa.pw_value)
-                    .label("Workspace Vault Password")
-                    .revealed(sa.pw_revealed)
-                    .focused(active_slot == Some(SLOT_PASSWORD))
-                    .field_id(crate::fields_bridge::fid(
-                        crate::FocusedField::SpatialAuthoring(SLOT_PASSWORD),
-                    ))
-                    .on_focus(crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::PwFocus)))
-                    .on_toggle_reveal(crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::PwReveal)))
-                    .on_generate(crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::PwGen)))
-                    .build(arena, theme),
+        ),
+        ComponentId::SignaturePad => ui!(arena, theme =>
+            SignaturePad(
+                &sa.sig_strokes,
+                size: (560.0, 210.0),
+                active_color: sa.sig_color,
+                active_width: sa.sig_width,
+                on_draw_drag: crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigDrag)),
+                on_color: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigColor(i))),
+                on_width: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigWidth(i))),
+                on_actions: (
+                    crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigUndo)),
+                    crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigClear)),
+                    crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::SigSample)),
+                ),
             )
-            .build(arena),
-        ComponentId::PhoneInput => div()
-            .w(420.0)
-            .child(
-                PhoneInput::new(&sa.phone_digits, sa.phone_country)
-                    .label("Verification Phone")
-                    .focused(active_slot == Some(SLOT_PHONE))
-                    .dropdown_open(sa.phone_dropdown)
-                    .field_id(crate::fields_bridge::fid(
-                        crate::FocusedField::SpatialAuthoring(SLOT_PHONE),
-                    ))
-                    .on_focus(crate::Msg::Demo(crate::DemoMsg::Sa(
-                        crate::SaMsg::PhoneFocus,
-                    )))
-                    .on_toggle_dropdown(crate::Msg::Demo(crate::DemoMsg::Sa(
-                        crate::SaMsg::PhoneDropdown,
-                    )))
-                    .on_select_country(|i| {
-                        crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::PhoneCountry(i)))
-                    })
-                    .on_clear(crate::Msg::Demo(crate::DemoMsg::Sa(
-                        crate::SaMsg::PhoneClear,
-                    )))
-                    .build(arena, theme),
+        ),
+        ComponentId::RichTextEditor => ui!(arena, theme =>
+            RichTextEditor(
+                &sa.rich_blocks,
+                active_block: sa.rich_active,
+                focused: active_slot == Some(SLOT_RICH_TEXT),
+                slash_open: sa.rich_slash_open,
+                on_block_click: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichBlk(i))),
+                on_check_toggle: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichChk(i))),
+                on_format: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichFmt(i))),
+                on_bold_toggle: crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichBold)),
+                on_add_block: crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichAdd)),
+                on_slash_toggle: crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::RichSlash)),
             )
-            .build(arena),
-        ComponentId::CurrencyInput => div()
-            .w(460.0)
-            .child(
-                CurrencyInput::new(&sa.curr_amount, sa.curr_idx)
-                    .label("Payout Amount")
-                    .focused(active_slot == Some(SLOT_CURRENCY))
-                    .field_id(crate::fields_bridge::fid(
-                        crate::FocusedField::SpatialAuthoring(SLOT_CURRENCY),
-                    ))
-                    .on_focus(crate::Msg::Demo(crate::DemoMsg::Sa(
-                        crate::SaMsg::CurrFocus,
-                    )))
-                    .on_currency(|i| {
-                        crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::CurrCode(i)))
-                    })
-                    .on_quick(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::CurrQuick(i))))
-                    .build(arena, theme),
+        ),
+        ComponentId::PasswordInput => ui!(arena, theme =>
+            Container(
+                w: 420.0,
+                child: PasswordInput(
+                    &sa.pw_value,
+                    label: "Workspace Vault Password",
+                    revealed: sa.pw_revealed,
+                    focused: active_slot == Some(SLOT_PASSWORD),
+                    field_id: crate::fields_bridge::fid(crate::FocusedField::SpatialAuthoring(
+                        SLOT_PASSWORD,
+                    )),
+                    on_focus: crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::PwFocus)),
+                    on_toggle_reveal: crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::PwReveal)),
+                    on_generate: crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::PwGen)),
+                ),
             )
-            .build(arena),
+        ),
+        ComponentId::PhoneInput => ui!(arena, theme =>
+            Container(
+                w: 420.0,
+                child: PhoneInput(
+                    &sa.phone_digits,
+                    sa.phone_country,
+                    label: "Verification Phone",
+                    focused: active_slot == Some(SLOT_PHONE),
+                    dropdown_open: sa.phone_dropdown,
+                    field_id: crate::fields_bridge::fid(crate::FocusedField::SpatialAuthoring(SLOT_PHONE)),
+                    on_focus: crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::PhoneFocus)),
+                    on_toggle_dropdown: crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::PhoneDropdown)),
+                    on_select_country: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::PhoneCountry(i))),
+                    on_clear: crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::PhoneClear)),
+                ),
+            )
+        ),
+        ComponentId::CurrencyInput => ui!(arena, theme =>
+            Container(
+                w: 460.0,
+                child: CurrencyInput(
+                    &sa.curr_amount,
+                    sa.curr_idx,
+                    label: "Payout Amount",
+                    focused: active_slot == Some(SLOT_CURRENCY),
+                    field_id: crate::fields_bridge::fid(crate::FocusedField::SpatialAuthoring(
+                        SLOT_CURRENCY,
+                    )),
+                    on_focus: crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::CurrFocus)),
+                    on_currency: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::CurrCode(i))),
+                    on_quick: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::CurrQuick(i))),
+                ),
+            )
+        ),
         ComponentId::MentionInput => {
             let candidates = [
                 MentionCandidate::user("nadia", "Nadia Kusuma", "Design Lead"),
@@ -233,42 +231,41 @@ pub(super) fn build_spatial_authoring_preview(
                 MentionCandidate::channel("gpu-core", "gpu-core", "WGSL & wgpu shaders"),
                 MentionCandidate::channel("releases", "releases", "Shipping notes"),
             ];
-            div()
-                .w(520.0)
-                .child(
-                    MentionInput::new(&sa.mention_value, &candidates)
-                        .focused(active_slot == Some(SLOT_MENTION))
-                        .field_id(crate::fields_bridge::fid(
-                            crate::FocusedField::SpatialAuthoring(SLOT_MENTION),
-                        ))
-                        .on_focus(crate::Msg::Demo(crate::DemoMsg::Sa(
-                            crate::SaMsg::MentionFocus,
-                        )))
-                        .on_pick(|i| {
-                            crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::MentionPick(i)))
-                        })
-                        .on_triggers(
+            ui!(arena, theme =>
+                Container(
+                    w: 520.0,
+                    child: MentionInput(
+                        &sa.mention_value,
+                        &candidates,
+                        focused: active_slot == Some(SLOT_MENTION),
+                        field_id: crate::fields_bridge::fid(crate::FocusedField::SpatialAuthoring(
+                            SLOT_MENTION,
+                        )),
+                        on_focus: crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::MentionFocus)),
+                        on_pick: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::MentionPick(i))),
+                        on_triggers: (
                             crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::MentionAt)),
                             crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::MentionHash)),
                             crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::MentionClear)),
-                        )
-                        .build(arena, theme),
+                        ),
+                    ),
                 )
-                .build(arena)
+            )
         }
-        ComponentId::EmojiPicker => EmojiPicker::new(&sa.emoji_query)
-            .category(sa.emoji_cat)
-            .tone(sa.emoji_tone)
-            .selected(sa.emoji_selected)
-            .recent(&sa.emoji_recent)
-            .search_focused(active_slot == Some(SLOT_EMOJI_SEARCH))
-            .on_search_click(crate::Msg::Demo(crate::DemoMsg::Sa(
-                crate::SaMsg::EmojiSearch,
-            )))
-            .on_category(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::EmojiCat(i))))
-            .on_tone(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::EmojiTone(i))))
-            .on_pick(|i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::EmojiPick(i))))
-            .build(arena, theme),
+        ComponentId::EmojiPicker => ui!(arena, theme =>
+            EmojiPicker(
+                &sa.emoji_query,
+                category: sa.emoji_cat,
+                tone: sa.emoji_tone,
+                selected: sa.emoji_selected,
+                recent: &sa.emoji_recent,
+                search_focused: active_slot == Some(SLOT_EMOJI_SEARCH),
+                on_search_click: crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::EmojiSearch)),
+                on_category: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::EmojiCat(i))),
+                on_tone: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::EmojiTone(i))),
+                on_pick: |i| crate::Msg::Demo(crate::DemoMsg::Sa(crate::SaMsg::EmojiPick(i))),
+            )
+        ),
         _ => return None,
     };
     Some(node)

@@ -38,7 +38,7 @@ impl UiArena {
             self.node_press_progress.entry(n).or_insert(0.0);
         }
         let active = self.active_node;
-        let mut moving = false;
+        let mut moving = self.step_press_gives(dt);
         self.node_press_progress.retain(|&n, p| {
             if active == Some(n) {
                 *p = (*p + down).min(1.0);

@@ -1,5 +1,6 @@
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{ask, ask_each, asked, flag, pick, put, set, toggle};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, Avatar, AvatarStatus, Badge, BadgeTone, Button, ButtonVariant,
     Calendar, ControlSize, Icon, IconKind, LayoutGrid, Separator, Switch, Toast, ToastTone,
@@ -23,7 +24,8 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let b = &self.blocks;
+        let yearly = flag(arena, 6, 0, true);
+        let tier = pick(arena, 6, 1, 3, 1);
         let preview_w = self.block_preview_width(arena, 6, max_w);
 
         let tiers: [PricingTier; 3] = [
@@ -75,8 +77,8 @@ impl DocsApp {
             .iter()
             .enumerate()
             .map(|(i, &(name, monthly, annual, desc, popular, feats))| {
-                let is_sel = b.pricing_selected_tier == i;
-                let target_price = if b.pricing_annual { annual } else { monthly };
+                let is_sel = tier == i;
+                let target_price = if yearly { annual } else { monthly };
                 let anim_price = arena
                     .animate_spring(0x5052_4943_0000_0000 ^ (i as u64), target_price)
                     .max(0.0);
@@ -85,8 +87,10 @@ impl DocsApp {
                 } else {
                     format!("${:.0}", anim_price.round())
                 };
-                let sel_lift = arena
-                    .animate_spring(0x5052_494C_0000_0000 ^ (i as u64), if is_sel { -4.0 } else { 0.0 });
+                let sel_lift = arena.animate_spring(
+                    0x5052_494C_0000_0000 ^ (i as u64),
+                    if is_sel { -4.0 } else { 0.0 },
+                );
                 ui!(arena, t =>
                     Column(
                         w_full,
@@ -96,7 +100,13 @@ impl DocsApp {
                         bg: if is_sel { c.elevated } else { c.surface },
                         border: (
                             if is_sel || popular { 1.5 } else { 1.0 },
-                            if is_sel { c.accent } else if popular { c.border_strong } else { c.border },
+                            if is_sel {
+                                c.accent
+                            } else if popular {
+                                c.border_strong
+                            } else {
+                                c.border
+                            },
                         ),
                         rounded: t.radius.lg,
                         translate: (0.0, sel_lift),
@@ -123,7 +133,11 @@ impl DocsApp {
                                         children: [
                                             Text(price_str, size: 28.0, weight: Bold),
                                             Text(
-                                                if b.pricing_annual { "/ seat / mo (billed yearly)" } else { "/ seat / mo" },
+                                                if yearly {
+                                                    "/ seat / mo (billed yearly)"
+                                                } else {
+                                                    "/ seat / mo"
+                                                },
                                                 color: c.text_muted,
                                                 size: 11.0,
                                             ),
@@ -139,8 +153,16 @@ impl DocsApp {
                                                     items_center,
                                                     gap: 6.0,
                                                     children: [
-                                                        Icon(IconKind::Check, size: 12.0, color: c.accent),
-                                                        Text(f, color: c.text_secondary, size: 11.5),
+                                                        Icon(
+                                                            IconKind::Check,
+                                                            size: 12.0,
+                                                            color: c.accent,
+                                                        ),
+                                                        Text(
+                                                            f,
+                                                            color: c.text_secondary,
+                                                            size: 11.5,
+                                                        ),
                                                     ],
                                                 )
                                             }
@@ -150,10 +172,14 @@ impl DocsApp {
                             ),
                             Button(
                                 if is_sel { "Selected Plan" } else { "Choose Plan" },
-                                variant: if is_sel || popular { ButtonVariant::Primary } else { ButtonVariant::Outline },
+                                variant: if is_sel || popular {
+                                    ButtonVariant::Primary
+                                } else {
+                                    ButtonVariant::Outline
+                                },
                                 size: ControlSize::Sm,
                                 full_width: true,
-                                on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksPricingTierBase((i as u64) as usize)),
+                                on_click: set(6, 1, i),
                             ),
                         ],
                     )
@@ -161,11 +187,11 @@ impl DocsApp {
             })
             .collect();
 
-        let sel_name = tiers[b.pricing_selected_tier % 3].0;
-        let sel_price = if b.pricing_annual {
-            tiers[b.pricing_selected_tier % 3].2
+        let sel_name = tiers[tier % 3].0;
+        let sel_price = if yearly {
+            tiers[tier % 3].2
         } else {
-            tiers[b.pricing_selected_tier % 3].1
+            tiers[tier % 3].1
         };
         let preview = ui!(arena, t =>
             Column(
@@ -186,7 +212,11 @@ impl DocsApp {
                             Column(
                                 gap: 2.0,
                                 children: [
-                                    Text("Simple, Predictable Pricing", size: t.type_scale.heading, weight: SemiBold),
+                                    Text(
+                                        "Simple, Predictable Pricing",
+                                        size: t.type_scale.heading,
+                                        weight: SemiBold,
+                                    ),
                                     Text(
                                         "Toggle annual billing to watch prices interpolate smoothly via spring physics.",
                                         color: c.text_muted,
@@ -199,17 +229,22 @@ impl DocsApp {
                                 gap: 8.0,
                                 children: [
                                     Switch(
-                                        if b.pricing_annual { "Annual Billing (Save 20%)" } else { "Monthly Billing" },
-                                        b.pricing_annual,
+                                        if yearly {
+                                            "Annual Billing (Save 20%)"
+                                        } else {
+                                            "Monthly Billing"
+                                        },
+                                        yearly,
                                         size: ControlSize::Sm,
-                                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksPricingBilling),
+                                        on_click: toggle(6, 0),
                                     ),
                                     Badge("-20%", tone: BadgeTone::Success),
                                 ],
                             ),
                         ],
                     ),
-                    LayoutGrid::responsive((preview_w - 32.0).max(240.0), 220.0, 3, cards).gap(t.space.md),
+                    LayoutGrid::responsive((preview_w - 32.0).max(240.0), 220.0, 3, cards)
+                        .gap(t.space.md),
                     Row(
                         wrap,
                         w_full,
@@ -222,12 +257,20 @@ impl DocsApp {
                         border: (1.0, c.border),
                         rounded: t.radius.md,
                         children: [
-                            Text(format!("Selected: {sel_name} Plan"), size: t.type_scale.small, weight: Medium),
+                            Text(
+                                format!("Selected: {sel_name} Plan"),
+                                size: t.type_scale.small,
+                                weight: Medium,
+                            ),
                             Text(
                                 format!(
                                     "${:.0}/mo • {}",
                                     sel_price,
-                                    if b.pricing_annual { "Annual cycle" } else { "Monthly cycle" }
+                                    if yearly {
+                                        "Annual cycle"
+                                    } else {
+                                        "Monthly cycle"
+                                    }
                                 ),
                                 color: c.text_muted,
                                 size: 11.5,
@@ -245,8 +288,6 @@ impl DocsApp {
                 index: 6,
                 slug: "pricing-01",
                 title: "SaaS Pricing & Billing Matrix",
-                description: "Monthly/Annual toggle with smooth spring-interpolated pricing counters, feature checklists, and active plan summary.",
-                code: "let anim_price = arena.animate_spring(key, if annual { 23.0 } else { 29.0 });\nLayoutGrid::responsive(avail_w, 220.0, 3, tier_cards).gap(theme.space.md).build(arena, theme)",
             },
             stagger_order,
             preview_w,
@@ -264,42 +305,62 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let b = &self.blocks;
+        // Another date or time needs a new confirmation.
+        let start = 2026 * 12 + 11;
+        if let Some(next) = asked(arena, 7, 4, 2) {
+            let month = pick(arena, 7, 0, 65_536, start);
+            put(arena, 7, 0, if next == 1 { month + 1 } else { month - 1 });
+            put(arena, 7, 3, 0);
+        }
+        if let Some(day) = asked(arena, 7, 5, 31) {
+            put(arena, 7, 1, day + 1);
+            put(arena, 7, 3, 0);
+        }
+        if let Some(time) = asked(arena, 7, 6, 5) {
+            put(arena, 7, 2, time);
+            put(arena, 7, 3, 0);
+        }
+        let months = pick(arena, 7, 0, 65_536, start);
+        let (year, month) = ((months / 12) as i32, (months % 12 + 1) as u32);
+        let day = pick(arena, 7, 1, 32, 14).max(1) as u32;
+        let time = pick(arena, 7, 2, 5, 1);
+        let confirmed = pick(arena, 7, 3, 2, 0) == 1;
         let preview_w = self.block_preview_width(arena, 7, max_w);
         let wide = preview_w >= 680.0;
 
         let date_label = format!(
             "{} {}, {} at {}",
-            month_name(b.booking_month),
-            b.booking_day,
-            b.booking_year,
-            TIME_SLOTS[b.booking_slot % TIME_SLOTS.len()]
+            month_name(month),
+            day,
+            year,
+            TIME_SLOTS[time]
         );
-
-        let cal_raw = ui!(arena, t =>
-            Calendar(
-                b.booking_year,
-                b.booking_month,
-                selected_day: Some(b.booking_day),
-                today: Some(10),
-                booked_days: [5, 6, 12, 19, 25],
-                time_zone: "UTC+7 (Asia/Jakarta)",
-                on_navigate: (crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksBookPrevMonth)), crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksBookNextMonth))),
-                on_select_day: |i| crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksBookDayBase(i))),
+        let cal = ui!(arena, t =>
+            AnimatedSwitcher(
+                0xB00C_4101,
+                (year as u64) * 16 + month as u64,
+                Calendar(
+                    year,
+                    month,
+                    selected_day: Some(day),
+                    today: Some(10),
+                    booked_days: [5, 6, 12, 19, 25],
+                    time_zone: "UTC+7 (Asia/Jakarta)",
+                    on_navigate: (ask(7, 4, 0), ask(7, 4, 1)),
+                    on_select_day: ask_each(7, 5),
+                ),
+                preset: AnimatePreset::Fade,
+                distance: 6.0,
+                motion: t.motion,
             )
         );
-        let cal = AnimatedSwitcher::new(
-            0xB00C_4101,
-            (b.booking_year as u64) * 16 + b.booking_month as u64,
-            cal_raw,
-        )
-        .preset(AnimatePreset::Fade)
-        .distance(6.0)
-        .motion(t.motion)
-        .build(arena);
-        let book_toast = arena.collapsible_box(0xB00C_70A5, b.booking_confirmed, |arena| {
+        let book_toast = arena.collapsible_box(0xB00C_70A5, confirmed, |arena| {
             ui!(arena, t =>
-                Toast("Calendar Invite Sent", format!("Reserved {date_label}."), tone: ToastTone::Success)
+                Toast(
+                    "Calendar Invite Sent",
+                    format!("Reserved {date_label}."),
+                    tone: ToastTone::Success,
+                )
             )
         });
         let right_col = ui!(arena, t =>
@@ -311,11 +372,19 @@ impl DocsApp {
                         items_center,
                         gap: 10.0,
                         children: [
-                            Avatar("Grace Hopper", size: ControlSize::Md, status: AvatarStatus::Online),
+                            Avatar(
+                                "Grace Hopper",
+                                size: ControlSize::Md,
+                                status: AvatarStatus::Online,
+                            ),
                             Column(
                                 gap: 2.0,
                                 children: [
-                                    Text("Architecture Design Review", size: t.type_scale.small, weight: SemiBold),
+                                    Text(
+                                        "Architecture Design Review",
+                                        size: t.type_scale.small,
+                                        weight: SemiBold,
+                                    ),
                                     Text(
                                         "30 min • with Grace Hopper (GPU Systems)",
                                         color: c.text_muted,
@@ -326,7 +395,12 @@ impl DocsApp {
                         ],
                     ),
                     Separator::horizontal(),
-                    Text("Select a Time Slot", color: c.text_secondary, size: t.type_scale.small, weight: Medium),
+                    Text(
+                        "Select a Time Slot",
+                        color: c.text_secondary,
+                        size: t.type_scale.small,
+                        weight: Medium,
+                    ),
                     Row(
                         wrap,
                         gap: 8.0,
@@ -335,9 +409,13 @@ impl DocsApp {
                                 Button(
                                     slot,
                                     leading_icon: IconKind::Clock,
-                                    variant: if b.booking_slot == i { ButtonVariant::Primary } else { ButtonVariant::Outline },
+                                    variant: if time == i {
+                                        ButtonVariant::Primary
+                                    } else {
+                                        ButtonVariant::Outline
+                                    },
                                     size: ControlSize::Sm,
-                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksBookSlotBase((i as u64) as usize)),
+                                    on_click: ask(7, 6, i),
                                 )
                             }
                         ],
@@ -359,13 +437,19 @@ impl DocsApp {
                         ],
                     ),
                     Button(
-                        if b.booking_confirmed { "Booking Confirmed (Click to Reschedule)" } else { "Confirm Meeting Slot" },
-                        leading_icon: if b.booking_confirmed { IconKind::Check } else { IconKind::Calendar },
+                        if confirmed {
+                            "Booking Confirmed (Click to Reschedule)"
+                        } else {
+                            "Confirm Meeting Slot"
+                        },
+                        leading_icon: if confirmed { IconKind::Check } else { IconKind::Calendar },
                         variant: ButtonVariant::Primary,
                         full_width: true,
-                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksBookConfirm),
+                        on_click: set(7, 3, usize::from(!confirmed)),
                     ),
-                    if let Some(bt) = book_toast { bt }
+                    if let Some(bt) = book_toast {
+                        bt
+                    }
                 ],
             )
         );
@@ -402,8 +486,6 @@ impl DocsApp {
                 index: 7,
                 slug: "booking-01",
                 title: "Calendar & Meeting Scheduler",
-                description: "Interactive date calendar with booked-day indicators, selectable time slots, and live reservation confirmation.",
-                code: "div().row().gap(20.0).children([\n    Calendar::new(year, month).selected_day(Some(day)).booked_days([5, 6, 12]).build(arena, theme),\n    time_slots_and_confirm_panel,\n]).build(arena)",
             },
             stagger_order,
             preview_w,

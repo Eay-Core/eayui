@@ -7,7 +7,7 @@ use eayui_components::{
     ColorPicker, ColorSwatch, ControlSize, Kbd, Meter, ProgressBar, Rating, Separator, Spinner,
     Status, StatusKind, Stepper, Switch, Timeline, TimelineItem, TimelineStatus, ui,
 };
-use eayui_core::{EayTheme, NodeId, Rgba, UiArena, indexed, text};
+use eayui_core::{EayTheme, NodeId, Rgba, UiArena, text};
 
 use crate::{ACCENT_HEXES, FinancialApp, Msg};
 
@@ -251,7 +251,7 @@ fn activity_timeline_card(arena: &mut UiArena, t: &EayTheme) -> NodeId {
             .status(TimelineStatus::Warning)
             .badge("PENDING"),
         TimelineItem::new("Shader atlas cache warmed", "Yesterday")
-            .description("Inter 400-700 + JetBrains Mono glyphs pre-packed.")
+            .description("Geist 400-700 + JetBrains Mono glyphs pre-packed.")
             .status(TimelineStatus::Neutral),
     ];
     let timeline = Timeline::new(items).build(arena, t);

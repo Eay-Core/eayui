@@ -15,11 +15,9 @@ mod horizontal_lanes;
 mod interactive_media;
 mod layouts_lenses;
 mod rails;
-mod snippets;
 
 use crate::DocsApp;
 use crate::blocks::catalog::BlockEntry;
-use crate::code_syntax::CodeSyntax;
 use eayui_core::{NodeId, UiArena};
 
 /// Appends all 70 `Timeline` category entries in canonical subgroup display order.
@@ -33,12 +31,6 @@ pub(super) fn find_entry(index: usize) -> &'static BlockEntry {
         .iter()
         .find(|e| e.index == index)
         .unwrap_or(&catalog::ENTRIES[0])
-}
-
-/// Returns copyable Rust code snippets for Timeline blocks (`100..=169`).
-#[must_use]
-pub(crate) fn snippet(index: usize, syntax: CodeSyntax) -> Option<&'static str> {
-    snippets::timeline_snippet(index, syntax)
 }
 
 impl DocsApp {

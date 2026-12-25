@@ -1,4 +1,4 @@
-//! 20 deterministic GPU scenes covering every SDF mode, text, images, backdrop blur,
+//! 21 deterministic GPU scenes covering every SDF mode, text, images, backdrop blur,
 //! liquid glass, vector paths, icons, and full components in dark and light themes (#121).
 
 use eayui_components::{
@@ -124,6 +124,11 @@ pub fn all_scenes() -> Vec<SceneSpec> {
             name: "20_icons_styles",
             dark: true,
             build: scene_icons_styles,
+        },
+        SceneSpec {
+            name: "21_glass_drops_tab_bar",
+            dark: false,
+            build: scene_glass_drops,
         },
     ]
 }
@@ -278,9 +283,9 @@ fn scene_dashed_outline(arena: &mut UiArena, t: &EayTheme) -> NodeId {
 
 fn scene_text_weights(arena: &mut UiArena, t: &EayTheme) -> NodeId {
     let lines = vec![
-        text(arena, "Inter Regular 14px", t.colors.text, 14.0),
-        text_semibold(arena, "Inter SemiBold 16px", t.colors.accent, 16.0),
-        text_bold(arena, "Inter Bold 18px", t.colors.text, 18.0),
+        text(arena, "Geist Regular 14px", t.colors.text, 14.0),
+        text_semibold(arena, "Geist SemiBold 16px", t.colors.accent, 16.0),
+        text_bold(arena, "Geist Bold 18px", t.colors.text, 18.0),
         text_mono(
             arena,
             "JetBrains Mono 13px { 0xFF }",
@@ -394,6 +399,35 @@ fn scene_liquid_glass_dark(arena: &mut UiArena, _t: &EayTheme) -> NodeId {
         )
         .build(arena);
     colorful_backdrop(arena, glass)
+}
+
+/// Fused drops, continuous corners, coloured shadow and the selection of a tab bar.
+fn scene_glass_drops(arena: &mut UiArena, t: &EayTheme) -> NodeId {
+    let drop = |tint, w: f32| div().w(w).h(48.0).rounded(24.0).glass_drop(tint);
+    let red = Rgba::hex(0xDC2626).with_alpha(0.8);
+    let drops = [drop(None, 90.0), drop(Some(red), 48.0), drop(None, 48.0)].map(|d| d.build(arena));
+    let group = div()
+        .row()
+        .gap(6.0)
+        .glass_group(LiquidGlass::REGULAR.floating(), 18.0)
+        .children(drops)
+        .build(arena);
+    let tabs = [("Home", IconKind::Home), ("Find", IconKind::Search)].map(|(label, icon)| {
+        eayui_components::BottomNavItem::new(label, icon, eayui_core::Action::from_id(7))
+    });
+    let bar = eayui_components::FloatingTabBar::new(tabs, 0)
+        .glass(true)
+        .build(arena, t);
+    let overlay = div()
+        .absolute()
+        .inset_all(0.0)
+        .col()
+        .items_center()
+        .justify_center()
+        .gap(24.0)
+        .children([group, bar])
+        .build(arena);
+    colorful_backdrop(arena, overlay)
 }
 
 fn scene_liquid_glass_light(arena: &mut UiArena, _t: &EayTheme) -> NodeId {

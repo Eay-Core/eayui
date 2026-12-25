@@ -1,6 +1,6 @@
 //! Headless GPU pixel regression test suite (#121).
 //!
-//! Renders 20 scenes through `HeadlessRenderer` and compares them against committed
+//! Renders 21 scenes through `HeadlessRenderer` and compares them against committed
 //! reference PNGs in `tests/pixel_refs/`.
 //!
 //! - Regenerate references: `cargo xtask pixel-refs` (sets `EAYUI_UPDATE_PIXEL_REFS=1`)

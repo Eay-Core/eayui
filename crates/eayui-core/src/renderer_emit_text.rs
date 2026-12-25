@@ -103,10 +103,7 @@ pub(super) fn emit_text_glyphs(
         let spans = decoration_line_spans(glyphs, scale_factor, bounds.y, line_height);
         let thickness = (*font_size / 14.0).clamp(1.0, 2.5);
         let fill = color.with_alpha(color.a * node_opacity).to_array();
-        let (clip_rect, clip_radii) = match node.rounded_clip {
-            Some((r, radii)) => ([r.x, r.y, r.width, r.height], radii.to_array()),
-            None => ([0.0; 4], [0.0; 4]),
-        };
+        let (clip_rect, clip_radii) = node.clip_arrays();
         for (x0, x1, line_top) in spans {
             let w = (x1 - x0).max(0.0);
             if w <= 0.0 {
@@ -180,10 +177,7 @@ fn emit_rich_decorations(
     let bounds = node.computed_bounds;
     let node_opacity = node.effective_opacity;
     let line_height = text_engine.line_height_for(default_size);
-    let (clip_rect, clip_radii) = match node.rounded_clip {
-        Some((r, radii)) => ([r.x, r.y, r.width, r.height], radii.to_array()),
-        None => ([0.0; 4], [0.0; 4]),
-    };
+    let (clip_rect, clip_radii) = node.clip_arrays();
     for (span_idx, span) in spans.iter().enumerate() {
         let do_u = layout.underline || span.underline;
         let do_s = layout.strikethrough || span.strikethrough;

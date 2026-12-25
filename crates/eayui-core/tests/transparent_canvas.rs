@@ -3,7 +3,7 @@
 
 use eayui_core::headless::HeadlessRenderer;
 use eayui_core::text::TextEngine;
-use eayui_core::{LiquidGlass, NodeId, Rgba, UiArena, div, text};
+use eayui_core::{BorderSides, LiquidGlass, NodeId, Rgba, UiArena, div, text};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// One test at a time: the software driver in CI crashed at times with several devices at once.
@@ -134,5 +134,24 @@ fn a_nearly_opaque_canvas_draws_frost_and_glass_like_an_opaque_one() {
         };
         let worst = two.iter().zip(&one).map(|(a, b)| a.abs_diff(*b)).max();
         assert!(worst <= Some(4), "differs by {worst:?}");
+    }
+}
+
+#[test]
+fn a_side_without_a_border_draws_nothing() {
+    let _gpu = gpu();
+    let red = Rgba::rgba8(255, 0, 0, 255);
+    let left_only = |arena: &mut UiArena| {
+        let line = div().absolute().inset(Some(20.0), None, None, Some(80.0));
+        let line = line.w(60.0).h(40.0);
+        line.border_sides(BorderSides::only(0.0, 0.0, 0.0, 2.0, red))
+            .build(arena)
+    };
+    let Some(pixels) = over_a_block(Rgba::rgba8(0, 0, 0, 255), left_only) else {
+        return;
+    };
+    assert!(at(&pixels, 81, 40)[0] > 200, "the left border");
+    for (x, y) in [(139, 40), (110, 20), (110, 59), (139, 59)] {
+        assert_eq!(at(&pixels, x, y)[..3], [0; 3], "at {x}, {y}");
     }
 }

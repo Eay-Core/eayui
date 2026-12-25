@@ -286,6 +286,9 @@ impl<'a> RadioGroup<'a> {
                 ring_builder = ring_builder.child(dot);
             }
 
+            if !item_disabled {
+                ring_builder = ring_builder.press_effect(Action::from_id(item.on_select));
+            }
             let ring = ring_builder.build(arena);
 
             let label_color = if item_disabled {

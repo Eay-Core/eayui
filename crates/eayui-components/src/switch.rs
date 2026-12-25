@@ -7,6 +7,7 @@ use eayui_core::{
     Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_no_wrap,
 };
 
+use crate::thumb::{Flex, Thumb, ThumbPose, elastic, tuned};
 use crate::{
     BORDER_W, ControlSize, ControlState, FOCUS_RING_W, SWITCH_INSET, SWITCH_KNOB, SWITCH_TRACK_H,
     SWITCH_TRACK_W,
@@ -291,38 +292,72 @@ impl<'a> Switch<'a> {
             resolve_switch_style_ex(theme, true, self.size, self.state, self.invalid, self.style);
         let s = if self.enabled { on_s } else { off_s };
 
-        let target_t = if self.enabled { 1.0 } else { 0.0 };
-        let t = if let Some(key) = self.anim_id.or(self.on_click) {
-            arena
-                .animate_value(0x5717_0000_0000_0000 ^ key, target_t)
-                .clamp(0.0, 1.0)
-        } else {
-            target_t
+        let home = if self.enabled { 1.0 } else { 0.0 };
+        let travel = (s.track_w - s.knob_size - 2.0 * s.inset).max(1.0);
+        let knob = s.knob_size;
+        let (mut target, mut follow, mut held) = (home, tuned(0.32, 0.80), false);
+        if let Some(action) = self.on_click.filter(|_| !self.state.disabled)
+            && let Some(slide) = arena.slide_press(Action::from_id(action))
+        {
+            held = true;
+            if let Some(dx) = slide.travel_x() {
+                let dx = match self.direction {
+                    SwitchDirection::Ltr => dx,
+                    SwitchDirection::Rtl => -dx,
+                };
+                let t = home + dx / travel;
+                target = elastic(t, 0.0, 1.0, travel, knob * 0.22);
+                follow = tuned(0.14, 0.90);
+                let flips = (t > 0.5) != self.enabled;
+                arena.slide_release(Action::from_id(action), flips.then_some(action));
+            }
+        }
+        let pose = match self.anim_id.or(self.on_click) {
+            Some(key) => Thumb {
+                key: 0x5717_0000_0000_0000 ^ key,
+                unit: travel,
+                rest: (knob, knob),
+                lifted: if self.glass {
+                    (s.track_w * 0.87, s.track_h * 1.3)
+                } else {
+                    (knob * 1.3, knob * 1.1)
+                },
+                flex: Flex::Thumb,
+                hop: true,
+            }
+            .step(arena, target, follow, held),
+            None => ThumbPose {
+                pos: home,
+                lift: 0.0,
+                size: (knob, knob),
+            },
         };
-
-        let travel = (s.track_w - s.knob_size - 2.0 * s.inset).max(0.0);
-        let knob_progress = match self.direction {
-            SwitchDirection::Ltr => t,
-            SwitchDirection::Rtl => 1.0 - t,
+        let t = pose.pos.clamp(0.0, 1.0);
+        let progress = match self.direction {
+            SwitchDirection::Ltr => pose.pos,
+            SwitchDirection::Rtl => 1.0 - pose.pos,
         };
-        let left_x = s.inset + travel * knob_progress;
+        let (knob_w, knob_h) = pose.size;
+        let on_track = progress.clamp(0.0, 1.0);
+        let mut left_x = s.inset + travel * on_track + (knob - knob_w) * 0.5;
+        if !self.glass {
+            // A solid knob widens inside the track.
+            let last = s.inset + travel + knob - knob_w;
+            left_x = left_x.clamp(s.inset.min(last), last.max(s.inset));
+        }
+        left_x += travel * (progress - on_track);
         let track_bg = off_s.track_bg.lerp(on_s.track_bg, t);
         let knob_bg = off_s.knob_bg.lerp(on_s.knob_bg, t);
 
-        let spacer = div().w(left_x).h(1.0).shrink_0().build(arena);
-        let lens = match self.anim_id.or(self.on_click) {
-            Some(key) if self.glass && !self.state.disabled => {
-                let held = self.on_click.is_some() && arena.active_action == self.on_click;
-                crate::glass_lens::lens_progress(arena, 0x5717_6C00_0000_0000 ^ key, held)
-            }
-            _ => 0.0,
-        };
+        let top = (s.track_h - 2.0 * s.border_width - knob_h) * 0.5;
         let knob = div()
-            .w(s.knob_size)
-            .h(s.knob_size)
-            .shrink_0()
+            .absolute()
+            .inset(Some(top), None, None, Some(left_x))
+            .w(knob_w)
+            .h(knob_h)
             .rounded(theme.radius.full);
-        let knob = crate::glass_lens::lens_thumb(arena, knob, knob_bg, lens, 0.3).build(arena);
+        let lens = if self.glass { pose.lift } else { 0.0 };
+        let knob = crate::glass_lens::lens_thumb(arena, knob, knob_bg, lens, knob_h).build(arena);
 
         let track = div()
             .row()
@@ -333,7 +368,7 @@ impl<'a> Switch<'a> {
             .bg(track_bg)
             .border(s.border_width, s.border)
             .rounded(theme.radius.full)
-            .children([spacer, knob])
+            .child(knob)
             .build(arena);
 
         let has_label = !self.label.is_empty();

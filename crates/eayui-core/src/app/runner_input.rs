@@ -153,6 +153,10 @@ impl<A: EayApp> EayWindowRunner<A> {
         let action = win
             .arena
             .shift_alternate(action, self.modifiers.shift_key());
+        if let Some(text) = win.arena.copied_by(action) {
+            self.clipboard_text = text.to_owned();
+            write_system_clipboard(text);
+        }
         if win.arena.auto_field_wrap_apply(action) || win.arena.auto_field_clear_apply(action) {
             self.flush_auto_field_events(win);
             self.reveal_auto_field_caret(win);

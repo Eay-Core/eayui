@@ -31,7 +31,10 @@ use proc_macro::TokenStream;
 ///
 /// Rules:
 /// - `Widget(a, b, key: v)` → `Widget::new(a, b).key(v)`, then mounted via `UiMount`.
-///   A bare `key` calls `.key()`; `key: (a, b)` calls `.key(a, b)`.
+///   A bare `key` calls `.key()`; `key: (a, b)` calls `.key(a, b)`. On a component a bare
+///   `key` must follow a `key: value`, since before that a name is a positional argument.
+/// - `if cond { key: v, flag } else { .. }` among the props calls them only in that case
+///   (`else` is optional). On a component it must follow a `key: value`, too.
 /// - A positional argument or prop value that is itself a widget is mounted first and
 ///   passed as its `NodeId` (`FormField("Email", TextInput(..))`, `header: Button(..)`);
 ///   a `[..]` list containing a widget becomes `[NodeId; N]` (`left: [Text(..), Badge(..)]`).
@@ -39,13 +42,17 @@ use proc_macro::TokenStream;
 ///   processed.
 /// - `child: Node` → `.child(..)`, `children: [..]` → `.children(..)`. Children may use
 ///   `if` / `if let` / `else if` / `else`, `match` (arms: `pat => item,` or
-///   `pat => { items }`), `for` blocks and `let pat = expr;` statements.
+///   `pat => { items }`), `for` blocks, `let pat = expr;` statements and `..nodes`, which
+///   adds every node of an iterator of `NodeId`s.
 /// - `for item in items key item.id { .. }` runs each item's body inside
 ///   `arena.scope(item.id, ..)`, so uncontrolled state inside a row follows that row
 ///   through reorder and removal (see `UiArena::scope`). Keep the arena as a plain
 ///   identifier when a body needs `let` statements that use it.
 /// - The root and `child:` may also be an `if` / `else` or `match` whose every branch
-///   yields exactly one widget, e.g. `child: if open { A() } else { B() }`.
+///   yields exactly one widget, e.g. `child: if open { A() } else { B() }`. `let`
+///   statements may come before that widget.
+/// - `ui!(arena => ..)` leaves the theme out, for a tree of layout boxes, `NodeId`s and
+///   `Text` with both `color:` and `size:`.
 /// - Any other expression in a node position (e.g. a `NodeId`, a `div()`, or a builder
 ///   you made yourself) is mounted with `UiMount::mount`. `Upper(..)` is read as a
 ///   widget (except `Some` / `Ok` / `Err`); wrap other tuple-struct values in `{ .. }`.

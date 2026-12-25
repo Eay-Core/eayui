@@ -6,6 +6,8 @@ use eayui_core::{ActionId, ScrollId};
 
 pub(crate) const SCROLL_SIDEBAR: ScrollId = 1;
 pub(crate) const SCROLL_MAIN: ScrollId = 2;
+/// Page of the block with index 0; each block page keeps its own place.
+pub(crate) const SCROLL_BLOCK: ScrollId = 0xB10C_0000;
 pub(crate) const SCROLL_HOME: ScrollId = 3;
 pub(crate) const SCROLL_COMMAND_PALETTE: ScrollId = 4;
 pub(crate) const SCROLL_BLOCKS_SIDEBAR: ScrollId = 5;

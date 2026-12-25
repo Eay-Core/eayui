@@ -59,16 +59,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                     win.arena.active_node = Some(node_id);
                     win.arena.active_action = Some(action_id);
                     win.drag_target = Some((action_id, bounds));
-                    win.arena.drag = Some(crate::DragSession {
-                        source: action_id,
-                        source_bounds: bounds,
-                        start: (lx, ly),
-                        pos: (lx, ly),
-                        target: None,
-                        target_bounds: None,
-                    });
-                    let rx = ((lx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
-                    let ry = ((ly - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
+                    let (rx, ry) = win.arena.begin_drag(action_id, bounds, (lx, ly));
                     if !win.arena.auto_state_drag(action_id, rx)
                         && super::deliver::drag(&mut self.app, &win.arena, action_id, rx, ry)
                     {
@@ -94,6 +85,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 }
                 win.arena.active_node = hit.map(|(n, _)| n);
                 win.arena.active_action = pressed_action;
+                win.arena.begin_press((lx, ly));
                 win.touch = Some(TouchState {
                     id: touch.id,
                     start: (lx, ly),
@@ -111,9 +103,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                     return;
                 }
                 if let Some((action_id, bounds)) = win.drag_target {
-                    let rx = ((lx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
-                    let ry = ((ly - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
-                    let _ = win.arena.update_drag(lx, ly);
+                    let (rx, ry) = win.arena.follow_drag(action_id, bounds, (lx, ly));
                     if !win.arena.auto_state_drag(action_id, rx)
                         && super::deliver::drag(&mut self.app, &win.arena, action_id, rx, ry)
                     {
@@ -124,7 +114,9 @@ impl<A: EayApp> EayWindowRunner<A> {
                     win.request_redraw();
                     return;
                 }
-                if !ts.scrolling {
+                if !ts.scrolling && win.arena.finger_slides((lx, ly)) {
+                    win.request_redraw();
+                } else if !ts.scrolling {
                     let dist = (lx - ts.start.0).hypot(ly - ts.start.1);
                     if dist > TOUCH_SLOP {
                         ts.scrolling = true;
@@ -171,7 +163,7 @@ impl<A: EayApp> EayWindowRunner<A> {
                 }
                 if !ts.scrolling {
                     let hit = win.arena.hit_test(lx, ly);
-                    if let Some(action) = should_activate_release(ts.pressed_action, hit) {
+                    if let Some(action) = win.arena.released_action(ts.pressed_action, hit) {
                         if !win.arena.auto_field_click(Some(action)) {
                             win.arena.set_pointer_focus_action(Some(action));
                             self.dispatch_action(win, action);

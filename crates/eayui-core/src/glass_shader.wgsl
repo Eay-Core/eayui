@@ -4,10 +4,9 @@
 // part is bent towards the middle, so pixels near the edge show the backdrop
 // from further inside. Red bends more than blue (dispersion).
 //
-// Differences from the original: one rounded rect per draw (no fused shapes),
-// no drop shadow / light spill (eayui draws shadows itself), and the backdrop
-// comes from eayui's snapshot (already blurred when the material asks for it)
-// instead of mip levels.
+// Differences from the original: no light spill, and the backdrop comes from
+// eayui's snapshot (already blurred when the material asks for it) instead of
+// mip levels.
 // Only textureSampleLevel is used, so non-uniform branches are WebGPU-safe.
 
 struct Globals {
@@ -32,6 +31,13 @@ struct GlassParams {
     light: vec4<f32>,      // [inner_glow, inner_shadow, dark, tint_follow]
     tint: vec4<f32>,
     backdrop: vec4<f32>,   // [backdrop uv per physical px x, y, press 0..1, 0]
+    // Below: physical px, positions from the centre of `rect`.
+    glow: vec4<f32>,       // [x, y, strength, radius]
+    shadow: vec4<f32>,     // [opacity, blur, offset y, tint]
+    form: vec4<f32>,       // [corner smoothing, fuse, shape count, quad padding]
+    shapes: array<vec4<f32>, 8>,      // fused shapes [cx, cy, half w, half h]
+    shape_tints: array<vec4<f32>, 8>,
+    shape_radii: array<vec4<f32>, 2>,
 };
 
 @group(2) @binding(0) var<uniform> g: GlassParams;
@@ -57,7 +63,7 @@ fn vs_glass(@builtin(vertex_index) vid: u32) -> VOut {
     );
     let k = globals.scale_factor;
     let r = g.rect * k;
-    let pad = 2.0;
+    let pad = g.form.w;
     let p = r.xy - vec2<f32>(pad) + quad[vid] * (r.zw + vec2<f32>(pad * 2.0));
     let sp = xform(p);
     var o: VOut;
@@ -72,25 +78,47 @@ fn vs_glass(@builtin(vertex_index) vid: u32) -> VOut {
     return o;
 }
 
-// Signed distance and outward normal of a rounded box with per-corner radii
-// [tl, tr, br, bl]. x = distance, yz = normal.
-fn sd_box_n(p: vec2<f32>, b: vec2<f32>, r4: vec4<f32>) -> vec3<f32> {
-    let rx = select(vec2<f32>(r4.x, r4.w), vec2<f32>(r4.y, r4.z), p.x > 0.0);
-    let cr = max(min(select(rx.x, rx.y, p.y > 0.0), min(b.x, b.y)), 0.001);
+// Signed distance and outward normal of a box with corners of radius `cr`.
+// `smoothing` 1 blends the corner into the sides (a superellipse) as Apple's
+// continuous corners do. x = distance, yz = normal.
+fn sd_round_n(p: vec2<f32>, b: vec2<f32>, cr: f32, smoothing: f32) -> vec3<f32> {
     let s = select(vec2<f32>(-1.0), vec2<f32>(1.0), p >= vec2<f32>(0.0));
-    let q = abs(p) - b + vec2<f32>(cr);
+    var r = vec2<f32>(cr);
+    var n = 2.0;
+    if (smoothing > 0.0) {
+        // Room along each side for the longer curve; circles have none and stay circles.
+        let room = clamp((b - r) / (0.35 * cr), vec2<f32>(0.0), vec2<f32>(1.0)) * smoothing;
+        let both = min(room.x, room.y);
+        r = min(r * (vec2<f32>(1.0) + mix(0.16, 0.35, both) * room), b);
+        n = 2.0 + mix(0.18 * max(room.x, room.y), 0.83, both);
+    }
+    let q = abs(p) - b + r;
     if (q.x > 0.0 && q.y > 0.0) {
-        let l = max(length(q), 1e-4);
-        return vec3<f32>(l - cr, s * q / l);
+        if (smoothing <= 0.0) {
+            let l = max(length(q), 1e-4);
+            return vec3<f32>(l - cr, s * q / l);
+        }
+        let u = q / r;
+        let l = max(pow(pow(u.x, n) + pow(u.y, n), 1.0 / n), 1e-4);
+        let grad = vec2<f32>(pow(u.x, n - 1.0), pow(u.y, n - 1.0)) * pow(l, 1.0 - n) / r;
+        let gl = max(length(grad), 1e-5);
+        return vec3<f32>((l - 1.0) / gl, s * grad / gl);
     }
-    if (q.x > q.y) {
-        return vec3<f32>(q.x - cr, s.x, 0.0);
+    let e = q - r;
+    if (e.x > e.y) {
+        return vec3<f32>(e.x, s.x, 0.0);
     }
-    return vec3<f32>(q.y - cr, 0.0, s.y);
+    return vec3<f32>(e.y, 0.0, s.y);
+}
+
+// The radius in the quadrant of `p`, from [tl, tr, br, bl].
+fn corner_radius(p: vec2<f32>, b: vec2<f32>, r4: vec4<f32>) -> f32 {
+    let rx = select(vec2<f32>(r4.x, r4.w), vec2<f32>(r4.y, r4.z), p.x > 0.0);
+    return max(min(select(rx.x, rx.y, p.y > 0.0), min(b.x, b.y)), 0.001);
 }
 
 fn sd_box(p: vec2<f32>, b: vec2<f32>, r4: vec4<f32>) -> f32 {
-    return sd_box_n(p, b, r4).x;
+    return sd_round_n(p, b, corner_radius(p, b, r4), 0.0).x;
 }
 
 fn luma(c: vec3<f32>) -> f32 {
@@ -135,33 +163,89 @@ fn to_screen(v: vec2<f32>) -> vec2<f32> {
     return vec2<f32>(v.x * c - v.y * sn, v.x * sn + v.y * c);
 }
 
-fn outline(in: VOut) -> vec3<f32> {
+// The glass outline seen from one pixel.
+struct Field {
+    d: f32,             // signed distance
+    n: vec2<f32>,       // outward normal
+    tint: vec4<f32>,
+    half: f32,          // half thickness of the body
+    center: vec2<f32>,
+};
+
+// Several shapes merge like drops of liquid (a smooth minimum).
+fn field(p: vec2<f32>) -> Field {
     let k = globals.scale_factor;
-    return sd_box_n(in.local, g.rect.zw * k * 0.5, g.radii * k);
+    var f: Field;
+    f.tint = g.tint;
+    if (g.form.z < 0.5) {
+        let b = g.rect.zw * k * 0.5;
+        let one = sd_round_n(p, b, corner_radius(p, b, g.radii * k), g.form.x);
+        f.d = one.x;
+        f.n = one.yz;
+        f.half = min(b.x, b.y);
+        return f;
+    }
+    let fuse = max(g.form.y, 0.001);
+    f.d = 1e6;
+    for (var i = 0; i < i32(g.form.z); i++) {
+        let s = g.shapes[i];
+        let o = sd_round_n(p - s.xy, s.zw, max(g.shape_radii[i / 4][i % 4], 0.001), g.form.x);
+        let t = clamp(0.5 + 0.5 * (o.x - f.d) / fuse, 0.0, 1.0);
+        f.n = mix(o.yz, f.n, t);
+        f.tint = mix(g.shape_tints[i], f.tint, t);
+        f.half = mix(min(s.z, s.w), f.half, t);
+        f.center = mix(s.xy, f.center, t);
+        f.d = mix(o.x, f.d, t) - fuse * t * (1.0 - t);
+    }
+    f.n = f.n / max(length(f.n), 1e-4);
+    return f;
 }
 
-// How much of this pixel the outline (at distance `d`) and rounded clip cover.
-fn coverage(in: VOut, d: f32) -> f32 {
-    let k = globals.scale_factor;
-    let cov = smoothstep(0.72, -0.72, d);
+// How much of this pixel the outline (at distance `d`) covers.
+fn coverage(d: f32) -> f32 {
+    return smoothstep(0.72, -0.72, d);
+}
 
-    var mask = 1.0;
+fn clip_mask(in: VOut) -> f32 {
+    let k = globals.scale_factor;
     if (g.clip_rect.z > 0.0 && g.clip_rect.w > 0.0) {
         let phys = g.clip_rect * k;
         let hc = phys.zw * 0.5;
         let dc = sd_box(in.screen - (phys.xy + hc), hc, g.clip_radii * k);
-        mask = 1.0 - smoothstep(-0.75, 0.75, dc);
+        return 1.0 - smoothstep(-0.75, 0.75, dc);
     }
-    return cov * mask;
+    return 1.0;
+}
+
+// Drop shadow, premultiplied, tinted by the light that came through the glass.
+fn drop_shadow(in: VOut, f: Field) -> vec4<f32> {
+    if (g.shadow.x <= 0.0) {
+        return vec4<f32>(0.0);
+    }
+    let k = globals.scale_factor;
+    let d = field(in.local - vec2<f32>(0.0, g.shadow.z)).d;
+    let soft = 1.0 / (1.0 + exp(min(d / (g.shadow.y * 0.38), 40.0)));
+    let contact = exp(-max(f.d, 0.0) / (1.2 * k)) * min(g.rim.w, 0.3) * 0.3;
+    let a = clamp(g.shadow.x * soft + contact, 0.0, 1.0);
+    let xs = length(g.transform.xy);
+    let through = mix(in.local - f.n * (max(f.d, 0.0) + f.half * 0.95), f.center, 0.55);
+    let e = f.half * 0.45;
+    var bg = vec4<f32>(0.0);
+    for (var i = 0; i < 4; i++) {
+        let tap = through + vec2<f32>(select(-e, e, (i & 1) == 1), select(-e, e, i > 1));
+        bg += sample_bg(in.screen + to_screen(tap - in.local) * xs) * 0.25;
+    }
+    let c = vibrance(bg.rgb, 2.4);
+    return vec4<f32>(min(c * c * 1.05, vec3<f32>(1.0)) * g.shadow.w * a, a);
 }
 
 // The glass body, premultiplied: opaque wherever the backdrop is.
-fn shade(in: VOut, f: vec3<f32>) -> vec4<f32> {
+fn shade(in: VOut, f: Field) -> vec4<f32> {
     let k = globals.scale_factor;
-    let half_box = g.rect.zw * k * 0.5;
-    let d = f.x;
-    let n = f.yz;
-    let half = min(half_box.x, half_box.y);
+    let d = f.d;
+    let n = f.n;
+    let half = f.half;
+    let tint = f.tint;
     let depth = max(-d, 0.0);
     let xs = length(g.transform.xy);
     // The outline normal as it points on screen: a rotated element bends the
@@ -212,10 +296,10 @@ fn shade(in: VOut, f: vec3<f32>) -> vec4<f32> {
     c = vibrance(c, g.face.y);
     let lum = luma(c) / max(a, 0.004);
     c = vec3<f32>(g.face.z * a) + c * (g.face.w - g.face.z);
-    if (g.tint.a > 0.0) {
-        let toned = g.tint.rgb * (0.86 + 0.26 * lum) + vec3<f32>(0.05 * lum);
-        c = mix(c, mix(g.tint.rgb, toned, g.light.w), g.tint.a);
-        a = mix(a, 1.0, g.tint.a);
+    if (tint.a > 0.0) {
+        let toned = tint.rgb * (0.86 + 0.26 * lum) + vec3<f32>(0.05 * lum);
+        c = mix(c, mix(tint.rgb, toned, g.light.w), tint.a);
+        a = mix(a, 1.0, tint.a);
     }
     // Pressed glass lights up from within.
     let press = clamp(g.backdrop.z, 0.0, 1.0);
@@ -235,7 +319,7 @@ fn shade(in: VOut, f: vec3<f32>) -> vec4<f32> {
     let sd = -d;
     let edge = gauss(max(sd - 0.18 * k, 0.0) / max(0.40 * k, 0.7));
     if (edge > 0.01 && g.rim.w > 0.0) {
-        let q = mix(in.local - n * half, vec2<f32>(0.0), 0.8);
+        let q = mix(in.local - n * half, f.center, 0.8);
         let behind = sample_bg(in.screen + to_screen(q - in.local) * xs);
         let body_c = vibrance(behind.rgb, 3.0);
         let kd = g.rim.w * edge * (1.0 - 0.92 * smoothstep(0.1, 0.8, far));
@@ -265,31 +349,50 @@ fn shade(in: VOut, f: vec3<f32>) -> vec4<f32> {
     c = mix(c, rim_rgb, rim_a);
     a = clamp(mix(a, 1.0, rim_a), 0.0, 1.0);
 
+    // Touch light: spreads from the pointer through the body and catches the
+    // rim nearby.
+    if (g.glow.z > 0.0) {
+        let q = (in.local - g.glow.xy) / max(g.glow.w, 1.0);
+        let w = g.glow.z * exp(-dot(q, q) * 1.6);
+        let touch = clamp(w * (mix(0.42, 0.30, dark) + profile * 0.6), 0.0, 1.0);
+        c = mix(c, vec3<f32>(1.0), touch);
+        a = mix(a, 1.0, touch);
+    }
+
     return vec4<f32>(clamp(c, vec3<f32>(0.0), vec3<f32>(a)), a);
 }
 
 @fragment
 fn fs_glass(in: VOut) -> @location(0) vec4<f32> {
-    let f = outline(in);
-    let cov = coverage(in, f.x);
-    if (cov <= 0.001) {
+    let f = field(in.local);
+    let cov = coverage(f.d);
+    let mask = clip_mask(in);
+    let under = drop_shadow(in, f) * (1.0 - cov);
+    let a = cov + under.a;
+    if (a * mask <= 0.001) {
         discard;
     }
-    return vec4<f32>(shade(in, f).rgb, cov);
+    // Not premultiplied: this pipeline multiplies by alpha when it blends.
+    let c = shade(in, f).rgb;
+    if (under.a <= 0.0) {
+        return vec4<f32>(c, cov * mask);
+    }
+    return vec4<f32>((c * cov + under.rgb) / a, a * mask);
 }
 
 // The two draws of a canvas that lets the desktop through; see `fs_frost_erase`.
 @fragment
 fn fs_glass_erase(in: VOut) -> @location(0) vec4<f32> {
-    return vec4<f32>(0.0, 0.0, 0.0, coverage(in, outline(in).x));
+    let f = field(in.local);
+    let cov = coverage(f.d);
+    let a = cov + drop_shadow(in, f).a * (1.0 - cov);
+    return vec4<f32>(0.0, 0.0, 0.0, a * clip_mask(in));
 }
 
 @fragment
 fn fs_glass_add(in: VOut) -> @location(0) vec4<f32> {
-    let f = outline(in);
-    let cov = coverage(in, f.x);
-    if (cov <= 0.001) {
-        discard;
-    }
-    return shade(in, f) * cov;
+    let f = field(in.local);
+    let cov = coverage(f.d);
+    let out = shade(in, f) * cov + drop_shadow(in, f) * (1.0 - cov);
+    return out * clip_mask(in);
 }

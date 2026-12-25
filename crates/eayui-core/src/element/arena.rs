@@ -137,6 +137,9 @@ pub struct UiArena {
     pub(crate) shortcuts: Vec<(super::Shortcut, ActionId)>,
     /// This frame's keyboard / assistive-tech adjustable controls (`UiArena::bind_adjust`).
     pub(crate) adjusts: std::collections::HashMap<ActionId, super::adjust::AdjustSpec>,
+    /// This frame's controls that turn ([`UiArena::bind_turn`]), and the one held now.
+    pub(crate) turns: std::collections::HashMap<ActionId, super::turn::TurnSpec>,
+    pub(crate) turning: Option<super::turn::Turning>,
     /// This frame's spin buttons: published action -> `(decrement, increment)` actions.
     pub(crate) spins: std::collections::HashMap<ActionId, super::adjust::SpinBinding>,
     pub(crate) repeat_actions: std::collections::HashSet<ActionId>,
@@ -147,6 +150,8 @@ pub struct UiArena {
     pub(crate) auto_bools: HashMap<u64, bool>,
     /// See [`Self::close_on_action`]; filled again by every view.
     pub(crate) auto_closers: Vec<(super::ActionId, u64)>,
+    /// See [`Self::copy_on_action`]; filled again by every view.
+    pub(crate) auto_copies: Vec<(super::ActionId, String)>,
     pub(crate) auto_ints: HashMap<u64, (i64, i64, i64)>,
     pub(crate) auto_ratios: HashMap<u64, f32>,
     pub(crate) auto_floats: HashMap<u64, f32>,
@@ -161,6 +166,8 @@ pub struct UiArena {
     pub(crate) layout_anims: HashMap<u64, super::layout_anim::LayoutAnim>,
     pub(crate) layout_seeds: HashMap<u64, (f32, f32)>,
     pub(crate) node_press_progress: HashMap<NodeId, f32>,
+    pub(crate) press: super::press::PressTracker,
+    pub(crate) backdrop_sides: super::liquid_glass::BackdropSides,
     /// App-wide locale (strings, date/number format, RTL).
     pub locale: crate::Locale,
     /// Skip non-essential motion (starts as [`Self::prefers_reduced_motion`]).
@@ -201,6 +208,7 @@ impl UiArena {
         self.messages.clear();
         self.shortcuts.clear();
         self.adjusts.clear();
+        self.turns.clear();
         self.spins.clear();
         self.repeat_actions.clear();
         self.focus_grids.clear();
@@ -217,7 +225,10 @@ impl UiArena {
         self.wants_smooth_frame = false;
         self.retained_anim.clear();
         self.pointer.begin_frame();
+        self.press.begin_frame();
+        self.backdrop_sides.begin_frame();
         self.auto_closers.clear();
+        self.auto_copies.clear();
     }
 
     /// Allocates `node` in the arena and returns its [`NodeId`].
@@ -469,7 +480,12 @@ impl UiArena {
                 continue;
             }
             if let Some(action) = node.on_drag {
-                return Some((id, action, node.computed_bounds));
+                let rail = if node.style.drag_along_parent {
+                    self.nodes.iter().find(|n| n.children.contains(&id))
+                } else {
+                    None
+                };
+                return Some((id, action, rail.unwrap_or(node).computed_bounds));
             }
             if node.style.blocks_pointer {
                 return None;
@@ -479,6 +495,8 @@ impl UiArena {
     }
 
     /// Returns the topmost interactive `(NodeId, Option<ActionId>)` under logical coordinates `(x, y)`.
+    ///
+    /// A node that only has a hover look passes the click on to what is below it.
     pub fn hit_test_node(&self, x: f32, y: f32) -> Option<(NodeId, Option<ActionId>)> {
         let iter: Box<dyn Iterator<Item = NodeId>> = if self.paint_order.is_empty() {
             Box::new((0..self.nodes.len()).rev())
@@ -498,7 +516,8 @@ impl UiArena {
                 || node.on_drag.is_some()
                 || node.style.hover_bg.is_some();
             if is_interactive {
-                return Some((id, node.on_click.or(node.on_drag).or(node.on_context_menu)));
+                let own = node.on_click.or(node.on_drag).or(node.on_context_menu);
+                return Some((id, own.or_else(|| self.hit_test(x, y))));
             }
             if node.style.blocks_pointer {
                 return None;

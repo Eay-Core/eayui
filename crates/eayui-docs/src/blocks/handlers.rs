@@ -1,6 +1,6 @@
 //! Core `/blocks` explorer action dispatch (selection, Prev/Next, viewport switching,
-//! code copy, install tabs, FAQ accordion) delegating block-specific interactions to
-//! category handlers (`sidebar/`, `legacy_handlers`, etc.).
+//! code copy, install tabs, FAQ accordion). The blocks keep
+//! their own state in the arena.
 
 use super::state::*;
 use crate::{DocsApp, copy_to_clipboard};
@@ -9,11 +9,7 @@ use eayui_core::ActionId;
 impl DocsApp {
     /// Handles all interactive actions originating from `/blocks`.
     pub(crate) fn handle_blocks_actions(&mut self, action_id: ActionId) -> bool {
-        if self.handle_blocks_explorer_extra(action_id)
-            || self.handle_sidebar_actions(action_id)
-            || self.handle_showcase_actions(action_id)
-            || self.handle_legacy_block_actions(action_id)
-        {
+        if self.handle_blocks_explorer_extra(action_id) {
             return true;
         }
         let b = &mut self.blocks;
@@ -95,7 +91,7 @@ impl DocsApp {
             ACT_BLOCKS_INSTALL_COPY => {
                 let idx = b.selected_block.unwrap_or(21);
                 let tab = b.install_tab;
-                let text = super::explorer::install_copy_payload(idx, tab, self.code_syntax);
+                let text = super::explorer::install_copy_payload(idx, tab);
                 copy_to_clipboard(&text);
                 b.install_copied = true;
             }
@@ -121,7 +117,11 @@ impl DocsApp {
                 }
                 b.install_copied = false;
                 b.faq_open = 1;
-                self.sync_browser_hash();
+                if self.route == crate::Route::Blocks {
+                    self.sync_browser_hash();
+                } else {
+                    self.navigate_to(crate::Route::Blocks);
+                }
             }
             id if (ACT_BLOCKS_CODE_BASE..ACT_BLOCKS_CODE_BASE + MAX_BLOCK_SLOTS).contains(&id) => {
                 let idx = (id - ACT_BLOCKS_CODE_BASE) as usize;
@@ -138,8 +138,7 @@ impl DocsApp {
             id if (ACT_BLOCKS_COPY_BASE..ACT_BLOCKS_COPY_BASE + MAX_BLOCK_SLOTS).contains(&id) => {
                 let idx = (id - ACT_BLOCKS_COPY_BASE) as usize;
                 b.copied_block = Some(idx);
-                let snippet = super::snippets::block_snippet(idx, self.code_syntax);
-                copy_to_clipboard(snippet);
+                copy_to_clipboard(&crate::source::block_code(idx).full);
             }
             _ => return false,
         }

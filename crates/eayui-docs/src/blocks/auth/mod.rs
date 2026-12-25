@@ -13,7 +13,7 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[BlockEntry {
     short_name: "Split Auth & 2FA",
     title: "Split-Screen Auth & 2FA Suite",
     category: BlockCategory::Authentication,
-    subgroup: None,
+    subgroup: "Split layouts",
     summary: "Multi-mode Sign In, Sign Up, and 2FA OTP verification screen with PasswordInput generator and PhoneInput.",
     overview: "A full authentication flow supporting Sign In, Account Creation, and 6-digit 2FA verification in a split visual layout. Features a strength-checked PasswordInput with one-click strong password generation, country-code cycling PhoneInput, OAuth buttons, and crisp validation banners.",
     widgets: &["password-input", "phone-input", "input-otp", "checkbox"],

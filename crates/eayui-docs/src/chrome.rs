@@ -242,12 +242,12 @@ impl DocsApp {
         // Pages
         items.push(
             CommandItem::new("Components Directory", Msg::Palette(PaletteItem::Extra(0)))
-                .detail("Browse all 161 eayui-components widgets")
+                .detail("Browse all eayui-components widgets")
                 .shortcut("/docs/components"),
         );
         items.push(
             CommandItem::new("UI Blocks", Msg::Palette(PaletteItem::Extra(6)))
-                .detail("22 full-page SaaS, DevTools, Liquid Glass & workspace templates")
+                .detail("Whole screens to copy, by category")
                 .shortcut("/blocks"),
         );
         items.push(

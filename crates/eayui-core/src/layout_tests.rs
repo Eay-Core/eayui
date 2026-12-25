@@ -257,3 +257,53 @@ fn nested_scale_and_rotation_compose_and_hit_test_through_inverse() {
     assert_eq!(rot_arena.hit_test(90.0, 10.0), Some(9));
     assert_eq!(rot_arena.hit_test(10.0, 10.0), None);
 }
+
+#[test]
+fn a_clip_inside_a_scaled_box_cuts_where_the_box_is_painted() {
+    let mut arena = UiArena::default();
+    let child = div().w(80.0).h(80.0).build(&mut arena);
+    let clip = div().w(80.0).h(40.0).rounded(10.0).clip().child(child);
+    let clip = clip.build(&mut arena);
+    let root = div().w(200.0).h(100.0).scale(0.5).child(clip);
+    let root = root.build(&mut arena);
+    compute_layout(&mut arena, root, 200.0, 100.0, &mut TextEngine::new()).expect("layout");
+
+    let painted = Rect {
+        x: 50.0,
+        y: 25.0,
+        width: 40.0,
+        height: 20.0,
+    };
+    let radii = BorderRadius::only(5.0, 5.0, 5.0, 5.0);
+    assert_eq!(arena.nodes[child].clip_rect, Some(painted));
+    assert_eq!(arena.nodes[child].rounded_clip, Some((painted, radii)));
+}
+
+#[test]
+fn a_rounded_clip_turns_with_its_node() {
+    let mut arena = UiArena::default();
+    let child = div().w(80.0).h(80.0).build(&mut arena);
+    let spun = div().w(20.0).h(20.0).rotate(30.0).build(&mut arena);
+    let root = div()
+        .w(100.0)
+        .h(100.0)
+        .rounded(50.0)
+        .clip()
+        .rotate(45.0)
+        .children([child, spun])
+        .build(&mut arena);
+    compute_layout(&mut arena, root, 200.0, 200.0, &mut TextEngine::new()).expect("layout");
+
+    let (clip, _) = arena.nodes[child].rounded_clip.expect("clip");
+    assert!(
+        (clip.width - 100.0).abs() < 0.01,
+        "the circle keeps its size"
+    );
+    let around = arena.nodes[child].clip_rect.expect("clip");
+    assert!((around.width - 141.42).abs() < 0.01);
+    assert_eq!(arena.nodes[child].clip_arrays().1, [-51.0; 4]);
+    // Turned further than the clip, so the box around the clip has to do.
+    let (rect, radii) = arena.nodes[spun].clip_arrays();
+    assert!((rect[2] - 141.42).abs() < 0.01);
+    assert_eq!(radii, [50.0; 4]);
+}

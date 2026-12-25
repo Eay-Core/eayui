@@ -2,6 +2,7 @@
 
 #![allow(unused_imports)]
 use super::state::PreviewState;
+use eayui_components::ui;
 use eayui_components::*;
 use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_medium};
 
@@ -15,84 +16,93 @@ pub(super) fn button_matrix(arena: &mut UiArena, theme: &EayTheme, state: &Previ
         };
         let make_btn =
             |arena: &mut UiArena, lbl: &str, v: ButtonVariant, act: eayui_core::Action| {
-                Button::new(lbl)
-                    .variant(v)
-                    .size(state.size)
-                    .focused(state.control_state.focused)
-                    .disabled(state.control_state.disabled)
-                    .on_click(act)
-                    .build(arena, theme)
+                ui!(arena, theme =>
+                    Button(
+                        lbl,
+                        variant: v,
+                        size: state.size,
+                        focused: state.control_state.focused,
+                        disabled: state.control_state.disabled,
+                        on_click: act,
+                    )
+                )
             };
-        let hero_out = make_btn(
-            arena,
-            "Button",
-            ButtonVariant::Outline,
-            eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::Primary)),
-        );
-        let hero_icon = Button::new("")
-            .a11y_label("Continue")
-            .variant(ButtonVariant::Outline)
-            .size(icon_sz)
-            .leading_icon(IconKind::ArrowRight)
-            .focused(state.control_state.focused)
-            .disabled(state.control_state.disabled)
-            .on_click(eayui_core::Action::from(crate::Msg::Preview(
-                crate::PreviewMsg::Primary,
-            )))
-            .build(arena, theme);
-        let b_pri = make_btn(
-            arena,
-            "Primary",
-            ButtonVariant::Primary,
-            eayui_core::Action::from(crate::Msg::Preview(crate::PreviewMsg::Primary)),
-        );
-        let b_sec = make_btn(
-            arena,
-            "Secondary",
-            ButtonVariant::Secondary,
-            crate::previews::ACT_PREVIEW_SECONDARY,
-        );
-        let b_gh = make_btn(
-            arena,
-            "Ghost",
-            ButtonVariant::Ghost,
-            crate::previews::ACT_PREVIEW_SECONDARY,
-        );
-        let b_dn = make_btn(
-            arena,
-            "Destructive",
-            ButtonVariant::Danger,
-            crate::previews::ACT_PREVIEW_SECONDARY,
-        );
-        let b_ln = make_btn(
-            arena,
-            "Link",
-            ButtonVariant::Link,
-            crate::previews::ACT_PREVIEW_SECONDARY,
-        );
-        let top_row = div()
-            .row()
-            .items_center()
-            .gap(theme.space.xs)
-            .children([hero_out, hero_icon])
-            .build(arena);
-        let variants_row = div()
-            .row()
-            .items_center()
-            .gap(theme.space.sm)
-            .children([b_pri, b_sec, b_gh, b_dn, b_ln])
-            .build(arena);
-        let counter = text(
-            arena,
-            format!("Clicks: {}", state.button_clicks),
-            theme.colors.text_muted,
-            theme.type_scale.small,
-        );
-        div()
-            .col()
-            .items_center()
-            .gap(theme.space.md)
-            .children([top_row, variants_row, counter])
-            .build(arena)
+        ui!(arena, theme =>
+            Column(
+                items_center,
+                gap: theme.space.md,
+                children: [
+                    Row(
+                        items_center,
+                        gap: theme.space.xs,
+                        children: [
+                            make_btn(
+                                arena,
+                                "Button",
+                                ButtonVariant::Outline,
+                                eayui_core::Action::from(crate::Msg::Preview(
+                                    crate::PreviewMsg::Primary,
+                                )),
+                            ),
+                            Button(
+                                "",
+                                a11y_label: "Continue",
+                                variant: ButtonVariant::Outline,
+                                size: icon_sz,
+                                leading_icon: IconKind::ArrowRight,
+                                focused: state.control_state.focused,
+                                disabled: state.control_state.disabled,
+                                on_click: eayui_core::Action::from(crate::Msg::Preview(
+                                    crate::PreviewMsg::Primary,
+                                )),
+                            ),
+                        ],
+                    ),
+                    Row(
+                        items_center,
+                        gap: theme.space.sm,
+                        children: [
+                            make_btn(
+                                arena,
+                                "Primary",
+                                ButtonVariant::Primary,
+                                eayui_core::Action::from(crate::Msg::Preview(
+                                    crate::PreviewMsg::Primary,
+                                )),
+                            ),
+                            make_btn(
+                                arena,
+                                "Secondary",
+                                ButtonVariant::Secondary,
+                                crate::previews::ACT_PREVIEW_SECONDARY,
+                            ),
+                            make_btn(
+                                arena,
+                                "Ghost",
+                                ButtonVariant::Ghost,
+                                crate::previews::ACT_PREVIEW_SECONDARY,
+                            ),
+                            make_btn(
+                                arena,
+                                "Destructive",
+                                ButtonVariant::Danger,
+                                crate::previews::ACT_PREVIEW_SECONDARY,
+                            ),
+                            make_btn(
+                                arena,
+                                "Link",
+                                ButtonVariant::Link,
+                                crate::previews::ACT_PREVIEW_SECONDARY,
+                            ),
+                        ],
+                    ),
+                    Text(
+                        format!("Clicks: {}", state.button_clicks),
+                        color: theme.colors.text_muted,
+                        size: theme.type_scale.small,
+                    ),
+                ],
+            )
+        )
     }
 }

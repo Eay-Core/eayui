@@ -1,11 +1,11 @@
 //! Showcase testimonial blocks: grid and spotlight.
 
-use super::{act_tab, sc_pill};
+use super::{act_tab, sc_pill, tab};
 use crate::DocsApp;
 use eayui_components::{
-    AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize,
+    AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize, ui,
 };
-use eayui_core::{BorderSides, NodeId, UiArena, div, text, text_semibold};
+use eayui_core::{BorderSides, NodeId, UiArena};
 
 impl DocsApp {
     /// #61 `testimonials-grid` — Filterable customer proof cards.
@@ -18,7 +18,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 61, max_w);
-        let role = self.blocks.sc.tab(61) % 3;
+        let role = tab(arena, 61) % 3;
 
         const QUOTES: [(&str, &str, &str, usize); 4] = [
             (
@@ -46,79 +46,83 @@ impl DocsApp {
                 2,
             ),
         ];
-
-        let pills: Vec<NodeId> = ["All", "Engineering", "Design"]
-            .iter()
-            .enumerate()
-            .map(|(i, &lbl)| sc_pill(arena, t, lbl, role == i, act_tab(61, i)))
-            .collect();
-
-        let cards: Vec<NodeId> = QUOTES
-            .iter()
-            .filter(|q| role == 0 || q.3 == role)
-            .map(|&(quote, author, title, _)| {
-                div()
-                    .col()
-                    .grow(1.0)
-                    .basis(0.0)
-                    .min_w(220.0)
-                    .gap(10.0)
-                    .p(16.0)
-                    .rounded(t.radius.md)
-                    .bg(c.surface)
-                    .border(1.0, c.border)
-                    .children([
-                        text(arena, format!("\"{quote}\""), c.text, 12.5),
-                        div()
-                            .row()
-                            .items_center()
-                            .justify_between()
-                            .children([
-                                text_semibold(arena, author, c.text, 12.0),
-                                text(arena, title, c.text_muted, 11.0),
-                            ])
-                            .build(arena),
-                    ])
-                    .build(arena)
-            })
-            .collect();
-
-        let cards_raw = div()
-            .row()
-            .wrap()
-            .w_full()
-            .gap(10.0)
-            .children(cards)
-            .build(arena);
-        let cards_anim = AnimatedSwitcher::new(0x5C61_5001, role as u64, cards_raw)
-            .preset(AnimatePreset::Fade)
-            .distance(6.0)
-            .motion(t.motion)
-            .build(arena);
-        let body = div()
-            .col()
-            .w_full()
-            .gap(14.0)
-            .p(22.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .justify_between()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        text_semibold(arena, "Trusted by performance-obsessed teams", c.text, 16.5),
-                        div().row().gap(4.0).children(pills).build(arena),
-                    ])
-                    .build(arena),
-                cards_anim,
-            ])
-            .build(arena);
+        let body = ui!(arena, t =>
+            Column(
+                w_full,
+                gap: 14.0,
+                p: 22.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                children: [
+                    Row(
+                        wrap,
+                        w_full,
+                        justify_between,
+                        items_center,
+                        gap: 8.0,
+                        children: [
+                            Text(
+                                "Trusted by performance-obsessed teams",
+                                color: c.text,
+                                size: 16.5,
+                                weight: SemiBold,
+                            ),
+                            Row(
+                                gap: 4.0,
+                                children: [
+                                    for (i, &lbl) in ["All", "Engineering", "Design"].iter().enumerate() {
+                                        sc_pill(arena, t, lbl, role == i, act_tab(61, i))
+                                    }
+                                ],
+                            ),
+                        ],
+                    ),
+                    AnimatedSwitcher(
+                        0x5C61_5001,
+                        role as u64,
+                        Row(
+                            wrap,
+                            w_full,
+                            gap: 10.0,
+                            children: [
+                                for &(quote, author, title, _) in QUOTES.iter().filter(|q| role == 0 || q.3 == role) {
+                                    Column(
+                                        grow: 1.0,
+                                        basis: 0.0,
+                                        min_w: 220.0,
+                                        gap: 10.0,
+                                        p: 16.0,
+                                        rounded: t.radius.md,
+                                        bg: c.surface,
+                                        border: (1.0, c.border),
+                                        children: [
+                                            Text(format!("\"{quote}\""), color: c.text, size: 12.5),
+                                            Row(
+                                                items_center,
+                                                justify_between,
+                                                children: [
+                                                    Text(
+                                                        author,
+                                                        color: c.text,
+                                                        size: 12.0,
+                                                        weight: SemiBold,
+                                                    ),
+                                                    Text(title, color: c.text_muted, size: 11.0),
+                                                ],
+                                            ),
+                                        ],
+                                    )
+                                }
+                            ],
+                        ),
+                        preset: AnimatePreset::Fade,
+                        distance: 6.0,
+                        motion: t.motion,
+                    ),
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,
@@ -142,7 +146,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 62, max_w);
-        let idx = self.blocks.sc.tab(62) % 3;
+        let idx = tab(arena, 62) % 3;
 
         const CASES: [(&str, &str, &str, &str, &str); 3] = [
             (
@@ -169,75 +173,82 @@ impl DocsApp {
         ];
         let (co, metric, quote, author, role) = CASES[idx];
 
-        let dots: Vec<NodeId> = CASES
-            .iter()
-            .enumerate()
-            .map(|(i, &(name, ..))| sc_pill(arena, t, name, idx == i, act_tab(62, i)))
-            .collect();
-
-        let quote_raw = div()
-            .col()
-            .w_full()
-            .gap(14.0)
-            .children([
-                text_semibold(arena, format!("\"{quote}\""), c.text, 16.5),
-                div()
-                    .row()
-                    .w_full()
-                    .justify_between()
-                    .items_center()
-                    .pt(10.0)
-                    .border_sides(BorderSides::only(1.0, 0.0, 0.0, 0.0, c.border))
-                    .children([
-                        div()
-                            .col()
-                            .gap(2.0)
-                            .children([
-                                text_semibold(arena, author, c.text, 13.0),
-                                text(arena, role, c.text_muted, 11.5),
-                            ])
-                            .build(arena),
-                        Button::new("Next Story")
-                            .variant(ButtonVariant::Outline)
-                            .size(ControlSize::Sm)
-                            .on_click(act_tab(62, (idx + 1) % 3))
-                            .build(arena, t),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
-        let quote_anim = AnimatedSwitcher::new(0x5C62_5001, idx as u64, quote_raw)
-            .preset(AnimatePreset::SlideUp)
-            .distance(8.0)
-            .motion(t.motion)
-            .build(arena);
-
-        let body = div()
-            .col()
-            .w_full()
-            .gap(16.0)
-            .p(24.0)
-            .bg(c.surface)
-            .border(1.0, c.border_strong)
-            .rounded(t.radius.lg)
-            .children([
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .justify_between()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        div().row().gap(6.0).children(dots).build(arena),
-                        Badge::new(format!("{co} · {metric}"))
-                            .tone(BadgeTone::Success)
-                            .build(arena, t),
-                    ])
-                    .build(arena),
-                quote_anim,
-            ])
-            .build(arena);
+        let body = ui!(arena, t =>
+            Column(
+                w_full,
+                gap: 16.0,
+                p: 24.0,
+                bg: c.surface,
+                border: (1.0, c.border_strong),
+                rounded: t.radius.lg,
+                children: [
+                    Row(
+                        wrap,
+                        w_full,
+                        justify_between,
+                        items_center,
+                        gap: 8.0,
+                        children: [
+                            Row(
+                                gap: 6.0,
+                                children: [
+                                    for (i, &(name, ..)) in CASES.iter().enumerate() {
+                                        sc_pill(arena, t, name, idx == i, act_tab(62, i))
+                                    }
+                                ],
+                            ),
+                            Badge(format!("{co} · {metric}"), tone: BadgeTone::Success),
+                        ],
+                    ),
+                    AnimatedSwitcher(
+                        0x5C62_5001,
+                        idx as u64,
+                        Column(
+                            w_full,
+                            gap: 14.0,
+                            children: [
+                                Text(
+                                    format!("\"{quote}\""),
+                                    color: c.text,
+                                    size: 16.5,
+                                    weight: SemiBold,
+                                ),
+                                Row(
+                                    w_full,
+                                    justify_between,
+                                    items_center,
+                                    pt: 10.0,
+                                    border_sides: BorderSides::only(1.0, 0.0, 0.0, 0.0, c.border),
+                                    children: [
+                                        Column(
+                                            gap: 2.0,
+                                            children: [
+                                                Text(
+                                                    author,
+                                                    color: c.text,
+                                                    size: 13.0,
+                                                    weight: SemiBold,
+                                                ),
+                                                Text(role, color: c.text_muted, size: 11.5),
+                                            ],
+                                        ),
+                                        Button(
+                                            "Next Story",
+                                            variant: ButtonVariant::Outline,
+                                            size: ControlSize::Sm,
+                                            on_click: act_tab(62, (idx + 1) % 3),
+                                        ),
+                                    ],
+                                ),
+                            ],
+                        ),
+                        preset: AnimatePreset::SlideUp,
+                        distance: 8.0,
+                        motion: t.motion,
+                    ),
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,

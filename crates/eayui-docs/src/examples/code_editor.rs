@@ -2,8 +2,8 @@
 
 use crate::DocsApp;
 use crate::previews::SCROLL_CE_DIAG;
-use eayui_components::{CodeDiagnostic, CodeEditor};
-use eayui_core::{NodeId, UiArena, div};
+use eayui_components::{CodeDiagnostic, CodeEditor, ui};
+use eayui_core::{NodeId, UiArena};
 
 /// TypeScript snippet showcasing inline error and warning diagnostics.
 pub(crate) const DIAG_SAMPLE_TS: &str = "\
@@ -32,56 +32,60 @@ impl DocsApp {
     pub(super) fn examples_code_editor(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
         let ce = &self.preview.code_editor;
-
-        let diag_editor = CodeEditor::new(DIAG_SAMPLE_TS)
-            .filename("src/sync.ts")
-            .language("ts")
-            .cursor(ce.diag_line, 2)
-            .height(205.0)
-            .scroll_id(SCROLL_CE_DIAG)
-            .diagnostics([
-                CodeDiagnostic::warning(3, "`retries` is declared but never read"),
-                CodeDiagnostic::error(4, "Missing `Bearer ` prefix on Authorization header"),
-            ])
-            .on_line_click(|i| crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::DiagLine(i))))
-            .on_copy(crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::DiagCopy)))
-            .copied(ce.diag_copied)
-            .build(arena, t);
-        let diag_wrap = div()
-            .col()
-            .w_full()
-            .max_w(640.0)
-            .child(diag_editor)
-            .build(arena);
-
-        let ro_editor = CodeEditor::new(READONLY_TOML)
-            .filename("Cargo.toml")
-            .language("toml")
-            .read_only(true)
-            .height(190.0)
-            .build(arena, t);
-        let ro_wrap = div()
-            .col()
-            .w_full()
-            .max_w(640.0)
-            .child(ro_editor)
-            .build(arena);
+        let diag_wrap = ui!(arena, t =>
+            Column(
+                w_full,
+                max_w: 640.0,
+                child: CodeEditor(
+                    DIAG_SAMPLE_TS,
+                    filename: "src/sync.ts",
+                    language: "ts",
+                    cursor: (ce.diag_line, 2),
+                    height: 205.0,
+                    scroll_id: SCROLL_CE_DIAG,
+                    diagnostics: [
+                        CodeDiagnostic::warning(3, "`retries` is declared but never read"),
+                        CodeDiagnostic::error(
+                            4,
+                            "Missing `Bearer ` prefix on Authorization header",
+                        ),
+                    ],
+                    on_line_click: |i| crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::DiagLine(i))),
+                    on_copy: crate::Msg::Demo(crate::DemoMsg::Ce(crate::CeMsg::DiagCopy)),
+                    copied: ce.diag_copied,
+                ),
+            )
+        );
+        let ro_wrap = ui!(arena, t =>
+            Column(
+                w_full,
+                max_w: 640.0,
+                child: CodeEditor(
+                    READONLY_TOML,
+                    filename: "Cargo.toml",
+                    language: "toml",
+                    read_only: true,
+                    height: 190.0,
+                ),
+            )
+        );
 
         let minimal_src =
             "pub fn lerp(a: f32, b: f32, t: f32) -> f32 {\n    a + (b - a) * t.clamp(0.0, 1.0)\n}";
-        let minimal_editor = CodeEditor::new(minimal_src)
-            .filename("math.rs")
-            .language("rust")
-            .line_numbers(false)
-            .read_only(true)
-            .height(106.0)
-            .build(arena, t);
-        let minimal_wrap = div()
-            .col()
-            .w_full()
-            .max_w(640.0)
-            .child(minimal_editor)
-            .build(arena);
+        let minimal_wrap = ui!(arena, t =>
+            Column(
+                w_full,
+                max_w: 640.0,
+                child: CodeEditor(
+                    minimal_src,
+                    filename: "math.rs",
+                    language: "rust",
+                    line_numbers: false,
+                    read_only: true,
+                    height: 106.0,
+                ),
+            )
+        );
 
         vec![
             self.example_frame(

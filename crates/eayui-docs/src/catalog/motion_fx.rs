@@ -104,7 +104,7 @@ pub(super) const DOCS: &[ComponentDoc] = &[
             (
                 "digit_width",
                 "f32",
-                "Slot width override for custom fonts wider than Inter.",
+                "Slot width override for custom fonts wider than Geist.",
             ),
         ],
     },

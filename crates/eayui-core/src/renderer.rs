@@ -82,6 +82,23 @@ pub struct BackdropBlurCmd {
     pub glass: Option<crate::LiquidGlass>,
     /// Press feedback of the surface (`0.0..=1.0`); glass brightens with it.
     pub press: f32,
+    /// Light where the pointer presses the glass: logical `[x, y, strength, 0]`.
+    pub glow: [f32; 4],
+    /// Shapes that make up a [`crate::DivBuilder::glass_group`]; empty for a plain surface.
+    pub drops: Vec<GlassDrop>,
+    /// Distance within which drops run together (logical px).
+    pub fuse: f32,
+}
+
+/// One shape of a [`crate::DivBuilder::glass_group`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GlassDrop {
+    /// Logical `[x, y, width, height]` on screen.
+    pub rect: [f32; 4],
+    /// Logical corner radius.
+    pub radius: f32,
+    /// Own tint; without alpha the tint of the group applies.
+    pub tint: [f32; 4],
 }
 
 /// Ordered GPU draw command interleaving SDF rects, textured images, backdrop blurs, and glyphs.
@@ -92,7 +109,7 @@ pub enum DrawCmd {
     /// Draw a single textured [`crate::DecorationImage`] at index into [`FrameDrawList::images`].
     Image(u32),
     /// Draw a frosted or glass surface over the previously rendered scene.
-    BackdropBlur(BackdropBlurCmd),
+    BackdropBlur(Box<BackdropBlurCmd>),
     /// Draw a contiguous range of glyph quads from [`FrameDrawList::glyphs`].
     Glyphs(ScissorRange),
 }
@@ -157,7 +174,7 @@ impl FrameDrawList {
     pub(crate) fn push_backdrop_blur(&mut self, cmd: BackdropBlurCmd) {
         self.flush_layer();
         self.has_backdrop_blur = true;
-        self.commands.push(DrawCmd::BackdropBlur(cmd));
+        self.commands.push(DrawCmd::BackdropBlur(Box::new(cmd)));
     }
 
     pub(crate) fn push_glyph_range(&mut self, clip_rect: Option<Rect>, start: u32, end: u32) {

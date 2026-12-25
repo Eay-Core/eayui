@@ -2,9 +2,9 @@
 
 use crate::DocsApp;
 use eayui_components::{
-    ColumnAlign, DataTable, Pagination, PaginationVariant, TableCell, TableColumn, TableRow,
+    ColumnAlign, DataTable, Pagination, PaginationVariant, TableCell, TableColumn, TableRow, ui,
 };
-use eayui_core::{ActionId, EayTheme, NodeId, UiArena, div, text};
+use eayui_core::{ActionId, EayTheme, NodeId, UiArena};
 
 const BASE: ActionId = 15_500;
 /// Prev/next of variant `v`: `BASE + 2v` / `BASE + 2v + 1`.
@@ -157,16 +157,15 @@ fn pg_indexed(base: ActionId) -> impl Fn(usize) -> crate::Msg + 'static {
 
 /// Built-in `.pagination()` footer with rows-per-page chips.
 pub(crate) fn footer_table(arena: &mut UiArena, theme: &EayTheme, d: &PaginationDemo) -> NodeId {
-    DataTable::new(columns(), (0..INVOICES).map(invoice))
-        .compact(true)
-        .pagination(
-            d.table_page,
-            d.table_size,
-            pg_msg(TABLE_PREV),
-            pg_msg(TABLE_NEXT),
+    ui!(arena, theme =>
+        DataTable(
+            columns(),
+            (0..INVOICES).map(invoice),
+            compact: true,
+            pagination: (d.table_page, d.table_size, pg_msg(TABLE_PREV), pg_msg(TABLE_NEXT)),
+            page_sizes: (&SIZES, pg_indexed(TABLE_SIZE_BASE)),
         )
-        .page_sizes(&SIZES, pg_indexed(TABLE_SIZE_BASE))
-        .build(arena, theme)
+    )
 }
 
 /// Table fed one slice at a time and driven by an external Ellipsis `Pagination`.
@@ -175,41 +174,37 @@ pub(crate) fn external_table(arena: &mut UiArena, theme: &EayTheme, d: &Paginati
     let page = d.ext_page.clamp(1, total);
     let start = (page - 1) * EXT_PAGE_SIZE;
     let end = (start + EXT_PAGE_SIZE).min(INVOICES);
-    let table = DataTable::new(columns(), (start..end).map(invoice))
-        .compact(true)
-        .build(arena, theme);
-    let caption = text(
-        arena,
-        format!("Showing {}–{end} of {INVOICES} invoices", start + 1),
-        theme.colors.text_muted,
-        theme.type_scale.caption,
-    );
-    let nav = Pagination::new(
-        page,
-        total,
-        pg_msg(EXT_PREV),
-        pg_msg(EXT_NEXT),
-        pg_indexed(EXT_PAGE_BASE),
+    ui!(arena, theme =>
+        Column(
+            w_full,
+            gap: 10.0,
+            children: [
+                DataTable(columns(), (start..end).map(invoice), compact: true),
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    wrap,
+                    gap: 8.0,
+                    children: [
+                        Text(
+                            format!("Showing {}–{end} of {INVOICES} invoices", start + 1),
+                            color: theme.colors.text_muted,
+                            size: theme.type_scale.caption,
+                        ),
+                        Pagination(
+                            page,
+                            total,
+                            pg_msg(EXT_PREV),
+                            pg_msg(EXT_NEXT),
+                            pg_indexed(EXT_PAGE_BASE),
+                            variant: PaginationVariant::Ellipsis,
+                        ),
+                    ],
+                ),
+            ],
+        )
     )
-    .variant(PaginationVariant::Ellipsis)
-    .build(arena, theme);
-    let bar = div()
-        .row()
-        .w_full()
-        .items_center()
-        .justify_between()
-        .wrap()
-        .gap(8.0)
-        .child(caption)
-        .child(nav)
-        .build(arena);
-    div()
-        .col()
-        .w_full()
-        .gap(10.0)
-        .child(table)
-        .child(bar)
-        .build(arena)
 }
 
 /// One `(title, description, node)` frame per [`PaginationVariant`].
@@ -244,28 +239,27 @@ pub(crate) fn variant_frames(
         .enumerate()
         .map(|(v, (variant, title, desc))| {
             let total = VARIANT_TOTALS[v];
-            let nav = Pagination::new(
-                d.variants[v],
-                total,
-                pg_msg(var_step(v)),
-                pg_msg(var_step(v) + 1),
-                pg_indexed(var_page(v)),
-            )
-            .variant(variant)
-            .build(arena, theme);
-            let caption = text(
-                arena,
-                format!("Page {} of {total}", d.variants[v]),
-                theme.colors.text_muted,
-                theme.type_scale.caption,
+            let body = ui!(arena, theme =>
+                Column(
+                    items_center,
+                    gap: theme.space.sm,
+                    children: [
+                        Pagination(
+                            d.variants[v],
+                            total,
+                            pg_msg(var_step(v)),
+                            pg_msg(var_step(v) + 1),
+                            pg_indexed(var_page(v)),
+                            variant: variant,
+                        ),
+                        Text(
+                            format!("Page {} of {total}", d.variants[v]),
+                            color: theme.colors.text_muted,
+                            size: theme.type_scale.caption,
+                        ),
+                    ],
+                )
             );
-            let body = div()
-                .col()
-                .items_center()
-                .gap(theme.space.sm)
-                .child(nav)
-                .child(caption)
-                .build(arena);
             (title, desc, body)
         })
         .collect()

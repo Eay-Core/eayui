@@ -5,13 +5,9 @@
 
 use crate::DocsApp;
 use crate::blocks::catalog::{BlockCategory, BlockEntry, STD_FAQ_RESPONSIVE, STD_FAQ_THEME};
-use crate::blocks::navbar::{flag, group, key, pick, set, stage, toggle};
-use crate::code_syntax::CodeSyntax;
-use eayui_components::{Icon, IconKind};
-use eayui_core::{
-    CursorStyle, EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_no_wrap,
-    text_semibold,
-};
+use crate::blocks::navbar::{flag, key, pick, set, toggle};
+use eayui_components::{Icon, IconKind, ui};
+use eayui_core::{CursorStyle, EayTheme, NodeId, Rgba, UiArena};
 
 #[path = "cta_more.rs"]
 mod more;
@@ -34,7 +30,7 @@ macro_rules! cta {
             short_name: $short,
             title: $title,
             category: BlockCategory::Cta,
-            subgroup: Some($sub),
+            subgroup: $sub,
             summary: $sum,
             overview: $sum,
             widgets: WIDGETS,
@@ -53,7 +49,7 @@ pub(super) const ENTRIES: &[BlockEntry] = &[
     cta!(274, "cta-two-paths", "Two Paths", "Two Paths CTA", "Cards",
         "Self-serve or talk to sales: pick a path and the footer action follows your choice."),
     cta!(275, "cta-install-command", "Install Command", "Install Command CTA", "Developers and apps",
-        "Terminal card with cargo / git / template tabs and a Copy button that flips to Copied."),
+        "Terminal card with cargo / git / example tabs and a Copy button that flips to Copied."),
     cta!(276, "cta-app-badges", "App Badges", "App Store Badges CTA", "Developers and apps",
         "Store badges for iOS and Android with a scan-to-install QR toggle."),
     cta!(277, "cta-checklist", "Checklist", "Checklist CTA", "Conversion",
@@ -79,29 +75,25 @@ pub(super) fn render(app: &DocsApp, arena: &mut UiArena, index: usize, w: f32) -
         279 => more::demo_booking(arena, t, index),
         _ => return None,
     };
-    Some(stage(arena, t, vec![body]))
-}
-
-/// Copyable snippet for CTA block `index` (`None` if not owned here).
-pub(super) fn snippet(index: usize, syntax: CodeSyntax) -> Option<&'static str> {
-    if !(272..=279).contains(&index) {
-        return None;
-    }
-    Some(match syntax {
-        CodeSyntax::UiMacro => CTA_UI,
-        CodeSyntax::Builder => CTA_BUILDER,
-    })
+    Some(ui!(arena, t =>
+        Column(
+            w_full,
+            rounded: t.radius.lg,
+            border: (1.0, t.colors.border),
+            bg: t.colors.canvas,
+            clip,
+            children: [body],
+        )
+    ))
 }
 
 // ── Shared helpers ──────────────────────────────────────────────────────────
 
 /// Padded section wrapper.
 fn section(arena: &mut UiArena, kids: Vec<NodeId>, center: bool) -> NodeId {
-    let mut s = div().col().w_full().p(24.0).gap(14.0).children(kids);
-    if center {
-        s = s.items_center();
-    }
-    s.build(arena)
+    ui!(arena =>
+        Column(w_full, p: 24.0, gap: 14.0, if center { items_center }, children: [..kids])
+    )
 }
 
 /// Clickable pill button: `fg` on `bg`, optional `border`.
@@ -112,25 +104,24 @@ fn pill(
     (fg, bg, border): (Rgba, Rgba, Option<Rgba>),
     action: Option<eayui_core::Action>,
 ) -> NodeId {
-    let l = text_medium(arena, label, fg, 13.0);
-    let l = text_no_wrap(arena, l);
-    let mut b = div()
-        .row()
-        .items_center()
-        .justify_center()
-        .shrink_0()
-        .px(16.0)
-        .py(8.0)
-        .rounded(t.radius.full)
-        .bg(bg)
-        .child(l);
-    if let Some(bc) = border {
-        b = b.border(1.0, bc);
-    }
-    if let Some(a) = action {
-        b = b.cursor(CursorStyle::Pointer).press_scale(0.97).on_click(a);
-    }
-    b.build(arena)
+    ui!(arena, t =>
+        Row(
+            items_center,
+            justify_center,
+            shrink_0,
+            px: 16.0,
+            py: 8.0,
+            rounded: t.radius.full,
+            bg: bg,
+            if let Some(bc) = border { border: (1.0, bc) },
+            if let Some(a) = action {
+                cursor: CursorStyle::Pointer,
+                press_scale: 0.97,
+                on_click: a,
+            },
+            child: Text(label, color: fg, size: 13.0, weight: Medium, no_wrap),
+        )
+    )
 }
 
 /// Primary accent pill.
@@ -165,8 +156,10 @@ fn chip(
 fn heading(arena: &mut UiArena, t: &EayTheme, title: &str, sub: &str, size: f32) -> Vec<NodeId> {
     let c = &t.colors;
     vec![
-        text_semibold(arena, title, c.text, size),
-        text(arena, sub, c.text_muted, 13.5),
+        ui!(arena, t => Text(title, color: c.text, size: size, weight: SemiBold)),
+        ui!(arena, t =>
+            Text(sub, color: c.text_muted, size: 13.5)
+        ),
     ]
 }
 
@@ -182,49 +175,60 @@ fn gradient_card(arena: &mut UiArena, t: &EayTheme, index: usize, narrow: bool) 
         _ => (c.success, c.info),
     };
     let white = Rgba::rgba8(255, 255, 255, 255);
-    let h = text_semibold(
-        arena,
-        "Turn your backlog into a launch plan",
-        white,
-        if narrow { 20.0 } else { 26.0 },
+    let card = ui!(arena, t =>
+        Column(
+            w_full,
+            gap: 14.0,
+            p: if narrow { 22.0 } else { 36.0 },
+            rounded: t.radius.xl(),
+            bg_linear: (135.0, from, to),
+            shadow_lg,
+            children: [
+                Text(
+                    "Turn your backlog into a launch plan",
+                    color: white,
+                    size: if narrow { 20.0 } else { 26.0 },
+                    weight: SemiBold,
+                ),
+                Text(
+                    "Import issues, group them into milestones and share a roadmap in one afternoon.",
+                    color: white.with_alpha(0.85),
+                    size: 13.5,
+                ),
+                Row(
+                    items_center,
+                    gap: 10.0,
+                    children: [
+                        pill(
+                            arena,
+                            t,
+                            "Start free",
+                            (from.lerp(Rgba::rgba8(0, 0, 0, 255), 0.35), white, None),
+                            Some(set(index, 1, 1)),
+                        ),
+                        pill(
+                            arena,
+                            t,
+                            "See how it works",
+                            (white, white.with_alpha(0.0), Some(white.with_alpha(0.6))),
+                            Some(set(index, 1, 2)),
+                        ),
+                    ],
+                ),
+            ],
+        )
     );
-    let sub = text(
-        arena,
-        "Import issues, group them into milestones and share a roadmap in one afternoon.",
-        white.with_alpha(0.85),
-        13.5,
+    let switcher = ui!(arena, t =>
+        Row(
+            items_center,
+            gap: 6.0,
+            children: [
+                for (i, l) in PALETTES.iter().enumerate() {
+                    chip(arena, t, l, i == p, set(index, 0, i))
+                }
+            ],
+        )
     );
-    let start = pill(
-        arena,
-        t,
-        "Start free",
-        (from.lerp(Rgba::rgba8(0, 0, 0, 255), 0.35), white, None),
-        Some(set(index, 1, 1)),
-    );
-    let how = pill(
-        arena,
-        t,
-        "See how it works",
-        (white, white.with_alpha(0.0), Some(white.with_alpha(0.6))),
-        Some(set(index, 1, 2)),
-    );
-    let actions = group(arena, 10.0, vec![start, how]);
-    let card = div()
-        .col()
-        .w_full()
-        .gap(14.0)
-        .p(if narrow { 22.0 } else { 36.0 })
-        .rounded(t.radius.xl())
-        .bg_linear(135.0, from, to)
-        .shadow_lg()
-        .children([h, sub, actions])
-        .build(arena);
-    let chips: Vec<NodeId> = PALETTES
-        .iter()
-        .enumerate()
-        .map(|(i, l)| chip(arena, t, l, i == p, set(index, 0, i)))
-        .collect();
-    let switcher = group(arena, 6.0, chips);
     section(arena, vec![switcher, card], false)
 }
 
@@ -232,37 +236,43 @@ fn social_proof(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
     let c = &t.colors;
     let joined = flag(arena, index, 0, false);
     let tones = [c.accent, c.info, c.success, c.warning, c.danger];
-    let avatars: Vec<NodeId> = tones
-        .iter()
-        .enumerate()
-        .map(|(i, &tone)| {
-            div()
-                .absolute()
-                .inset(Some(0.0), None, None, Some(i as f32 * 22.0))
-                .w(32.0)
-                .h(32.0)
-                .rounded(99.0)
-                .border(2.0, c.surface)
-                .bg_linear(135.0, tone, tone.lerp(c.surface, 0.45))
-                .build(arena)
-        })
-        .collect();
-    let stack = div()
-        .w(32.0 + 4.0 * 22.0)
-        .h(32.0)
-        .children(avatars)
-        .build(arena);
-    let stars: Vec<NodeId> = (0..5)
-        .map(|_| {
-            Icon::new(IconKind::Star)
-                .size(14.0)
-                .color(c.warning)
-                .build(arena, t)
-        })
-        .collect();
-    let star_row = group(arena, 2.0, stars);
-    let score = text_medium(arena, "4.9 from 2,180 reviews", c.text_secondary, 12.5);
-    let rating = group(arena, 8.0, vec![star_row, score]);
+    let stack = ui!(arena, t =>
+        Container(
+            w: 32.0 + 4.0 * 22.0,
+            h: 32.0,
+            children: [
+                for (i, &tone) in tones.iter().enumerate() {
+                    Container(
+                        absolute,
+                        inset: (Some(0.0), None, None, Some(i as f32 * 22.0)),
+                        w: 32.0,
+                        h: 32.0,
+                        rounded: 99.0,
+                        border: (2.0, c.surface),
+                        bg_linear: (135.0, tone, tone.lerp(c.surface, 0.45)),
+                    )
+                }
+            ],
+        )
+    );
+    let rating = ui!(arena, t =>
+        Row(
+            items_center,
+            gap: 8.0,
+            children: [
+                Row(
+                    items_center,
+                    gap: 2.0,
+                    children: [
+                        for _ in 0..5 {
+                            Icon(IconKind::Star, size: 14.0, color: c.warning)
+                        }
+                    ],
+                ),
+                Text("4.9 from 2,180 reviews", color: c.text_secondary, size: 12.5, weight: Medium),
+            ],
+        )
+    );
     let mut kids = heading(
         arena,
         t,
@@ -273,24 +283,28 @@ fn social_proof(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
     kids.insert(0, stack);
     kids.push(rating);
     kids.push(if joined {
-        let ok = Icon::new(IconKind::CircleCheck)
-            .size(16.0)
-            .color(c.success)
-            .build(arena, t);
-        let l = text_medium(
-            arena,
-            "You're on the list — check your inbox",
-            c.success,
-            13.0,
-        );
-        let undo = pill(
-            arena,
-            t,
-            "Undo",
-            (c.text_muted, c.surface, Some(c.border)),
-            Some(toggle(index, 0)),
-        );
-        group(arena, 8.0, vec![ok, l, undo])
+        ui!(arena, t =>
+            Row(
+                items_center,
+                gap: 8.0,
+                children: [
+                    Icon(IconKind::CircleCheck, size: 16.0, color: c.success),
+                    Text(
+                        "You're on the list — check your inbox",
+                        color: c.success,
+                        size: 13.0,
+                        weight: Medium,
+                    ),
+                    pill(
+                        arena,
+                        t,
+                        "Undo",
+                        (c.text_muted, c.surface, Some(c.border)),
+                        Some(toggle(index, 0)),
+                    ),
+                ],
+            )
+        )
     } else {
         primary(arena, t, "Join them — it's free", Some(toggle(index, 0)))
     });
@@ -318,49 +332,50 @@ fn two_paths(arena: &mut UiArena, t: &EayTheme, index: usize, narrow: bool) -> N
     ];
     let c = &t.colors;
     let sel = pick(arena, index, 0, 2, 0);
-    let cards: Vec<NodeId> = PATHS
-        .iter()
-        .enumerate()
-        .map(|(i, (name, icon, tag, points))| {
-            let on = i == sel;
-            let ic = Icon::new(*icon)
-                .size(18.0)
-                .color(if on { c.accent } else { c.text_muted })
-                .build(arena, t);
-            let n = text_semibold(arena, *name, c.text, 15.0);
-            let tg = text(arena, *tag, c.text_muted, 12.5);
-            let mut kids = vec![ic, n, tg];
-            for p in points {
-                let chk = Icon::new(IconKind::Check)
-                    .size(13.0)
-                    .color(c.success)
-                    .build(arena, t);
-                let l = text(arena, *p, c.text_secondary, 12.5);
-                kids.push(group(arena, 6.0, vec![chk, l]));
-            }
-            div()
-                .col()
-                .grow(1.0)
-                .basis_0()
-                .min_w(0.0)
-                .gap(8.0)
-                .p(18.0)
-                .rounded(t.radius.lg)
-                .bg(if on { c.accent_subtle } else { c.surface })
-                .border(
-                    if on { 1.5 } else { 1.0 },
-                    if on { c.accent } else { c.border },
-                )
-                .hover_lift(2.0)
-                .cursor(CursorStyle::Pointer)
-                .on_click(set(index, 0, i))
-                .children(kids)
-                .build(arena)
-        })
-        .collect();
-    let mut row = div().w_full().gap(12.0).children(cards);
-    row = if narrow { row.col() } else { row.row() };
-    let row = row.build(arena);
+    let row = ui!(arena, t =>
+        Container(
+            w_full,
+            gap: 12.0,
+            if narrow { col } else { row },
+            children: [
+                for (i, (name, icon, tag, points)) in PATHS.iter().enumerate() {
+                    let on = i == sel;
+                    Column(
+                        grow: 1.0,
+                        basis_0,
+                        min_w: 0.0,
+                        gap: 8.0,
+                        p: 18.0,
+                        rounded: t.radius.lg,
+                        bg: if on { c.accent_subtle } else { c.surface },
+                        border: (if on { 1.5 } else { 1.0 }, if on { c.accent } else { c.border }),
+                        hover_lift: 2.0,
+                        cursor: CursorStyle::Pointer,
+                        on_click: set(index, 0, i),
+                        children: [
+                            Icon(
+                                *icon,
+                                size: 18.0,
+                                color: if on { c.accent } else { c.text_muted },
+                            ),
+                            Text(*name, color: c.text, size: 15.0, weight: SemiBold),
+                            Text(*tag, color: c.text_muted, size: 12.5),
+                            for p in points {
+                                Row(
+                                    items_center,
+                                    gap: 6.0,
+                                    children: [
+                                        Icon(IconKind::Check, size: 13.0, color: c.success),
+                                        Text(*p, color: c.text_secondary, size: 12.5),
+                                    ],
+                                )
+                            }
+                        ],
+                    )
+                }
+            ],
+        )
+    );
     let label = if sel == 0 {
         "Create a workspace  →"
     } else {
@@ -384,93 +399,98 @@ fn install(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
     const TABS: [(&str, &str); 3] = [
         ("cargo", "cargo add eayui"),
         ("git", "git clone https://github.com/eay-core/eayui"),
-        ("template", "cargo generate eay-core/eayui-template"),
+        ("example", "cargo run -p eayui-minimal"),
     ];
     let c = &t.colors;
     let tab = pick(arena, index, 0, TABS.len(), 0);
     // Slot 1 remembers which tab was copied (`tab + 1`), so switching tabs resets the flip.
-    // Demo only: never touches the real clipboard.
     let copied = pick(arena, index, 1, TABS.len() + 1, 0) == tab + 1;
+    let copy_it = set(index, 1, tab + 1);
+    arena.copy_on_action(copy_it.id(), TABS[tab].1);
     let term_bg = Rgba::rgba8(14, 15, 19, 255);
-    let tabs: Vec<NodeId> = TABS
-        .iter()
-        .enumerate()
-        .map(|(i, (l, _))| {
-            let on = i == tab;
-            let lbl = text_mono(
-                arena,
-                *l,
-                if on {
-                    Rgba::rgba8(240, 240, 245, 255)
-                } else {
-                    Rgba::rgba8(140, 142, 150, 255)
-                },
-                11.5,
-            );
-            let mut b = div()
-                .row()
-                .px(10.0)
-                .py(4.0)
-                .rounded(6.0)
-                .cursor(CursorStyle::Pointer)
-                .on_click(set(index, 0, i))
-                .child(lbl);
-            if on {
-                b = b.bg(Rgba::rgba8(255, 255, 255, 22));
-            }
-            b.build(arena)
-        })
-        .collect();
-    let tab_row = group(arena, 4.0, tabs);
-    let prompt = text_mono(arena, "$", c.success, 13.0);
-    let cmd = text_mono(arena, TABS[tab].1, Rgba::rgba8(235, 236, 240, 255), 13.0);
-    let cmd = text_no_wrap(arena, cmd);
-    let line = div()
-        .row()
-        .items_center()
-        .gap(8.0)
-        .grow(1.0)
-        .min_w(0.0)
-        .clip()
-        .children([prompt, cmd])
-        .build(arena);
     let (icon, lbl, col) = if copied {
         (IconKind::Check, "Copied", c.success)
     } else {
         (IconKind::Copy, "Copy", Rgba::rgba8(200, 202, 210, 255))
     };
-    let ic = Icon::new(icon).size(13.0).color(col).build(arena, t);
-    let l = text_medium(arena, lbl, col, 12.0);
-    let copy = div()
-        .row()
-        .items_center()
-        .gap(5.0)
-        .shrink_0()
-        .px(10.0)
-        .py(5.0)
-        .rounded(6.0)
-        .border(1.0, Rgba::rgba8(255, 255, 255, 30))
-        .cursor(CursorStyle::Pointer)
-        .on_click(set(index, 1, tab + 1))
-        .children([ic, l])
-        .build(arena);
-    let cmd_row = div()
-        .row()
-        .w_full()
-        .items_center()
-        .gap(10.0)
-        .children([line, copy])
-        .build(arena);
-    let term = div()
-        .col()
-        .w_full()
-        .gap(12.0)
-        .p(16.0)
-        .rounded(t.radius.lg)
-        .bg(term_bg)
-        .border(1.0, Rgba::rgba8(255, 255, 255, 18))
-        .children([tab_row, cmd_row])
-        .build(arena);
+    let term = ui!(arena, t =>
+        Column(
+            w_full,
+            gap: 12.0,
+            p: 16.0,
+            rounded: t.radius.lg,
+            bg: term_bg,
+            border: (1.0, Rgba::rgba8(255, 255, 255, 18)),
+            children: [
+                Row(
+                    items_center,
+                    gap: 4.0,
+                    children: [
+                        for (i, (l, _)) in TABS.iter().enumerate() {
+                            let on = i == tab;
+                            Row(
+                                px: 10.0,
+                                py: 4.0,
+                                rounded: 6.0,
+                                cursor: CursorStyle::Pointer,
+                                on_click: set(index, 0, i),
+                                if on { bg: Rgba::rgba8(255, 255, 255, 22) },
+                                child: Text(
+                                    *l,
+                                    color: if on {
+                                        Rgba::rgba8(240, 240, 245, 255)
+                                    } else {
+                                        Rgba::rgba8(140, 142, 150, 255)
+                                    },
+                                    size: 11.5,
+                                    family: Mono,
+                                ),
+                            )
+                        }
+                    ],
+                ),
+                Row(
+                    w_full,
+                    items_center,
+                    gap: 10.0,
+                    children: [
+                        Row(
+                            items_center,
+                            gap: 8.0,
+                            grow: 1.0,
+                            min_w: 0.0,
+                            clip,
+                            children: [
+                                Text("$", color: c.success, size: 13.0, family: Mono),
+                                Text(
+                                    TABS[tab].1,
+                                    color: Rgba::rgba8(235, 236, 240, 255),
+                                    size: 13.0,
+                                    family: Mono,
+                                    no_wrap,
+                                ),
+                            ],
+                        ),
+                        Row(
+                            items_center,
+                            gap: 5.0,
+                            shrink_0,
+                            px: 10.0,
+                            py: 5.0,
+                            rounded: 6.0,
+                            border: (1.0, Rgba::rgba8(255, 255, 255, 30)),
+                            cursor: CursorStyle::Pointer,
+                            on_click: copy_it,
+                            children: [
+                                Icon(icon, size: 13.0, color: col),
+                                Text(lbl, color: col, size: 12.0, weight: Medium),
+                            ],
+                        ),
+                    ],
+                ),
+            ],
+        )
+    );
     let mut kids = heading(
         arena,
         t,
@@ -481,45 +501,6 @@ fn install(arena: &mut UiArena, t: &EayTheme, index: usize) -> NodeId {
     kids.push(term);
     section(arena, kids, false)
 }
-
-const CTA_UI: &str = r#"use eayui_components::{Button, ButtonVariant, ui};
-
-let cta = ui!(arena, theme =>
-    Column(
-        w_full, gap: 14.0, p: 36.0,
-        rounded: theme.radius.xl,
-        bg_linear: (135.0, theme.colors.accent, theme.colors.info),
-        children: [
-            Text("Turn your backlog into a launch plan", weight: SemiBold, size: 26.0),
-            Text("Import issues and share a roadmap in one afternoon."),
-            Row(gap: 10.0, children: [
-                Button("Start free", variant: ButtonVariant::Secondary),
-                Button("See how it works", variant: ButtonVariant::Outline),
-            ]),
-        ],
-    )
-);"#;
-
-const CTA_BUILDER: &str = r#"use eayui_components::{Button, ButtonVariant, ControlSize};
-use eayui_core::{div, text, text_semibold};
-
-let c = &theme.colors;
-let title = text_semibold(arena, "Turn your backlog into a launch plan", c.on_accent, 26.0);
-let sub = text(arena, "Import issues and share a roadmap in one afternoon.", c.on_accent, 13.5);
-let start = Button::new("Start free")
-    .size(ControlSize::Sm)
-    .variant(ButtonVariant::Secondary)
-    .build(arena, theme);
-let actions = div().row().gap(10.0).child(start).build(arena);
-let cta = div()
-    .col()
-    .w_full()
-    .gap(14.0)
-    .p(36.0)
-    .rounded(theme.radius.xl)
-    .bg_linear(135.0, c.accent, c.info)
-    .children([title, sub, actions])
-    .build(arena);"#;
 
 #[cfg(test)]
 mod tests {

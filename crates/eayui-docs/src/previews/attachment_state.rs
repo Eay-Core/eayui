@@ -4,12 +4,9 @@ use crate::DocsApp;
 use eayui_components::{
     Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription,
     AttachmentMedia, AttachmentOrientation, AttachmentSize, AttachmentState, AttachmentTitle,
-    AttachmentTrigger, Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind,
+    AttachmentTrigger, Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon, IconKind, ui,
 };
-use eayui_core::{
-    ActionId, EayTheme, Gradient, NodeId, Rgba, UiArena, div, text, text_medium, text_mono,
-    text_no_wrap,
-};
+use eayui_core::{ActionId, EayTheme, Gradient, NodeId, Rgba, UiArena};
 
 pub(crate) const ACT_ATTACH_STATE_BASE: ActionId = 12_500; // +0..=4 (Idle, Uploading, Processing, Error, Done)
 pub(crate) const ACT_ATTACH_SIZE_BASE: ActionId = 12_506; // +0..=2 (Default, Sm, Xs)
@@ -168,58 +165,61 @@ pub(crate) fn build_gpu_thumbnail(
     w: Option<f32>,
     h: f32,
 ) -> NodeId {
-    let glow = div()
-        .w(28.0)
-        .h(28.0)
-        .rounded(t.radius.full)
-        .bg(Rgba::rgba8(255, 255, 255, 58))
-        .build(arena);
-    let bar1 = div()
-        .w(42.0)
-        .h(5.0)
-        .rounded(t.radius.full)
-        .bg(Rgba::rgba8(255, 255, 255, 165))
-        .build(arena);
-    let bar2 = div()
-        .w(26.0)
-        .h(4.0)
-        .rounded(t.radius.full)
-        .bg(Rgba::rgba8(255, 255, 255, 110))
-        .build(arena);
-    let lbl_raw = text_mono(arena, badge_txt, Rgba::rgba8(255, 255, 255, 235), 9.5);
-    let lbl = text_no_wrap(arena, lbl_raw);
-    let badge = div()
-        .row()
-        .px(5.0)
-        .py(2.0)
-        .bg(Rgba::rgba8(9, 9, 11, 130))
-        .rounded(t.radius.sm)
-        .child(lbl)
-        .build(arena);
-
-    let mut frame = div()
-        .col()
-        .h(h)
-        .p(8.0)
-        .justify_between()
-        .items_start()
-        .bg_gradient(Gradient::linear(135.0, start, end))
-        .children([
-            div()
-                .row()
-                .w_full()
-                .justify_between()
-                .items_start()
-                .children([glow, badge])
-                .build(arena),
-            div().col().gap(3.0).children([bar1, bar2]).build(arena),
-        ]);
-    if let Some(width) = w {
-        frame = frame.w(width);
-    } else {
-        frame = frame.w_full();
-    }
-    frame.build(arena)
+    ui!(arena, t =>
+        Column(
+            h: h,
+            p: 8.0,
+            justify_between,
+            items_start,
+            bg_gradient: Gradient::linear(135.0, start, end),
+            if let Some(width) = w { w: width } else { w_full },
+            children: [
+                Row(
+                    w_full,
+                    justify_between,
+                    items_start,
+                    children: [
+                        Container(
+                            w: 28.0,
+                            h: 28.0,
+                            rounded: t.radius.full,
+                            bg: Rgba::rgba8(255, 255, 255, 58),
+                        ),
+                        Row(
+                            px: 5.0,
+                            py: 2.0,
+                            bg: Rgba::rgba8(9, 9, 11, 130),
+                            rounded: t.radius.sm,
+                            child: Text(
+                                badge_txt,
+                                color: Rgba::rgba8(255, 255, 255, 235),
+                                size: 9.5,
+                                family: Mono,
+                                no_wrap,
+                            ),
+                        ),
+                    ],
+                ),
+                Column(
+                    gap: 3.0,
+                    children: [
+                        Container(
+                            w: 42.0,
+                            h: 5.0,
+                            rounded: t.radius.full,
+                            bg: Rgba::rgba8(255, 255, 255, 165),
+                        ),
+                        Container(
+                            w: 26.0,
+                            h: 4.0,
+                            rounded: t.radius.full,
+                            bg: Rgba::rgba8(255, 255, 255, 110),
+                        ),
+                    ],
+                ),
+            ],
+        )
+    )
 }
 
 /// Builds the interactive hero preview for `/docs/components/attachment`.
@@ -238,80 +238,8 @@ pub(super) fn build_attachment_preview(
     };
 
     let state_names = ["Idle", "Uploading", "Processing", "Error", "Done"];
-    let state_btns: Vec<NodeId> = state_names
-        .iter()
-        .enumerate()
-        .map(|(i, lbl)| {
-            Button::new(*lbl)
-                .variant(if state.state_idx == i {
-                    ButtonVariant::Primary
-                } else {
-                    ButtonVariant::Outline
-                })
-                .size(ControlSize::Sm)
-                .on_click(crate::Msg::Demo(crate::DemoMsg::Attach(
-                    crate::AttachMsg::State(i),
-                )))
-                .build(arena, t)
-        })
-        .collect();
 
     let size_names = ["default", "sm", "xs"];
-    let size_btns: Vec<NodeId> = size_names
-        .iter()
-        .enumerate()
-        .map(|(i, lbl)| {
-            Button::new(*lbl)
-                .variant(if state.size_idx == i {
-                    ButtonVariant::Primary
-                } else {
-                    ButtonVariant::Outline
-                })
-                .size(ControlSize::Sm)
-                .on_click(crate::Msg::Demo(crate::DemoMsg::Attach(
-                    crate::AttachMsg::Size(i),
-                )))
-                .build(arena, t)
-        })
-        .collect();
-
-    let orient_btn = Button::new(if state.vertical {
-        "Orientation: Vertical"
-    } else {
-        "Orientation: Horizontal"
-    })
-    .variant(ButtonVariant::Outline)
-    .size(ControlSize::Sm)
-    .on_click(crate::Msg::Demo(crate::DemoMsg::Attach(
-        crate::AttachMsg::OrientToggle,
-    )))
-    .build(arena, t);
-
-    let controls = div()
-        .col()
-        .w_full()
-        .items_center()
-        .gap(8.0)
-        .children([
-            div()
-                .row()
-                .wrap()
-                .justify_center()
-                .gap(6.0)
-                .children(state_btns)
-                .build(arena),
-            div()
-                .row()
-                .wrap()
-                .justify_center()
-                .gap(6.0)
-                .children([
-                    div().row().gap(4.0).children(size_btns).build(arena),
-                    orient_btn,
-                ])
-                .build(arena),
-        ])
-        .build(arena);
 
     let desc_text = match cur_state {
         AttachmentState::Idle => "PDF · 2.4 MB · Queued",
@@ -322,25 +250,25 @@ pub(super) fn build_attachment_preview(
     };
 
     let stage_card = if state.hero_removed {
-        let msg = text(
-            arena,
-            "sales-dashboard.pdf removed from composer.",
-            c.text_muted,
-            t.type_scale.small,
-        );
-        let restore = Button::new("Restore attachment")
-            .variant(ButtonVariant::Outline)
-            .size(ControlSize::Sm)
-            .on_click(crate::Msg::Demo(crate::DemoMsg::Attach(
-                crate::AttachMsg::RestoreHero,
-            )))
-            .build(arena, t);
-        div()
-            .row()
-            .items_center()
-            .gap(10.0)
-            .children([msg, restore])
-            .build(arena)
+        ui!(arena, t =>
+            Row(
+                items_center,
+                gap: 10.0,
+                children: [
+                    Text(
+                        "sales-dashboard.pdf removed from composer.",
+                        color: c.text_muted,
+                        size: t.type_scale.small,
+                    ),
+                    Button(
+                        "Restore attachment",
+                        variant: ButtonVariant::Outline,
+                        size: ControlSize::Sm,
+                        on_click: crate::Msg::Demo(crate::DemoMsg::Attach(crate::AttachMsg::RestoreHero)),
+                    ),
+                ],
+            )
+        )
     } else {
         let media = if state.vertical {
             let thumb = build_gpu_thumbnail(
@@ -379,14 +307,12 @@ pub(super) fn build_attachment_preview(
             .build(arena, t)
         };
 
-        let title = AttachmentTitle::new("sales-dashboard.pdf")
-            .size(cur_size)
-            .state(cur_state)
-            .build(arena, t);
-        let desc = AttachmentDescription::new(desc_text)
-            .size(cur_size)
-            .state(cur_state)
-            .build(arena, t);
+        let title = ui!(arena, t =>
+            AttachmentTitle("sales-dashboard.pdf", size: cur_size, state: cur_state)
+        );
+        let desc = ui!(arena, t =>
+            AttachmentDescription(desc_text, size: cur_size, state: cur_state)
+        );
         let content = AttachmentContent::new()
             .children([title, desc])
             .build(arena, t);
@@ -396,7 +322,7 @@ pub(super) fn build_attachment_preview(
         )
         .aria_label("Remove sales-dashboard.pdf")
         .build(arena, t);
-        let actions = AttachmentActions::new([rm]).build(arena, t);
+        let actions = ui!(arena, t => AttachmentActions([rm]));
 
         let mut att = Attachment::compose()
             .state(cur_state)
@@ -421,37 +347,104 @@ pub(super) fn build_attachment_preview(
         att.build(arena, t)
     };
 
-    let status_pill = div()
-        .row()
-        .items_center()
-        .gap(6.0)
-        .children([
-            Icon::new(IconKind::Info)
-                .size(12.0)
-                .color(c.text_muted)
-                .build(arena, t),
-            text_medium(
-                arena,
-                "Switch upload states to inspect title shimmer & error styling.",
-                c.text_muted,
-                11.0,
-            ),
-            Badge::new(state_names[state.state_idx])
-                .tone(match cur_state {
-                    AttachmentState::Error => BadgeTone::Danger,
-                    AttachmentState::Uploading | AttachmentState::Processing => BadgeTone::Accent,
-                    AttachmentState::Done => BadgeTone::Success,
-                    AttachmentState::Idle => BadgeTone::Neutral,
-                })
-                .build(arena, t),
-        ])
-        .build(arena);
-
-    div()
-        .col()
-        .w_full()
-        .items_center()
-        .gap(16.0)
-        .children([controls, stage_card, status_pill])
-        .build(arena)
+    ui!(arena, t =>
+        Column(
+            w_full,
+            items_center,
+            gap: 16.0,
+            children: [
+                Column(
+                    w_full,
+                    items_center,
+                    gap: 8.0,
+                    children: [
+                        Row(
+                            wrap,
+                            justify_center,
+                            gap: 6.0,
+                            children: [
+                                for (i, lbl) in state_names.iter().enumerate() {
+                                    Button(
+                                        *lbl,
+                                        variant: if state.state_idx == i {
+                                            ButtonVariant::Primary
+                                        } else {
+                                            ButtonVariant::Outline
+                                        },
+                                        size: ControlSize::Sm,
+                                        on_click: crate::Msg::Demo(crate::DemoMsg::Attach(
+                                            crate::AttachMsg::State(i),
+                                        )),
+                                    )
+                                }
+                            ],
+                        ),
+                        Row(
+                            wrap,
+                            justify_center,
+                            gap: 6.0,
+                            children: [
+                                Row(
+                                    gap: 4.0,
+                                    children: [
+                                        for (i, lbl) in size_names.iter().enumerate() {
+                                            Button(
+                                                *lbl,
+                                                variant: if state.size_idx == i {
+                                                    ButtonVariant::Primary
+                                                } else {
+                                                    ButtonVariant::Outline
+                                                },
+                                                size: ControlSize::Sm,
+                                                on_click: crate::Msg::Demo(crate::DemoMsg::Attach(
+                                                    crate::AttachMsg::Size(i),
+                                                )),
+                                            )
+                                        }
+                                    ],
+                                ),
+                                Button(
+                                    if state.vertical {
+                                        "Orientation: Vertical"
+                                    } else {
+                                        "Orientation: Horizontal"
+                                    },
+                                    variant: ButtonVariant::Outline,
+                                    size: ControlSize::Sm,
+                                    on_click: crate::Msg::Demo(crate::DemoMsg::Attach(
+                                        crate::AttachMsg::OrientToggle,
+                                    )),
+                                ),
+                            ],
+                        ),
+                    ],
+                ),
+                stage_card,
+                Row(
+                    items_center,
+                    gap: 6.0,
+                    children: [
+                        Icon(IconKind::Info, size: 12.0, color: c.text_muted),
+                        Text(
+                            "Switch upload states to inspect title shimmer & error styling.",
+                            color: c.text_muted,
+                            size: 11.0,
+                            weight: Medium,
+                        ),
+                        Badge(
+                            state_names[state.state_idx],
+                            tone: match cur_state {
+                                AttachmentState::Error => BadgeTone::Danger,
+                                AttachmentState::Uploading | AttachmentState::Processing => {
+                                    BadgeTone::Accent
+                                }
+                                AttachmentState::Done => BadgeTone::Success,
+                                AttachmentState::Idle => BadgeTone::Neutral,
+                            },
+                        ),
+                    ],
+                ),
+            ],
+        )
+    )
 }

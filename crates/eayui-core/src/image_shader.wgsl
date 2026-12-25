@@ -42,6 +42,18 @@ fn sd_rounded_box_4(p: vec2<f32>, b: vec2<f32>, r: vec4<f32>) -> f32 {
     return min(max(q.x, q.y), 0.0) + length(max(q, vec2<f32>(0.0, 0.0))) - cr;
 }
 
+// Where a pixel lies for the rounded clip. Negative radii (`-1 - r`) mark a clip that is turned
+// as far as this instance, so the pixel is turned back around the middle of the clip.
+fn clip_space(pixel_pos: vec2<f32>, turn: vec2<f32>, clip_rect: vec4<f32>, clip_radii: vec4<f32>, scale: f32) -> vec2<f32> {
+    if (clip_radii.x >= 0.0) {
+        return pixel_pos;
+    }
+    let center = (clip_rect.xy + clip_rect.zw * 0.5) * scale;
+    let c = turn / max(length(turn), 0.0001);
+    let v = pixel_pos - center;
+    return center + vec2<f32>(c.x * v.x + c.y * v.y, c.x * v.y - c.y * v.x);
+}
+
 @vertex
 fn vs_main(@builtin(vertex_index) vid: u32, inst: ImageInput) -> VertexOutput {
     var quad = array<vec2<f32>, 6>(
@@ -56,7 +68,10 @@ fn vs_main(@builtin(vertex_index) vid: u32, inst: ImageInput) -> VertexOutput {
     let corner = quad[vid];
     let scale = globals.scale_factor;
     let phys_rect = inst.rect * scale;
-    var pixel_pos = phys_rect.xy + corner * phys_rect.zw;
+    // A turned edge crosses pixels, so its soft half needs room outside of the box.
+    let pad = select(0.0, 1.0 / max(length(inst.transform.xy), 0.0001), abs(inst.transform.y) > 0.00001);
+    let local = (corner - 0.5) * phys_rect.zw + (corner * 2.0 - 1.0) * pad;
+    var pixel_pos = phys_rect.xy + phys_rect.zw * 0.5 + local;
 
     let xa = inst.transform.x;
     let xb = inst.transform.y;
@@ -73,13 +88,13 @@ fn vs_main(@builtin(vertex_index) vid: u32, inst: ImageInput) -> VertexOutput {
 
     var out: VertexOutput;
     out.clip_pos = vec4<f32>(ndc, 0.0, 1.0);
-    out.uv = mix(inst.uv_rect.xy, inst.uv_rect.zw, corner);
-    out.loc_half = vec4<f32>((corner - 0.5) * phys_rect.zw, phys_rect.zw * 0.5);
-    out.world_meta = vec4<f32>(pixel_pos, scale, 0.0);
+    out.uv = mix(inst.uv_rect.xy, inst.uv_rect.zw, local / max(phys_rect.zw, vec2<f32>(0.001)) + 0.5);
+    out.loc_half = vec4<f32>(local, phys_rect.zw * 0.5);
+    out.world_meta = vec4<f32>(clip_space(pixel_pos, inst.transform.xy, inst.clip_rect, inst.clip_radii, scale), scale, 0.75 / max(length(inst.transform.xy), 0.0001));
     out.radii = inst.radii;
     out.tint = inst.tint;
     out.clip_rect = inst.clip_rect;
-    out.clip_radii = inst.clip_radii;
+    out.clip_radii = select(inst.clip_radii, -1.0 - inst.clip_radii, inst.clip_radii < vec4<f32>(0.0));
     return out;
 }
 
@@ -95,7 +110,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         clip_a = 1.0 - smoothstep(-0.75, 0.75, d);
     }
     let dist = sd_rounded_box_4(in.loc_half.xy, in.loc_half.zw, in.radii * scale);
-    let mask = (1.0 - smoothstep(-0.75, 0.75, dist)) * clip_a;
+    let mask = (1.0 - smoothstep(-in.world_meta.w, in.world_meta.w, dist)) * clip_a;
     let out_a = texel.a * in.tint.a * mask;
     if (out_a <= 0.001) {
         discard;

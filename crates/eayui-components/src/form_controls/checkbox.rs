@@ -418,6 +418,9 @@ impl<'a> Checkbox<'a> {
         if let Some(hbg) = s.hover_bg {
             box_builder = box_builder.hover_bg(hbg);
         }
+        if let Some(action) = self.on_click.filter(|_| !self.state.disabled) {
+            box_builder = box_builder.press_effect(Action::from_id(action));
+        }
 
         match self.checked {
             CheckboxState::Indeterminate => {

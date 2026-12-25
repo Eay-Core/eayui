@@ -13,7 +13,7 @@ pub(crate) const ENTRIES: &[BlockEntry] = &[BlockEntry {
     short_name: "Executive Dashboard",
     title: "SaaS Executive Dashboard",
     category: BlockCategory::Dashboard,
-    subgroup: None,
+    subgroup: "Business overview",
     summary: "Collapsible AppShell sidebar, KPI metric tiles, interactive Area Chart with time ranges, and filterable DataTable.",
     overview: "A flagship SaaS command center modeled on modern analytics dashboards. Pairs a collapsible workspace sidebar with 4 KPI cards, a multi-series GPU Area Chart supporting 3m/30d/7d range switches and live hover tooltips, and a status-filterable DataTable. On Tablet and Mobile viewports the sidebar collapses cleanly so metrics and charts stay full-width.",
     widgets: &["app-shell", "chart", "data-table", "card"],

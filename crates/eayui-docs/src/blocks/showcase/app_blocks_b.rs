@@ -1,19 +1,14 @@
-//! Application showcase blocks #56–#60:
+//! Application showcase blocks:
 //! - `Calendar`:    `calendar-agenda` (#56)
 //! - `Chat`:        `chat-support` (#57)
-//! - `LiquidGlass`: `glass-control-center` (#58)
 //! - `EmptyState`:  `empty-project` (#59), `empty-search` (#60)
 
-use super::{act_tab, act_toggle, sc_pill};
+use super::{act_tab, act_toggle, is_on, tab};
 use crate::DocsApp;
-use crate::blocks::liquid_glass::desktop::dusk_wallpaper;
 use eayui_components::{
-    AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize, Icon,
-    IconKind, LiquidGlass,
+    AnimatePreset, AnimatedSwitcher, Badge, BadgeTone, Button, ButtonVariant, ControlSize, ui,
 };
-use eayui_core::{
-    CursorStyle, NodeId, Rgba, UiArena, div, text, text_medium, text_mono, text_semibold,
-};
+use eayui_core::{CursorStyle, NodeId, UiArena};
 
 impl DocsApp {
     /// #56 `calendar-agenda` — Interactive weekly day-strip agenda with RSVP status toggles.
@@ -26,7 +21,7 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 56, max_w);
-        let day = self.blocks.sc.tab(56) % 5;
+        let day = tab(arena, 56) % 5;
 
         const DAYS: [(&str, &str); 5] = [
             ("Mon 14", "3 events"),
@@ -35,41 +30,6 @@ impl DocsApp {
             ("Thu 17", "2 events"),
             ("Fri 18", "3 events"),
         ];
-
-        let day_buttons: Vec<NodeId> = DAYS
-            .iter()
-            .enumerate()
-            .map(|(i, &(label, count))| {
-                let active = day == i;
-                let act_t =
-                    arena.animate_spring(0xA56_0000 + i as u64, if active { 1.0 } else { 0.0 });
-                div()
-                    .col()
-                    .grow(1.0)
-                    .basis(0.0)
-                    .min_w(90.0)
-                    .items_center()
-                    .gap(3.0)
-                    .py(9.0)
-                    .px(8.0)
-                    .rounded(t.radius.md)
-                    .bg(c.surface.lerp(c.accent, act_t))
-                    .border(1.0, c.border.lerp(c.accent, act_t))
-                    .hover_bg(if active { c.accent } else { c.hover })
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(act_tab(56, i))
-                    .children([
-                        text_semibold(arena, label, if active { c.canvas } else { c.text }, 12.0),
-                        text(
-                            arena,
-                            count,
-                            if active { c.canvas } else { c.text_muted },
-                            10.5,
-                        ),
-                    ])
-                    .build(arena)
-            })
-            .collect();
 
         let events: [(&str, &str, &str, u8); 3] = match day {
             0 => [
@@ -134,94 +94,155 @@ impl DocsApp {
             ],
         };
 
-        let event_rows: Vec<NodeId> = events
-            .iter()
-            .map(|&(time, title, loc, bit)| {
-                let attending = self.blocks.sc.is_on(56, bit);
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .items_center()
-                    .justify_between()
-                    .gap(10.0)
-                    .px(14.0)
-                    .py(11.0)
-                    .rounded(t.radius.md)
-                    .bg(c.surface)
-                    .border(1.0, c.border)
-                    .children([
-                        div()
-                            .row()
-                            .items_center()
-                            .gap(12.0)
-                            .children([
-                                text_mono(arena, time, c.accent, 11.0),
-                                div()
-                                    .col()
-                                    .gap(2.0)
-                                    .children([
-                                        text_semibold(arena, title, c.text, 13.0),
-                                        text(arena, loc, c.text_muted, 11.0),
-                                    ])
-                                    .build(arena),
-                            ])
-                            .build(arena),
-                        Button::new(if attending { "Attending" } else { "RSVP Yes" })
-                            .variant(if attending {
-                                ButtonVariant::Primary
-                            } else {
-                                ButtonVariant::Outline
-                            })
-                            .size(ControlSize::Sm)
-                            .on_click(act_toggle(56, bit))
-                            .build(arena, t),
-                    ])
-                    .build(arena)
-            })
-            .collect();
-
-        let body = div()
-            .col()
-            .w_full()
-            .gap(14.0)
-            .p(20.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                div()
-                    .row()
-                    .w_full()
-                    .justify_between()
-                    .items_center()
-                    .children([
-                        text_semibold(arena, "December 2026 · Team Schedule", c.text, 16.0),
-                        Badge::new("UTC+7").tone(BadgeTone::Neutral).build(arena, t),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .gap(8.0)
-                    .children(day_buttons)
-                    .build(arena),
-                {
-                    let rows = div()
-                        .col()
-                        .w_full()
-                        .gap(8.0)
-                        .children(event_rows)
-                        .build(arena);
-                    AnimatedSwitcher::new(0xA56_0100, day as u64, rows)
-                        .preset(AnimatePreset::SlideUp)
-                        .distance(8.0)
-                        .motion(t.motion)
-                        .build(arena)
-                },
-            ])
-            .build(arena);
+        let body = ui!(arena, t =>
+            Column(
+                w_full,
+                gap: 14.0,
+                p: 20.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                children: [
+                    Row(
+                        w_full,
+                        justify_between,
+                        items_center,
+                        children: [
+                            Text(
+                                "December 2026 · Team Schedule",
+                                color: c.text,
+                                size: 16.0,
+                                weight: SemiBold,
+                            ),
+                            Badge("UTC+7", tone: BadgeTone::Neutral),
+                        ],
+                    ),
+                    Row(
+                        wrap,
+                        w_full,
+                        gap: 8.0,
+                        children: [
+                            for (i, &(label, count)) in DAYS.iter().enumerate() {
+                                let active = day == i;
+                                let act_t = arena.animate_spring(
+                                    0xA56_0000 + i as u64,
+                                    if active { 1.0 } else { 0.0 },
+                                );
+                                Column(
+                                    grow: 1.0,
+                                    basis: 0.0,
+                                    min_w: 90.0,
+                                    items_center,
+                                    gap: 3.0,
+                                    py: 9.0,
+                                    px: 8.0,
+                                    rounded: t.radius.md,
+                                    bg: c.surface.lerp(c.accent, act_t),
+                                    border: (1.0, c.border.lerp(c.accent, act_t)),
+                                    hover_bg: if active { c.accent } else { c.hover },
+                                    cursor: CursorStyle::Pointer,
+                                    on_click: act_tab(56, i),
+                                    children: [
+                                        Text(
+                                            label,
+                                            color: if active { c.canvas } else { c.text },
+                                            size: 12.0,
+                                            weight: SemiBold,
+                                        ),
+                                        Text(
+                                            count,
+                                            color: if active { c.canvas } else { c.text_muted },
+                                            size: 10.5,
+                                        ),
+                                    ],
+                                )
+                            }
+                        ],
+                    ),
+                    {
+                        {
+                            let rows = ui!(arena, t =>
+                                Column(
+                                    w_full,
+                                    gap: 8.0,
+                                    children: [
+                                        for &(time, title, loc, bit) in events.iter() {
+                                            let attending = is_on(arena, 56, bit);
+                                            Row(
+                                                wrap,
+                                                w_full,
+                                                items_center,
+                                                justify_between,
+                                                gap: 10.0,
+                                                px: 14.0,
+                                                py: 11.0,
+                                                rounded: t.radius.md,
+                                                bg: c.surface,
+                                                border: (1.0, c.border),
+                                                children: [
+                                                    Row(
+                                                        items_center,
+                                                        gap: 12.0,
+                                                        children: [
+                                                            Text(
+                                                                time,
+                                                                color: c.accent,
+                                                                size: 11.0,
+                                                                family: Mono,
+                                                            ),
+                                                            Column(
+                                                                gap: 2.0,
+                                                                children: [
+                                                                    Text(
+                                                                        title,
+                                                                        color: c.text,
+                                                                        size: 13.0,
+                                                                        weight: SemiBold,
+                                                                    ),
+                                                                    Text(
+                                                                        loc,
+                                                                        color: c.text_muted,
+                                                                        size: 11.0,
+                                                                    ),
+                                                                ],
+                                                            ),
+                                                        ],
+                                                    ),
+                                                    Button(
+                                                        if attending {
+                                                            "Attending"
+                                                        } else {
+                                                            "RSVP Yes"
+                                                        },
+                                                        variant: if attending {
+                                                            ButtonVariant::Primary
+                                                        } else {
+                                                            ButtonVariant::Outline
+                                                        },
+                                                        size: ControlSize::Sm,
+                                                        on_click: act_toggle(56, bit),
+                                                    ),
+                                                ],
+                                            )
+                                        }
+                                    ],
+                                )
+                            );
+                            ui!(arena, t =>
+                                AnimatedSwitcher(
+                                    0xA56_0100,
+                                    day as u64,
+                                    rows,
+                                    preset: AnimatePreset::SlideUp,
+                                    distance: 8.0,
+                                    motion: t.motion,
+                                )
+                            )
+                        }
+                    },
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,
@@ -245,8 +266,8 @@ impl DocsApp {
         let t = &self.theme;
         let c = &t.colors;
         let preview_w = self.block_preview_width(arena, 57, max_w);
-        let thread = self.blocks.sc.tab(57) % 3;
-        let resolved = self.blocks.sc.is_on(57, thread as u8);
+        let thread = tab(arena, 57) % 3;
+        let resolved = is_on(arena, 57, thread as u8);
 
         const THREADS: [(&str, &str, &str, &str); 3] = [
             (
@@ -274,302 +295,155 @@ impl DocsApp {
             .enumerate()
             .map(|(i, &(sender, subj, _, _))| {
                 let active = thread == i;
-                let done = self.blocks.sc.is_on(57, i as u8);
-                div()
-                    .col()
-                    .w_full()
-                    .gap(3.0)
-                    .px(11.0)
-                    .py(9.5)
-                    .rounded(t.radius.md)
-                    .bg(if active { c.elevated } else { c.surface })
-                    .border(1.0, if active { c.accent } else { c.border })
-                    .hover_bg(c.hover)
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(act_tab(57, i))
-                    .children([
-                        div()
-                            .row()
-                            .w_full()
-                            .justify_between()
-                            .items_center()
-                            .children([
-                                text_semibold(arena, sender, c.text, 12.5),
-                                Badge::new(if done { "Resolved" } else { "Open" })
-                                    .tone(if done {
-                                        BadgeTone::Success
-                                    } else {
-                                        BadgeTone::Accent
-                                    })
-                                    .build(arena, t),
-                            ])
-                            .build(arena),
-                        text(arena, subj, c.text_muted, 11.0),
-                    ])
-                    .build(arena)
+                let done = is_on(arena, 57, i as u8);
+                ui!(arena, t =>
+                    Column(
+                        w_full,
+                        gap: 3.0,
+                        px: 11.0,
+                        py: 9.5,
+                        rounded: t.radius.md,
+                        bg: if active { c.elevated } else { c.surface },
+                        border: (1.0, if active { c.accent } else { c.border }),
+                        hover_bg: c.hover,
+                        cursor: CursorStyle::Pointer,
+                        on_click: act_tab(57, i),
+                        children: [
+                            Row(
+                                w_full,
+                                justify_between,
+                                items_center,
+                                children: [
+                                    Text(sender, color: c.text, size: 12.5, weight: SemiBold),
+                                    Badge(
+                                        if done { "Resolved" } else { "Open" },
+                                        tone: if done {
+                                            BadgeTone::Success
+                                        } else {
+                                            BadgeTone::Accent
+                                        },
+                                    ),
+                                ],
+                            ),
+                            Text(subj, color: c.text_muted, size: 11.0),
+                        ],
+                    )
+                )
             })
             .collect();
 
         let (sender, subj, question, reply) = THREADS[thread];
-        let pane = div()
-            .col()
-            .grow(1.4)
-            .basis(0.0)
-            .min_w(260.0)
-            .gap(12.0)
-            .p(16.0)
-            .rounded(t.radius.md)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .children([
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .justify_between()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        div()
-                            .col()
-                            .gap(2.0)
-                            .children([
-                                text_semibold(arena, subj, c.text, 14.5),
-                                text(
-                                    arena,
-                                    format!("From {sender} · Priority SLA"),
-                                    c.text_muted,
-                                    11.0,
-                                ),
-                            ])
-                            .build(arena),
-                        Button::new(if resolved {
-                            "Reopen Ticket"
-                        } else {
-                            "Mark Resolved"
-                        })
-                        .variant(if resolved {
-                            ButtonVariant::Outline
-                        } else {
-                            ButtonVariant::Primary
-                        })
-                        .size(ControlSize::Sm)
-                        .on_click(act_toggle(57, thread as u8))
-                        .build(arena, t),
-                    ])
-                    .build(arena),
-                div()
-                    .col()
-                    .gap(4.0)
-                    .p(12.0)
-                    .rounded(t.radius.md)
-                    .bg(c.canvas)
-                    .border(1.0, c.border)
-                    .children([
-                        text_medium(arena, sender, c.text_secondary, 11.0),
-                        text(arena, question, c.text, 12.5),
-                    ])
-                    .build(arena),
-                div()
-                    .col()
-                    .gap(4.0)
-                    .p(12.0)
-                    .rounded(t.radius.md)
-                    .bg(c.elevated)
-                    .border(1.0, c.border_strong)
-                    .children([
-                        text_medium(arena, "Support Engineer · Suggested Reply", c.accent, 11.0),
-                        text(arena, reply, c.text, 12.5),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
 
-        let body = div()
-            .row()
-            .wrap()
-            .w_full()
-            .gap(12.0)
-            .p(18.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([
-                div()
-                    .col()
-                    .grow(1.0)
-                    .basis(0.0)
-                    .min_w(210.0)
-                    .gap(8.0)
-                    .children(list)
-                    .build(arena),
-                AnimatedSwitcher::new(0xA57_0100, thread as u64, pane)
-                    .preset(AnimatePreset::SlideUp)
-                    .distance(8.0)
-                    .motion(t.motion)
-                    .build(arena),
-            ])
-            .build(arena);
+        let body = ui!(arena, t =>
+            Row(
+                wrap,
+                w_full,
+                gap: 12.0,
+                p: 18.0,
+                bg: c.canvas,
+                border: (1.0, c.border),
+                rounded: t.radius.lg,
+                children: [
+                    Column(grow: 1.0, basis: 0.0, min_w: 210.0, gap: 8.0, children: [..list]),
+                    AnimatedSwitcher(
+                        0xA57_0100,
+                        thread as u64,
+                        Column(
+                            grow: 1.4,
+                            basis: 0.0,
+                            min_w: 260.0,
+                            gap: 12.0,
+                            p: 16.0,
+                            rounded: t.radius.md,
+                            bg: c.surface,
+                            border: (1.0, c.border),
+                            children: [
+                                Row(
+                                    wrap,
+                                    w_full,
+                                    justify_between,
+                                    items_center,
+                                    gap: 8.0,
+                                    children: [
+                                        Column(
+                                            gap: 2.0,
+                                            children: [
+                                                Text(
+                                                    subj,
+                                                    color: c.text,
+                                                    size: 14.5,
+                                                    weight: SemiBold,
+                                                ),
+                                                Text(
+                                                    format!("From {sender} · Priority SLA"),
+                                                    color: c.text_muted,
+                                                    size: 11.0,
+                                                ),
+                                            ],
+                                        ),
+                                        Button(
+                                            if resolved {
+                                                "Reopen Ticket"
+                                            } else {
+                                                "Mark Resolved"
+                                            },
+                                            variant: if resolved {
+                                                ButtonVariant::Outline
+                                            } else {
+                                                ButtonVariant::Primary
+                                            },
+                                            size: ControlSize::Sm,
+                                            on_click: act_toggle(57, thread as u8),
+                                        ),
+                                    ],
+                                ),
+                                Column(
+                                    gap: 4.0,
+                                    p: 12.0,
+                                    rounded: t.radius.md,
+                                    bg: c.canvas,
+                                    border: (1.0, c.border),
+                                    children: [
+                                        Text(
+                                            sender,
+                                            color: c.text_secondary,
+                                            size: 11.0,
+                                            weight: Medium,
+                                        ),
+                                        Text(question, color: c.text, size: 12.5),
+                                    ],
+                                ),
+                                Column(
+                                    gap: 4.0,
+                                    p: 12.0,
+                                    rounded: t.radius.md,
+                                    bg: c.elevated,
+                                    border: (1.0, c.border_strong),
+                                    children: [
+                                        Text(
+                                            "Support Engineer · Suggested Reply",
+                                            color: c.accent,
+                                            size: 11.0,
+                                            weight: Medium,
+                                        ),
+                                        Text(reply, color: c.text, size: 12.5),
+                                    ],
+                                ),
+                            ],
+                        ),
+                        preset: AnimatePreset::SlideUp,
+                        distance: 8.0,
+                        motion: t.motion,
+                    ),
+                ],
+            )
+        );
 
         self.sc_wrap(
             arena,
             57,
             "chat-support",
             "Support Inbox Split",
-            order,
-            preview_w,
-            max_w,
-            body,
-        )
-    }
-
-    /// #58 `glass-control-center` — Real refracting Liquid Glass Control Center over dusk backdrop.
-    pub(super) fn render_sc_glass_control_center(
-        &self,
-        arena: &mut UiArena,
-        max_w: f32,
-        order: usize,
-    ) -> NodeId {
-        let t = &self.theme;
-        let preview_w = self.block_preview_width(arena, 58, max_w);
-        let light = self.blocks.sc.tab(58) % 2 == 1;
-        let glass = LiquidGlass::REGULAR.dark(!light);
-        let fg = if light {
-            Rgba::hex(0x11131A)
-        } else {
-            Rgba::hex(0xF8FAFC)
-        };
-        let fg_sub = if light {
-            Rgba::hex(0x11131A).with_alpha(0.68)
-        } else {
-            Rgba::hex(0xF8FAFC).with_alpha(0.72)
-        };
-
-        let wallpaper = dusk_wallpaper(arena, preview_w.max(600.0), 340.0, light);
-
-        const TILES: [(&str, &str, IconKind, u8); 4] = [
-            ("Wi-Fi", "Studio 6E", IconKind::Globe, 0),
-            ("Bluetooth", "AirPods Max", IconKind::Activity, 1),
-            ("Focus Mode", "Deep Work", IconKind::ShieldCheck, 2),
-            ("AirDrop", "Contacts", IconKind::Send, 3),
-        ];
-
-        let tiles: Vec<NodeId> = TILES
-            .iter()
-            .map(|&(name, sub, icon, bit)| {
-                let on = self.blocks.sc.is_on(58, bit);
-                let on_t =
-                    arena.animate_spring(0xA58_0000 + bit as u64, if on { 1.0 } else { 0.0 });
-                div()
-                    .row()
-                    .grow(1.0)
-                    .basis(0.0)
-                    .min_w(140.0)
-                    .items_center()
-                    .gap(10.0)
-                    .p(14.0)
-                    .rounded(20.0)
-                    .liquid_glass(glass)
-                    .scale(0.985 + 0.015 * on_t)
-                    .cursor(CursorStyle::Pointer)
-                    .on_click(act_toggle(58, bit))
-                    .children([
-                        div()
-                            .row()
-                            .w(34.0)
-                            .h(34.0)
-                            .shrink_0()
-                            .items_center()
-                            .justify_center()
-                            .rounded(t.radius.full)
-                            .bg(fg.with_alpha(0.14).lerp(t.colors.accent, on_t))
-                            .child(
-                                Icon::new(icon)
-                                    .size(15.0)
-                                    .color(fg.lerp(Rgba::hex(0xFFFFFF), on_t))
-                                    .build(arena, t),
-                            )
-                            .build(arena),
-                        div()
-                            .col()
-                            .gap(2.0)
-                            .children([
-                                text_semibold(arena, name, fg, 12.5),
-                                text(arena, if on { sub } else { "Off" }, fg_sub, 10.5),
-                            ])
-                            .build(arena),
-                    ])
-                    .build(arena)
-            })
-            .collect();
-
-        let now_playing = div()
-            .row()
-            .w_full()
-            .items_center()
-            .justify_between()
-            .gap(12.0)
-            .p(16.0)
-            .rounded(22.0)
-            .liquid_glass(glass)
-            .children([
-                div()
-                    .col()
-                    .gap(3.0)
-                    .children([
-                        text_semibold(arena, "Midnight Shaders (120Hz Mix)", fg, 13.5),
-                        text(
-                            arena,
-                            "Spatial Audio · Multi-Pass Refraction Active",
-                            fg_sub,
-                            11.0,
-                        ),
-                    ])
-                    .build(arena),
-                div()
-                    .row()
-                    .gap(6.0)
-                    .children([
-                        sc_pill(arena, t, "Dusk", !light, act_tab(58, 0)),
-                        sc_pill(arena, t, "Dawn", light, act_tab(58, 1)),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
-
-        let overlay = div()
-            .col()
-            .w_full()
-            .gap(12.0)
-            .p(20.0)
-            .z_index(10)
-            .children([
-                div()
-                    .row()
-                    .wrap()
-                    .w_full()
-                    .gap(10.0)
-                    .children(tiles)
-                    .build(arena),
-                now_playing,
-            ])
-            .build(arena);
-
-        let body = div()
-            .col()
-            .w_full()
-            .min_h(260.0)
-            .clip()
-            .rounded(t.radius.lg)
-            .border(1.0, t.colors.border)
-            .children([wallpaper, overlay])
-            .build(arena);
-
-        self.sc_wrap(
-            arena,
-            58,
-            "glass-control-center",
-            "Liquid Glass Control Center",
             order,
             preview_w,
             max_w,

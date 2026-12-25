@@ -1,8 +1,8 @@
 //! Interactive "Examples & Variants" sections for `/docs/components/select`.
 
 use crate::DocsApp;
-use eayui_components::{ControlSize, Select, SelectOption, Switch};
-use eayui_core::{ActionId, NodeId, UiArena, div, text, text_mono};
+use eayui_components::{ControlSize, Select, SelectOption, Switch, ui};
+use eayui_core::{ActionId, NodeId, UiArena};
 
 /// Base action ID for toggling any of the 7 Select example dropdowns (`11300..11307`).
 pub(crate) const ACT_SELECT_EX_TOGGLE_BASE: ActionId = 11_300;
@@ -76,234 +76,207 @@ impl DocsApp {
             )))
         };
 
-        // 1. Control Sizes & Option Details (responsive wrap, independent triggers)
-        let sm = Select::new(
-            [
-                SelectOption::new("us-east-1", pick(0, 0)).detail("Virginia"),
-                SelectOption::new("eu-central-1", pick(0, 1)).detail("Frankfurt"),
-                SelectOption::new("ap-southeast-1", pick(0, 2)).detail("Singapore"),
-            ],
-            vals[0],
-        )
-        .label("Deployment Region (Sm)")
-        .size(ControlSize::Sm)
-        .width(230.0)
-        .open(open_slot == Some(0))
-        .on_toggle(crate::Msg::Demo(crate::DemoMsg::Select(
-            crate::demo_msg::SelectMsg::ExToggle(0),
-        )))
-        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Select(
-            crate::SelectMsg::ExDismiss,
-        )))
-        .build(arena, t);
-
-        let lg = Select::new(
-            [
-                SelectOption::new("Metal", pick(1, 0)).detail("macOS"),
-                SelectOption::new("Vulkan", pick(1, 1)).detail("Linux / Win"),
-                SelectOption::new("WebGPU", pick(1, 2)).detail("Browser"),
-            ],
-            vals[1],
-        )
-        .label("Graphics Backend (Lg)")
-        .size(ControlSize::Lg)
-        .width(230.0)
-        .open(open_slot == Some(1))
-        .on_toggle(crate::Msg::Demo(crate::DemoMsg::Select(
-            crate::SelectMsg::ExToggle(1),
-        )))
-        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Select(
-            crate::SelectMsg::ExDismiss,
-        )))
-        .build(arena, t);
-
-        let sizes = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_start()
-            .justify_center()
-            .gap(t.space.lg)
-            .children([sm, lg])
-            .build(arena);
+        let sizes = ui!(arena, t =>
+            Row(
+                wrap,
+                w_full,
+                items_start,
+                justify_center,
+                gap: t.space.lg,
+                children: [
+                    // 1. Control Sizes & Option Details (responsive wrap, independent triggers)
+                    Select(
+                        [
+                            SelectOption::new("us-east-1", pick(0, 0)).detail("Virginia"),
+                            SelectOption::new("eu-central-1", pick(0, 1)).detail("Frankfurt"),
+                            SelectOption::new("ap-southeast-1", pick(0, 2)).detail("Singapore"),
+                        ],
+                        vals[0],
+                        label: "Deployment Region (Sm)",
+                        size: ControlSize::Sm,
+                        width: 230.0,
+                        open: open_slot == Some(0),
+                        on_toggle: crate::Msg::Demo(crate::DemoMsg::Select(
+                            crate::demo_msg::SelectMsg::ExToggle(0),
+                        )),
+                        on_dismiss: crate::Msg::Demo(crate::DemoMsg::Select(crate::SelectMsg::ExDismiss)),
+                    ),
+                    Select(
+                        [
+                            SelectOption::new("Metal", pick(1, 0)).detail("macOS"),
+                            SelectOption::new("Vulkan", pick(1, 1)).detail("Linux / Win"),
+                            SelectOption::new("WebGPU", pick(1, 2)).detail("Browser"),
+                        ],
+                        vals[1],
+                        label: "Graphics Backend (Lg)",
+                        size: ControlSize::Lg,
+                        width: 230.0,
+                        open: open_slot == Some(1),
+                        on_toggle: crate::Msg::Demo(crate::DemoMsg::Select(crate::SelectMsg::ExToggle(1))),
+                        on_dismiss: crate::Msg::Demo(crate::DemoMsg::Select(crate::SelectMsg::ExDismiss)),
+                    ),
+                ],
+            )
+        );
 
         // 2. Align Item With Trigger
         let align_on = self.preview.select_ex_align;
-        let align_switch = Switch::new("Align item with trigger", align_on)
-            .size(ControlSize::Sm)
-            .on_click(crate::Msg::Demo(crate::DemoMsg::Select(
-                crate::SelectMsg::ExAlignToggle,
-            )))
-            .build(arena, t);
-        let align_sel = Select::new(
-            [
-                SelectOption::new("Apple", pick(2, 0)),
-                SelectOption::new("Banana", pick(2, 1)),
-                SelectOption::new("Blueberry", pick(2, 2)),
-                SelectOption::new("Grapes", pick(2, 3)),
-                SelectOption::new("Pineapple", pick(2, 4)),
-            ],
-            vals[2],
-        )
-        .label("Favorite Fruit")
-        .placeholder("Select a fruit...")
-        .width(240.0)
-        .align_item_with_trigger(align_on)
-        .open(open_slot == Some(2))
-        .on_toggle(crate::Msg::Demo(crate::DemoMsg::Select(
-            crate::SelectMsg::ExToggle(2),
-        )))
-        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Select(
-            crate::SelectMsg::ExDismiss,
-        )))
-        .build(arena, t);
-        let align_body = div()
-            .col()
-            .items_center()
-            .gap(t.space.md)
-            .children([
-                align_switch,
-                align_sel,
-                text_mono(
-                    arena,
-                    if align_on {
-                        "align_item_with_trigger(true) · popup overlays trigger"
-                    } else {
-                        "align_item_with_trigger(false) · popup anchors below edge"
-                    },
-                    c.text_muted,
-                    11.0,
-                ),
-            ])
-            .build(arena);
+        let align_body = ui!(arena, t =>
+            Column(
+                items_center,
+                gap: t.space.md,
+                children: [
+                    Switch(
+                        "Align item with trigger",
+                        align_on,
+                        size: ControlSize::Sm,
+                        on_click: crate::Msg::Demo(crate::DemoMsg::Select(
+                            crate::SelectMsg::ExAlignToggle,
+                        )),
+                    ),
+                    Select(
+                        [
+                            SelectOption::new("Apple", pick(2, 0)),
+                            SelectOption::new("Banana", pick(2, 1)),
+                            SelectOption::new("Blueberry", pick(2, 2)),
+                            SelectOption::new("Grapes", pick(2, 3)),
+                            SelectOption::new("Pineapple", pick(2, 4)),
+                        ],
+                        vals[2],
+                        label: "Favorite Fruit",
+                        placeholder: "Select a fruit...",
+                        width: 240.0,
+                        align_item_with_trigger: align_on,
+                        open: open_slot == Some(2),
+                        on_toggle: crate::Msg::Demo(crate::DemoMsg::Select(crate::SelectMsg::ExToggle(2))),
+                        on_dismiss: crate::Msg::Demo(crate::DemoMsg::Select(crate::SelectMsg::ExDismiss)),
+                    ),
+                    Text(
+                        if align_on {
+                            "align_item_with_trigger(true) · popup overlays trigger"
+                        } else {
+                            "align_item_with_trigger(false) · popup anchors below edge"
+                        },
+                        color: c.text_muted,
+                        size: 11.0,
+                        family: Mono,
+                    ),
+                ],
+            )
+        );
 
         // 3. Groups & Separators
-        let grouped = Select::new(
-            [
-                SelectOption::new("Apple", pick(3, 0)).group("Fruits"),
-                SelectOption::new("Banana", pick(3, 1)).group("Fruits"),
-                SelectOption::new("Blueberry", pick(3, 2)).group("Fruits"),
-                SelectOption::new("Grapes", pick(3, 3))
-                    .group("Fruits")
-                    .disabled(true)
-                    .detail("Out of stock"),
-                SelectOption::new("Carrot", pick(3, 4)).group("Vegetables"),
-                SelectOption::new("Broccoli", pick(3, 5)).group("Vegetables"),
-                SelectOption::new("Spinach", pick(3, 6)).group("Vegetables"),
-            ],
-            vals[3],
-        )
-        .label("Produce")
-        .placeholder("Select produce...")
-        .width(260.0)
-        .open(open_slot == Some(3))
-        .on_toggle(crate::Msg::Demo(crate::DemoMsg::Select(
-            crate::SelectMsg::ExToggle(3),
-        )))
-        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Select(
-            crate::SelectMsg::ExDismiss,
-        )))
-        .build(arena, t);
+        let grouped = ui!(arena, t =>
+            Select(
+                [
+                    SelectOption::new("Apple", pick(3, 0)).group("Fruits"),
+                    SelectOption::new("Banana", pick(3, 1)).group("Fruits"),
+                    SelectOption::new("Blueberry", pick(3, 2)).group("Fruits"),
+                    SelectOption::new("Grapes", pick(3, 3))
+                        .group("Fruits")
+                        .disabled(true)
+                        .detail("Out of stock"),
+                    SelectOption::new("Carrot", pick(3, 4)).group("Vegetables"),
+                    SelectOption::new("Broccoli", pick(3, 5)).group("Vegetables"),
+                    SelectOption::new("Spinach", pick(3, 6)).group("Vegetables"),
+                ],
+                vals[3],
+                label: "Produce",
+                placeholder: "Select produce...",
+                width: 260.0,
+                open: open_slot == Some(3),
+                on_toggle: crate::Msg::Demo(crate::DemoMsg::Select(crate::SelectMsg::ExToggle(3))),
+                on_dismiss: crate::Msg::Demo(crate::DemoMsg::Select(crate::SelectMsg::ExDismiss)),
+            )
+        );
 
         // 4. Scrollable (14 grouped timezones inside a 210px scrolling viewport)
         let tz_opts = TIMEZONES.iter().enumerate().map(|(i, &(grp, name, code))| {
             SelectOption::new(name, pick(4, i)).group(grp).detail(code)
         });
-        let scrollable = Select::new(tz_opts, vals[4])
-            .label("Timezone (14 options · scroll inside menu)")
-            .placeholder("Select a timezone...")
-            .width(300.0)
-            .max_menu_height(210.0)
-            .open(open_slot == Some(4))
-            .on_toggle(crate::Msg::Demo(crate::DemoMsg::Select(
-                crate::SelectMsg::ExToggle(4),
-            )))
-            .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Select(
-                crate::SelectMsg::ExDismiss,
-            )))
-            .build(arena, t);
-
-        // 5. Disabled & Invalid (clean responsive 2-item wrap, never clips)
-        let disabled = Select::new(
-            [SelectOption::new(
-                "Production (Locked)",
-                crate::Msg::Demo(crate::DemoMsg::Select(crate::SelectMsg::ExDismiss)),
-            )],
-            Some(0),
-        )
-        .label("Environment")
-        .width(230.0)
-        .disabled(true)
-        .build(arena, t);
+        let scrollable = ui!(arena, t =>
+            Select(
+                tz_opts,
+                vals[4],
+                label: "Timezone (14 options · scroll inside menu)",
+                placeholder: "Select a timezone...",
+                width: 300.0,
+                max_menu_height: 210.0,
+                open: open_slot == Some(4),
+                on_toggle: crate::Msg::Demo(crate::DemoMsg::Select(crate::SelectMsg::ExToggle(4))),
+                on_dismiss: crate::Msg::Demo(crate::DemoMsg::Select(crate::SelectMsg::ExDismiss)),
+            )
+        );
 
         let is_invalid = vals[5].is_none();
-        let invalid = Select::new(
-            [
-                SelectOption::new("Apple", pick(5, 0)),
-                SelectOption::new("Banana", pick(5, 1)),
-                SelectOption::new("Orange", pick(5, 2)),
-            ],
-            vals[5],
-        )
-        .label("Fruit (Required)")
-        .placeholder("Select a fruit...")
-        .width(230.0)
-        .invalid(is_invalid)
-        .error_message("Please select a fruit.")
-        .open(open_slot == Some(5))
-        .on_toggle(crate::Msg::Demo(crate::DemoMsg::Select(
-            crate::SelectMsg::ExToggle(5),
-        )))
-        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Select(
-            crate::SelectMsg::ExDismiss,
-        )))
-        .build(arena, t);
 
-        let states = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_start()
-            .justify_center()
-            .gap(t.space.lg)
-            .children([disabled, invalid])
-            .build(arena);
-
-        // 6. RTL
-        let rtl = Select::new(
-            [
-                SelectOption::new("Light", pick(6, 0)).detail("Day"),
-                SelectOption::new("Dark", pick(6, 1)).detail("Night"),
-                SelectOption::new("System", pick(6, 2)).detail("Auto"),
-            ],
-            vals[6],
-        )
-        .label("Theme (RTL)")
-        .placeholder("Choose theme...")
-        .width(240.0)
-        .rtl(true)
-        .open(open_slot == Some(6))
-        .on_toggle(crate::Msg::Demo(crate::DemoMsg::Select(
-            crate::SelectMsg::ExToggle(6),
-        )))
-        .on_dismiss(crate::Msg::Demo(crate::DemoMsg::Select(
-            crate::SelectMsg::ExDismiss,
-        )))
-        .build(arena, t);
-        let rtl_body = div()
-            .col()
-            .items_center()
-            .gap(t.space.xs)
-            .children([
-                rtl,
-                text(
-                    arena,
-                    "Mirrors trigger label, leading chevron, trailing checkmarks, and option details.",
-                    c.text_muted,
-                    t.type_scale.caption,
-                ),
-            ])
-            .build(arena);
+        let states = ui!(arena, t =>
+            Row(
+                wrap,
+                w_full,
+                items_start,
+                justify_center,
+                gap: t.space.lg,
+                children: [
+                    // 5. Disabled & Invalid (clean responsive 2-item wrap, never clips)
+                    Select(
+                        [SelectOption::new(
+                            "Production (Locked)",
+                            crate::Msg::Demo(crate::DemoMsg::Select(crate::SelectMsg::ExDismiss)),
+                        )],
+                        Some(0),
+                        label: "Environment",
+                        width: 230.0,
+                        disabled: true,
+                    ),
+                    Select(
+                        [
+                            SelectOption::new("Apple", pick(5, 0)),
+                            SelectOption::new("Banana", pick(5, 1)),
+                            SelectOption::new("Orange", pick(5, 2)),
+                        ],
+                        vals[5],
+                        label: "Fruit (Required)",
+                        placeholder: "Select a fruit...",
+                        width: 230.0,
+                        invalid: is_invalid,
+                        error_message: "Please select a fruit.",
+                        open: open_slot == Some(5),
+                        on_toggle: crate::Msg::Demo(crate::DemoMsg::Select(crate::SelectMsg::ExToggle(5))),
+                        on_dismiss: crate::Msg::Demo(crate::DemoMsg::Select(crate::SelectMsg::ExDismiss)),
+                    ),
+                ],
+            )
+        );
+        let rtl_body = ui!(arena, t =>
+            Column(
+                items_center,
+                gap: t.space.xs,
+                children: [
+                    // 6. RTL
+                    Select(
+                        [
+                            SelectOption::new("Light", pick(6, 0)).detail("Day"),
+                            SelectOption::new("Dark", pick(6, 1)).detail("Night"),
+                            SelectOption::new("System", pick(6, 2)).detail("Auto"),
+                        ],
+                        vals[6],
+                        label: "Theme (RTL)",
+                        placeholder: "Choose theme...",
+                        width: 240.0,
+                        rtl: true,
+                        open: open_slot == Some(6),
+                        on_toggle: crate::Msg::Demo(crate::DemoMsg::Select(crate::SelectMsg::ExToggle(6))),
+                        on_dismiss: crate::Msg::Demo(crate::DemoMsg::Select(crate::SelectMsg::ExDismiss)),
+                    ),
+                    Text(
+                        "Mirrors trigger label, leading chevron, trailing checkmarks, and option details.",
+                        color: c.text_muted,
+                        size: t.type_scale.caption,
+                    ),
+                ],
+            )
+        );
 
         vec![
             self.example_frame(

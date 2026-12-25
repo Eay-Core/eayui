@@ -1,6 +1,6 @@
-# `eayui` — Component Catalog (<!-- gen:components -->173<!-- /gen:components --> Documented Components)
+# `eayui` — Component Catalog (<!-- gen:components -->176<!-- /gen:components --> Documented Components)
 
-This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->173<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
+This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->176<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
 
 **Generated file.** Everything between the `gen:catalog` markers below is written by `cargo xtask docs` from the catalog in code. Do not edit it by hand. To add a component, add its `ComponentDoc` entry in `crates/eayui-docs/src/catalog/`, then run `cargo xtask docs`. `cargo xtask check` fails until the catalog is regenerated.
 
@@ -11,22 +11,22 @@ Related references:
 - Usage notes, builder method highlights, and recipes: [`skills/eayui/references/components.md`](../skills/eayui/references/components.md)
 - Icons: `eayui-icons` ships <!-- gen:icons -->1,064<!-- /gen:icons --> rounded-line GPU SDF icons across <!-- gen:icon_categories -->47<!-- /gen:icon_categories --> categories (`Icon::new(IconKind::…)`); browse them at `/icons` in the docs portal.
 - Charts beyond `Chart` and `Sparkline`: the `eayui_components::viz` module (scatter, histogram, heatmap, sankey, candlestick, and more) is documented in the `/charts` gallery, not as individual catalog entries.
-- Blocks: full-screen templates across 30 categories live in the `/blocks` explorer of `eayui-docs`.
+- Blocks: full-screen templates across 61 categories live in the `/blocks` explorer of `eayui-docs`.
 
 <!-- gen:catalog -->
 | Category | Components |
 | :--- | ---: |
-| Form Controls | 48 |
+| Form Controls | 50 |
 | Layout & Views | 21 |
-| Navigation | 19 |
+| Navigation | 20 |
 | Overlays & Feedback | 21 |
 | Data & Display | 44 |
 | Effects & Motion | 20 |
-| **Total** | **173** |
+| **Total** | **176** |
 
 ---
 
-## Form Controls (48)
+## Form Controls (50)
 
 | Component | Description |
 | :--- | :--- |
@@ -78,6 +78,8 @@ Related references:
 | `QueryBuilder` | Visual multi-condition AND/OR rule group builder with clickable operator cycling, per-rule enable toggles, match counters, and a live SQL WHERE preview. |
 | `RotaryKnob` | Pure-GPU SDF circular rotary dial with 270° rounded-cap arc sweep, radial tick marks, orbiting indicator dot, and smooth drag scrubbing. |
 | `ShortcutInput` | Interactive keyboard shortcut and hotkey binder rendering keycap badges, live key-capture recording state, conflict alerts, and reset/clear controls. |
+| `HardwareKnob` | A 3D knob that turns round its middle: it holds on to each step, snaps to the next, gives a little at its ends, and leans to the pointer. Six shapes, four metals or any paint. |
+| `HardwareSwitch` | A 3D switch that leans under the finger and snaps over: rocker, lever, push button, slide, wall switch and breaker, with lamps that light up. |
 
 ## Layout & Views (21)
 
@@ -105,7 +107,7 @@ Related references:
 | `PropertyInspector` | Label/control rows for inspectors and settings. |
 | `DragDrop` | Flutter-style Draggable sources and DragTarget drop areas: floating feedback that can become a different widget, slot placeholders, accept/reject zones, sortable lists and kanban moves. |
 
-## Navigation (19)
+## Navigation (20)
 
 | Component | Description |
 | :--- | :--- |
@@ -124,6 +126,7 @@ Related references:
 | `Interactive Tabs` | Full-featured tab widget with Underline, Pill, and Enclosed variants, GPU icons, badges, closable tabs, trailing slot, and integrated active panel. |
 | `ExpansionTile` | Expandable list tile with leading icon, subtitle, status badge, rotating chevron, and spring-animated body. |
 | `BottomNavigationBar` | Mobile & compact app bottom tab bar with Fixed, Shifting, and FloatingPill styles plus unread badges. |
+| `FloatingTabBar` | Floating capsule tab bar whose selection lifts while held and can be dragged to another tab, solid or in liquid glass. |
 | `FloatingActionButton` | Primary floating action button (Small, Regular, Large, Extended) with spring-animated Speed Dial menu. |
 | `NavigationRail` | Adaptive vertical side rail transitioning smoothly via GPU spring between compact 72px and extended 184px modes. |
 | `StatusBar` | Thin footer bar for branch, FPS, and status actions. |
@@ -221,7 +224,7 @@ Related references:
 | `AnimatedIcon` | Any icon in the set with a spin, pulse, bounce, wiggle, heartbeat or fade motion, looping or only on hover. |
 | `GlassPanel` | Liquid glass container that bends, colour-splits and rim-lights the content behind it (optics ported from rust-glass). Any div can use it via `.liquid_glass(..)`, and any component via `.decoration(BoxDecoration::new().liquid_glass(..))`. It sees only this window; to see the desktop through a transparent window, use `div().system_glass(SystemGlass::REGULAR)`. Try the playground below. |
 | `PatternBackground` | Dot, grid or plus pattern that fades towards its edges and swells under the pointer. Put it behind a hero or section. |
-| `DeviceMockup` | Sculpted 3D hardware frames for iPhone, Android, Tablet, and Laptop with extruded metallic depth, physical buttons, camera cutouts, specular glass reflection, and spring-damped 3D pointer parallax. |
+| `DeviceMockup` | Sculpted 3D hardware frames for phones, a foldable, tablet, laptop, monitor, TV, watches and a handheld console, with extruded metallic depth, physical buttons, camera cutouts, specular glass reflection, and spring-damped 3D pointer parallax. |
 | `TextReveal` | Headline that assembles itself: each word or letter fades and slides into place a beat after the one before it. Plays once per key, or when scrolled into view. |
 | `RollingNumber` | Odometer counter: only the digits that changed roll, up when the value rises and down when it falls. Fixed-width slots keep the number from jittering sideways. |
 | `LoadingDots` | Row of dots that take turns moving: the typing / thinking indicator for waits too short or too vague for a progress bar. |

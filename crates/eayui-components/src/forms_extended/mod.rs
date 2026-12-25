@@ -179,10 +179,8 @@ mod tests {
         .build(&mut arena, &t);
         assert_eq!(arena.nodes[fld].children.len(), 3);
     }
-}
 
-#[cfg(test)]
-#[derive(Clone, PartialEq, Eq, Hash, Debug)]
-struct TestPick(usize);
-#[cfg(test)]
-impl eayui_core::Message for TestPick {}
+    #[derive(Clone, PartialEq, Eq, Hash, Debug)]
+    struct TestPick(usize);
+    impl eayui_core::Message for TestPick {}
+}

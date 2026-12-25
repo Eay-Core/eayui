@@ -119,3 +119,18 @@ fn pie_clicks_should_resolve_the_slice_under_the_pointer_by_angle() {
 struct TestPick(usize);
 #[cfg(test)]
 impl eayui_core::Message for TestPick {}
+
+#[test]
+fn neighbouring_area_strips_share_a_side_without_covering_each_other() {
+    let mut arena = UiArena::default();
+    let c = EayTheme::dark().colors.accent;
+    let mut strip =
+        |x0, x1| super::primitives::gpu_area_trap(&mut arena, x0, 5.0, x1, 8.0, 40.0, c, c);
+    let (a, b) = (strip(10.0, 10.4), strip(10.4, 17.0));
+    let side = |n: eayui_core::NodeId| {
+        let s = &arena.nodes[n].style;
+        (s.inset[3], s.width)
+    };
+    let ((l, w), (next, _)) = (side(a), side(b));
+    assert_eq!(l.zip(w).map(|(l, w)| l + w), next);
+}

@@ -2,8 +2,7 @@
 //! every `/docs/components/<slug>` page with real-time theme/prop tuning and
 //! auto-generated Rust Builder code.
 
-use crate::catalog::{ComponentId, find_by_id};
-use crate::code_syntax::{format_component_example, format_import_for_syntax};
+use crate::catalog::ComponentId;
 use crate::previews::build_preview;
 use crate::{DocsApp, copy_to_clipboard};
 use eayui_components::{
@@ -164,7 +163,6 @@ impl DocsApp {
 
     /// Generates a live Rust Builder snippet reflecting current Playground controls.
     pub(crate) fn playground_rust_snippet(&self, id: ComponentId) -> String {
-        let doc = find_by_id(id);
         let (rad_lbl, base_px) = PG_RADIUS_OPTIONS[self.playground.radius_idx.min(4)];
         let (acc_lbl, accent_ov) = PG_ACCENT_OPTIONS[self.playground.accent_idx.min(4)];
         let size_expr = match self.preview.size {
@@ -197,11 +195,10 @@ impl DocsApp {
         }
         theme_lines.push_str("\n    .build()?;");
 
-        let imp = format_import_for_syntax(doc.import_path, self.code_syntax);
-        let body = format_component_example(id, doc.code_example, self.code_syntax);
+        let body = &crate::source::component_code(id).full;
 
         format!(
-            "{imp}\nuse eayui_core::{{ColorRole, EayTheme, RadiusScale}};\n\n// Live Playground config: size = {size_expr}, {state_comment}\n{theme_lines}\n\n{body}"
+            "// The settings above: size = {size_expr}, {state_comment}\n// Theme to pass in (use eayui_core::{{ColorRole, EayTheme, RadiusScale}};):\n{theme_lines}\n\n{body}"
         )
     }
 
@@ -558,18 +555,16 @@ impl DocsApp {
             .child(framed_preview)
             .build(arena);
 
-        let snippet = self.playground_rust_snippet(id);
-        let code_hdr = text_semibold(
+        let snippet = crate::source::Listing {
+            full: self.playground_rust_snippet(id),
+            ..Default::default()
+        };
+        let code_hdr = text_semibold(arena, "Code", c.text, t.type_scale.small);
+        let code_block = self.render_source_card(
             arena,
-            "Auto-Generated Rust Snippet",
-            c.text,
-            t.type_scale.small,
-        );
-        let code_block = self.render_syntax_code_block(
-            arena,
+            0x3000 + id as u64,
             "playground_live.rs",
             &snippet,
-            true,
             crate::Msg::Demo(crate::DemoMsg::Pg(crate::PgMsg::Copy)),
             pg.copied,
         );

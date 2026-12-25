@@ -1,5 +1,7 @@
 //! Dual-thumb [`RangeSlider`] for selecting an inclusive `[low, high]` span.
 
+use super::slider::{slide_overshoot, slider_follow, slider_lifted};
+use crate::thumb::{Flex, Thumb};
 use crate::{
     BORDER_W, ControlSize, ControlState, ResolvedSliderStyle, SliderStyle, normalize_slider_ratio,
     resolve_slider_style, step_slider_value,
@@ -113,14 +115,14 @@ impl<'a> RangeSlider<'a> {
         self
     }
 
-    /// Drag action for the low thumb. Prefer [`Self::on_slide`] so the ratio is along the track.
+    /// Drag action for the low thumb. The ratio is along the track, see [`range_low_from_ratio`].
     #[must_use]
     pub fn on_change_low(mut self, action: impl Into<Action>) -> Self {
         self.on_change_low = Some(action.into().id());
         self
     }
 
-    /// Drag action for the high thumb. Prefer [`Self::on_slide`] so the ratio is along the track.
+    /// Drag action for the high thumb. The ratio is along the track, see [`range_high_from_ratio`].
     #[must_use]
     pub fn on_change_high(mut self, action: impl Into<Action>) -> Self {
         self.on_change_high = Some(action.into().id());
@@ -161,8 +163,18 @@ impl<'a> RangeSlider<'a> {
                 arena.set_auto_ratio(k_hi, r);
             }
         }
-        self.low = self.min + lo.min(hi) * span;
-        self.high = self.min + hi.max(lo) * span;
+        // A thumb stops at the other one instead of trading places with it.
+        if lo > hi {
+            if arena.active_action == Some(eayui_core::auto_drag_action(k_hi)) {
+                hi = lo;
+                arena.set_auto_ratio(k_hi, hi);
+            } else {
+                lo = hi;
+                arena.set_auto_ratio(k_lo, lo);
+            }
+        }
+        self.low = self.min + lo * span;
+        self.high = self.min + hi * span;
         self.on_slide = Some(eayui_core::auto_drag_action(k_drag));
         self.auto_keys = Some((k_lo, k_hi));
     }
@@ -183,34 +195,8 @@ impl<'a> RangeSlider<'a> {
         let hi_r = normalize_slider_ratio(hi, self.min, self.max);
 
         let rail_h = s.thumb_height.max(22.0);
-        let usable_w = (self.width - s.thumb_width).max(0.0);
-        let lo_left = usable_w * lo_r;
-        let hi_left = usable_w * hi_r;
+        let usable_w = (self.width - s.thumb_width).max(1.0);
         let track_top = ((rail_h - s.track_height) * 0.5).max(0.0);
-        let thumb_top = ((rail_h - s.thumb_height) * 0.5).max(0.0);
-
-        let fill_left = lo_left + s.thumb_width * 0.5;
-        let fill_w = ((hi_left + s.thumb_width * 0.5) - fill_left).max(s.track_height);
-
-        let fill = div()
-            .absolute()
-            .inset(Some(track_top), None, None, Some(fill_left))
-            .w(fill_w)
-            .h(s.track_height)
-            .bg(s.fill_bg)
-            .rounded(theme.radius.full)
-            .build(arena);
-
-        let track = div()
-            .absolute()
-            .inset(Some(track_top), None, None, Some(0.0))
-            .w(self.width)
-            .h(s.track_height)
-            .bg(s.track_bg)
-            .border(BORDER_W, theme.colors.border)
-            .rounded(theme.radius.full)
-            .build(arena);
-
         // Each thumb is its own Tab stop and adjustable control (#191).
         let span = (self.max - self.min).max(f32::EPSILON);
         let step = self.step.filter(|v| *v > 0.0).map_or(0.01, |v| v / span);
@@ -237,12 +223,77 @@ impl<'a> RangeSlider<'a> {
                 );
             }
         }
+        let slide = if self.state.disabled {
+            None
+        } else {
+            self.on_slide.or(self.on_change_low).or(self.on_change_high)
+        };
+        // On the rail the thumb nearer to the pointer is the one being dragged.
+        let on_rail = arena.drag.filter(|d| Some(d.source) == slide).map(|d| {
+            let r = (d.pos.0 - d.source_bounds.x) / d.source_bounds.width.max(1.0);
+            (r - hi_r).abs() < (r - lo_r).abs() || (lo_r == hi_r && r > hi_r)
+        });
+        let mut place = |action: Option<ActionId>, ratio: f32, is_high: bool| {
+            let Some(id) = action.or(slide).filter(|_| !self.state.disabled) else {
+                return RangeThumb {
+                    x: usable_w * ratio + s.thumb_width * 0.5,
+                    size: (s.thumb_width, s.thumb_height),
+                };
+            };
+            let grabbed = action.is_some() && arena.active_action == action;
+            let held = grabbed || on_rail == Some(is_high);
+            let source = if grabbed { action } else { slide };
+            let past = match source {
+                Some(source) if held => slide_overshoot(arena, source) / usable_w,
+                _ => 0.0,
+            };
+            let target = ratio + past;
+            let thumb = Thumb {
+                key: (0x5A4E_0000_0000_0000 | u64::from(is_high) << 47) ^ id,
+                unit: usable_w,
+                rest: (s.thumb_width, s.thumb_height),
+                lifted: slider_lifted(&s, false),
+                flex: Flex::Thumb,
+                hop: false,
+            };
+            let follow = slider_follow(arena, &thumb, target, held && self.step.is_none());
+            let pose = thumb.step(arena, target, follow, held);
+            RangeThumb {
+                x: usable_w * pose.pos + s.thumb_width * 0.5,
+                size: pose.size,
+            }
+        };
+        let lo_pose = place(thumb_actions.0, lo_r, false);
+        let hi_pose = place(thumb_actions.1, hi_r, true);
+
+        let fill_left = lo_pose.x.clamp(0.0, self.width);
+        let fill_w = (hi_pose.x.min(self.width) - fill_left).max(s.track_height);
+
+        let fill = div()
+            .absolute()
+            .inset(Some(track_top), None, None, Some(fill_left))
+            .w(fill_w)
+            .h(s.track_height)
+            .bg(s.fill_bg)
+            .rounded(theme.radius.full)
+            .build(arena);
+
+        let track = div()
+            .absolute()
+            .inset(Some(track_top), None, None, Some(0.0))
+            .w(self.width)
+            .h(s.track_height)
+            .bg(s.track_bg)
+            .border(BORDER_W, theme.colors.border)
+            .rounded(theme.radius.full)
+            .build(arena);
+
         let lo_thumb = thumb_node(
             arena,
             theme,
             &s,
-            thumb_top,
-            lo_left,
+            rail_h,
+            lo_pose,
             thumb_actions.0,
             "Minimum",
         );
@@ -250,17 +301,12 @@ impl<'a> RangeSlider<'a> {
             arena,
             theme,
             &s,
-            thumb_top,
-            hi_left,
+            rail_h,
+            hi_pose,
             thumb_actions.1,
             "Maximum",
         );
 
-        let slide = if self.state.disabled {
-            None
-        } else {
-            self.on_slide.or(self.on_change_low).or(self.on_change_high)
-        };
         let mut rail = div()
             .row()
             .w(self.width)
@@ -314,27 +360,34 @@ impl<'a> RangeSlider<'a> {
     }
 }
 
+/// Centre along the rail and size of one thumb.
+struct RangeThumb {
+    x: f32,
+    size: (f32, f32),
+}
+
 fn thumb_node(
     arena: &mut UiArena,
     theme: &EayTheme,
     s: &ResolvedSliderStyle,
-    top: f32,
-    left: f32,
+    rail_h: f32,
+    pose: RangeThumb,
     action: Option<ActionId>,
     label: &str,
 ) -> NodeId {
+    let (w, h) = pose.size;
     let mut thumb = div()
         .absolute()
-        .inset(Some(top), None, None, Some(left))
-        .w(s.thumb_width)
-        .h(s.thumb_height)
+        .inset(Some((rail_h - h) * 0.5), None, None, Some(pose.x - w * 0.5))
+        .w(w)
+        .h(h)
         .bg(s.thumb_bg)
         .border(s.thumb_border_width, s.thumb_border)
         .rounded(theme.radius.full)
         .box_shadow(theme.shadow.sm)
         .accessible(Accessible::new(AccessRole::Slider, label).disabled(action.is_none()));
     if let Some(act) = action {
-        thumb = thumb.on_drag(Action::from_id(act));
+        thumb = thumb.on_drag(Action::from_id(act)).drag_along_parent();
     }
     thumb.build(arena)
 }

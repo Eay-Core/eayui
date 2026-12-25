@@ -5,13 +5,14 @@
 //! 4. Intermediate: 5-Axis Radar / Spider Chart
 //! 5. Complex: Audio Spectrum Waveform & Mini Pipeline Node Graph
 
+use eayui_components::ui;
 use std::f32::consts::{FRAC_PI_2, PI};
 
 use crate::DocsApp;
 use crate::previews::canvas_preview::{draw_gauge, draw_node_graph, draw_ring, polar};
 use eayui_core::{
     Canvas, CanvasPainter, EayTheme, FillRule, LineCap, LineJoin, NodeId, Rgba, StrokeStyle,
-    UiArena, VectorPath, div, text_medium, text_mono,
+    UiArena, VectorPath,
 };
 
 /// Draws a sparkline with an SLA dashed threshold and a triangle peak marker.
@@ -176,13 +177,16 @@ fn draw_waveform(p: &mut CanvasPainter, w: f32, h: f32, theme: &EayTheme) {
 }
 
 fn captioned_canvas(arena: &mut UiArena, theme: &EayTheme, label: &str, canvas: Canvas) -> NodeId {
-    let node = canvas.build(arena);
-    div()
-        .col()
-        .items_center()
-        .gap(6.0)
-        .children([node, text_mono(arena, label, theme.colors.text_muted, 11.0)])
-        .build(arena)
+    ui!(arena, theme =>
+        Column(
+            items_center,
+            gap: 6.0,
+            children: [
+                canvas,
+                Text(label, color: theme.colors.text_muted, size: 11.0, family: Mono),
+            ],
+        )
+    )
 }
 
 impl DocsApp {
@@ -192,244 +196,278 @@ impl DocsApp {
         let c = &t.colors;
 
         // 1. Simple — Progress Rings & Geometric Badge
-        let rings = div()
-            .row()
-            .wrap()
-            .items_center()
-            .gap(18.0)
-            .children([
-                captioned_canvas(
-                    arena,
-                    t,
-                    "CPU 42%",
-                    Canvas::new(88.0, 88.0).paint(|p| draw_ring(p, 88.0, 0.42, c.success, t)),
-                ),
-                captioned_canvas(
-                    arena,
-                    t,
-                    "MEM 78%",
-                    Canvas::new(88.0, 88.0).paint(|p| draw_ring(p, 88.0, 0.78, c.warning, t)),
-                ),
-                captioned_canvas(
-                    arena,
-                    t,
-                    "DISK 91%",
-                    Canvas::new(88.0, 88.0).paint(|p| draw_ring(p, 88.0, 0.91, c.danger, t)),
-                ),
-                captioned_canvas(
-                    arena,
-                    t,
-                    "Vector Emblem",
-                    Canvas::new(88.0, 88.0).paint(|p| {
-                        p.fill_rounded_rect([8.0, 8.0, 72.0, 72.0], 16.0, c.surface);
-                        p.stroke_rounded_rect([8.0, 8.0, 72.0, 72.0], 16.0, 1.5, c.accent);
-                        p.triangle((44.0, 22.0), (24.0, 62.0), (64.0, 62.0), c.accent);
-                        p.arc((44.0, 49.0), 8.0, 0.0, 0.0, PI * 2.0, c.surface);
-                    }),
-                ),
-            ])
-            .build(arena);
+        let rings = ui!(arena, t =>
+            Row(
+                wrap,
+                items_center,
+                gap: 18.0,
+                children: [
+                    captioned_canvas(
+                        arena,
+                        t,
+                        "CPU 42%",
+                        Canvas::new(88.0, 88.0).paint(|p| draw_ring(p, 88.0, 0.42, c.success, t)),
+                    ),
+                    captioned_canvas(
+                        arena,
+                        t,
+                        "MEM 78%",
+                        Canvas::new(88.0, 88.0).paint(|p| draw_ring(p, 88.0, 0.78, c.warning, t)),
+                    ),
+                    captioned_canvas(
+                        arena,
+                        t,
+                        "DISK 91%",
+                        Canvas::new(88.0, 88.0).paint(|p| draw_ring(p, 88.0, 0.91, c.danger, t)),
+                    ),
+                    captioned_canvas(
+                        arena,
+                        t,
+                        "Vector Emblem",
+                        Canvas::new(88.0, 88.0).paint(|p| {
+                            p.fill_rounded_rect([8.0, 8.0, 72.0, 72.0], 16.0, c.surface);
+                            p.stroke_rounded_rect([8.0, 8.0, 72.0, 72.0], 16.0, 1.5, c.accent);
+                            p.triangle((44.0, 22.0), (24.0, 62.0), (64.0, 62.0), c.accent);
+                            p.arc((44.0, 49.0), 8.0, 0.0, 0.0, PI * 2.0, c.surface);
+                        }),
+                    ),
+                ],
+            )
+        );
 
         // 2. Simple — Inline Sparklines & Target Thresholds
-        let spark_row = div()
-            .row()
-            .wrap()
-            .gap(16.0)
-            .children([
-                captioned_canvas(
-                    arena,
-                    t,
-                    "p99 Latency (SLA 70%)",
-                    Canvas::new(220.0, 76.0).paint(|p| {
-                        draw_sparkline(
-                            p,
-                            220.0,
-                            76.0,
-                            &[0.22, 0.30, 0.28, 0.48, 0.40, 0.62, 0.85, 0.54, 0.46, 0.38],
-                            0.70,
-                            c.accent,
-                            t,
-                        );
-                    }),
-                ),
-                captioned_canvas(
-                    arena,
-                    t,
-                    "Throughput (Target 60%)",
-                    Canvas::new(220.0, 76.0).paint(|p| {
-                        draw_sparkline(
-                            p,
-                            220.0,
-                            76.0,
-                            &[0.35, 0.42, 0.55, 0.52, 0.68, 0.74, 0.70, 0.82, 0.79, 0.88],
-                            0.60,
-                            c.success,
-                            t,
-                        );
-                    }),
-                ),
-            ])
-            .build(arena);
+        let spark_row = ui!(arena, t =>
+            Row(
+                wrap,
+                gap: 16.0,
+                children: [
+                    captioned_canvas(
+                        arena,
+                        t,
+                        "p99 Latency (SLA 70%)",
+                        Canvas::new(220.0, 76.0).paint(|p| {
+                            draw_sparkline(
+                                p,
+                                220.0,
+                                76.0,
+                                &[0.22, 0.30, 0.28, 0.48, 0.40, 0.62, 0.85, 0.54, 0.46, 0.38],
+                                0.70,
+                                c.accent,
+                                t,
+                            );
+                        }),
+                    ),
+                    captioned_canvas(
+                        arena,
+                        t,
+                        "Throughput (Target 60%)",
+                        Canvas::new(220.0, 76.0).paint(|p| {
+                            draw_sparkline(
+                                p,
+                                220.0,
+                                76.0,
+                                &[0.35, 0.42, 0.55, 0.52, 0.68, 0.74, 0.70, 0.82, 0.79, 0.88],
+                                0.60,
+                                c.success,
+                                t,
+                            );
+                        }),
+                    ),
+                ],
+            )
+        );
 
         // 3. Intermediate — Custom Gauge & Rotary Audio Knobs
-        let gauge_and_knobs = div()
-            .row()
-            .wrap()
-            .items_center()
-            .gap(20.0)
-            .children([
-                captioned_canvas(
-                    arena,
-                    t,
-                    "Load 84% (critical)",
-                    Canvas::new(152.0, 152.0).paint(|p| draw_gauge(p, 152.0, 0.84, t)),
-                ),
-                div()
-                    .row()
-                    .wrap()
-                    .gap(14.0)
-                    .children([
-                        captioned_canvas(
-                            arena,
-                            t,
-                            "Gain 35%",
-                            Canvas::new(82.0, 82.0)
-                                .paint(|p| draw_knob(p, 82.0, 0.35, c.success, t)),
-                        ),
-                        captioned_canvas(
-                            arena,
-                            t,
-                            "Cutoff 68%",
-                            Canvas::new(82.0, 82.0)
-                                .paint(|p| draw_knob(p, 82.0, 0.68, c.accent, t)),
-                        ),
-                        captioned_canvas(
-                            arena,
-                            t,
-                            "Res 88%",
-                            Canvas::new(82.0, 82.0)
-                                .paint(|p| draw_knob(p, 82.0, 0.88, c.warning, t)),
-                        ),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
+        let gauge_and_knobs = ui!(arena, t =>
+            Row(
+                wrap,
+                items_center,
+                gap: 20.0,
+                children: [
+                    captioned_canvas(
+                        arena,
+                        t,
+                        "Load 84% (critical)",
+                        Canvas::new(152.0, 152.0).paint(|p| draw_gauge(p, 152.0, 0.84, t)),
+                    ),
+                    Row(
+                        wrap,
+                        gap: 14.0,
+                        children: [
+                            captioned_canvas(
+                                arena,
+                                t,
+                                "Gain 35%",
+                                Canvas::new(82.0, 82.0)
+                                    .paint(|p| draw_knob(p, 82.0, 0.35, c.success, t)),
+                            ),
+                            captioned_canvas(
+                                arena,
+                                t,
+                                "Cutoff 68%",
+                                Canvas::new(82.0, 82.0)
+                                    .paint(|p| draw_knob(p, 82.0, 0.68, c.accent, t)),
+                            ),
+                            captioned_canvas(
+                                arena,
+                                t,
+                                "Res 88%",
+                                Canvas::new(82.0, 82.0)
+                                    .paint(|p| draw_knob(p, 82.0, 0.88, c.warning, t)),
+                            ),
+                        ],
+                    ),
+                ],
+            )
+        );
 
         // 4. Intermediate — 5-Axis Radar Chart
-        let radar_row = div()
-            .row()
-            .wrap()
-            .items_center()
-            .gap(20.0)
-            .children([
-                captioned_canvas(
-                    arena,
-                    t,
-                    "GPU Engine Profile",
-                    Canvas::new(176.0, 176.0)
-                        .paint(|p| draw_radar(p, 176.0, &[0.92, 0.78, 0.85, 0.64, 0.88], t)),
-                ),
-                div()
-                    .col()
-                    .gap(4.0)
-                    .children([
-                        text_medium(arena, "Axes (clockwise from top)", c.text, 12.0),
-                        text_mono(arena, "1. Layout speed    92%", c.text_muted, 11.0),
-                        text_mono(arena, "2. Shader fill     78%", c.text_muted, 11.0),
-                        text_mono(arena, "3. Text shaping    85%", c.text_muted, 11.0),
-                        text_mono(arena, "4. Memory footpr.  64%", c.text_muted, 11.0),
-                        text_mono(arena, "5. WASM parity     88%", c.text_muted, 11.0),
-                    ])
-                    .build(arena),
-            ])
-            .build(arena);
+        let radar_row = ui!(arena, t =>
+            Row(
+                wrap,
+                items_center,
+                gap: 20.0,
+                children: [
+                    captioned_canvas(
+                        arena,
+                        t,
+                        "GPU Engine Profile",
+                        Canvas::new(176.0, 176.0)
+                            .paint(|p| draw_radar(p, 176.0, &[0.92, 0.78, 0.85, 0.64, 0.88], t)),
+                    ),
+                    Column(
+                        gap: 4.0,
+                        children: [
+                            Text(
+                                "Axes (clockwise from top)",
+                                color: c.text,
+                                size: 12.0,
+                                weight: Medium,
+                            ),
+                            Text(
+                                "1. Layout speed    92%",
+                                color: c.text_muted,
+                                size: 11.0,
+                                family: Mono,
+                            ),
+                            Text(
+                                "2. Shader fill     78%",
+                                color: c.text_muted,
+                                size: 11.0,
+                                family: Mono,
+                            ),
+                            Text(
+                                "3. Text shaping    85%",
+                                color: c.text_muted,
+                                size: 11.0,
+                                family: Mono,
+                            ),
+                            Text(
+                                "4. Memory footpr.  64%",
+                                color: c.text_muted,
+                                size: 11.0,
+                                family: Mono,
+                            ),
+                            Text(
+                                "5. WASM parity     88%",
+                                color: c.text_muted,
+                                size: 11.0,
+                                family: Mono,
+                            ),
+                        ],
+                    ),
+                ],
+            )
+        );
 
         // 5. Complex — Audio Waveform & Mini Pipeline Node Graph
-        let complex_row = div()
-            .row()
-            .wrap()
-            .items_center()
-            .gap(16.0)
-            .children([
-                captioned_canvas(
-                    arena,
-                    t,
-                    "Audio Spectrum + Playhead",
-                    Canvas::new(260.0, 148.0).paint(|p| draw_waveform(p, 260.0, 148.0, t)),
-                ),
-                captioned_canvas(
-                    arena,
-                    t,
-                    "Directed Pipeline Graph",
-                    Canvas::new(260.0, 148.0).paint(|p| draw_node_graph(p, 260.0, 148.0, t)),
-                ),
-            ])
-            .build(arena);
+        let complex_row = ui!(arena, t =>
+            Row(
+                wrap,
+                items_center,
+                gap: 16.0,
+                children: [
+                    captioned_canvas(
+                        arena,
+                        t,
+                        "Audio Spectrum + Playhead",
+                        Canvas::new(260.0, 148.0).paint(|p| draw_waveform(p, 260.0, 148.0, t)),
+                    ),
+                    captioned_canvas(
+                        arena,
+                        t,
+                        "Directed Pipeline Graph",
+                        Canvas::new(260.0, 148.0).paint(|p| draw_node_graph(p, 260.0, 148.0, t)),
+                    ),
+                ],
+            )
+        );
 
         // 6. Complex — Arbitrary Vector Paths (Bézier Curves, Arcs & Even-Odd Cutout)
-        let paths_row = div()
-            .row()
-            .wrap()
-            .items_center()
-            .gap(16.0)
-            .children([
-                captioned_canvas(
-                    arena,
-                    t,
-                    "Cubic Bézier Area + Curve",
-                    Canvas::new(240.0, 132.0).paint(|p| {
-                        p.fill_rounded_rect([1.0, 1.0, 238.0, 130.0], 10.0, c.surface);
-                        p.stroke_rounded_rect([1.0, 1.0, 238.0, 130.0], 10.0, 1.0, c.border);
-                        let area = VectorPath::build(|b| {
-                            b.move_to(14.0, 96.0)
-                                .cubic_to(62.0, 20.0, 118.0, 112.0, 168.0, 44.0)
-                                .quad_to(198.0, 16.0, 226.0, 34.0)
-                                .line_to(226.0, 116.0)
-                                .line_to(14.0, 116.0)
-                                .close();
-                        });
-                        let curve = VectorPath::build(|b| {
-                            b.move_to(14.0, 96.0)
-                                .cubic_to(62.0, 20.0, 118.0, 112.0, 168.0, 44.0)
-                                .quad_to(198.0, 16.0, 226.0, 34.0);
-                        });
-                        p.fill_path(&area, c.accent.with_alpha(0.24));
-                        p.stroke_path(
-                            &curve,
-                            &StrokeStyle::new(2.5)
-                                .cap(LineCap::Round)
-                                .join(LineJoin::Round),
-                            c.accent,
-                        );
-                    }),
-                ),
-                captioned_canvas(
-                    arena,
-                    t,
-                    "Even-Odd Cutout & Dashed Arc",
-                    Canvas::new(160.0, 132.0).paint(|p| {
-                        p.fill_rounded_rect([1.0, 1.0, 158.0, 130.0], 10.0, c.surface);
-                        p.stroke_rounded_rect([1.0, 1.0, 158.0, 130.0], 10.0, 1.0, c.border);
-                        let badge = VectorPath::build(|b| {
-                            b.circle(80.0, 66.0, 42.0);
-                            b.circle(80.0, 66.0, 20.0);
-                        });
-                        let orbit = VectorPath::build(|b| {
-                            b.move_to(26.0, 66.0)
-                                .arc_to(54.0, 26.0, -0.35, true, true, 134.0, 66.0);
-                        });
-                        p.fill_path_with(&badge, c.success.with_alpha(0.85), FillRule::EvenOdd);
-                        p.stroke_path(
-                            &orbit,
-                            &StrokeStyle::new(2.0)
-                                .cap(LineCap::Round)
-                                .dash(&[6.0, 4.0], 0.0),
-                            c.warning,
-                        );
-                    }),
-                ),
-            ])
-            .build(arena);
+        let paths_row = ui!(arena, t =>
+            Row(
+                wrap,
+                items_center,
+                gap: 16.0,
+                children: [
+                    captioned_canvas(
+                        arena,
+                        t,
+                        "Cubic Bézier Area + Curve",
+                        Canvas::new(240.0, 132.0).paint(|p| {
+                            p.fill_rounded_rect([1.0, 1.0, 238.0, 130.0], 10.0, c.surface);
+                            p.stroke_rounded_rect([1.0, 1.0, 238.0, 130.0], 10.0, 1.0, c.border);
+                            let area = VectorPath::build(|b| {
+                                b.move_to(14.0, 96.0)
+                                    .cubic_to(62.0, 20.0, 118.0, 112.0, 168.0, 44.0)
+                                    .quad_to(198.0, 16.0, 226.0, 34.0)
+                                    .line_to(226.0, 116.0)
+                                    .line_to(14.0, 116.0)
+                                    .close();
+                            });
+                            let curve = VectorPath::build(|b| {
+                                b.move_to(14.0, 96.0)
+                                    .cubic_to(62.0, 20.0, 118.0, 112.0, 168.0, 44.0)
+                                    .quad_to(198.0, 16.0, 226.0, 34.0);
+                            });
+                            p.fill_path(&area, c.accent.with_alpha(0.24));
+                            p.stroke_path(
+                                &curve,
+                                &StrokeStyle::new(2.5)
+                                    .cap(LineCap::Round)
+                                    .join(LineJoin::Round),
+                                c.accent,
+                            );
+                        }),
+                    ),
+                    captioned_canvas(
+                        arena,
+                        t,
+                        "Even-Odd Cutout & Dashed Arc",
+                        Canvas::new(160.0, 132.0).paint(|p| {
+                            p.fill_rounded_rect([1.0, 1.0, 158.0, 130.0], 10.0, c.surface);
+                            p.stroke_rounded_rect([1.0, 1.0, 158.0, 130.0], 10.0, 1.0, c.border);
+                            let badge = VectorPath::build(|b| {
+                                b.circle(80.0, 66.0, 42.0);
+                                b.circle(80.0, 66.0, 20.0);
+                            });
+                            let orbit = VectorPath::build(|b| {
+                                b.move_to(26.0, 66.0)
+                                    .arc_to(54.0, 26.0, -0.35, true, true, 134.0, 66.0);
+                            });
+                            p.fill_path_with(&badge, c.success.with_alpha(0.85), FillRule::EvenOdd);
+                            p.stroke_path(
+                                &orbit,
+                                &StrokeStyle::new(2.0)
+                                    .cap(LineCap::Round)
+                                    .dash(&[6.0, 4.0], 0.0),
+                                c.warning,
+                            );
+                        }),
+                    ),
+                ],
+            )
+        );
 
         vec![
             self.example_frame(

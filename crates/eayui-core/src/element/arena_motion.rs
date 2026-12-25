@@ -392,6 +392,7 @@ impl UiArena {
             })
         };
         self.has_active_tweens()
+            || self.backdrop_sides.flipped()
             || self
                 .animated_values
                 .values()

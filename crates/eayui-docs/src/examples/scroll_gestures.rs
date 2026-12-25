@@ -4,9 +4,9 @@ use eayui_components::{
     Badge, BadgeTone, DismissAction, DismissDirection, Dismissible, Icon, IconKind,
     RefreshIndicator, RefreshState, ReorderableItem, ReorderableListView, SliverAppBar,
     SliverAppBarMode, compute_pull_progress, evaluate_dismiss_swipe, reorder_slice,
-    target_index_from_ratio,
+    target_index_from_ratio, ui,
 };
-use eayui_core::{ActionId, NodeId, UiArena, div, text, text_medium, text_semibold};
+use eayui_core::{ActionId, NodeId, UiArena};
 
 impl DocsApp {
     /// Handles click actions for `ReorderableListView`, `SliverAppBar`, `Dismissible`, and `RefreshIndicator`.
@@ -212,24 +212,28 @@ impl DocsApp {
         .into_iter()
         .enumerate()
         .map(|(i, (step, dur))| {
-            let row = div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .children([
-                    text_medium(arena, step, c.text, t.type_scale.small),
-                    Badge::new(dur).tone(BadgeTone::Neutral).build(arena, t),
-                ])
-                .build(arena);
+            let row = ui!(arena, t =>
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    children: [
+                        Text(step, color: c.text, size: t.type_scale.small, weight: Medium),
+                        Badge(dur, tone: BadgeTone::Neutral),
+                    ],
+                )
+            );
             ReorderableItem::new(100 + i as u64, row)
         })
         .collect();
-        let handle_only = ReorderableListView::new(queue_items)
-            .show_handles(true)
-            .show_step_buttons(false)
-            .width(420.0)
-            .build(arena, t);
+        let handle_only = ui!(arena, t =>
+            ReorderableListView(
+                queue_items,
+                show_handles: true,
+                show_step_buttons: false,
+                width: 420.0,
+            )
+        );
 
         let elevated_items: Vec<ReorderableItem> = [
             ("P0 · Fix WebGPU surface resize", BadgeTone::Danger),
@@ -239,26 +243,28 @@ impl DocsApp {
         .into_iter()
         .enumerate()
         .map(|(i, (lbl, tone))| {
-            let row = div()
-                .row()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .children([
-                    text_medium(arena, lbl, c.text, t.type_scale.small),
-                    Badge::new(if i == 1 { "Dragging" } else { "Queued" })
-                        .tone(tone)
-                        .build(arena, t),
-                ])
-                .build(arena);
+            let row = ui!(arena, t =>
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    children: [
+                        Text(lbl, color: c.text, size: t.type_scale.small, weight: Medium),
+                        Badge(if i == 1 { "Dragging" } else { "Queued" }, tone: tone),
+                    ],
+                )
+            );
             ReorderableItem::new(200 + i as u64, row)
         })
         .collect();
-        let lifted = ReorderableListView::new(elevated_items)
-            .dragging_index(Some(1))
-            .show_step_buttons(false)
-            .width(420.0)
-            .build(arena, t);
+        let lifted = ui!(arena, t =>
+            ReorderableListView(
+                elevated_items,
+                dragging_index: Some(1),
+                show_step_buttons: false,
+                width: 420.0,
+            )
+        );
 
         vec![
             self.example_frame(
@@ -283,58 +289,65 @@ impl DocsApp {
         let make_rows = |arena: &mut UiArena, prefix: &str| -> Vec<NodeId> {
             (1..=6)
                 .map(|i| {
-                    div()
-                        .row()
-                        .w_full()
-                        .items_center()
-                        .justify_between()
-                        .px(10.0)
-                        .py(8.0)
-                        .bg(c.surface)
-                        .border(1.0, c.border)
-                        .rounded(t.radius.md)
-                        .children([
-                            text_medium(
-                                arena,
-                                format!("{prefix} #{i}"),
-                                c.text,
-                                t.type_scale.small,
-                            ),
-                            text(arena, "Ready", c.text_muted, t.type_scale.caption),
-                        ])
-                        .build(arena)
+                    ui!(arena, t =>
+                        Row(
+                            w_full,
+                            items_center,
+                            justify_between,
+                            px: 10.0,
+                            py: 8.0,
+                            bg: c.surface,
+                            border: (1.0, c.border),
+                            rounded: t.radius.md,
+                            children: [
+                                Text(
+                                    format!("{prefix} #{i}"),
+                                    color: c.text,
+                                    size: t.type_scale.small,
+                                    weight: Medium,
+                                ),
+                                Text("Ready", color: c.text_muted, size: t.type_scale.caption),
+                            ],
+                        )
+                    )
                 })
                 .collect()
         };
 
         let floating_rows = make_rows(arena, "Project Item");
-        let floating = SliverAppBar::new("Workspace Feed", SCROLL_SG_SLIVER_EX1, floating_rows)
-            .subtitle("Floating mode compacts cleanly on scroll.")
-            .mode(SliverAppBarMode::Floating)
-            .expanded_height(120.0)
-            .collapsed_height(44.0)
-            .viewport_height(220.0)
-            .width(420.0)
-            .accent_banner(false)
-            .scroll_override(Some(50.0))
-            .build(arena, t);
+        let floating = ui!(arena, t =>
+            SliverAppBar(
+                "Workspace Feed",
+                SCROLL_SG_SLIVER_EX1,
+                floating_rows,
+                subtitle: "Floating mode compacts cleanly on scroll.",
+                mode: SliverAppBarMode::Floating,
+                expanded_height: 120.0,
+                collapsed_height: 44.0,
+                viewport_height: 220.0,
+                width: 420.0,
+                accent_banner: false,
+                scroll_override: Some(50.0),
+            )
+        );
 
         let stretch_rows = make_rows(arena, "Album Track");
-        let star = Icon::new(IconKind::Star)
-            .size(14.0)
-            .color(c.accent)
-            .build(arena, t);
-        let stretch = SliverAppBar::new("Featured Collection", SCROLL_SG_SLIVER_EX2, stretch_rows)
-            .subtitle("Stretch mode uses a higher-contrast tinted hero wash.")
-            .mode(SliverAppBarMode::Stretch)
-            .expanded_height(136.0)
-            .collapsed_height(46.0)
-            .viewport_height(230.0)
-            .width(420.0)
-            .leading(star)
-            .accent_banner(true)
-            .scroll_override(Some(0.0))
-            .build(arena, t);
+        let stretch = ui!(arena, t =>
+            SliverAppBar(
+                "Featured Collection",
+                SCROLL_SG_SLIVER_EX2,
+                stretch_rows,
+                subtitle: "Stretch mode uses a higher-contrast tinted hero wash.",
+                mode: SliverAppBarMode::Stretch,
+                expanded_height: 136.0,
+                collapsed_height: 46.0,
+                viewport_height: 230.0,
+                width: 420.0,
+                leading: Icon(IconKind::Star, size: 14.0, color: c.accent),
+                accent_banner: true,
+                scroll_override: Some(0.0),
+            )
+        );
 
         vec![
             self.example_frame(
@@ -357,14 +370,15 @@ impl DocsApp {
         let c = &t.colors;
 
         let make_card = |arena: &mut UiArena, title: &str, sub: &str| {
-            div()
-                .col()
-                .gap(2.0)
-                .children([
-                    text_semibold(arena, title, c.text, t.type_scale.small),
-                    text(arena, sub, c.text_muted, t.type_scale.caption),
-                ])
-                .build(arena)
+            ui!(arena, t =>
+                Column(
+                    gap: 2.0,
+                    children: [
+                        Text(title, color: c.text, size: t.type_scale.small, weight: SemiBold),
+                        Text(sub, color: c.text_muted, size: t.type_scale.caption),
+                    ],
+                )
+            )
         };
 
         let archive_card = make_card(
@@ -372,52 +386,52 @@ impl DocsApp {
             "Invoice #2049 Paid",
             "Swiped right (+48%) — Archive armed",
         );
-        let right_armed = Dismissible::new(501, archive_card)
-            .direction(DismissDirection::StartToEnd)
-            .offset(0.48)
-            .start_background(DismissAction::new(
-                "Archive",
-                IconKind::Check,
-                BadgeTone::Success,
-            ))
-            .width(420.0)
-            .height(56.0)
-            .build(arena, t);
+        let right_armed = ui!(arena, t =>
+            Dismissible(
+                501,
+                archive_card,
+                direction: DismissDirection::StartToEnd,
+                offset: 0.48,
+                start_background: DismissAction::new("Archive", IconKind::Check, BadgeTone::Success),
+                width: 420.0,
+                height: 56.0,
+            )
+        );
 
         let delete_card = make_card(
             arena,
             "Stale Preview Branch",
             "Swiped left (-52%) — Delete armed",
         );
-        let left_armed = Dismissible::new(502, delete_card)
-            .direction(DismissDirection::EndToStart)
-            .offset(-0.52)
-            .end_background(DismissAction::new(
-                "Delete",
-                IconKind::Close,
-                BadgeTone::Danger,
-            ))
-            .width(420.0)
-            .height(56.0)
-            .build(arena, t);
+        let left_armed = ui!(arena, t =>
+            Dismissible(
+                502,
+                delete_card,
+                direction: DismissDirection::EndToStart,
+                offset: -0.52,
+                end_background: DismissAction::new("Delete", IconKind::Close, BadgeTone::Danger),
+                width: 420.0,
+                height: 56.0,
+            )
+        );
 
         let snooze_card = make_card(
             arena,
             "Standup Reminder",
             "Custom Warning & Accent action rails",
         );
-        let custom_rail = Dismissible::new(503, snooze_card)
-            .direction(DismissDirection::Horizontal)
-            .offset(-0.42)
-            .start_background(DismissAction::new("Pin", IconKind::Star, BadgeTone::Accent))
-            .end_background(DismissAction::new(
-                "Snooze",
-                IconKind::Clock,
-                BadgeTone::Warning,
-            ))
-            .width(420.0)
-            .height(56.0)
-            .build(arena, t);
+        let custom_rail = ui!(arena, t =>
+            Dismissible(
+                503,
+                snooze_card,
+                direction: DismissDirection::Horizontal,
+                offset: -0.42,
+                start_background: DismissAction::new("Pin", IconKind::Star, BadgeTone::Accent),
+                end_background: DismissAction::new("Snooze", IconKind::Clock, BadgeTone::Warning),
+                width: 420.0,
+                height: 56.0,
+            )
+        );
 
         vec![
             self.example_frame(
@@ -446,40 +460,50 @@ impl DocsApp {
         let c = &t.colors;
 
         let mini_body = |arena: &mut UiArena, note: &str| {
-            div()
-                .col()
-                .w_full()
-                .p(8.0)
-                .bg(c.surface)
-                .border(1.0, c.border)
-                .rounded(t.radius.md)
-                .child(text(arena, note, c.text_muted, t.type_scale.caption))
-                .build(arena)
+            ui!(arena, t =>
+                Column(
+                    w_full,
+                    p: 8.0,
+                    bg: c.surface,
+                    border: (1.0, c.border),
+                    rounded: t.radius.md,
+                    child: Text(note, color: c.text_muted, size: t.type_scale.caption),
+                )
+            )
         };
 
         let b1 = mini_body(arena, "Pull progress meter fills toward 100%");
-        let pulling = RefreshIndicator::new(601, RefreshState::Pulling(0.65), b1)
-            .width(420.0)
-            .height(116.0)
-            .build(arena, t);
+        let pulling = ui!(arena, t =>
+            RefreshIndicator(601, RefreshState::Pulling(0.65), b1, width: 420.0, height: 116.0)
+        );
 
         let b2 = mini_body(arena, "GPU Spinner stays pinned while async work runs");
-        let refreshing = RefreshIndicator::new(602, RefreshState::Refreshing, b2)
-            .label("Fetching latest commits...")
-            .width(420.0)
-            .height(126.0)
-            .build(arena, t);
+        let refreshing = ui!(arena, t =>
+            RefreshIndicator(
+                602,
+                RefreshState::Refreshing,
+                b2,
+                label: "Fetching latest commits...",
+                width: 420.0,
+                height: 126.0,
+            )
+        );
 
         let b3 = mini_body(
             arena,
             "Green confirmation tray settles smoothly back to Idle",
         );
-        let done = RefreshIndicator::new(603, RefreshState::Done, b3)
-            .label("Up to date · 0 new items")
-            .width(420.0)
-            .height(126.0)
-            .scroll_id(SCROLL_SG_REFRESH_EX)
-            .build(arena, t);
+        let done = ui!(arena, t =>
+            RefreshIndicator(
+                603,
+                RefreshState::Done,
+                b3,
+                label: "Up to date · 0 new items",
+                width: 420.0,
+                height: 126.0,
+                scroll_id: SCROLL_SG_REFRESH_EX,
+            )
+        );
 
         vec![
             self.example_frame(

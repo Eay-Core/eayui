@@ -96,7 +96,7 @@ mod tests {
         );
         assert!(
             (named - sans).abs() > 1.0,
-            "registered face should not measure like Inter"
+            "registered face should not measure like Geist"
         );
     }
 

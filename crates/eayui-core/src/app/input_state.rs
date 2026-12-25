@@ -292,6 +292,9 @@ pub(super) fn dispatch_action<A: EayApp>(
     out: &mut InputOutcome,
 ) {
     let action = win.arena.shift_alternate(action, modifiers.shift_key());
+    if let Some(text) = win.arena.copied_by(action).map(str::to_owned) {
+        win.copy(text);
+    }
     if win.arena.auto_field_wrap_apply(action) || win.arena.auto_field_clear_apply(action) {
         flush_auto_field_events(app, win, out);
     } else if !win.arena.auto_state_action(action)
@@ -324,10 +327,8 @@ fn flush_auto_field_events<A: EayApp>(app: &mut A, win: &mut WindowInput, out: &
     if let Some((field, action)) = win.arena.take_auto_field_submit() {
         app.on_field_submit(field);
         out.app_mutated = true;
-        if let Some(action) = action
-            && super::deliver::action(app, &win.arena, action)
-        {
-            out.app_mutated = true;
+        if let Some(action) = action {
+            dispatch_action(app, win, ModifiersState::empty(), action, out);
         }
     }
 }
@@ -360,9 +361,7 @@ fn handle_pointer_move<A: EayApp>(
         return;
     }
     if let Some((action_id, bounds)) = win.drag_target {
-        win.arena.update_drag(cx, cy);
-        let rx = ((cx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
-        let ry = ((cy - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
+        let (rx, ry) = win.arena.follow_drag(action_id, bounds, (cx, cy));
         if !win.arena.auto_state_drag(action_id, rx)
             && super::deliver::drag(app, &win.arena, action_id, rx, ry)
         {
@@ -380,13 +379,11 @@ fn handle_pointer_move<A: EayApp>(
     let hit = win.arena.hit_test_node(cx, cy);
     let hit_node = hit.map(|(n, _)| n);
     let hit_action = hit.and_then(|(_, a)| a);
-    let in_tracked = win.arena.pointer.contains_any(cx, cy);
-    let tracked_changed = in_tracked || win.arena.pointer.was_in_tracked;
-    win.arena.pointer.was_in_tracked = in_tracked;
+    let followed = win.arena.pointer_followed((cx, cy));
     if hit_sb != win.arena.hovered_scrollbar
         || hit_node != win.arena.hovered_node
         || hit_action != win.arena.hovered_action
-        || tracked_changed
+        || followed
     {
         win.arena.hovered_scrollbar = hit_sb;
         win.arena.hovered_node = hit_node;
@@ -431,16 +428,7 @@ fn handle_left_down<A: EayApp>(
         win.arena.active_node = Some(node_id);
         win.arena.active_action = Some(action_id);
         win.drag_target = Some((action_id, bounds));
-        win.arena.drag = Some(crate::DragSession {
-            source: action_id,
-            source_bounds: bounds,
-            start: (cx, cy),
-            pos: (cx, cy),
-            target: None,
-            target_bounds: None,
-        });
-        let rx = ((cx - bounds.x) / bounds.width.max(1.0)).clamp(0.0, 1.0);
-        let ry = ((cy - bounds.y) / bounds.height.max(1.0)).clamp(0.0, 1.0);
+        let (rx, ry) = win.arena.begin_drag(action_id, bounds, (cx, cy));
         if !win.arena.auto_state_drag(action_id, rx)
             && super::deliver::drag(app, &win.arena, action_id, rx, ry)
         {
@@ -541,7 +529,7 @@ fn handle_left_up<A: EayApp>(
                 win.cursor_pos.1,
             )
         });
-    if let Some(action) = should_activate_release(pressed, hit) {
+    if let Some(action) = win.arena.released_action(pressed, hit) {
         if !repeated && !win.arena.auto_field_click(Some(action)) {
             win.arena.set_pointer_focus_action(Some(action));
             dispatch_action(app, win, modifiers, action, out);

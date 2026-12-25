@@ -1,6 +1,7 @@
 //! `Chart` preview: kind switcher plus the selected chart.
 
 use super::*;
+use eayui_components::ui;
 
 pub(super) fn build_chart_preview(
     arena: &mut UiArena,
@@ -20,26 +21,6 @@ pub(super) fn build_chart_preview(
         "Horizontal",
     ];
     let mode_idx = state.chart_kind_idx % mode_names.len();
-    let toggle = Button::new(format!("Chart: {} (cycle)", mode_names[mode_idx]))
-        .variant(ButtonVariant::Secondary)
-        .size(ControlSize::Sm)
-        .on_click(crate::Msg::Preview(crate::PreviewMsg::ChartToggle))
-        .build(arena, theme);
-    let library_btn = Button::new("Open Charts Library")
-        .variant(ButtonVariant::Outline)
-        .size(ControlSize::Sm)
-        .on_click(crate::Msg::Demo(crate::DemoMsg::Charts(
-            crate::ChartsMsg::OpenLibrary,
-        )))
-        .build(arena, theme);
-    let controls = div()
-        .row()
-        .w_full()
-        .items_center()
-        .justify_between()
-        .gap(theme.space.xs)
-        .children([toggle, library_btn])
-        .build(arena);
 
     let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
     let desk = [186.0, 305.0, 237.0, 73.0, 209.0, 214.0];
@@ -82,22 +63,25 @@ pub(super) fn build_chart_preview(
         .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::ChartSelect(i)))
         .id(103)
         .build(arena, theme),
-        3 => Chart::new([
-            ChartPoint::new("Chrome", 275.0).color(pal[0]),
-            ChartPoint::new("Safari", 200.0).color(pal[1]),
-            ChartPoint::new("Firefox", 187.0).color(pal[2]),
-            ChartPoint::new("Edge", 173.0).color(pal[3]),
-            ChartPoint::new("Other", 90.0).color(pal[4]),
-        ])
-        .kind(ChartKind::Donut)
-        .active_index(state.chart_pie_selected)
-        .center_metric("1,125", "Visitors")
-        .show_legend(true)
-        .size(stage_w, 165.0)
-        .title("Donut Chart - Browser Visitors")
-        .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::ChartPie(i)))
-        .id(104)
-        .build(arena, theme),
+        3 => ui!(arena, theme =>
+            Chart(
+                [
+                    ChartPoint::new("Chrome", 275.0).color(pal[0]),
+                    ChartPoint::new("Safari", 200.0).color(pal[1]),
+                    ChartPoint::new("Firefox", 187.0).color(pal[2]),
+                    ChartPoint::new("Edge", 173.0).color(pal[3]),
+                    ChartPoint::new("Other", 90.0).color(pal[4]),
+                ],
+                kind: ChartKind::Donut,
+                active_index: state.chart_pie_selected,
+                center_metric: ("1,125", "Visitors"),
+                show_legend: true,
+                size: (stage_w, 165.0),
+                title: "Donut Chart - Browser Visitors",
+                on_select: |i| crate::Msg::Preview(crate::PreviewMsg::ChartPie(i)),
+                id: 104,
+            )
+        ),
         4 => Chart::multi_series(
             months,
             [
@@ -111,45 +95,54 @@ pub(super) fn build_chart_preview(
         .title("Radar Chart - 6-Month Profile")
         .id(105)
         .build(arena, theme),
-        5 => Chart::new([
-            ChartPoint::new("Desktop", 1260.0).color(pal[0]),
-            ChartPoint::new("Mobile", 570.0).color(pal[2]),
-        ])
-        .kind(ChartKind::Radial)
-        .radial_mode(eayui_components::ChartRadialMode::StackedHalf)
-        .center_metric("1,830", "Visitors")
-        .size(stage_w, 165.0)
-        .title("Radial Chart - Semi-Circle Gauge")
-        .id(106)
-        .build(arena, theme),
-        6 => Chart::new([
-            ChartPoint::signed("Jan", 186.0).color(pal[1]),
-            ChartPoint::signed("Feb", 205.0).color(pal[1]),
-            ChartPoint::signed("Mar", -207.0).color(pal[3]),
-            ChartPoint::signed("Apr", 173.0).color(pal[1]),
-            ChartPoint::signed("May", -209.0).color(pal[3]),
-            ChartPoint::signed("Jun", 214.0).color(pal[1]),
-        ])
-        .kind(ChartKind::NegativeBar)
-        .size(stage_w, 155.0)
-        .title("Bar Chart - Negative Diverging")
-        .id(107)
-        .build(arena, theme),
-        7 => Chart::new([
-            ChartPoint::new("Chrome", 275.0).color(pal[0]),
-            ChartPoint::new("Safari", 200.0).color(pal[1]),
-            ChartPoint::new("Firefox", 187.0).color(pal[2]),
-            ChartPoint::new("Edge", 173.0).color(pal[3]),
-            ChartPoint::new("Other", 90.0).color(pal[4]),
-        ])
-        .kind(ChartKind::HorizontalBar)
-        .custom_labels(true)
-        .size(stage_w, 155.0)
-        .title("Horizontal Bar - Custom Labels")
-        .selected(state.chart_horiz_selected)
-        .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::ChartHoriz(i)))
-        .id(108)
-        .build(arena, theme),
+        5 => ui!(arena, theme =>
+            Chart(
+                [
+                    ChartPoint::new("Desktop", 1260.0).color(pal[0]),
+                    ChartPoint::new("Mobile", 570.0).color(pal[2]),
+                ],
+                kind: ChartKind::Radial,
+                radial_mode: eayui_components::ChartRadialMode::StackedHalf,
+                center_metric: ("1,830", "Visitors"),
+                size: (stage_w, 165.0),
+                title: "Radial Chart - Semi-Circle Gauge",
+                id: 106,
+            )
+        ),
+        6 => ui!(arena, theme =>
+            Chart(
+                [
+                    ChartPoint::signed("Jan", 186.0).color(pal[1]),
+                    ChartPoint::signed("Feb", 205.0).color(pal[1]),
+                    ChartPoint::signed("Mar", -207.0).color(pal[3]),
+                    ChartPoint::signed("Apr", 173.0).color(pal[1]),
+                    ChartPoint::signed("May", -209.0).color(pal[3]),
+                    ChartPoint::signed("Jun", 214.0).color(pal[1]),
+                ],
+                kind: ChartKind::NegativeBar,
+                size: (stage_w, 155.0),
+                title: "Bar Chart - Negative Diverging",
+                id: 107,
+            )
+        ),
+        7 => ui!(arena, theme =>
+            Chart(
+                [
+                    ChartPoint::new("Chrome", 275.0).color(pal[0]),
+                    ChartPoint::new("Safari", 200.0).color(pal[1]),
+                    ChartPoint::new("Firefox", 187.0).color(pal[2]),
+                    ChartPoint::new("Edge", 173.0).color(pal[3]),
+                    ChartPoint::new("Other", 90.0).color(pal[4]),
+                ],
+                kind: ChartKind::HorizontalBar,
+                custom_labels: true,
+                size: (stage_w, 155.0),
+                title: "Horizontal Bar - Custom Labels",
+                selected: state.chart_horiz_selected,
+                on_select: |i| crate::Msg::Preview(crate::PreviewMsg::ChartHoriz(i)),
+                id: 108,
+            )
+        ),
         _ => Chart::multi_series(
             months,
             [
@@ -172,9 +165,34 @@ pub(super) fn build_chart_preview(
         .id(101)
         .build(arena, theme),
     };
-    div()
-        .col()
-        .gap(theme.space.sm)
-        .children([controls, chart])
-        .build(arena)
+    ui!(arena, theme =>
+        Column(
+            gap: theme.space.sm,
+            children: [
+                Row(
+                    w_full,
+                    items_center,
+                    justify_between,
+                    gap: theme.space.xs,
+                    children: [
+                        Button(
+                            format!("Chart: {} (cycle)", mode_names[mode_idx]),
+                            variant: ButtonVariant::Secondary,
+                            size: ControlSize::Sm,
+                            on_click: crate::Msg::Preview(crate::PreviewMsg::ChartToggle),
+                        ),
+                        Button(
+                            "Open Charts Library",
+                            variant: ButtonVariant::Outline,
+                            size: ControlSize::Sm,
+                            on_click: crate::Msg::Demo(crate::DemoMsg::Charts(
+                                crate::ChartsMsg::OpenLibrary,
+                            )),
+                        ),
+                    ],
+                ),
+                chart,
+            ],
+        )
+    )
 }

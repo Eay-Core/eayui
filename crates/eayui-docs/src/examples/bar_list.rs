@@ -1,6 +1,6 @@
 use crate::DocsApp;
-use eayui_components::{BarList, BarListItem, BarPlacement};
-use eayui_core::{NodeId, ScrollId, UiArena, div};
+use eayui_components::{BarList, BarListItem, BarPlacement, ui};
+use eayui_core::{NodeId, ScrollId, UiArena};
 
 const SCROLL_EX_BAR_LIST: ScrollId = 9104;
 
@@ -17,21 +17,26 @@ impl DocsApp {
         .map(|(path, views)| {
             BarListItem::new(path, f64::from(views)).value(arena.locale.format_int(views.into()))
         });
-        let pages = BarList::new(pages)
-            .placement(BarPlacement::Behind)
-            .build(arena, t);
-        let pages = div().col().w(420.0).child(pages).build(arena);
+        let pages = ui!(arena, t =>
+            Column(
+                w: 420.0,
+                child: BarList(pages, placement: BarPlacement::Behind),
+            )
+        );
 
         let locale = arena.locale.clone();
         let count = 200_000;
-        let files = BarList::lazy(count, count as f64, |i| {
-            let kilobytes = (count - i) as u64;
-            BarListItem::new(format!("recording-{i:06}.wav"), kilobytes as f64)
-                .value(locale.format_bytes(kilobytes * 1_000))
-        })
-        .max_height(220.0, SCROLL_EX_BAR_LIST)
-        .build(arena, t);
-        let files = div().col().w(420.0).child(files).build(arena);
+        let files = ui!(arena, t =>
+            Column(
+                w: 420.0,
+                child: BarList::lazy(count, count as f64, |i| {
+                    let kilobytes = (count - i) as u64;
+                    BarListItem::new(format!("recording-{i:06}.wav"), kilobytes as f64)
+                        .value(locale.format_bytes(kilobytes * 1_000))
+                })
+                .max_height(220.0, SCROLL_EX_BAR_LIST),
+            )
+        );
 
         vec![
             self.example_frame(

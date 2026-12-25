@@ -2,7 +2,7 @@
 //! - [`hero`] (`250..=261`), [`footer`] (`262..=271`), [`cta`] (`272..=279`),
 //!   [`pricing`] (`280..=287`), [`banner`] (`288..=295`).
 //!
-//! Each file owns its `ENTRIES`, `render` and `snippet`; interactivity uses arena
+//! Each file owns its `ENTRIES` and `render`; interactivity uses arena
 //! auto-state (see [`crate::blocks::navbar`] kit: `key`, `pick`, `set`, `stage`, ...).
 
 mod banner;
@@ -13,7 +13,6 @@ mod pricing;
 
 use crate::DocsApp;
 use crate::blocks::catalog::BlockEntry;
-use crate::code_syntax::CodeSyntax;
 use eayui_core::{NodeId, UiArena};
 
 const FAMILIES: [&[BlockEntry]; 5] = [
@@ -29,16 +28,6 @@ pub(crate) fn collect_entries(out: &mut Vec<BlockEntry>) {
     for f in FAMILIES {
         out.extend_from_slice(f);
     }
-}
-
-/// Copyable snippet for section block `index`.
-#[must_use]
-pub(crate) fn snippet(index: usize, syntax: CodeSyntax) -> Option<&'static str> {
-    hero::snippet(index, syntax)
-        .or_else(|| footer::snippet(index, syntax))
-        .or_else(|| cta::snippet(index, syntax))
-        .or_else(|| pricing::snippet(index, syntax))
-        .or_else(|| banner::snippet(index, syntax))
 }
 
 impl DocsApp {
@@ -63,7 +52,7 @@ impl DocsApp {
             .or_else(|| cta::render(self, arena, index, w))
             .or_else(|| pricing::render(self, arena, index, w))
             .or_else(|| banner::render(self, arena, index, w))?;
-        Some(self.block_card(arena, index, e.slug, e.title, e.summary, body, max_w, order))
+        Some(self.block_card(arena, index, e.slug, e.title, body, max_w, order))
     }
 }
 

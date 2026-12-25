@@ -2,46 +2,24 @@ use crate::DocsApp;
 use eayui_components::{
     Badge, BadgeTone, Button, ButtonVariant, Card, ControlSize, ControlState, IconKind, InputOtp,
     RadioGroup, RadioItem, RadioOrientation, Rating, Slider, Stepper, Toggle, ToggleGroup,
-    ToggleGroupItem, ToggleVariant,
+    ToggleGroupItem, ToggleVariant, ui,
 };
-use eayui_core::{NodeId, UiArena, div, text, text_medium};
+use eayui_core::{NodeId, UiArena};
 
 impl DocsApp {
     pub(super) fn examples_input_otp(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
         let c = &t.colors;
 
-        let six = InputOtp::new("482910", 6)
-            .separator_after(Some(3))
-            .size(ControlSize::Md)
-            .build(arena, t);
-        let four = InputOtp::new("9042", 4)
-            .separator_after(None)
-            .size(ControlSize::Lg)
-            .build(arena, t);
-        let partial = InputOtp::new("73", 6)
-            .separator_after(Some(3))
-            .state(ControlState {
-                focused: true,
-                disabled: false,
-            })
-            .build(arena, t);
-        let disabled = InputOtp::new("128044", 6)
-            .separator_after(Some(3))
-            .state(ControlState {
-                focused: false,
-                disabled: true,
-            })
-            .build(arena, t);
-
-        let verify_btn = Button::new("Verify 2FA Code")
-            .variant(ButtonVariant::Primary)
-            .size(ControlSize::Sm)
-            .on_click(crate::Msg::Preview(crate::PreviewMsg::Primary))
-            .build(arena, t);
-        let verify_otp = InputOtp::new("619305", 6)
-            .separator_after(Some(3))
-            .build(arena, t);
+        let verify_btn = ui!(arena, t =>
+            Button(
+                "Verify 2FA Code",
+                variant: ButtonVariant::Primary,
+                size: ControlSize::Sm,
+                on_click: crate::Msg::Preview(crate::PreviewMsg::Primary),
+            )
+        );
+        let verify_otp = ui!(arena, t => InputOtp("619305", 6, separator_after: Some(3)));
         let card = Card::new("Two-Factor Verification")
             .subtitle("Enter the 6-digit code sent to your authenticator app.")
             .children([verify_otp])
@@ -49,29 +27,39 @@ impl DocsApp {
             .width(340.0)
             .build(arena, t);
 
-        let states = div()
-            .col()
-            .items_center()
-            .gap(t.space.md)
-            .children([
-                text(
-                    arena,
-                    "Focused (in progress)",
-                    c.text_muted,
-                    t.type_scale.caption,
-                ),
-                partial,
-                text(arena, "Disabled", c.text_muted, t.type_scale.caption),
-                disabled,
-            ])
-            .build(arena);
+        let states = ui!(arena, t =>
+            Column(
+                items_center,
+                gap: t.space.md,
+                children: [
+                    Text("Focused (in progress)", color: c.text_muted, size: t.type_scale.caption),
+                    InputOtp(
+                        "73",
+                        6,
+                        separator_after: Some(3),
+                        state: ControlState { focused: true, disabled: false, },
+                    ),
+                    Text("Disabled", color: c.text_muted, size: t.type_scale.caption),
+                    InputOtp(
+                        "128044",
+                        6,
+                        separator_after: Some(3),
+                        state: ControlState { focused: false, disabled: true, },
+                    ),
+                ],
+            )
+        );
 
-        let sizes = div()
-            .col()
-            .items_center()
-            .gap(t.space.md)
-            .children([six, four])
-            .build(arena);
+        let sizes = ui!(arena, t =>
+            Column(
+                items_center,
+                gap: t.space.md,
+                children: [
+                    InputOtp("482910", 6, separator_after: Some(3), size: ControlSize::Md),
+                    InputOtp("9042", 4, separator_after: None, size: ControlSize::Lg),
+                ],
+            )
+        );
 
         vec![
             self.example_frame(
@@ -98,47 +86,49 @@ impl DocsApp {
     pub(super) fn examples_radio_group(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
 
-        let horiz = RadioGroup::new(
-            [
-                RadioItem::new("Compact", crate::previews::ACT_PREVIEW_SECONDARY),
-                RadioItem::new("Comfortable", crate::previews::ACT_PREVIEW_SECONDARY),
-                RadioItem::new("Spacious", crate::previews::ACT_PREVIEW_SECONDARY),
-            ],
-            Some(1),
-        )
-        .orientation(RadioOrientation::Horizontal)
-        .size(ControlSize::Sm)
-        .build(arena, t);
+        let horiz = ui!(arena, t =>
+            RadioGroup(
+                [
+                    RadioItem::new("Compact", crate::previews::ACT_PREVIEW_SECONDARY),
+                    RadioItem::new("Comfortable", crate::previews::ACT_PREVIEW_SECONDARY),
+                    RadioItem::new("Spacious", crate::previews::ACT_PREVIEW_SECONDARY),
+                ],
+                Some(1),
+                orientation: RadioOrientation::Horizontal,
+                size: ControlSize::Sm,
+            )
+        );
 
-        let plan = RadioGroup::new(
-            [
-                RadioItem::new("Starter — $0/mo", crate::previews::ACT_PREVIEW_SECONDARY)
-                    .description("Up to 3 GPU workspaces and community themes."),
-                RadioItem::new("Pro — $19/mo", crate::previews::ACT_PREVIEW_SECONDARY)
-                    .description("Unlimited WASM builds, custom shaders, and priority support."),
-                RadioItem::new(
-                    "Enterprise — Custom",
-                    crate::previews::ACT_PREVIEW_SECONDARY,
-                )
-                .description("Dedicated cluster runners and audit compliance."),
-            ],
-            Some(0),
-        )
-        .orientation(RadioOrientation::Vertical)
-        .build(arena, t);
+        let plan = ui!(arena, t =>
+            RadioGroup(
+                [
+                    RadioItem::new("Starter — $0/mo", crate::previews::ACT_PREVIEW_SECONDARY)
+                        .description("Up to 3 GPU workspaces and community themes."),
+                    RadioItem::new("Pro — $19/mo", crate::previews::ACT_PREVIEW_SECONDARY)
+                        .description(
+                            "Unlimited WASM builds, custom shaders, and priority support.",
+                        ),
+                    RadioItem::new(
+                        "Enterprise — Custom",
+                        crate::previews::ACT_PREVIEW_SECONDARY,
+                    )
+                    .description("Dedicated cluster runners and audit compliance."),
+                ],
+                Some(0),
+                orientation: RadioOrientation::Vertical,
+            )
+        );
 
-        let disabled = RadioGroup::new(
-            [
-                RadioItem::new("Read-only Option A", crate::previews::ACT_PREVIEW_SECONDARY),
-                RadioItem::new("Read-only Option B", crate::previews::ACT_PREVIEW_SECONDARY),
-            ],
-            Some(0),
-        )
-        .state(ControlState {
-            focused: false,
-            disabled: true,
-        })
-        .build(arena, t);
+        let disabled = ui!(arena, t =>
+            RadioGroup(
+                [
+                    RadioItem::new("Read-only Option A", crate::previews::ACT_PREVIEW_SECONDARY),
+                    RadioItem::new("Read-only Option B", crate::previews::ACT_PREVIEW_SECONDARY),
+                ],
+                Some(0),
+                state: ControlState { focused: false, disabled: true, },
+            )
+        );
 
         vec![
             self.example_frame(
@@ -165,59 +155,76 @@ impl DocsApp {
     pub(super) fn examples_slider(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
         let c = &t.colors;
+        let sizes = ui!(arena, t =>
+            Column(
+                gap: t.space.md,
+                children: [
+                    Slider(
+                        self.preview.slider_value,
+                        0.0,
+                        100.0,
+                        step: 5.0,
+                        width: 320.0,
+                        label: "Compact (Sm) — Audio Gain",
+                        size: ControlSize::Sm,
+                        on_change: crate::Msg::Preview(crate::PreviewMsg::SliderStep),
+                    ),
+                    Slider(
+                        self.preview.slider_opacity * 100.0,
+                        0.0,
+                        100.0,
+                        step: 5.0,
+                        width: 320.0,
+                        label: "Large (Lg) — Glow Intensity",
+                        size: ControlSize::Lg,
+                        on_change: crate::Msg::Preview(crate::PreviewMsg::SliderOpacity),
+                    ),
+                ],
+            )
+        );
 
-        let s_sm = Slider::new(self.preview.slider_value, 0.0, 100.0)
-            .step(5.0)
-            .width(320.0)
-            .label("Compact (Sm) — Audio Gain")
-            .size(ControlSize::Sm)
-            .on_change(crate::Msg::Preview(crate::PreviewMsg::SliderStep))
-            .build(arena, t);
-        let s_lg = Slider::new(self.preview.slider_opacity * 100.0, 0.0, 100.0)
-            .step(5.0)
-            .width(320.0)
-            .label("Large (Lg) — Glow Intensity")
-            .size(ControlSize::Lg)
-            .on_change(crate::Msg::Preview(crate::PreviewMsg::SliderOpacity))
-            .build(arena, t);
-        let sizes = div()
-            .col()
-            .gap(t.space.md)
-            .children([s_sm, s_lg])
-            .build(arena);
-
-        let locked = Slider::new(64.0, 0.0, 100.0)
-            .width(320.0)
-            .label("Locked Frame Cap (Disabled)")
-            .state(ControlState {
-                focused: false,
-                disabled: true,
-            })
-            .build(arena, t);
-
-        let badge = Badge::new(format!("{}%", self.preview.slider_value.round() as u32))
-            .tone(BadgeTone::Accent)
-            .build(arena, t);
-        let hdr = div()
-            .row()
-            .w(320.0)
-            .items_center()
-            .justify_between()
-            .children([
-                text_medium(arena, "Exposure", c.text, t.type_scale.small),
-                badge,
-            ])
-            .build(arena);
-        let live_s = Slider::new(self.preview.slider_value, 0.0, 100.0)
-            .step(5.0)
-            .width(320.0)
-            .on_change(crate::Msg::Preview(crate::PreviewMsg::SliderStep))
-            .build(arena, t);
-        let readout = div()
-            .col()
-            .gap(t.space.xs)
-            .children([hdr, live_s])
-            .build(arena);
+        let locked = ui!(arena, t =>
+            Slider(
+                64.0,
+                0.0,
+                100.0,
+                width: 320.0,
+                label: "Locked Frame Cap (Disabled)",
+                state: ControlState { focused: false, disabled: true, },
+            )
+        );
+        let readout = ui!(arena, t =>
+            Column(
+                gap: t.space.xs,
+                children: [
+                    Row(
+                        w: 320.0,
+                        items_center,
+                        justify_between,
+                        children: [
+                            Text(
+                                "Exposure",
+                                color: c.text,
+                                size: t.type_scale.small,
+                                weight: Medium,
+                            ),
+                            Badge(
+                                format!("{}%", self.preview.slider_value.round() as u32),
+                                tone: BadgeTone::Accent,
+                            ),
+                        ],
+                    ),
+                    Slider(
+                        self.preview.slider_value,
+                        0.0,
+                        100.0,
+                        step: 5.0,
+                        width: 320.0,
+                        on_change: crate::Msg::Preview(crate::PreviewMsg::SliderStep),
+                    ),
+                ],
+            )
+        );
 
         vec![
             self.example_frame(
@@ -244,55 +251,72 @@ impl DocsApp {
     pub(super) fn examples_stepper(&self, arena: &mut UiArena) -> Vec<NodeId> {
         let t = &self.theme;
         let v = self.preview.stepper_value;
-
-        let sm = Stepper::new(v, 0, 10)
-            .label("Quantity (Sm)")
-            .size(ControlSize::Sm)
-            .on_decrement(crate::Msg::Preview(crate::PreviewMsg::StepperDec))
-            .on_increment(crate::Msg::Preview(crate::PreviewMsg::StepperInc))
-            .build(arena, t);
-        let md = Stepper::new(v, 0, 10)
-            .label("Replicas (Md)")
-            .size(ControlSize::Md)
-            .on_decrement(crate::Msg::Preview(crate::PreviewMsg::StepperDec))
-            .on_increment(crate::Msg::Preview(crate::PreviewMsg::StepperInc))
-            .build(arena, t);
-        let lg = Stepper::new(v, 0, 10)
-            .label("Seats (Lg)")
-            .size(ControlSize::Lg)
-            .on_decrement(crate::Msg::Preview(crate::PreviewMsg::StepperDec))
-            .on_increment(crate::Msg::Preview(crate::PreviewMsg::StepperInc))
-            .build(arena, t);
-        let sizes = div()
-            .row()
-            .items_end()
-            .gap(t.space.lg)
-            .children([sm, md, lg])
-            .build(arena);
-
-        let at_min = Stepper::new(0, 0, 5)
-            .label("At Min Bound (0)")
-            .on_decrement(crate::previews::ACT_PREVIEW_SECONDARY)
-            .on_increment(crate::previews::ACT_PREVIEW_SECONDARY)
-            .build(arena, t);
-        let at_max = Stepper::new(5, 0, 5)
-            .label("At Max Bound (5)")
-            .on_decrement(crate::previews::ACT_PREVIEW_SECONDARY)
-            .on_increment(crate::previews::ACT_PREVIEW_SECONDARY)
-            .build(arena, t);
-        let disabled = Stepper::new(4, 0, 10)
-            .label("Disabled")
-            .state(ControlState {
-                focused: false,
-                disabled: true,
-            })
-            .build(arena, t);
-        let bounds = div()
-            .row()
-            .items_end()
-            .gap(t.space.lg)
-            .children([at_min, at_max, disabled])
-            .build(arena);
+        let sizes = ui!(arena, t =>
+            Row(
+                items_end,
+                gap: t.space.lg,
+                children: [
+                    Stepper(
+                        v,
+                        0,
+                        10,
+                        label: "Quantity (Sm)",
+                        size: ControlSize::Sm,
+                        on_decrement: crate::Msg::Preview(crate::PreviewMsg::StepperDec),
+                        on_increment: crate::Msg::Preview(crate::PreviewMsg::StepperInc),
+                    ),
+                    Stepper(
+                        v,
+                        0,
+                        10,
+                        label: "Replicas (Md)",
+                        size: ControlSize::Md,
+                        on_decrement: crate::Msg::Preview(crate::PreviewMsg::StepperDec),
+                        on_increment: crate::Msg::Preview(crate::PreviewMsg::StepperInc),
+                    ),
+                    Stepper(
+                        v,
+                        0,
+                        10,
+                        label: "Seats (Lg)",
+                        size: ControlSize::Lg,
+                        on_decrement: crate::Msg::Preview(crate::PreviewMsg::StepperDec),
+                        on_increment: crate::Msg::Preview(crate::PreviewMsg::StepperInc),
+                    ),
+                ],
+            )
+        );
+        let bounds = ui!(arena, t =>
+            Row(
+                items_end,
+                gap: t.space.lg,
+                children: [
+                    Stepper(
+                        0,
+                        0,
+                        5,
+                        label: "At Min Bound (0)",
+                        on_decrement: crate::previews::ACT_PREVIEW_SECONDARY,
+                        on_increment: crate::previews::ACT_PREVIEW_SECONDARY,
+                    ),
+                    Stepper(
+                        5,
+                        0,
+                        5,
+                        label: "At Max Bound (5)",
+                        on_decrement: crate::previews::ACT_PREVIEW_SECONDARY,
+                        on_increment: crate::previews::ACT_PREVIEW_SECONDARY,
+                    ),
+                    Stepper(
+                        4,
+                        0,
+                        10,
+                        label: "Disabled",
+                        state: ControlState { focused: false, disabled: true, },
+                    ),
+                ],
+            )
+        );
 
         vec![
             self.example_frame(
@@ -314,49 +338,63 @@ impl DocsApp {
         let t = &self.theme;
         let on = self.preview.switch_on;
 
-        let variants = div()
-            .row()
-            .items_center()
-            .gap(t.space.md)
-            .children([
-                Toggle::new("Default", on)
-                    .variant(ToggleVariant::Default)
-                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
-                    .build(arena, t),
-                Toggle::new("Outline", !on)
-                    .variant(ToggleVariant::Outline)
-                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
-                    .build(arena, t),
-                Toggle::new("Pinned", on)
-                    .variant(ToggleVariant::Outline)
-                    .icon(IconKind::Star)
-                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
-                    .build(arena, t),
-            ])
-            .build(arena);
+        let variants = ui!(arena, t =>
+            Row(
+                items_center,
+                gap: t.space.md,
+                children: [
+                    Toggle(
+                        "Default",
+                        on,
+                        variant: ToggleVariant::Default,
+                        on_click: crate::previews::ACT_PREVIEW_SECONDARY,
+                    ),
+                    Toggle(
+                        "Outline",
+                        !on,
+                        variant: ToggleVariant::Outline,
+                        on_click: crate::previews::ACT_PREVIEW_SECONDARY,
+                    ),
+                    Toggle(
+                        "Pinned",
+                        on,
+                        variant: ToggleVariant::Outline,
+                        icon: IconKind::Star,
+                        on_click: crate::previews::ACT_PREVIEW_SECONDARY,
+                    ),
+                ],
+            )
+        );
 
-        let icon_only = div()
-            .row()
-            .items_center()
-            .gap(t.space.sm)
-            .children([
-                Toggle::new("", on)
-                    .variant(ToggleVariant::Outline)
-                    .icon(IconKind::Sun)
-                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
-                    .build(arena, t),
-                Toggle::new("", !on)
-                    .variant(ToggleVariant::Outline)
-                    .icon(IconKind::Moon)
-                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
-                    .build(arena, t),
-                Toggle::new("Preview", on)
-                    .variant(ToggleVariant::Default)
-                    .icon(IconKind::Eye)
-                    .on_click(crate::previews::ACT_PREVIEW_SECONDARY)
-                    .build(arena, t),
-            ])
-            .build(arena);
+        let icon_only = ui!(arena, t =>
+            Row(
+                items_center,
+                gap: t.space.sm,
+                children: [
+                    Toggle(
+                        "",
+                        on,
+                        variant: ToggleVariant::Outline,
+                        icon: IconKind::Sun,
+                        on_click: crate::previews::ACT_PREVIEW_SECONDARY,
+                    ),
+                    Toggle(
+                        "",
+                        !on,
+                        variant: ToggleVariant::Outline,
+                        icon: IconKind::Moon,
+                        on_click: crate::previews::ACT_PREVIEW_SECONDARY,
+                    ),
+                    Toggle(
+                        "Preview",
+                        on,
+                        variant: ToggleVariant::Default,
+                        icon: IconKind::Eye,
+                        on_click: crate::previews::ACT_PREVIEW_SECONDARY,
+                    ),
+                ],
+            )
+        );
 
         vec![
             self.example_frame(
@@ -378,39 +416,68 @@ impl DocsApp {
         let t = &self.theme;
         let tab = self.preview.active_tab;
 
-        let view_grp = ToggleGroup::new([
-            ToggleGroupItem::new("Grid", tab == 0, crate::previews::ACT_PREVIEW_SECONDARY)
-                .icon(IconKind::Grid),
-            ToggleGroupItem::new("Menu", tab == 1, crate::previews::ACT_PREVIEW_SECONDARY)
-                .icon(IconKind::Menu),
-            ToggleGroupItem::new("Code", tab == 2, crate::previews::ACT_PREVIEW_SECONDARY)
-                .icon(IconKind::Command),
-        ])
-        .size(ControlSize::Md)
-        .build(arena, t);
+        let view_grp = ui!(arena, t =>
+            ToggleGroup(
+                [
+                    ToggleGroupItem::new("Grid", tab == 0, crate::previews::ACT_PREVIEW_SECONDARY)
+                        .icon(IconKind::Grid),
+                    ToggleGroupItem::new("Menu", tab == 1, crate::previews::ACT_PREVIEW_SECONDARY)
+                        .icon(IconKind::Menu),
+                    ToggleGroupItem::new("Code", tab == 2, crate::previews::ACT_PREVIEW_SECONDARY)
+                        .icon(IconKind::Command),
+                ],
+                size: ControlSize::Md,
+            )
+        );
 
-        let sm_grp = ToggleGroup::new([
-            ToggleGroupItem::new("1H", tab == 0, crate::previews::ACT_PREVIEW_SECONDARY),
-            ToggleGroupItem::new("24H", tab == 1, crate::previews::ACT_PREVIEW_SECONDARY),
-            ToggleGroupItem::new("7D", tab == 2, crate::previews::ACT_PREVIEW_SECONDARY),
-        ])
-        .size(ControlSize::Sm)
-        .build(arena, t);
-
-        let lg_grp = ToggleGroup::new([
-            ToggleGroupItem::new("Left", tab == 0, crate::previews::ACT_PREVIEW_SECONDARY),
-            ToggleGroupItem::new("Center", tab == 1, crate::previews::ACT_PREVIEW_SECONDARY),
-            ToggleGroupItem::new("Right", tab == 2, crate::previews::ACT_PREVIEW_SECONDARY),
-        ])
-        .size(ControlSize::Lg)
-        .build(arena, t);
-
-        let sizes = div()
-            .col()
-            .items_center()
-            .gap(t.space.md)
-            .children([sm_grp, lg_grp])
-            .build(arena);
+        let sizes = ui!(arena, t =>
+            Column(
+                items_center,
+                gap: t.space.md,
+                children: [
+                    ToggleGroup(
+                        [
+                            ToggleGroupItem::new(
+                                "1H",
+                                tab == 0,
+                                crate::previews::ACT_PREVIEW_SECONDARY,
+                            ),
+                            ToggleGroupItem::new(
+                                "24H",
+                                tab == 1,
+                                crate::previews::ACT_PREVIEW_SECONDARY,
+                            ),
+                            ToggleGroupItem::new(
+                                "7D",
+                                tab == 2,
+                                crate::previews::ACT_PREVIEW_SECONDARY,
+                            ),
+                        ],
+                        size: ControlSize::Sm,
+                    ),
+                    ToggleGroup(
+                        [
+                            ToggleGroupItem::new(
+                                "Left",
+                                tab == 0,
+                                crate::previews::ACT_PREVIEW_SECONDARY,
+                            ),
+                            ToggleGroupItem::new(
+                                "Center",
+                                tab == 1,
+                                crate::previews::ACT_PREVIEW_SECONDARY,
+                            ),
+                            ToggleGroupItem::new(
+                                "Right",
+                                tab == 2,
+                                crate::previews::ACT_PREVIEW_SECONDARY,
+                            ),
+                        ],
+                        size: ControlSize::Lg,
+                    ),
+                ],
+            )
+        );
 
         vec![
             self.example_frame(
@@ -432,44 +499,46 @@ impl DocsApp {
         let t = &self.theme;
         let val = self.preview.rating_value;
 
-        let sizes = div()
-            .col()
-            .items_start()
-            .gap(t.space.md)
-            .children([
-                Rating::new(val, 5)
-                    .label("Compact (Sm)")
-                    .size(ControlSize::Sm)
-                    .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::Rating(i)))
-                    .build(arena, t),
-                Rating::new(val, 5)
-                    .label("Standard (Md)")
-                    .size(ControlSize::Md)
-                    .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::Rating(i)))
-                    .build(arena, t),
-                Rating::new(val, 5)
-                    .label("Large (Lg)")
-                    .size(ControlSize::Lg)
-                    .on_select(|i| crate::Msg::Preview(crate::PreviewMsg::Rating(i)))
-                    .build(arena, t),
-            ])
-            .build(arena);
+        let sizes = ui!(arena, t =>
+            Column(
+                items_start,
+                gap: t.space.md,
+                children: [
+                    Rating(
+                        val,
+                        5,
+                        label: "Compact (Sm)",
+                        size: ControlSize::Sm,
+                        on_select: |i| crate::Msg::Preview(crate::PreviewMsg::Rating(i)),
+                    ),
+                    Rating(
+                        val,
+                        5,
+                        label: "Standard (Md)",
+                        size: ControlSize::Md,
+                        on_select: |i| crate::Msg::Preview(crate::PreviewMsg::Rating(i)),
+                    ),
+                    Rating(
+                        val,
+                        5,
+                        label: "Large (Lg)",
+                        size: ControlSize::Lg,
+                        on_select: |i| crate::Msg::Preview(crate::PreviewMsg::Rating(i)),
+                    ),
+                ],
+            )
+        );
 
-        let readonly = div()
-            .row()
-            .items_center()
-            .gap(t.space.xl)
-            .children([
-                Rating::new(5, 5)
-                    .label("Verified Review (5/5)")
-                    .read_only(true)
-                    .build(arena, t),
-                Rating::new(3, 5)
-                    .label("Average Score (3/5)")
-                    .read_only(true)
-                    .build(arena, t),
-            ])
-            .build(arena);
+        let readonly = ui!(arena, t =>
+            Row(
+                items_center,
+                gap: t.space.xl,
+                children: [
+                    Rating(5, 5, label: "Verified Review (5/5)", read_only: true),
+                    Rating(3, 5, label: "Average Score (3/5)", read_only: true),
+                ],
+            )
+        );
 
         vec![
             self.example_frame(

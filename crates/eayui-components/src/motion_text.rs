@@ -311,15 +311,21 @@ impl<'a> Marquee<'a> {
         let key = MARQUEE_KEY ^ self.key;
         // Width of one copy comes from last frame's layout; the first frame is static.
         let span = arena.tracked_bounds(key).map_or(0.0, |r| r.width) + self.gap;
-        let offset = if span > self.gap && !self.paused && !arena.reduced_motion {
-            let phase = arena.loop_phase(span / self.speed.max(1.0));
-            if self.reverse {
-                (phase - 1.0) * span
-            } else {
-                -phase * span
-            }
+        // The way so far is kept, so that a paused strip stays where it is.
+        let (way_key, seen_key) = (key ^ 0x5741, key ^ 0x5345);
+        let now = arena.elapsed_secs;
+        let seen = arena.auto_f32(seen_key, now);
+        arena.set_auto_f32(seen_key, now);
+        let mut way = arena.auto_f32(way_key, 0.0);
+        if span > self.gap && !self.paused && !arena.reduced_motion {
+            arena.wants_continuous_frame = true;
+            way = (way + (now - seen).max(0.0) * self.speed.max(1.0)) % span;
+            arena.set_auto_f32(way_key, way);
+        }
+        let offset = if self.reverse && way > 0.0 {
+            way - span
         } else {
-            0.0
+            -way
         };
         let first = (self.content)(arena, theme);
         let first = div()
@@ -344,6 +350,47 @@ impl<'a> Marquee<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A strip that stands still while the flag is set.
+    struct Strip(std::rc::Rc<std::cell::Cell<bool>>, EayTheme);
+
+    impl eayui_core::EayApp for Strip {
+        type Msg = ();
+
+        fn theme(&self) -> &EayTheme {
+            &self.1
+        }
+
+        fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
+            Marquee::new(7, |arena, _| div().w(168.0).h(20.0).build(arena))
+                .speed(50.0)
+                .paused(self.0.get())
+                .build(arena, theme)
+        }
+    }
+
+    #[test]
+    fn a_paused_marquee_stays_where_it_is() {
+        let paused = std::rc::Rc::new(std::cell::Cell::new(false));
+        let app = Strip(paused.clone(), EayTheme::dark());
+        let mut h = eayui_core::TestHarness::new(app);
+        let way = |h: &eayui_core::TestHarness<Strip>| {
+            let way = h.arena().peek_auto_f32(MARQUEE_KEY ^ 7 ^ 0x5741);
+            way.unwrap_or(0.0).round()
+        };
+        h.advance(0.0);
+        let start = way(&h);
+        h.advance(1.0);
+        assert_eq!(way(&h), start + 50.0);
+        paused.set(true);
+        h.advance(2.0);
+        assert_eq!(way(&h), start + 50.0);
+        paused.set(false);
+        h.advance(1.0);
+        assert_eq!(way(&h), start + 100.0);
+        h.advance(3.0);
+        assert_eq!(way(&h), start + 50.0, "it goes round after 200 px");
+    }
 
     #[test]
     fn typewriter_reveals_over_time_and_resumes_on_growth() {

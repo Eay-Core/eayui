@@ -1,5 +1,6 @@
 use crate::DocsApp;
 use crate::blocks::explorer::BlockMeta;
+use crate::blocks::navbar::{ask, asked, list, pick, put, put_list, set};
 use eayui_components::{
     AnimatePreset, AnimatedSwitcher, AppShell, Attachment, Avatar, AvatarStatus, Badge, BadgeTone,
     Button, ButtonVariant, ChatMarker, ChatMessage, ChatRole, ControlSize, IconKind, InputPrompt,
@@ -32,10 +33,116 @@ const THREAD_META: [(&str, &str, &str, &str, &str); 3] = [
     ),
 ];
 
-const QUICK_CHIPS: [&str; 3] = [
-    "Optimize WGSL branch",
-    "Add tablet breakpoint",
-    "Generate Chart snippet",
+/// The chips under the chat: label, question and answer.
+const QUICK_CHIPS: [(&str, &str, &str); 3] = [
+    (
+        "Optimize WGSL branch",
+        "Optimize WGSL fragment branch cost",
+        "Replaced branchy AA step with smoothstep SDF union — saved 0.08 ms/frame on WebGL2 and Metal.",
+    ),
+    (
+        "Add tablet breakpoint",
+        "Add responsive tablet breakpoint",
+        "Bound container width to arena.animate_spring so Desktop -> Tablet -> Mobile transitions smoothly at 120 FPS.",
+    ),
+    (
+        "Generate Chart snippet",
+        "Generate Rust chart snippet",
+        "Chart::multi_series(months, [desktop, mobile]).kind(ChartKind::Area).tooltip_indicator(Dot).build(arena, theme)",
+    ),
+];
+
+/// A card of the board: what it says, and the column and progress it starts with.
+struct Task {
+    title: &'static str,
+    tag: &'static str,
+    assignee: &'static str,
+    /// `0` = Backlog, `1` = In Progress, `2` = Done.
+    col: usize,
+    progress: f32,
+}
+
+const fn task(
+    title: &'static str,
+    tag: &'static str,
+    assignee: &'static str,
+    col: usize,
+    progress: f32,
+) -> Task {
+    Task {
+        title,
+        tag,
+        assignee,
+        col,
+        progress,
+    }
+}
+
+/// The board at first, then what "New Task" adds in turn.
+const TASKS: [Task; 9] = [
+    task(
+        "Subpixel glyph atlas caching",
+        "Core",
+        "Ada Lovelace",
+        0,
+        0.25,
+    ),
+    task(
+        "Chart hover crosshair polish",
+        "Charts",
+        "Alan Turing",
+        0,
+        0.15,
+    ),
+    task(
+        "Soft SDF drop-shadow pass",
+        "Shader",
+        "Grace Hopper",
+        1,
+        0.68,
+    ),
+    task(
+        "Spring viewport reflow transitions",
+        "Motion",
+        "Margaret Hamilton",
+        1,
+        0.82,
+    ),
+    task(
+        "82 Pure Rust GPU components",
+        "Shipped",
+        "Linus Torvalds",
+        2,
+        1.0,
+    ),
+    task(
+        "Zero-copy WASM texture upload",
+        "WASM",
+        "Ken Thompson",
+        0,
+        0.15,
+    ),
+    task(
+        "Keyboard focus-ring polish",
+        "A11y",
+        "Barbara Liskov",
+        0,
+        0.15,
+    ),
+    task(
+        "GPU instanced sparkline batch",
+        "Charts",
+        "Donald Knuth",
+        0,
+        0.15,
+    ),
+    task(
+        "Theme preset hot-reload",
+        "Design",
+        "Radia Perlman",
+        0,
+        0.15,
+    ),
 ];
 
 impl DocsApp {
@@ -48,10 +155,25 @@ impl DocsApp {
         stagger_order: usize,
     ) -> NodeId {
         let t = &self.theme;
-        let b = &self.blocks;
+        let thread = pick(arena, 3, 0, 3, 0);
+        // The last six answers, each as one number: thread * 3 + chip + 1.
+        let mut replies = list(arena, 3, 4..10, 9, &[]);
+        if let Some(chip) = asked(arena, 3, 2, 3) {
+            if replies.len() == 6 {
+                replies.remove(0);
+            }
+            replies.push(thread * 3 + chip + 1);
+            put_list(arena, 3, 4..10, &replies);
+        }
+        if asked(arena, 3, 3, 1).is_some() {
+            replies.retain(|r| (r - 1) / 3 != thread);
+            put_list(arena, 3, 4..10, &replies);
+            put(arena, 3, 1, 1);
+        }
+        let attached = pick(arena, 3, 1, 2, 1) == 1;
         let preview_w = self.block_preview_width(arena, 3, max_w);
         let show_sidebar = preview_w >= 640.0;
-        let active_t = b.chat_thread % THREAD_META.len();
+        let active_t = thread % THREAD_META.len();
         let (title, q0, a0, att_name, att_meta) = THREAD_META[active_t];
 
         // Built even when hidden so its collapse spring keeps ticking across viewport changes.
@@ -60,11 +182,11 @@ impl DocsApp {
                 [SidebarGroup::new(
                     "Recent Threads",
                     [
-                        SidebarItem::new(THREAD_META[0].0, active_t == 0, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksChatThreadBase(0))))
+                        SidebarItem::new(THREAD_META[0].0, active_t == 0, set(3, 0, 0))
                             .icon(IconKind::Grid),
-                        SidebarItem::new(THREAD_META[1].0, active_t == 1, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksChatThreadBase(1))))
+                        SidebarItem::new(THREAD_META[1].0, active_t == 1, set(3, 0, 1))
                             .icon(IconKind::Sparkles),
-                        SidebarItem::new(THREAD_META[2].0, active_t == 2, crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksChatThreadBase(2))))
+                        SidebarItem::new(THREAD_META[2].0, active_t == 2, set(3, 0, 2))
                             .icon(IconKind::Search),
                     ],
                 )],
@@ -78,13 +200,13 @@ impl DocsApp {
                     variant: ButtonVariant::Primary,
                     size: ControlSize::Sm,
                     full_width: true,
-                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksChatNew),
+                    on_click: ask(3, 3, 0),
                 ),
                 footer: UserTile(
                     "EAY Dev",
                     subtitle: "dev@eay.core",
                     status: AvatarStatus::Online,
-                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksChatThreadBase(0)),
+                    on_click: set(3, 0, 0),
                 ),
             )
         );
@@ -97,79 +219,96 @@ impl DocsApp {
             )
         );
 
-        let feed_raw = ui!(arena, t =>
-            Column(
-                w_full,
-                gap: t.space.sm,
-                children: [
-                    ChatMarker("Today"),
-                    ChatMessage("You", q0, ChatRole::User, timestamp: "18:08", id: 5110 + active_t as u64),
-                    ChatMessage(
-                        "Assistant",
-                        a0,
-                        ChatRole::Assistant,
-                        timestamp: "18:09",
-                        attachments: [Attachment(att_name, meta: att_meta)],
-                        id: 5120 + active_t as u64,
-                    ),
-                    for (i, &(tid, uq, aa)) in b.chat_replies.iter().enumerate() {
-                        if tid == active_t {
-                            ChatMessage("You", uq, ChatRole::User, timestamp: "Just now", id: 5130 + i as u64 * 2),
-                            ChatMessage(
-                                "Assistant",
-                                aa,
-                                ChatRole::Assistant,
-                                timestamp: "Just now",
-                                id: 5131 + i as u64 * 2,
-                            ),
-                        }
-                    }
-                ],
-            )
-        );
-        let feed_anim = AnimatedSwitcher::new(0xC4A7_5001, active_t as u64, feed_raw)
-            .preset(AnimatePreset::SlideUp)
-            .distance(8.0)
-            .motion(t.motion)
-            .build(arena);
-
         let content = ui!(arena, t =>
             Column(
                 w_full,
                 gap: t.space.sm,
                 children: [
-                    feed_anim,
+                    AnimatedSwitcher(
+                        0xC4A7_5001,
+                        active_t as u64,
+                        Column(
+                            w_full,
+                            gap: t.space.sm,
+                            children: [
+                                ChatMarker("Today"),
+                                ChatMessage(
+                                    "You",
+                                    q0,
+                                    ChatRole::User,
+                                    timestamp: "18:08",
+                                    id: 5110 + active_t as u64,
+                                ),
+                                ChatMessage(
+                                    "Assistant",
+                                    a0,
+                                    ChatRole::Assistant,
+                                    timestamp: "18:09",
+                                    attachments: [Attachment(att_name, meta: att_meta)],
+                                    id: 5120 + active_t as u64,
+                                ),
+                                for (i, reply) in replies.iter().map(|r| r - 1).enumerate() {
+                                    if reply / 3 == active_t {
+                                        let (_, uq, aa) = QUICK_CHIPS[reply % 3];
+                                        ChatMessage(
+                                            "You",
+                                            uq,
+                                            ChatRole::User,
+                                            timestamp: "Just now",
+                                            id: 5130 + i as u64 * 2,
+                                        ),
+                                        ChatMessage(
+                                            "Assistant",
+                                            aa,
+                                            ChatRole::Assistant,
+                                            timestamp: "Just now",
+                                            id: 5131 + i as u64 * 2,
+                                        ),
+                                    }
+                                }
+                            ],
+                        ),
+                        preset: AnimatePreset::SlideUp,
+                        distance: 8.0,
+                        motion: t.motion,
+                    ),
                     Row(
                         wrap,
                         w_full,
                         items_center,
                         gap: 6.0,
                         children: [
-                            for (i, lbl) in QUICK_CHIPS.into_iter().enumerate() {
+                            for (i, (lbl, ..)) in QUICK_CHIPS.into_iter().enumerate() {
                                 Button(
                                     lbl,
                                     leading_icon: IconKind::Sparkles,
                                     variant: ButtonVariant::Outline,
                                     size: ControlSize::Sm,
-                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksChatPromptBase((i as u64) as usize)),
+                                    on_click: ask(3, 2, i),
                                 )
                             }
                         ],
                     ),
-                    if b.chat_has_attachment {
+                    if attached {
                         InputPrompt(
                             "",
-                            crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksChatPromptBase(0))),
+                            ask(3, 2, 0),
                             model_badge: "eayui-gpu • 120 FPS",
-                            attachments: [Attachment("theme.toml", meta: "1.2 KB", on_remove: crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksChatAttach)))],
-                            on_attach: crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksChatAttach)),
+                            attachments: [
+                                Attachment(
+                                    "theme.toml",
+                                    meta: "1.2 KB",
+                                    on_remove: set(3, 1, usize::from(!attached)),
+                                ),
+                            ],
+                            on_attach: set(3, 1, usize::from(!attached)),
                         )
                     } else {
                         InputPrompt(
                             "",
-                            crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksChatPromptBase(0))),
+                            ask(3, 2, 0),
                             model_badge: "eayui-gpu • 120 FPS",
-                            on_attach: crate::Msg::Block(crate::BlockMsg::Explorer(crate::block_msg::ExplorerBlockMsg::BlocksChatAttach)),
+                            on_attach: set(3, 1, usize::from(!attached)),
                         )
                     }
                 ],
@@ -192,9 +331,13 @@ impl DocsApp {
                                 for (i, &(nm, ..)) in THREAD_META.iter().enumerate() {
                                     Button(
                                         nm,
-                                        variant: if i == active_t { ButtonVariant::Primary } else { ButtonVariant::Outline },
+                                        variant: if i == active_t {
+                                            ButtonVariant::Primary
+                                        } else {
+                                            ButtonVariant::Outline
+                                        },
                                         size: ControlSize::Sm,
-                                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksChatThreadBase((i as u64) as usize)),
+                                        on_click: set(3, 0, i),
                                     )
                                 }
                             ],
@@ -211,8 +354,6 @@ impl DocsApp {
                 index: 3,
                 slug: "chat-01",
                 title: "AI & Team Workspace Chat",
-                description: "Switch between live conversation threads, click quick-prompt chips to append replies, and toggle attachments.",
-                code: "let shell = AppShell::new(thread_sidebar, status_navbar,\n    div().col().gap(10.0).children([messages, quick_prompt_row, input_prompt]).build(arena),\n).build(arena, theme);",
             },
             stagger_order,
             preview_w,
@@ -231,48 +372,35 @@ impl DocsApp {
     ) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let b = &self.blocks;
+        let added = pick(arena, 5, 12, 8, 0);
+        let tasks: Vec<Task> = (0..5 + added)
+            .map(|i| {
+                let first = &TASKS[if i < 5 { i } else { 5 + (i - 5) % 4 }];
+                let col = pick(arena, 5, i as u64, 3, first.col);
+                let moved = [0.25, 0.65, 1.0][col];
+                let progress = if col == first.col {
+                    first.progress
+                } else {
+                    moved
+                };
+                Task {
+                    col,
+                    progress,
+                    ..*first
+                }
+            })
+            .collect();
         let preview_w = self.block_preview_width(arena, 5, max_w);
 
-        let board_hdr = ui!(arena, t =>
-            Row(
-                wrap,
-                w_full,
-                items_center,
-                justify_between,
-                gap: 8.0,
-                children: [
-                    Column(
-                        gap: 2.0,
-                        children: [
-                            Text("Sprint 24 — GPU Core", size: t.type_scale.label, weight: SemiBold),
-                            Text(
-                                "Move any card left or right between columns or add a new sprint task.",
-                                color: c.text_muted,
-                                size: t.type_scale.caption,
-                            ),
-                        ],
-                    ),
-                    Button(
-                        "+ New Task",
-                        leading_icon: IconKind::Plus,
-                        variant: ButtonVariant::Primary,
-                        size: ControlSize::Sm,
-                        on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksKanbanAdd),
-                    ),
-                ],
-            )
-        );
-
         let col_defs = [
-            (0u8, "Backlog", BadgeTone::Neutral),
-            (1u8, "In Progress", BadgeTone::Warning),
-            (2u8, "Done", BadgeTone::Success),
+            (0, "Backlog", BadgeTone::Neutral),
+            (1, "In Progress", BadgeTone::Warning),
+            (2, "Done", BadgeTone::Success),
         ];
         let cols: Vec<NodeId> = col_defs
             .into_iter()
             .map(|(col_idx, col_name, col_tone)| {
-                let count = b.kanban_tasks.iter().filter(|task| task.col == col_idx).count();
+                let count = tasks.iter().filter(|task| task.col == col_idx).count();
                 ui!(arena, t =>
                     Column(
                         w_full,
@@ -298,10 +426,14 @@ impl DocsApp {
                                     bg: c.surface.with_alpha(0.5),
                                     border: (1.0, c.border),
                                     rounded: t.radius.md,
-                                    child: Text("No tasks in this column", color: c.text_muted, size: 11.5),
+                                    child: Text(
+                                        "No tasks in this column",
+                                        color: c.text_muted,
+                                        size: 11.5,
+                                    ),
                                 )
                             }
-                            for (task_i, task) in b.kanban_tasks.iter().enumerate() {
+                            for (task_i, task) in tasks.iter().enumerate() {
                                 if task.col == col_idx {
                                     Column(
                                         w_full,
@@ -325,14 +457,25 @@ impl DocsApp {
                                                             _ => BadgeTone::Accent,
                                                         },
                                                     ),
-                                                    Avatar(task.assignee, size: ControlSize::Sm, status: AvatarStatus::Online),
+                                                    Avatar(
+                                                        task.assignee,
+                                                        size: ControlSize::Sm,
+                                                        status: AvatarStatus::Online,
+                                                    ),
                                                 ],
                                             ),
-                                            Text(task.title, size: t.type_scale.small, weight: Medium),
+                                            Text(
+                                                task.title,
+                                                size: t.type_scale.small,
+                                                weight: Medium,
+                                            ),
                                             ProgressBar(
                                                 160.0,
                                                 arena
-                                                    .animate_spring(0x4B41_4E42_0000_0000 ^ (task_i as u64), task.progress)
+                                                    .animate_spring(
+                                                        0x4B41_4E42_0000_0000 ^ (task_i as u64),
+                                                        task.progress,
+                                                    )
                                                     .clamp(0.0, 1.0),
                                             ),
                                             Row(
@@ -341,7 +484,11 @@ impl DocsApp {
                                                 justify_between,
                                                 gap: 6.0,
                                                 children: [
-                                                    Text(task.assignee, color: c.text_muted, size: 10.5),
+                                                    Text(
+                                                        task.assignee,
+                                                        color: c.text_muted,
+                                                        size: 10.5,
+                                                    ),
                                                     Row(
                                                         gap: 4.0,
                                                         children: [
@@ -351,16 +498,20 @@ impl DocsApp {
                                                                     leading_icon: IconKind::ArrowLeft,
                                                                     variant: ButtonVariant::Ghost,
                                                                     size: ControlSize::Sm,
-                                                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksKanbanLeftBase((task_i as u64) as usize)),
+                                                                    on_click: set(5, task_i as u64, task.col - 1),
                                                                 )
                                                             }
                                                             if task.col < 2 {
                                                                 Button(
-                                                                    if task.col == 0 { "Start" } else { "Ship" },
+                                                                    if task.col == 0 {
+                                                                        "Start"
+                                                                    } else {
+                                                                        "Ship"
+                                                                    },
                                                                     trailing_icon: IconKind::ArrowRight,
                                                                     variant: ButtonVariant::Outline,
                                                                     size: ControlSize::Sm,
-                                                                    on_click: crate::Msg::from(crate::block_msg::ExplorerBlockMsg::BlocksKanbanRightBase((task_i as u64) as usize)),
+                                                                    on_click: set(5, task_i as u64, task.col + 1),
                                                                 )
                                                             }
                                                         ],
@@ -386,8 +537,39 @@ impl DocsApp {
                 border: (1.0, c.border),
                 rounded: t.radius.lg,
                 children: [
-                    board_hdr,
-                    LayoutGrid::responsive((preview_w - 32.0).max(240.0), 230.0, 3, cols).gap(t.space.md),
+                    Row(
+                        wrap,
+                        w_full,
+                        items_center,
+                        justify_between,
+                        gap: 8.0,
+                        children: [
+                            Column(
+                                gap: 2.0,
+                                children: [
+                                    Text(
+                                        "Sprint 24 — GPU Core",
+                                        size: t.type_scale.label,
+                                        weight: SemiBold,
+                                    ),
+                                    Text(
+                                        "Move any card left or right between columns or add a new sprint task.",
+                                        color: c.text_muted,
+                                        size: t.type_scale.caption,
+                                    ),
+                                ],
+                            ),
+                            Button(
+                                "+ New Task",
+                                leading_icon: IconKind::Plus,
+                                variant: ButtonVariant::Primary,
+                                size: ControlSize::Sm,
+                                on_click: set(5, 12, added + 1),
+                            ),
+                        ],
+                    ),
+                    LayoutGrid::responsive((preview_w - 32.0).max(240.0), 230.0, 3, cols)
+                        .gap(t.space.md),
                 ],
             )
         );
@@ -398,8 +580,6 @@ impl DocsApp {
                 index: 5,
                 slug: "kanban-01",
                 title: "Interactive Sprint Kanban",
-                description: "Move tasks across Backlog, In Progress, and Done with spring-animated progress bars and instant task creation.",
-                code: "LayoutGrid::responsive(avail_w, 230.0, 3, [backlog_col, in_progress_col, done_col])\n    .gap(theme.space.md)\n    .build(arena, theme)",
             },
             stagger_order,
             preview_w,

@@ -31,14 +31,14 @@ pub fn rolling_step(from: u8, to: u8, rising: bool) -> f32 {
 }
 
 /// Width of one digit slot as a share of the font size: the advance of the
-/// widest digit ("4") in the bundled Inter face at `weight`, rounded up.
+/// widest digit ("0") in the bundled Geist face at `weight`, rounded up.
 #[must_use]
 pub const fn digit_slot_ratio(weight: FontWeight) -> f32 {
     match weight {
-        FontWeight::Regular => 0.65,
-        FontWeight::Medium => 0.66,
-        FontWeight::SemiBold => 0.67,
-        _ => 0.68,
+        FontWeight::Regular => 0.67,
+        FontWeight::Medium => 0.68,
+        FontWeight::SemiBold => 0.69,
+        _ => 0.70,
     }
 }
 
@@ -147,7 +147,7 @@ impl RollingNumber {
     }
 
     /// Width of each digit slot in logical pixels. The default fits the bundled
-    /// Inter face; set it when the theme uses a wider custom font.
+    /// Geist face; set it when the theme uses a wider custom font.
     #[must_use]
     pub const fn digit_width(mut self, width: f32) -> Self {
         self.digit_width = Some(width);
@@ -203,11 +203,8 @@ impl RollingNumber {
             let key = base ^ (place as u64 + 1);
             // A place that is new on screen rolls up from zero when the number grew
             // into it (or on first paint with `roll_in`); otherwise it just appears.
-            let from_zero = if previous.is_some() {
-                rising
-            } else {
-                self.roll_in
-            };
+            // An unchanged number whose springs were swept while off screen stays put.
+            let from_zero = previous.map_or(self.roll_in, |p| rising && p != value);
             let start = if from_zero { 0.0 } else { f32::from(digit) };
             let entry = arena
                 .spring_values
@@ -223,8 +220,9 @@ impl RollingNumber {
             if arena.reduced_motion {
                 (entry.0, entry.1) = (entry.2, 0.0);
             }
-            let pos = entry.0;
-            arena.spring_configs.insert(key, self.spring);
+            let (pos, target) = (entry.0, entry.2);
+            // Also marks the key as used, so the idle sweep keeps it.
+            arena.animate_spring_with(key, target, self.spring);
 
             let (showing, arriving, frac) = rolling_digit(pos);
             let mut faces = Vec::with_capacity(2);
@@ -324,6 +322,23 @@ mod tests {
         // Rolling past nine folds back into one turn instead of drifting upward.
         let ones = ROLL_KEY ^ 7_u64.wrapping_mul(8191) ^ 1;
         assert_eq!(arena.spring_values[&ones].2, 0.0);
+    }
+
+    #[test]
+    fn an_unchanged_number_stays_still_while_frames_are_drawn_and_after_a_long_absence() {
+        let mut arena = UiArena::default();
+        faces(&mut arena, 147.0);
+        for _ in 0..180 {
+            arena.elapsed_secs += 1.0 / 60.0;
+            arena.step_animations(1.0 / 60.0);
+            assert_eq!(faces(&mut arena, 147.0), [1, 1, 1]);
+        }
+        let ones = ROLL_KEY ^ 7_u64.wrapping_mul(8191) ^ 1;
+        arena.elapsed_secs += eayui_core::WIDGET_STATE_IDLE_SECS + 2.0;
+        arena.clear();
+        assert!(!arena.spring_values.contains_key(&ones), "swept off screen");
+        faces(&mut arena, 147.0);
+        assert_eq!(arena.spring_values[&ones].0, 7.0);
     }
 
     #[test]

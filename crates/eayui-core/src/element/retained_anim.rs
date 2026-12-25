@@ -123,6 +123,7 @@ impl UiArena {
         app_allows
             && !atlas_overflowed
             && !self.retained_anim.read_imperative
+            && !self.backdrop_sides.flipped()
             && !self.wants_continuous_frame
             && self.root_node.is_some()
             && !self.nodes.is_empty()
