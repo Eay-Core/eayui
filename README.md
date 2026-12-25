@@ -133,6 +133,7 @@ Press `F12` or `Cmd/Ctrl+Shift+I` in the running app, on desktop or web. A badge
 - **Outlines** draws a frame around every node.
 - **Tree** opens a panel with every node and the properties of the selected one. Picking a widget selects it there, and pointing at a row highlights it in the app. Search by name, file, text or node number. Drag the panel's left edge to resize it.
 - **Events** lists the last actions with their time, message and widget: clicks, drags and focus changes. It marks an action that no handler took, so you can see why a button does nothing.
+- **Window** moves the tree and properties to a window of their own, so they do not cover a small app. Desktop only. Close that window, or click **Window** again to dock the panel.
 
 Widgets built with `ui!` are named automatically. To try it: `cargo run -p eayui-showcase --features devtools`. In builder code, use `div().debug_label("Sidebar")`. To read the data yourself, use `arena.inspect_snapshot()`.
 

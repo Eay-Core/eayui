@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **DevTools event log**: the new Events switch lists the last clicks, drags and focus changes with their time, message and widget, and marks an action that no handler took. The same list is in `InspectSnapshot::events`.
+- **DevTools in a window of its own**: on desktop, the new Window switch moves the tree and properties out of the app. Pointing at a row there still highlights the widget in the app.
 
 ### Changed
 - **Charts with one series use the first chart colour of the theme**, `theme.colors.chart[0]`, instead of the accent, which is white or black in the default themes. `Chart::color` and `colors` on the other charts still set your own.
@@ -20,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Docs, `/charts`**: find a chart by the question it answers, try it in one playground, and copy code that comes with its sample data, as `ui!` or builder.
 
 ### Fixed
+- **A `HardwareKnob` no longer sways while it is turned.** It kept leaning towards the pointer, which circles around it. It now holds its angle until you let go, and falls into each step without shaking.
 - **iOS: animations no longer stop halfway.** A switch, a pressed button or any other spring stood still until the next touch, because UIKit ignores a request for a new frame made while drawing.
 - **Bars stand on the zero line** also when the chart prints their values, and the grid lines of line and area charts match the numbers next to them.
 - **`show_values` on grouped and stacked bars** prints the values, and `active_index` works on horizontal bars.

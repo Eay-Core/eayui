@@ -306,7 +306,9 @@ impl<'a> HardwareKnob<'a> {
             KnobKind::Halo => 0.24,
             KnobKind::Jog => 0.16,
         };
-        let (vx, vy) = view(arena, key, self.tilt, self.on_drag);
+        // The hand circles around a knob. Leaning after it would make the whole knob sway.
+        let turning = self.on_drag.is_some() && arena.active_action == self.on_drag;
+        let (vx, vy) = view(arena, key, self.tilt, self.on_drag, turning);
         let pressed = held(arena, key, self.on_drag);
         let h = self.size * tall * self.height * (1.0 - 0.08 * pressed);
         // Room for what is printed around it.
@@ -480,7 +482,7 @@ impl<'a> HardwareKnob<'a> {
         }
         let spring = match (hand, self.steps) {
             // Falls into the next step with a small knock.
-            (Some(_), 1..) => Spring::new(1500.0, 38.0),
+            (Some(_), 1..) => Spring::new(1500.0, 56.0),
             (Some(_), 0) => Spring::new(1100.0, 60.0),
             _ => Spring::new(420.0, 24.0),
         };

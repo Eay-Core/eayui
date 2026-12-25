@@ -58,7 +58,7 @@ fn app() -> App {
 /// Opens the overlay and draws one frame so its buttons have positions.
 fn opened(app: &mut App) -> (Overlay, InspectSnapshot) {
     let mut overlay = Overlay::default();
-    assert!(overlay.key(NamedKey::F12));
+    assert!(overlay.key(NamedKey::F12, false));
     let frame = InspectSnapshot::capture(&app.arena);
     draw(&mut overlay, &frame, app);
     (overlay, frame)
@@ -139,7 +139,7 @@ fn a_closed_overlay_draws_nothing_and_takes_no_input() {
     let frame = InspectSnapshot::capture(&app.arena);
     let mut overlay = Overlay::default();
     let before = draw(&mut overlay, &frame, &mut app).rects.len();
-    assert!(!overlay.key(NamedKey::Escape) && !overlay.pressed(Some(&frame), 590.0, 390.0));
+    assert!(!overlay.key(NamedKey::Escape, false) && !overlay.pressed(Some(&frame), 590.0, 390.0));
     assert!(!overlay.released() && !overlay.pointer_moved(Some(&frame), 50.0, 40.0));
 
     overlay.toggle();
@@ -184,11 +184,11 @@ fn pick_highlights_the_hovered_node_and_a_click_keeps_it() {
     let pinned = draw(&mut overlay, &frame, &mut app).rects.len();
     assert!(pinned > badge_only + 5);
     assert_eq!(overlay.selection(), Some(app.row));
-    assert!(overlay.key(NamedKey::Escape));
+    assert!(overlay.key(NamedKey::Escape, false));
     assert_eq!(overlay.selection(), None);
     assert!(draw(&mut overlay, &frame, &mut app).rects.len() < pinned);
     assert!(
-        !overlay.key(NamedKey::Escape),
+        !overlay.key(NamedKey::Escape, false),
         "nothing left to close; the app gets Escape"
     );
 }

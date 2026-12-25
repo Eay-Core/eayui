@@ -7,9 +7,11 @@ use super::gpu::GpuContext;
 use super::gpu::{DeviceLostNotify, RenderOutcome};
 use super::runner::{EayWindowRunner, logical_viewport_size};
 use super::window_state::{WindowState, surface_size};
+use crate::element::NodeId;
 use crate::error::EayError;
 use crate::layout::{compute_layout, reemit_retained_layout};
 use crate::renderer::collect_instances;
+use crate::theme::EayTheme;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
 use winit::event_loop::ActiveEventLoop;
@@ -188,6 +190,15 @@ impl<A: EayApp> EayWindowRunner<A> {
         });
     }
 
+    fn build_view(&mut self, win: &mut WindowState, theme: &EayTheme) -> NodeId {
+        #[cfg(all(feature = "devtools", not(target_arch = "wasm32")))]
+        if let Some(inspected) = win.inspects {
+            return self.panel_window_view(win, inspected);
+        }
+        self.app.on_frame(&mut win.arena, theme);
+        self.app.view_for_window(win.key, &mut win.arena, theme)
+    }
+
     /// Handles `WindowEvent::RedrawRequested` with full swapchain retry and device-loss recovery.
     pub(super) fn handle_redraw(&mut self, win: &mut WindowState, event_loop: &ActiveEventLoop) {
         self.update_auto_field_drag(win);
@@ -276,8 +287,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             self.text_engine.apply_font_tokens(&theme.font);
             win.arena.motion = theme.motion;
             win.arena.solid_surface = theme.colors.elevated;
-            self.app.on_frame(&mut win.arena, &theme);
-            let root = self.app.view_for_window(win.key, &mut win.arena, &theme);
+            let root = self.build_view(win, &theme);
             win.arena.adopt_staged_messages();
             #[cfg(feature = "devtools")]
             win.recorder.view_done();

@@ -3,8 +3,9 @@
 //! The overlay is its own small tree in its own arena. It is laid out and emitted after the
 //! app's frame, so the app's layout, hit-testing, focus and counters never see it.
 
+use super::events::event_list;
 use super::panel::Panel;
-use super::{EventKind, InspectNode, InspectSnapshot};
+use super::{InspectNode, InspectSnapshot};
 use crate::element::{
     Align, BorderStyle, BoxStyle, FontFamily, FontWeight, NodeId, Rect, UiArena, div, text_mono,
     text_no_wrap,
@@ -21,9 +22,14 @@ const PICK: u64 = 1;
 const OUTLINES: u64 = 2;
 const TREE: u64 = 3;
 const EVENTS: u64 = 4;
+const WINDOW: u64 = 5;
 
-/// Lines of the event list.
-const EVENT_LINES: usize = 14;
+/// Whether the panel can move to a window of its own.
+const HAS_WINDOWS: bool = cfg!(not(any(
+    target_arch = "wasm32",
+    target_os = "ios",
+    target_os = "android"
+)));
 
 const FONT_SIZE: f32 = 11.0;
 /// Space between the badge or label and what it must not touch.
@@ -41,6 +47,8 @@ pub(crate) struct Overlay {
     /// nodes are added before it; give nodes a stable identity if that gets in the way.
     selected: Option<NodeId>,
     panel: Option<Panel>,
+    /// The panel shows in a window of its own instead of docked here.
+    detached: bool,
     /// A press on the overlay was handled here, so its release must not reach the app.
     pressed: bool,
     arena: UiArena,
@@ -54,9 +62,11 @@ impl Overlay {
     }
 
     /// F12 opens and closes the overlay; Escape ends picking, then drops the selection.
+    /// `in_panel_window` tells which window has the keyboard while the panel is detached.
     /// Returns `true` when the key was meant for the overlay.
-    pub(crate) fn key(&mut self, key: NamedKey) -> bool {
+    pub(crate) fn key(&mut self, key: NamedKey, in_panel_window: bool) -> bool {
         if key != NamedKey::F12
+            && in_panel_window == self.detached
             && let Some(panel) = &mut self.panel
             && panel.key(key, &mut self.selected)
         {
@@ -87,18 +97,65 @@ impl Overlay {
         self.picking || self.pressed || self.over_panel(x)
     }
 
+    fn docked(&self) -> Option<&Panel> {
+        self.panel.as_ref().filter(|_| !self.detached)
+    }
+
     fn over_panel(&self, x: f32) -> bool {
-        self.panel.as_ref().is_some_and(|p| p.covers(x))
+        self.docked().is_some_and(|p| p.covers(x))
+    }
+
+    /// Whether the panel wants a window of its own.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn is_detached(&self) -> bool {
+        self.detached
+    }
+
+    /// The detached panel, for events in its window.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn panel_window(&mut self) -> Option<&mut Panel> {
+        self.panel.as_mut().filter(|_| self.detached)
+    }
+
+    fn detach(&mut self, detached: bool) {
+        self.detached = detached;
+        let panel = self.panel.get_or_insert_default();
+        panel.fill_window(detached);
+        self.show_selected();
+    }
+
+    /// Closes the panel, docked or not.
+    pub(crate) fn close_panel(&mut self) {
+        self.panel = None;
+        self.detached = false;
+    }
+
+    /// Draws the detached panel as the content of its window, `viewport` large.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn draw_panel_window(
+        &mut self,
+        arena: &mut UiArena,
+        frame: &InspectSnapshot,
+        viewport: (f32, f32),
+    ) -> NodeId {
+        let selected = self.selected.filter(|id| *id < frame.nodes.len());
+        let panel = self.panel_window();
+        let panel = panel.map(|p| p.draw(arena, frame, viewport, selected, &EayTheme::dark()));
+        div()
+            .w(viewport.0)
+            .h(viewport.1)
+            .children(panel)
+            .build(arena)
     }
 
     /// Whether the pointer at `x` can resize the panel.
     pub(crate) fn on_grip(&self, x: f32) -> bool {
-        self.panel.as_ref().is_some_and(|p| p.on_grip(x))
+        self.docked().is_some_and(|p| p.on_grip(x))
     }
 
     /// Whether typed characters go to the search box.
     pub(crate) fn wants_text(&self) -> bool {
-        self.panel.as_ref().is_some_and(Panel::wants_text)
+        self.docked().is_some_and(Panel::wants_text)
     }
 
     /// Adds typed characters to the search. Returns `false` when they are meant for the app.
@@ -127,7 +184,8 @@ impl Overlay {
         y: f32,
     ) -> bool {
         let over_panel = self.over_panel(x);
-        let panel_changed = self.panel.as_mut().is_some_and(|p| p.pointer_moved(x, y));
+        let docked = self.panel.as_mut().filter(|_| !self.detached);
+        let panel_changed = docked.is_some_and(|p| p.pointer_moved(x, y));
         if !self.picking {
             return panel_changed;
         }
@@ -145,10 +203,7 @@ impl Overlay {
             return false;
         }
         if self.over_panel(x) {
-            if let Some(row) = self.panel.as_mut().and_then(|p| p.pressed(x, y)) {
-                self.selected = Some(row);
-                self.picking = false;
-            }
+            self.press_panel(x, y);
             self.pressed = true;
             return true;
         }
@@ -156,13 +211,9 @@ impl Overlay {
             panel.leave();
         }
         match self.arena.hit_test(x, y) {
-            Some(TREE) => {
-                self.panel = match self.panel.take() {
-                    Some(_) => None,
-                    None => Some(Panel::default()),
-                };
-                self.show_selected();
-            }
+            Some(TREE) if self.panel.is_some() => self.close_panel(),
+            Some(TREE) => self.detach(false),
+            Some(WINDOW) => self.detach(!self.detached),
             Some(PICK) => {
                 self.picking = !self.picking;
                 self.selected = None;
@@ -180,6 +231,14 @@ impl Overlay {
         }
         self.pressed = true;
         true
+    }
+
+    /// A press on the panel, in whichever window it is.
+    pub(crate) fn press_panel(&mut self, x: f32, y: f32) {
+        if let Some(row) = self.panel.as_mut().and_then(|p| p.pressed(x, y)) {
+            self.selected = Some(row);
+            self.picking = false;
+        }
     }
 
     fn show_selected(&mut self) {
@@ -242,8 +301,15 @@ impl Overlay {
         }
         // Node ids belong to one frame; the tree may have shrunk since the pointer moved.
         self.selected = self.selected.filter(|id| *id < frame.nodes.len());
-        let panel = self.panel.as_mut().map(|p| {
-            let node = p.draw(&mut self.arena, frame, self.selected, &theme);
+        let docked = self.panel.as_mut().filter(|_| !self.detached);
+        let panel = docked.map(|p| {
+            let node = p.draw(
+                &mut self.arena,
+                frame,
+                frame.viewport,
+                self.selected,
+                &theme,
+            );
             (node, p.width())
         });
         let free_width = width - panel.map_or(0.0, |(_, w)| w);
@@ -255,7 +321,7 @@ impl Overlay {
             layers.push(self.label(node, id, frame, free_width, &theme, text));
         }
         if self.events {
-            layers.push(self.event_list(frame, &theme));
+            layers.push(event_list(&mut self.arena, frame, &theme));
         }
         layers.push(self.badge(frame, width - free_width, &theme));
         layers.extend(panel.map(|(node, _)| node));
@@ -436,24 +502,29 @@ impl Overlay {
             ("Outlines", OUTLINES, self.outlines),
             ("Tree", TREE, self.panel.is_some()),
             ("Events", EVENTS, self.events),
+            ("Window", WINDOW, self.detached),
         ];
-        let switches = switches.map(|(name, id, on)| {
-            let (bg, fg) = if on {
-                (c.accent, c.on_accent)
-            } else {
-                (c.hover, c.text)
-            };
-            let name = self.line(name, fg);
-            let switch = div()
-                .px(EDGE)
-                .py(3.0)
-                .rounded(theme.radius.sm)
-                .bg(bg)
-                .child(name)
-                .build(&mut self.arena);
-            self.arena.nodes[switch].on_click = Some(id);
-            switch
-        });
+        let shown = switches.len() - usize::from(!HAS_WINDOWS);
+        let switches = switches.into_iter().take(shown);
+        let switches: Vec<NodeId> = switches
+            .map(|(name, id, on)| {
+                let (bg, fg) = if on {
+                    (c.accent, c.on_accent)
+                } else {
+                    (c.hover, c.text)
+                };
+                let name = self.line(name, fg);
+                let switch = div()
+                    .px(EDGE)
+                    .py(3.0)
+                    .rounded(theme.radius.sm)
+                    .bg(bg)
+                    .child(name)
+                    .build(&mut self.arena);
+                self.arena.nodes[switch].on_click = Some(id);
+                switch
+            })
+            .collect();
         rows.push(
             div()
                 .row()
@@ -464,42 +535,6 @@ impl Overlay {
         );
         panel(theme)
             .inset(None, Some(right + EDGE), Some(EDGE), None)
-            .children(rows)
-            .build(&mut self.arena)
-    }
-
-    /// The latest events, newest at the bottom, in the bottom left corner.
-    fn event_list(&mut self, frame: &InspectSnapshot, theme: &EayTheme) -> NodeId {
-        let c = &theme.colors;
-        let skip = frame.events.len().saturating_sub(EVENT_LINES);
-        let mut rows = Vec::new();
-        for event in &frame.events[skip..] {
-            let mut what = format!("{:7.2}s  {:<9}", event.at_ms / 1000.0, event.kind.name());
-            if event.count > 1 {
-                what.push_str(&format!("x{} ", event.count));
-            }
-            if let Some(tag) = event.tag {
-                what.push_str(tag.name);
-            }
-            if !event.label.is_empty() {
-                what.push_str(&format!(" {:?}", event.label));
-            }
-            if let Some(tag) = event.tag {
-                let file = tag.file.rsplit(['/', '\\']).next().unwrap_or(tag.file);
-                what.push_str(&format!("  {file}:{}", tag.line));
-            }
-            let color = match event.kind {
-                EventKind::Message => c.text,
-                EventKind::Ignored => c.warning,
-                _ => c.text_secondary,
-            };
-            rows.push(self.line(&what, color));
-        }
-        if rows.is_empty() {
-            rows.push(self.line("Click something to see its event", c.text_muted));
-        }
-        panel(theme)
-            .inset(None, None, Some(EDGE), Some(EDGE))
             .children(rows)
             .build(&mut self.arena)
     }
@@ -524,7 +559,7 @@ pub(super) fn placed(area: Rect) -> crate::DivBuilder {
         .h(area.height)
 }
 
-fn panel(theme: &EayTheme) -> crate::DivBuilder {
+pub(super) fn panel(theme: &EayTheme) -> crate::DivBuilder {
     let mut panel = div()
         .absolute()
         .z_index(1)

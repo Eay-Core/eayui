@@ -198,6 +198,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
         #[cfg(target_os = "android")]
         self.poll_android(event_loop);
         self.follow_pointer(event_loop);
+        #[cfg(all(feature = "devtools", not(target_arch = "wasm32")))]
+        self.sync_panel_windows(event_loop);
     }
 
     /// winit closes its Wayland connection after this.

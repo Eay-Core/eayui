@@ -176,7 +176,7 @@ impl<A: EayApp> EayWindowRunner<A> {
     /// then the app's `on_key_named`.
     pub(super) fn handle_named_key(&mut self, win: &mut WindowState, named: NamedKey) {
         #[cfg(feature = "devtools")]
-        if win.overlay.key(named) {
+        if win.overlay.key(named, false) {
             return;
         }
         let m = self.modifiers;
