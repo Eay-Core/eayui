@@ -66,9 +66,33 @@ Release build of `examples/minimal` at `5adede3`, 6 seconds after start, on Wind
 
 The difference is memory that wgpu reserves up front, so that later frames need no new blocks. Every window reserves its own. Metal, OpenGL and browsers ignore the option.
 
-Frame times of both settings have not been compared yet, which is why the default favours speed. The blocks of Direct3D 12 are the smallest: by their size, frames with more than about 9,400 shapes or 21,000 characters need a new one each time.
+With wgpu 29, on Windows 11 with AMD Radeon integrated graphics (Vulkan), the same example went from 331 / 321 MB to 163 / 163 MB of private memory.
 
-To compare them, measure frames in a real window, or call `GpuContext::render_into_view` with two frames in flight. `cargo xtask bench` creates no GPU device, and `HeadlessRenderer` waits for every frame and copies it back, which hides the difference. Useful scenes are 5,000, 15,000, 30,000, 50,000 and 100,000 shapes, one with much text, and one where the glyph atlas grows.
+### Frame times
+
+`low_memory` stays off by default, because heavy frames take longer with it. Measured on the same AMD integrated graphics at 1920 × 1080, with two frames in flight and no waiting for the display. Median / 95th percentile in ms, 120 frames each:
+
+| Scene | D3D12 default | D3D12 `low_memory` | Vulkan default | Vulkan `low_memory` |
+| --- | ---: | ---: | ---: | ---: |
+| 5,000 shapes | 1.36 / 2.29 | 1.39 / 2.03 | 2.46 / 2.87 | 2.51 / 3.30 |
+| 15,000 shapes | 1.60 / 3.41 | 1.62 / 2.34 | 2.82 / 3.09 | 2.95 / 6.77 |
+| 30,000 shapes | 2.38 / 3.59 | 2.48 / 6.77 | 3.51 / 4.85 | 5.64 / 6.25 |
+| 50,000 shapes | 3.61 / 4.71 | 8.95 / 19.23 | 4.38 / 5.82 | 7.60 / 25.94 |
+| 100,000 shapes | 6.66 / 8.74 | 10.48 / 11.81 | 7.03 / 8.28 | 9.48 / 10.91 |
+| 33,194 characters | 1.24 / 1.74 | 1.25 / 3.18 | 1.54 / 1.75 | 1.21 / 7.61 |
+| Growing glyph atlas | 1.11 / 1.90 | 1.32 / 6.44 | 1.00 / 1.21 | 2.32 / 4.96 |
+
+A second run gave the same picture. The 95th percentile varies most: at 15,000 shapes with Direct3D 12 it was 6.50 ms with `low_memory` that time. At 5,000 shapes the medians are the same. At 50,000 shapes the slowest frames miss the 16.7 ms of a 60 Hz display.
+
+Not measured: a dedicated graphics card.
+
+To repeat it on another graphics card:
+
+```bash
+cargo test --release -p eayui-core --lib memory_bench -- --ignored --nocapture
+```
+
+It takes about a minute and prints every GPU with Direct3D 12 or Vulkan. `cargo xtask bench` leaves it out, because it creates no GPU device.
 
 ## Baseline Numbers
 

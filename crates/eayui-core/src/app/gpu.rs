@@ -11,6 +11,8 @@ use wgpu::util::DeviceExt;
 use winit::window::Window;
 
 mod alpha;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod memory_bench;
 pub(crate) mod recovery;
 mod replay;
 mod text_atlas;
