@@ -1,9 +1,9 @@
-use std::f32::consts::{FRAC_PI_2, TAU};
+use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 use eayui_core::{EayTheme, Rect, Rgba};
 
 use super::Chart;
-use super::types::{ChartDirection, ChartKind, ChartSeries, slice_palette_color};
+use super::types::{ChartDirection, ChartKind, ChartRadialMode, ChartSeries, slice_palette_color};
 
 /// Resolved hover geometry for a chart data point/category.
 #[derive(Debug, Clone)]
@@ -75,15 +75,11 @@ impl<'a> Chart<'a> {
                 if total <= 0.0 {
                     return None;
                 }
-                let stage_h = self.height.clamp(140.0, 230.0);
-                let stage_w = self.width.max(stage_h);
-                let cx = stage_w * 0.5;
-                let cy = stage_h * 0.5;
+                let (cx, cy, outer_r) = self.pie_circle();
                 let dx = lx - cx;
                 let dy = ly - cy;
                 let dist = (dx * dx + dy * dy).sqrt();
-                let max_hit_r = (stage_h * 0.48).clamp(52.0, 110.0);
-                if dist > max_hit_r {
+                if dist > outer_r + 10.0 {
                     return None;
                 }
                 let ang = (dy.atan2(dx) + FRAC_PI_2).rem_euclid(TAU);
@@ -103,12 +99,7 @@ impl<'a> Chart<'a> {
                 if n_cats < 3 {
                     return None;
                 }
-                let stage_h = self.height.clamp(160.0, 240.0);
-                let stage_w = self.width.max(stage_h);
-                let cx = stage_w * 0.5;
-                let cy = stage_h * 0.5;
-                let max_r =
-                    (stage_h * if self.custom_labels { 0.31 } else { 0.36 }).clamp(40.0, 78.0);
+                let (cx, cy, max_r) = self.radar_circle();
                 let dx = lx - cx;
                 let dy = ly - cy;
                 let dist = (dx * dx + dy * dy).sqrt();
@@ -120,22 +111,27 @@ impl<'a> Chart<'a> {
                 self.hit_for_index(theme, fill, spawn_t, idx, rect)
             }
             ChartKind::Radial => {
-                let stage_h = self.height.clamp(140.0, 230.0);
-                let stage_w = self.width.max(stage_h);
-                let cx = stage_w * 0.5;
-                let cy = stage_h * 0.5;
-                let dx = lx - cx;
-                let dy = ly - cy;
+                let (cx, cy, max_r) = self.radial_circle();
+                let (dx, dy) = (lx - cx, ly - cy);
                 let dist = (dx * dx + dy * dy).sqrt();
-                if dist > (stage_h * 0.52).clamp(60.0, 118.0) {
+                if dist > max_r + 10.0 {
                     return None;
                 }
-                let idx = if n_cats <= 1 {
-                    0
-                } else {
-                    let ring_r = (stage_h * 0.44).clamp(48.0, 92.0);
-                    let frac = (1.0 - (dist / ring_r).clamp(0.0, 0.999)).clamp(0.0, 0.999);
-                    ((frac * n_cats as f32).floor() as usize).min(n_cats - 1)
+                let idx = match self.radial_mode {
+                    ChartRadialMode::TextGauge | ChartRadialMode::ShapeGauge => 0,
+                    ChartRadialMode::StackedHalf => {
+                        let turn = (dy.atan2(dx) + PI).rem_euclid(TAU) / PI;
+                        let total = self.points.iter().map(|p| p.value).sum::<f32>().max(1.0);
+                        let mut acc = 0.0;
+                        self.points.iter().position(|p| {
+                            acc += p.value / total;
+                            turn <= acc
+                        })?
+                    }
+                    _ => {
+                        let (inner, step, n) = self.radial_rings(max_r);
+                        (((dist - inner) / step).max(0.0) as usize).min(n - 1)
+                    }
                 };
                 self.hit_for_index(theme, fill, spawn_t, idx, rect)
             }
@@ -227,6 +223,7 @@ impl<'a> Chart<'a> {
                         .fold(0.0_f32, f32::max)
                         .max(1.0)
                 };
+                let peak = self.axis_top(peak);
 
                 let mut dots = Vec::new();
                 let mut sum_y = 0.0_f32;
@@ -283,11 +280,7 @@ impl<'a> Chart<'a> {
                     .map(|p| p.value.max(0.0))
                     .sum::<f32>()
                     .max(1.0);
-                let stage_h = self.height.clamp(140.0, 230.0);
-                let stage_w = self.width.max(stage_h);
-                let cx = stage_w * 0.5;
-                let cy = stage_h * 0.5;
-                let outer_r = (stage_h * 0.40).clamp(44.0, 82.0);
+                let (cx, cy, outer_r) = self.pie_circle();
                 let mut acc = -FRAC_PI_2;
                 for (i, pt) in self.points.iter().enumerate() {
                     let sweep = (pt.value.max(0.0) / total) * TAU;
@@ -311,12 +304,7 @@ impl<'a> Chart<'a> {
                 None
             }
             ChartKind::Radar => {
-                let stage_h = self.height.clamp(160.0, 240.0);
-                let stage_w = self.width.max(stage_h);
-                let cx = stage_w * 0.5;
-                let cy = stage_h * 0.5;
-                let max_r =
-                    (stage_h * if self.custom_labels { 0.31 } else { 0.36 }).clamp(40.0, 78.0);
+                let (cx, cy, max_r) = self.radar_circle();
                 let ang = -FRAC_PI_2 + (idx as f32 / n_cats as f32) * TAU;
                 let visible: Vec<&ChartSeries<'_>> =
                     self.series.iter().filter(|ser| !ser.hidden).collect();
@@ -360,22 +348,35 @@ impl<'a> Chart<'a> {
                 })
             }
             ChartKind::Radial => {
-                let stage_h = self.height.clamp(140.0, 230.0);
-                let stage_w = self.width.max(stage_h);
-                let cx = stage_w * 0.5;
-                let cy = stage_h * 0.5;
+                let (cx, cy, max_r) = self.radial_circle();
                 let col = self
                     .points
                     .get(idx)
                     .and_then(|p| p.color)
                     .unwrap_or_else(|| slice_palette_color(theme, idx));
+                let (ax, ay) = match self.radial_mode {
+                    ChartRadialMode::TextGauge | ChartRadialMode::ShapeGauge => {
+                        (cx, cy - max_r * 0.86)
+                    }
+                    ChartRadialMode::StackedHalf => {
+                        let total = self.points.iter().map(|p| p.value).sum::<f32>().max(1.0);
+                        let before: f32 = self.points[..idx].iter().map(|p| p.value).sum();
+                        let mid = PI + (before + self.points[idx].value * 0.5) / total * PI;
+                        (cx + max_r * 0.83 * mid.cos(), cy + max_r * 0.83 * mid.sin())
+                    }
+                    // Every ring starts at 6 o'clock.
+                    _ => {
+                        let (inner, step, n) = self.radial_rings(max_r);
+                        (cx, cy + inner + (idx.min(n - 1) as f32 + 0.64) * step)
+                    }
+                };
                 Some(HoverHit {
                     index: idx,
-                    anchor_x: cx,
-                    anchor_y: cy - 18.0,
+                    anchor_x: ax,
+                    anchor_y: ay,
                     band: None,
                     crosshair_x: None,
-                    active_dots: vec![(cx, cy - (stage_h * 0.34).min(64.0), col)],
+                    active_dots: vec![(ax, ay, col)],
                 })
             }
             // Bar, GroupedBar, StackedBar, NegativeBar, Sparkline

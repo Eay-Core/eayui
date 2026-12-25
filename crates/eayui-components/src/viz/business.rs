@@ -6,9 +6,10 @@ use std::f32::consts::PI;
 use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_bold};
 
 use super::{
-    Align, Hit, Plot, Reveal, VizBase, band, extent, label, line, nice_scale, rect, y_axis,
+    Align, Hit, Plot, Reveal, VizBase, band, extent, gutter, label, line, nice_scale, rect, y_axis,
 };
-use crate::chart::primitives::{gpu_arc, gpu_line};
+use crate::chart::primitives::{gpu_arc, gpu_line, readable_on};
+use crate::chart::types::format_tick;
 use crate::format_chart_value;
 
 /// Open / high / low / close candlesticks (green up, red down).
@@ -131,7 +132,8 @@ impl<'a> GanttChart<'a> {
         let pal = self.base.palette(theme);
         let (t0, t1) = extent(self.tasks.iter().flat_map(|t| [t.1, t.2]));
         let (lo, hi, step) = nice_scale(t0, t1, 5);
-        let mut plot = Plot::inset(&self.base, 76.0, 18.0);
+        let left = gutter(&self.base, self.tasks.iter().map(|t| t.0.as_ref()));
+        let mut plot = Plot::inset(&self.base, left, 18.0);
         plot.r -= 4.0;
         let mut out = Vec::new();
         let mut hits = Vec::with_capacity(self.tasks.len());
@@ -146,7 +148,7 @@ impl<'a> GanttChart<'a> {
                 c.border.with_alpha(0.6),
             ));
             if self.base.labels {
-                let txt = format_chart_value(v, "");
+                let txt = format_tick(v, step, "");
                 out.push(label(
                     arena,
                     x,
@@ -248,7 +250,8 @@ impl<'a> GaugeChart<'a> {
         let gap = if n > 1 { 1.6 } else { 0.0 };
         let mut out = Vec::with_capacity(n + 1);
         for i in 0..n {
-            let lit = (i as f32 + 0.5) / n as f32 <= frac;
+            // One segment is the track; the arc on top of it shows the value.
+            let lit = n > 1 && (i as f32 + 0.5) / n as f32 <= frac;
             let col = if lit { primary } else { c.border };
             out.push(gpu_arc(
                 arena,
@@ -384,7 +387,10 @@ impl<'a> FunnelChart<'a> {
                     c.text,
                     Align::Center,
                 ));
-                out.push(label(arena, cx, mid, pct, c.on_accent, Align::Center));
+                if hh * 2.0 >= 16.0 {
+                    let on_bar = readable_on(theme, col);
+                    out.push(label(arena, cx, mid, pct, on_bar, Align::Center));
+                }
                 out.push(label(
                     arena,
                     cx,

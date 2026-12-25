@@ -1,8 +1,8 @@
 use eayui_core::Action;
-use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_medium, text_mono};
+use eayui_core::{EayTheme, Gradient, NodeId, Rgba, UiArena, div, text, text_medium, text_mono};
 
 use super::Chart;
-use super::primitives::gpu_line;
+use super::primitives::{gpu_line, readable_on};
 use super::types::{ChartDirection, ChartFillPattern, ResolvedChartStyle, format_chart_value};
 
 impl<'a> Chart<'a> {
@@ -24,12 +24,17 @@ impl<'a> Chart<'a> {
             .fold(0.0_f32, f32::max)
             .max(1.0);
         let inside_lbl = self.custom_labels;
+        // The names get the room they need, up to a third of the chart.
+        let longest = self.points.iter().map(|p| p.label.chars().count()).max();
+        let lbl_w = (longest.unwrap_or(0) as f32 * 6.6).clamp(32.0, (self.width * 0.34).max(32.0));
         let max_bar_w = if inside_lbl {
             (self.width - 56.0).max(90.0)
         } else {
-            (self.width - 132.0).max(80.0)
+            (self.width - lbl_w - 64.0).max(80.0)
         };
-        let bar_h = if inside_lbl { 24.0 } else { 18.0 };
+        // The rows share the height; each has 10 px around its bar.
+        let row_h = self.height / self.points.len().max(1) as f32;
+        let bar_h = (row_h - 10.0).clamp(if inside_lbl { 24.0 } else { 18.0 }, 44.0);
 
         let rows: Vec<NodeId> = self
             .points
@@ -40,8 +45,10 @@ impl<'a> Chart<'a> {
                 let ratio = (pt.value / peak).clamp(0.04, 1.0) * spawn_t;
                 let bar_w = (ratio * max_bar_w).max(if inside_lbl { 52.0 } else { 8.0 });
                 let pt_fill = pt.color.unwrap_or(fill);
-                let bar_col = if is_sel {
+                let bar_col = if is_sel || self.active_index == Some(idx) {
                     pt_fill
+                } else if self.active_index.is_some() {
+                    pt_fill.with_alpha(0.3)
                 } else {
                     pt_fill.with_alpha(0.88)
                 };
@@ -55,15 +62,26 @@ impl<'a> Chart<'a> {
                         .items_center()
                         .bg(bar_col)
                         .rounded(s.bar_radius)
-                        .child(text_medium(arena, pt.label.as_ref(), c.on_accent, 11.0))
+                        .child(text_medium(
+                            arena,
+                            pt.label.as_ref(),
+                            readable_on(theme, bar_col),
+                            11.0,
+                        ))
                         .build(arena)
                 } else {
                     match s.pattern {
                         ChartFillPattern::Striped => {
-                            let count = ((bar_w / 8.0).floor() as usize).clamp(1, 36);
+                            let count = ((bar_w / 7.0).ceil() as usize).clamp(1, 400);
                             let segs: Vec<NodeId> = (0..count)
                                 .map(|_| {
-                                    div().w(5.0).h(bar_h).bg(bar_col).rounded(1.5).build(arena)
+                                    div()
+                                        .w(5.0)
+                                        .h(bar_h)
+                                        .shrink_0()
+                                        .bg(bar_col)
+                                        .rounded(1.5)
+                                        .build(arena)
                                 })
                                 .collect();
                             div()
@@ -77,6 +95,16 @@ impl<'a> Chart<'a> {
                                 .children(segs)
                                 .build(arena)
                         }
+                        ChartFillPattern::Gradient => div()
+                            .w(bar_w)
+                            .h(bar_h)
+                            .bg_gradient(Gradient::linear(
+                                90.0,
+                                bar_col.with_alpha(bar_col.a * 0.25),
+                                bar_col,
+                            ))
+                            .rounded(s.bar_radius)
+                            .build(arena),
                         _ => div()
                             .w(bar_w)
                             .h(bar_h)
@@ -119,7 +147,8 @@ impl<'a> Chart<'a> {
                 } else {
                     let lbl_box = div()
                         .row()
-                        .w(68.0)
+                        .w(lbl_w)
+                        .shrink_0()
                         .items_center()
                         .child(text_medium(
                             arena,
@@ -203,6 +232,7 @@ impl<'a> Chart<'a> {
                     .unwrap_or(if is_pos { fill } else { fill.with_alpha(0.65) });
                 let bar_node = div()
                     .w_full()
+                    .max_w(super::bars::MAX_BAR_W)
                     .h(bh)
                     .bg(if is_sel {
                         bar_col

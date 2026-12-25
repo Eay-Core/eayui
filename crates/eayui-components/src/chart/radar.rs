@@ -8,6 +8,14 @@ use super::primitives::{gpu_arc, gpu_line, gpu_triangle};
 use super::types::{ChartDotStyle, ChartRadarGrid, ChartSeries, format_chart_value};
 
 impl<'a> Chart<'a> {
+    /// Centre and radius of the radar grid.
+    pub(super) fn radar_circle(&self) -> (f32, f32, f32) {
+        let h = self.dial_height();
+        // The names stand outside the grid.
+        let r = h * 0.5 - if self.custom_labels { 42.0 } else { 28.0 };
+        (self.width.max(h) * 0.5, h * 0.5, r)
+    }
+
     /// Renders anti-aliased GPU SDF Radar polygon charts supporting all 12 shadcn
     /// variants (polygon/circle/filled/outline/none grids, dots, lines-only,
     /// custom dual-metric vertex labels, multi-series, and legend).
@@ -27,16 +35,14 @@ impl<'a> Chart<'a> {
             self.points.iter().map(|p| p.label.as_ref()).collect()
         };
         let n = labels.len();
-        let stage_h = self.height.clamp(160.0, 240.0);
+        let stage_h = self.dial_height();
         let stage_w = self.width.max(stage_h);
         if n < 3 {
             return div().w(stage_w).h(stage_h).build(arena);
         }
 
-        let cx = stage_w * 0.5;
-        let cy = stage_h * 0.5;
-        let max_r = (stage_h * if self.custom_labels { 0.31 } else { 0.36 }).clamp(40.0, 78.0);
-        let grid_col = c.border.with_alpha(0.55);
+        let (cx, cy, max_r) = self.radar_circle();
+        let grid_col = c.border_strong.with_alpha(0.7);
         let grid_fill = c.accent.with_alpha(0.06);
 
         let peak = if is_multi {

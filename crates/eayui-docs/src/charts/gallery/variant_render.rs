@@ -25,6 +25,7 @@ const BROWSERS: [(&str, f32); 5] = [
 const LAST_MONTH: [f32; 5] = [240.0, 180.0, 210.0, 120.0, 70.0];
 const TABLET: [f32; 6] = [44.0, 68.0, 52.0, 74.0, 58.0, 82.0];
 const NET: [f32; 6] = [186.0, -120.0, 237.0, -73.0, 209.0, -140.0];
+const TOPICS: [&str; 6] = ["Speed", "Design", "Docs", "Price", "Support", "Safety"];
 const RADAR_A: [f32; 6] = [86.0, 70.0, 92.0, 64.0, 78.0, 58.0];
 const RADAR_B: [f32; 6] = [60.0, 82.0, 55.0, 74.0, 50.0, 70.0];
 
@@ -53,9 +54,9 @@ fn chart_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> Chart
     let pal = palette(theme);
     let v = o.variant;
     let browser_values = BROWSERS.map(|b| b.1);
-    let series = |a: [f32; 6], b: [f32; 6]| {
+    let two_series = |labels: [&'static str; 6], a: [f32; 6], b: [f32; 6]| {
         Chart::multi_series(
-            MONTHS,
+            labels,
             [
                 ChartSeries::new("Desktop", pal[0], a)
                     .hidden(o.hidden & 1 != 0)
@@ -70,6 +71,7 @@ fn chart_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> Chart
             ],
         )
     };
+    let series = |a, b| two_series(MONTHS, a, b);
     let series3 = || {
         Chart::multi_series(
             MONTHS,
@@ -186,9 +188,14 @@ fn chart_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> Chart
         }
         G::Radar => {
             let c = if v == 5 {
-                series(RADAR_A, RADAR_B)
+                two_series(TOPICS, RADAR_A, RADAR_B)
             } else {
-                Chart::new(month_points(RADAR_A))
+                Chart::new(
+                    TOPICS
+                        .into_iter()
+                        .zip(RADAR_A)
+                        .map(|(t, v)| ChartPoint::new(t, v)),
+                )
             }
             .kind(ChartKind::Radar);
             match v {
@@ -213,19 +220,23 @@ fn chart_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> Chart
             }
         }
         G::Radial => {
-            let c = Chart::new(slices(browser_values, pal)).kind(ChartKind::Radial);
+            let points = match v {
+                3 | 4 => vec![ChartPoint::new("Storage", 72.0)],
+                _ => slices(browser_values, pal),
+            };
+            let c = Chart::new(points).kind(ChartKind::Radial);
             match v {
                 1 => c.radial_mode(ChartRadialMode::RingsLabel),
                 2 => c.radial_mode(ChartRadialMode::RingsGrid),
                 3 => c
                     .radial_mode(ChartRadialMode::TextGauge)
-                    .center_metric("200", "Visitors"),
+                    .center_metric("72%", "Storage used"),
                 4 => c
                     .radial_mode(ChartRadialMode::ShapeGauge)
-                    .center_metric("1,260", "Active"),
+                    .center_metric("72%", "Storage used"),
                 5 => c
                     .radial_mode(ChartRadialMode::StackedHalf)
-                    .center_metric("1,260", "Total"),
+                    .center_metric("925", "Visitors"),
                 _ => c.radial_mode(ChartRadialMode::Rings),
             }
         }
@@ -264,7 +275,7 @@ fn chart_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> Chart
         G::HorizontalBar => {
             let c = Chart::new(slices(browser_values, pal))
                 .kind(ChartKind::HorizontalBar)
-                .show_values(v == 1);
+                .custom_labels(v == 1);
             match v {
                 2 => c.pattern(ChartFillPattern::Gradient),
                 3 => c.pattern(ChartFillPattern::Striped),
@@ -401,11 +412,17 @@ fn viz_variant(arena: &mut UiArena, theme: &EayTheme, g: G, o: &Opts) -> NodeId 
                 3 => (60, 0.5, 3.5),
                 _ => (24, 0.8, 4.0),
             };
+            // Without its average the noise cannot turn a rising month into a falling one.
+            let mut moves = rng.normals(n, 0.0, sd);
+            let average = moves.iter().sum::<f32>() / n as f32;
+            moves.iter_mut().for_each(|m| *m += drift - average);
             let mut price = 210.0_f32;
-            let rows: Vec<(String, f32, f32, f32, f32)> = (0..n)
-                .map(|i| {
+            let rows: Vec<(String, f32, f32, f32, f32)> = moves
+                .into_iter()
+                .enumerate()
+                .map(|(i, change)| {
                     let open = price;
-                    price += rng.normal(drift, sd);
+                    price += change;
                     let hi = open.max(price) + rng.f() * 3.0;
                     let lo = open.min(price) - rng.f() * 3.0;
                     (format!("D{}", i + 1), open, hi, lo, price)

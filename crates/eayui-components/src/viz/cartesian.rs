@@ -10,6 +10,7 @@ use super::{
     x_labels, y_axis,
 };
 use crate::chart::primitives::{gpu_line, sample_curve_points};
+use crate::chart::types::format_tick;
 use crate::{ChartCurve, format_chart_value};
 
 /// Numeric x/y scatter plot with one or more colour-coded point series.
@@ -72,7 +73,7 @@ impl ScatterChart {
         let ticks: Vec<(f32, String)> = (0..=((xh - xl) / xs).round() as usize)
             .map(|i| {
                 let v = xl + xs * i as f32;
-                (plot.x(v, xl, xh), format_chart_value(v, ""))
+                (plot.x(v, xl, xh), format_tick(v, xs, ""))
             })
             .collect();
         x_labels(
@@ -333,7 +334,7 @@ impl EcdfChart {
         if self.base.labels {
             for i in 0..=((xh - xl) / xs).round() as usize {
                 let v = xl + xs * i as f32;
-                let txt = format_chart_value(v, "");
+                let txt = format_tick(v, xs, "");
                 let x = plot.x(v, xl, xh);
                 out.push(label(
                     arena,

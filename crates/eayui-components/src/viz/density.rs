@@ -9,6 +9,7 @@ use super::{
     Align, Hit, Plot, Reveal, VizBase, dot, extent, label, line, nice_scale, rect, y_axis,
 };
 use crate::chart::primitives::gpu_triangle;
+use crate::chart::types::format_tick;
 use crate::format_chart_value;
 
 /// Sequential colour ramp from the surface tint (`t = 0`) to `primary` (`t = 1`).
@@ -33,7 +34,7 @@ fn axes(
         for i in 0..=((xs.1 - xs.0) / xs.2).round() as usize {
             let v = xs.0 + xs.2 * i as f32;
             let x = plot.x(v, xs.0, xs.1);
-            let txt = format_chart_value(v, "");
+            let txt = format_tick(v, xs.2, "");
             out.push(label(
                 arena,
                 x,

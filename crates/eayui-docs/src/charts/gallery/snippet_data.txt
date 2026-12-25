@@ -1,0 +1,973 @@
+== points
+let points = [
+    ("Jan", 186.0), ("Feb", 305.0), ("Mar", 237.0), ("Apr", 273.0), ("May", 209.0),
+    ("Jun", 314.0),
+]
+.map(|(month, visits)| ChartPoint::new(month, visits));
+== scores
+let scores = [
+    ("Speed", 86.0), ("Design", 70.0), ("Docs", 92.0), ("Price", 64.0),
+    ("Support", 78.0), ("Safety", 58.0),
+]
+.map(|(topic, score)| ChartPoint::new(topic, score));
+== trend
+let trend = [
+    38.7, 43.6, 40.9, 41.4, 39.3, 43.9, 51.6, 49.1, 53.2, 50.2, 52.0, 51.9, 43.7, 57.3,
+    56.5, 57.5, 47.5, 48.3, 53.6, 56.7,
+]
+.map(|value| ChartPoint::new("", value));
+== slices
+let slices = [
+    ("Chrome", 275.0), ("Safari", 200.0), ("Firefox", 187.0), ("Edge", 173.0),
+    ("Other", 90.0),
+]
+.map(|(browser, visits)| ChartPoint::new(browser, visits));
+== three_slices
+let three_slices = [
+    ("Chrome", 275.0), ("Safari", 200.0), ("Other", 450.0),
+]
+.map(|(browser, visits)| ChartPoint::new(browser, visits));
+== last_month
+let last_month = [
+    ("Chrome", 240.0), ("Safari", 180.0), ("Firefox", 210.0), ("Edge", 120.0),
+    ("Other", 70.0),
+]
+.map(|(browser, visits)| ChartPoint::new(browser, visits));
+== net_change
+let net_change = [
+    ("Jan", 186.0), ("Feb", -120.0), ("Mar", 237.0), ("Apr", -73.0), ("May", 209.0),
+    ("Jun", -140.0),
+]
+.map(|(month, change)| ChartPoint::signed(month, change));
+== months
+let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+== topics
+let topics = ["Speed", "Design", "Docs", "Price", "Support", "Safety"];
+== desktop
+let desktop = [186.0, 305.0, 237.0, 273.0, 209.0, 314.0];
+== mobile
+let mobile = [80.0, 200.0, 120.0, 190.0, 130.0, 140.0];
+== tablet
+let tablet = [44.0, 68.0, 52.0, 74.0, 58.0, 82.0];
+== ours
+let ours = [86.0, 70.0, 92.0, 64.0, 78.0, 58.0];
+== theirs
+let theirs = [60.0, 82.0, 55.0, 74.0, 50.0, 70.0];
+== first
+let [first, second, ..] = theme.colors.chart;
+== third
+let third = theme.colors.chart[2];
+== selected
+let selected = self.selected; // changed when Msg::Pick(i) arrives
+== center
+let center = [("Chrome", "275"), ("Safari", "200"), ("Firefox", "187"), ("Edge", "173"), ("Other", "90")];
+let (name, value) = center[selected];
+== stream_points
+// Any function of time works: read your latest samples here instead.
+let stream_points = |phase: f32| {
+    (0..32).map(move |i| {
+        let x = i as f32 * 0.35 + phase * std::f32::consts::TAU;
+        ChartPoint::new("", 50.0 + 18.0 * x.sin() + 7.0 * (x * 2.7).sin())
+    })
+};
+== daily_counts
+// One number per day, oldest first.
+let daily_counts = (0..365).map(|day| [0.0, 2.0, 5.0, 3.0, 4.0, 1.0, 0.0][day % 7]);
+== pipeline
+let pipeline = [
+    ("Visitors", 12400.0),
+    ("Leads", 6800.0),
+    ("Qualified", 3200.0),
+    ("Proposals", 1500.0),
+    ("Closed", 620.0),
+];
+== leaky_pipeline
+let leaky_pipeline = [
+    ("Visitors", 12400.0),
+    ("Leads", 3100.0),
+    ("Qualified", 900.0),
+    ("Proposals", 240.0),
+    ("Closed", 60.0),
+];
+== long_pipeline
+let long_pipeline = [
+    ("Impression", 48000.0),
+    ("Click", 12400.0),
+    ("Visit", 6800.0),
+    ("Signup", 3200.0),
+    ("Activate", 1500.0),
+    ("Trial", 820.0),
+    ("Paid", 310.0),
+];
+== ohlc_rows
+// (label, open, high, low, close)
+let ohlc_rows = [
+    ("D1", 210.0, 211.6, 208.3, 211.1),
+    ("D2", 211.1, 213.0, 209.6, 210.7),
+    ("D3", 210.7, 214.3, 210.6, 212.7),
+    ("D4", 212.7, 212.9, 209.3, 210.0),
+    ("D5", 210.0, 213.1, 208.7, 211.0),
+    ("D6", 211.0, 213.4, 209.3, 212.5),
+    ("D7", 212.5, 213.8, 208.8, 209.7),
+    ("D8", 209.7, 218.8, 207.6, 216.4),
+];
+== falling_rows
+// (label, open, high, low, close)
+let falling_rows = [
+    ("D1", 210.0, 211.3, 206.8, 209.1),
+    ("D2", 209.1, 212.4, 207.6, 212.0),
+    ("D3", 212.0, 212.1, 202.9, 204.9),
+    ("D4", 204.9, 207.2, 201.1, 202.9),
+    ("D5", 202.9, 205.5, 200.6, 201.5),
+    ("D6", 201.5, 203.6, 196.2, 198.0),
+    ("D7", 198.0, 200.2, 196.6, 198.4),
+    ("D8", 198.4, 201.0, 194.4, 197.2),
+];
+== volatile_rows
+// (label, open, high, low, close)
+let volatile_rows = [
+    ("D1", 210.0, 211.2, 199.7, 201.7),
+    ("D2", 201.7, 208.7, 200.3, 208.6),
+    ("D3", 208.6, 226.9, 208.3, 226.4),
+    ("D4", 226.4, 236.6, 224.1, 236.4),
+    ("D5", 236.4, 236.8, 223.4, 224.1),
+    ("D6", 224.1, 225.3, 203.6, 206.2),
+    ("D7", 206.2, 214.5, 204.9, 214.2),
+    ("D8", 214.2, 215.9, 209.7, 212.4),
+];
+== two_months
+// (label, open, high, low, close) for every day. The preview has 60 of them.
+let two_months = [
+    ("D1", 210.0, 213.7, 209.3, 213.2),
+    ("D2", 213.2, 213.9, 205.7, 207.1),
+    ("D3", 207.1, 208.9, 205.9, 206.7),
+    ("D4", 206.7, 210.6, 205.5, 210.5),
+    ("D5", 210.5, 211.6, 204.5, 206.2),
+    ("D6", 206.2, 214.9, 204.1, 212.1),
+    ("D7", 212.1, 215.8, 210.2, 214.3),
+    ("D8", 214.3, 216.3, 213.8, 214.0),
+];
+== funnel_nodes
+let funnel_nodes = [
+    "Organic", "Paid", "Referral", "Signup", "Trial", "Paid plan", "Churn",
+];
+== funnel_links
+// (from, to, amount), by position in the list above
+let funnel_links = [
+    (0, 3, 40.0), (1, 3, 25.0), (2, 3, 15.0), (3, 4, 60.0), (3, 6, 20.0), (4, 5, 38.0),
+    (4, 6, 22.0),
+];
+== budget_nodes
+let budget_nodes = [
+    "Salary", "Freelance", "Budget", "Rent", "Food", "Transport", "Savings", "Fun",
+];
+== budget_links
+// (from, to, amount), by position in the list above
+let budget_links = [
+    (0, 2, 4200.0), (1, 2, 1300.0), (2, 3, 1800.0), (2, 4, 900.0), (2, 5, 400.0),
+    (2, 6, 1600.0), (2, 7, 800.0),
+];
+== channels_and_plans
+let channels_and_plans = ["Organic", "Paid", "Referral", "Starter", "Pro"];
+== plan_links
+// (from, to, amount), by position in the list above
+let plan_links = [
+    (0, 3, 30.0), (0, 4, 14.0), (1, 3, 12.0), (1, 4, 16.0), (2, 3, 8.0), (2, 4, 10.0),
+];
+== mesh_nodes
+let mesh_nodes = ["A", "B", "C", "X", "Y", "Z"];
+== mesh_links
+// (from, to, amount), by position in the list above
+let mesh_links = [
+    (0, 3, 12.0), (0, 4, 8.0), (0, 5, 6.0), (1, 3, 10.0), (1, 4, 14.0), (1, 5, 5.0),
+    (2, 3, 7.0), (2, 4, 9.0), (2, 5, 11.0),
+];
+== org_items
+let org_items = [
+    TreemapItem::new("Platform", 420.0).value_label("$420K").tone(TreemapTone::Accent),
+    TreemapItem::new("Machine Learning", 310.0).value_label("$310K").tone(TreemapTone::Violet),
+    TreemapItem::new("Data", 220.0).value_label("$220K").tone(TreemapTone::Info),
+    TreemapItem::new("Infra", 180.0).value_label("$180K").tone(TreemapTone::Success),
+    TreemapItem::new("Design", 120.0).value_label("$120K").tone(TreemapTone::Warning),
+];
+== disk_items
+let disk_items = [
+    TreemapItem::new("target/", 540.0).value_label("540 MB").tone(TreemapTone::Warning),
+    TreemapItem::new("node_modules/", 290.0).value_label("290 MB").tone(TreemapTone::Danger),
+    TreemapItem::new("assets/", 160.0).value_label("160 MB").tone(TreemapTone::Violet),
+    TreemapItem::new("crates/", 120.0).value_label("120 MB").tone(TreemapTone::Success),
+];
+== toned_items
+let toned_items = [
+    TreemapItem::new("Healthy", 320.0).tone(TreemapTone::Success),
+    TreemapItem::new("Caution", 190.0).tone(TreemapTone::Warning),
+    TreemapItem::new("Hotspot", 110.0).tone(TreemapTone::Danger),
+    TreemapItem::new("Baseline", 85.0).tone(TreemapTone::Neutral),
+];
+== monthly_bar_line
+// (label, bar, line)
+let monthly_bar_line = [
+    ("Jan", 186.0, 80.0),
+    ("Feb", 305.0, 200.0),
+    ("Mar", 237.0, 120.0),
+    ("Apr", 273.0, 190.0),
+    ("May", 209.0, 130.0),
+    ("Jun", 314.0, 140.0),
+];
+== quarterly_margin
+// (label, bar, line)
+let quarterly_margin = [
+    ("Q1", 410.0, 220.0),
+    ("Q2", 485.0, 270.0),
+    ("Q3", 530.0, 310.0),
+    ("Q4", 620.0, 395.0),
+];
+== weekly_sla
+// (label, bar, line)
+let weekly_sla = [
+    ("Mon", 140.0, 120.0),
+    ("Tue", 195.0, 145.0),
+    ("Wed", 220.0, 160.0),
+    ("Thu", 185.0, 155.0),
+    ("Fri", 240.0, 175.0),
+    ("Sat", 110.0, 130.0),
+    ("Sun", 95.0, 125.0),
+];
+== cluster_a
+// Your (x, y) pairs. The preview uses more of them.
+let cluster_a = [
+    (41.2, 44.6), (21.8, 40.0), (40.1, 46.1), (19.9, 44.5), (23.7, 56.1), (35.1, 42.6),
+    (39.0, 36.6), (36.9, 37.0), (32.8, 39.9), (31.1, 47.4), (31.2, 37.3), (34.6, 43.1),
+    (28.6, 54.7), (32.2, 19.5),
+];
+== cluster_b
+let cluster_b = [
+    (53.0, 46.2), (64.0, 64.1), (65.2, 76.1), (63.9, 58.7), (58.6, 67.5), (67.2, 75.6),
+    (64.3, 74.8), (57.8, 79.9), (81.4, 54.4), (64.8, 65.2), (57.6, 65.3), (61.2, 73.0),
+    (60.2, 76.7), (61.5, 46.5),
+];
+== cluster_c
+let cluster_c = [
+    (83.6, 57.2), (65.9, 30.0), (80.8, 44.4), (65.6, 36.1), (77.2, 38.9), (84.4, 42.9),
+    (75.0, 39.6), (77.3, 42.5), (81.6, 27.3), (77.0, 27.4), (75.4, 42.3), (86.7, 31.3),
+    (83.3, 30.8), (73.9, 27.7),
+];
+== trajectory
+// Points in the order the line visits them
+let trajectory = [
+    (12.0, 48.0), (16.6, 57.3), (21.2, 65.7), (25.8, 72.1), (30.4, 76.1), (35.0, 77.1),
+    (39.6, 75.3), (44.2, 71.0), (48.8, 64.8), (53.4, 57.7), (58.0, 50.6), (62.6, 44.5),
+    (67.2, 40.3), (71.8, 38.6), (76.4, 39.8), (81.0, 43.9), (85.6, 50.4), (90.2, 58.9),
+];
+== dense_points
+// Your (x, y) pairs. The preview uses more of them.
+let dense_points = [
+    (70.3, 59.5), (61.9, 68.7), (73.6, 69.9), (35.0, 39.1), (50.0, 62.8), (31.8, 33.0),
+    (62.3, 39.1), (75.4, 66.9), (35.8, 21.9), (75.0, 77.3), (65.8, 65.5), (47.2, 42.2),
+    (18.4, 24.7), (72.5, 75.5), (48.5, 49.5), (40.4, 54.2), (56.4, 54.6), (56.6, 64.6),
+    (74.0, 82.6), (33.7, 51.4), (68.2, 58.5), (73.8, 77.0), (73.2, 51.7), (47.1, 37.9),
+];
+== correlated_pts
+// Your (x, y) pairs. The preview uses more of them.
+let correlated_pts = [
+    (18.6, 10.8), (67.1, 57.9), (30.3, 42.5), (49.8, 44.7), (46.9, 39.4), (49.5, 42.7),
+    (40.5, 28.6), (53.7, 51.9), (78.7, 62.3), (50.7, 53.8), (58.5, 35.6), (66.0, 65.8),
+    (46.8, 41.7), (29.8, 16.4), (41.1, 49.4), (67.2, 61.3), (23.7, 8.9), (40.4, 34.5),
+    (66.1, 65.5), (62.7, 56.0), (50.1, 57.1), (62.9, 67.0), (52.7, 58.1), (31.1, 37.8),
+];
+== dual_cluster_pts
+// Your (x, y) pairs. The preview uses more of them.
+let dual_cluster_pts = [
+    (38.7, 56.6), (33.3, 69.5), (31.6, 79.1), (11.3, 63.0), (35.2, 68.5), (38.5, 71.2),
+    (25.6, 56.8), (24.2, 63.3), (43.5, 66.3), (13.9, 70.6), (31.8, 63.7), (47.4, 62.4),
+    (61.9, 45.5), (67.1, 35.4), (77.1, 31.5), (70.8, 36.2), (63.2, 16.4), (63.3, 40.3),
+    (91.3, 34.6), (79.1, 26.4), (75.1, 42.6), (49.3, 46.5), (75.0, 20.8), (73.8, 26.7),
+];
+== core_cluster_pts
+// Your (x, y) pairs. The preview uses more of them.
+let core_cluster_pts = [
+    (53.2, 46.4), (52.0, 58.7), (45.6, 50.5), (39.3, 40.9), (73.3, 43.1), (61.4, 50.0),
+    (36.9, 48.8), (35.2, 51.7), (68.7, 50.0), (60.9, 51.9), (70.0, 48.5), (58.9, 36.2),
+    (40.4, 54.6), (52.9, 61.6), (26.2, 54.8), (41.8, 47.9), (49.4, 54.9), (55.8, 39.4),
+    (42.0, 29.1), (48.6, 50.7), (55.0, 39.8), (54.1, 58.1), (57.0, 38.1), (52.3, 21.1),
+];
+== tri_cluster_pts
+// Your (x, y) pairs. The preview uses more of them.
+let tri_cluster_pts = [
+    (16.7, 38.4), (35.0, 32.9), (21.3, 27.9), (14.4, 32.2), (18.7, 39.6), (27.6, 34.8),
+    (27.5, 35.2), (25.2, 20.4), (51.0, 80.7), (57.1, 70.5), (49.9, 72.6), (59.5, 90.2),
+    (56.2, 69.6), (58.4, 78.1), (50.5, 78.9), (69.8, 72.0), (69.8, 35.4), (79.3, 34.4),
+    (80.5, 32.3), (85.9, 38.8), (83.5, 26.6), (78.2, 29.6), (84.0, 34.0), (81.8, 23.8),
+];
+== product_surfaces
+// (name, position of its parent, size). A parent adds up its children.
+let product_surfaces = [
+    ("Web", None, 0.0),
+    ("Docs", Some(0), 0.0),
+    ("Blog", Some(0), 25.0),
+    ("App", None, 0.0),
+    ("iOS", Some(3), 30.0),
+    ("Android", Some(3), 26.0),
+    ("Desktop", Some(3), 12.0),
+    ("API", None, 0.0),
+    ("REST", Some(7), 22.0),
+    ("GraphQL", Some(7), 14.0),
+    ("Guides", Some(1), 22.0),
+    ("Reference", Some(1), 18.0),
+];
+== org_budget
+// (name, position of its parent, size). A parent adds up its children.
+let org_budget = [
+    ("Eng", None, 0.0),
+    ("Core", Some(0), 42.0),
+    ("Infra", Some(0), 28.0),
+    ("Product", None, 0.0),
+    ("Design", Some(3), 18.0),
+    ("Research", Some(3), 14.0),
+    ("GTM", None, 0.0),
+    ("Sales", Some(6), 26.0),
+    ("Marketing", Some(6), 20.0),
+    ("Ops", None, 16.0),
+];
+== two_level_mix
+// (name, position of its parent, size). A parent adds up its children.
+let two_level_mix = [
+    ("Cloud", None, 0.0),
+    ("Compute", Some(0), 44.0),
+    ("Storage", Some(0), 22.0),
+    ("Edge", None, 0.0),
+    ("CDN", Some(3), 19.0),
+    ("Workers", Some(3), 15.0),
+];
+== crate_modules
+// (name, position of its parent, size). A parent adds up its children.
+let crate_modules = [
+    ("eayui", None, 0.0),
+    ("core", Some(0), 0.0),
+    ("gpu", Some(1), 32.0),
+    ("layout", Some(1), 20.0),
+    ("components", Some(0), 0.0),
+    ("charts", Some(4), 38.0),
+    ("forms", Some(4), 26.0),
+    ("docs", Some(0), 24.0),
+];
+== launch_tasks
+// (task, first day, last day)
+let launch_tasks = [
+    ("Research", 0.0, 3.0),
+    ("Design", 2.0, 6.0),
+    ("Build", 5.0, 12.0),
+    ("QA", 10.0, 14.0),
+    ("Launch", 13.0, 15.0),
+];
+== sprint_tasks
+// (task, first day, last day)
+let sprint_tasks = [
+    ("API Schema", 0.0, 3.0),
+    ("Auth Layer", 2.0, 6.0),
+    ("UI Shell", 3.0, 9.0),
+    ("Charts GPU", 5.0, 11.0),
+    ("QA & Perf", 9.0, 14.0),
+];
+== release_tracks
+// (task, first day, last day)
+let release_tracks = [
+    ("RFC", 0.0, 4.0),
+    ("Core", 3.0, 11.0),
+    ("WASM", 6.0, 15.0),
+    ("Shaders", 8.0, 16.0),
+    ("Docs", 11.0, 20.0),
+    ("Bench", 14.0, 19.0),
+    ("RC", 18.0, 22.0),
+    ("Ship", 21.0, 24.0),
+];
+== pnl_steps
+// Positive steps add, negative steps take away
+let pnl_steps = [
+    ("Revenue", 420.0),
+    ("COGS", -160.0),
+    ("Payroll", -120.0),
+    ("Services", 90.0),
+    ("Tax", -45.0),
+];
+== mrr_bridge
+// Positive steps add, negative steps take away
+let mrr_bridge = [
+    ("Start", 280.0),
+    ("New", 95.0),
+    ("Expand", 64.0),
+    ("Contract", -28.0),
+    ("Churn", -42.0),
+];
+== cash_steps
+// Positive steps add, negative steps take away
+let cash_steps = [
+    ("Opening", 310.0),
+    ("Operating", 185.0),
+    ("CapEx", -92.0),
+    ("Financing", 40.0),
+    ("FX", -18.0),
+];
+== daily_scores
+let daily_scores = [
+    ("Mon", 82.0),
+    ("Tue", 94.0),
+    ("Wed", 88.0),
+    ("Thu", 97.0),
+    ("Fri", 76.0),
+    ("Sat", 41.0),
+    ("Sun", 37.0),
+];
+== ranked_runtimes
+let ranked_runtimes = [
+    ("Rust", 98.0),
+    ("C++", 94.0),
+    ("Zig", 91.0),
+    ("Go", 82.0),
+    ("Swift", 78.0),
+    ("Java", 72.0),
+    ("Node", 64.0),
+    ("Python", 48.0),
+];
+== monthly_velocity
+let monthly_velocity = [
+    ("Jan", 42.0),
+    ("Feb", 58.0),
+    ("Mar", 51.0),
+    ("Apr", 67.0),
+    ("May", 74.0),
+    ("Jun", 89.0),
+];
+== conversion_gaps
+// (label, before, after)
+let conversion_gaps = [
+    ("Search", 12.0, 31.0),
+    ("Payments", 22.0, 28.0),
+    ("Feed", 35.0, 18.0),
+    ("Profile", 9.0, 24.0),
+    ("Settings", 15.0, 21.0),
+];
+== latency_drops
+// (label, before, after)
+let latency_drops = [
+    ("Auth", 142.0, 48.0),
+    ("Search", 210.0, 74.0),
+    ("Checkout", 185.0, 62.0),
+    ("Feed", 160.0, 51.0),
+    ("Billing", 124.0, 39.0),
+];
+== mixed_deltas
+// (label, before, after)
+let mixed_deltas = [
+    ("Onboarding", 18.0, 36.0),
+    ("Export", 34.0, 21.0),
+    ("Filters", 14.0, 29.0),
+    ("Alerts", 27.0, 19.0),
+    ("Shortcuts", 9.0, 25.0),
+];
+== model_scores
+// (label, mean, low, high)
+let model_scores = [
+    ("Model A", 0.72, 0.64, 0.80),
+    ("Model B", 0.78, 0.73, 0.83),
+    ("Model C", 0.66, 0.55, 0.74),
+    ("Model D", 0.84, 0.80, 0.88),
+    ("Model E", 0.70, 0.61, 0.77),
+];
+== large_sample_ci
+// (label, mean, low, high)
+let large_sample_ci = [
+    ("v4.1", 0.86, 0.84, 0.88),
+    ("v4.2", 0.89, 0.87, 0.91),
+    ("v4.3", 0.91, 0.90, 0.92),
+    ("v4.4", 0.93, 0.92, 0.94),
+    ("v4.5", 0.95, 0.94, 0.96),
+];
+== latency_bounds
+// (label, mean, low, high)
+let latency_bounds = [
+    ("US-East", 42.0, 36.0, 68.0),
+    ("EU-West", 54.0, 44.0, 89.0),
+    ("AP-South", 68.0, 52.0, 118.0),
+    ("Edge", 24.0, 20.0, 38.0),
+];
+== years
+let years = ["2021", "2022", "2023", "2024", "2025", "2026"];
+== languages
+// The rank in each period, 1 is the top
+let languages = [
+    ("TypeScript", vec![2, 1, 1, 2, 1, 1]),
+    ("Python", vec![1, 2, 2, 1, 2, 2]),
+    ("Rust", vec![5, 4, 3, 3, 3, 3]),
+    ("Go", vec![3, 3, 4, 5, 4, 5]),
+    ("Java", vec![4, 5, 5, 4, 5, 4]),
+];
+== quarters
+let quarters = ["Q1", "Q2", "Q3", "Q4", "Q5"];
+== frameworks
+// The rank in each period, 1 is the top
+let frameworks = [
+    ("eayui", vec![4, 3, 2, 1, 1]),
+    ("React", vec![1, 1, 1, 2, 2]),
+    ("Vue", vec![2, 2, 3, 3, 4]),
+    ("Svelte", vec![3, 4, 4, 4, 3]),
+];
+== weeks
+let weeks = ["W1", "W2", "W3", "W4", "W5", "W6"];
+== teams
+// The rank in each period, 1 is the top
+let teams = [
+    ("Alpha", vec![1, 3, 2, 1, 2, 1]),
+    ("Beta", vec![2, 1, 4, 3, 1, 2]),
+    ("Gamma", vec![4, 2, 1, 2, 3, 4]),
+    ("Delta", vec![3, 4, 3, 5, 4, 3]),
+    ("Nova", vec![6, 5, 6, 4, 5, 5]),
+    ("Pulse", vec![5, 6, 5, 6, 6, 6]),
+];
+== platforms
+// (label, before, after)
+let platforms = [
+    ("Web", 42.0, 58.0),
+    ("iOS", 35.0, 31.0),
+    ("Android", 28.0, 37.0),
+    ("Desktop", 19.0, 14.0),
+    ("API", 11.0, 24.0),
+];
+== revenue_regions
+// (label, before, after)
+let revenue_regions = [
+    ("NA", 48.0, 44.0),
+    ("EMEA", 26.0, 31.0),
+    ("APAC", 18.0, 29.0),
+    ("LATAM", 8.0, 12.0),
+];
+== features
+// (label, before, after)
+let features = [
+    ("Search", 32.0, 64.0),
+    ("Palette", 14.0, 49.0),
+    ("Filters", 28.0, 41.0),
+    ("Export", 22.0, 19.0),
+    ("Themes", 12.0, 38.0),
+];
+== custom_palette
+let custom_palette = [0x8B5CF6, 0x10B981, 0xF59E0B, 0xEC4899, 0x06B6D4].map(Rgba::hex);
+== eng_org
+// (name, position of its parent)
+let eng_org = [
+    ("Eng", None),
+    ("Platform", Some(0)),
+    ("Product", Some(0)),
+    ("Intelligence", Some(0)),
+    ("API", Some(1)),
+    ("Infra", Some(1)),
+    ("Web", Some(2)),
+    ("iOS", Some(2)),
+    ("Design", Some(2)),
+    ("Applied ML", Some(3)),
+    ("Search", Some(3)),
+];
+== module_deps
+// (name, position of its parent)
+let module_deps = [
+    ("App", None),
+    ("Router", Some(0)),
+    ("Charts", Some(1)),
+    ("Gallery", Some(2)),
+    ("Variants", Some(3)),
+    ("Theme", Some(1)),
+    ("Tokens", Some(5)),
+    ("GPU", Some(0)),
+    ("SDF", Some(7)),
+];
+== gateway_routes
+// (name, position of its parent)
+let gateway_routes = [
+    ("Gateway", None),
+    ("Auth", Some(0)),
+    ("Billing", Some(0)),
+    ("Search", Some(0)),
+    ("Feed", Some(0)),
+    ("Media", Some(0)),
+    ("Notify", Some(0)),
+    ("Audit", Some(0)),
+    ("Export", Some(0)),
+];
+== decision_tree
+// (name, position of its parent)
+let decision_tree = [
+    ("Root", None),
+    ("L", Some(0)),
+    ("R", Some(0)),
+    ("LL", Some(1)),
+    ("LR", Some(1)),
+    ("RL", Some(2)),
+    ("RR", Some(2)),
+    ("A", Some(3)),
+    ("B", Some(3)),
+    ("C", Some(4)),
+    ("D", Some(4)),
+    ("E", Some(5)),
+    ("F", Some(5)),
+    ("G", Some(6)),
+    ("H", Some(6)),
+];
+== services
+let services = [
+    "Core", "Auth", "Billing", "Search", "Feed", "Notify", "Users", "Cache", "DB",
+    "Queue", "Mail", "Push",
+];
+== edges
+// Which two nodes each line connects
+let edges = [
+    (0, 1), (0, 2), (0, 3), (0, 4), (1, 6), (2, 6), (3, 7), (4, 7), (7, 8), (6, 8),
+    (4, 5), (5, 9), (9, 10), (9, 11), (2, 9),
+];
+== service_groups
+// One colour group per node
+let service_groups = [0, 1, 1, 2, 2, 3, 1, 4, 4, 3, 3, 3];
+== hub_nodes
+let hub_nodes = ["Broker", "W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8", "W9", "W10"];
+== hub_edges
+// Which two nodes each line connects
+let hub_edges = [
+    (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (0, 7), (0, 8), (0, 9), (0, 10),
+];
+== hub_groups
+// One colour group per node
+let hub_groups = [0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3];
+== cluster_nodes
+let cluster_nodes = [
+    "Web", "iOS", "CLI", "API", "Bridge", "Auth", "DB", "Cache", "Log",
+];
+== cluster_edges
+// Which two nodes each line connects
+let cluster_edges = [
+    (0, 3), (1, 3), (2, 3), (0, 1), (3, 4), (4, 5), (4, 6), (5, 6), (6, 7), (6, 8),
+    (7, 8),
+];
+== cluster_groups
+// One colour group per node
+let cluster_groups = [0, 0, 0, 0, 1, 2, 2, 2, 2];
+== browser_share
+let browser_share = [
+    ("Chrome", 62.0),
+    ("Safari", 21.0),
+    ("Edge", 9.0),
+    ("Firefox", 5.0),
+    ("Other", 3.0),
+];
+== segments
+let segments = ["Enterprise", "SMB", "Consumer"];
+== regions
+// (column, one amount per segment)
+let regions = [
+    ("NA", vec![72.0, 45.0, 63.0]),
+    ("EU", vec![42.0, 49.0, 49.0]),
+    ("APAC", vec![24.0, 36.0, 60.0]),
+    ("LATAM", vec![9.0, 15.0, 36.0]),
+];
+== new_and_expansion
+// (column, one amount per segment)
+let new_and_expansion = [
+    ("Q1", vec![55.0, 25.0]),
+    ("Q2", vec![48.0, 40.0]),
+    ("Q3", vec![42.0, 56.0]),
+    ("Q4", vec![50.0, 74.0]),
+];
+== tiers
+let tiers = ["Free", "Pro", "Team", "Ent"];
+== product_lines
+// (column, one amount per segment)
+let product_lines = [
+    ("Core", vec![18.0, 32.0, 28.0, 42.0]),
+    ("Charts", vec![12.0, 28.0, 24.0, 26.0]),
+    ("Motion", vec![15.0, 22.0, 18.0, 15.0]),
+    ("CLI", vec![24.0, 14.0, 10.0, 8.0]),
+];
+== year
+let year = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+== genres
+// (layer, one amount per month)
+let genres = [
+    ("Rock", vec![12.9, 17.7, 18.7, 19.3, 20.4, 13.7, 14.2, 17.8, 17.8, 21.1, 19.2, 14.4]),
+    ("Pop", vec![20.6, 20.9, 16.0, 13.6, 14.8, 19.6, 21.2, 20.6, 16.7, 13.8, 16.7, 19.8]),
+    ("Jazz", vec![15.0, 10.2, 14.8, 18.6, 18.4, 19.8, 15.2, 13.8, 17.8, 20.4, 19.7, 15.6]),
+    ("Hip-hop", vec![18.7, 20.7, 19.7, 17.5, 14.1, 13.1, 19.3, 19.0, 17.5, 15.4, 13.1, 14.8]),
+    ("Indie", vec![20.0, 18.0, 12.1, 15.8, 19.1, 20.7, 19.5, 15.4, 14.0, 15.6, 18.2, 18.8]),
+];
+== traffic_mix
+// (layer, one amount per month)
+let traffic_mix = [
+    ("Organic", vec![13.0, 15.4, 19.4, 18.0, 16.7, 14.1, 13.9, 18.0, 20.3, 18.9, 17.7, 13.7]),
+    ("Direct", vec![19.6, 18.2, 19.0, 12.3, 16.7, 20.1, 18.0, 19.1, 17.7, 14.1, 15.8, 18.1]),
+    ("Referral", vec![15.0, 13.8, 15.1, 19.5, 18.5, 18.5, 16.8, 11.9, 18.5, 19.7, 21.3, 18.4]),
+];
+== seasonal_peaks
+// (layer, one amount per month)
+let seasonal_peaks = [
+    ("Compute", vec![10.9, 21.4, 25.3, 25.1, 22.1, 17.7, 14.2, 21.0, 24.8, 26.0, 21.8, 16.8]),
+    ("GPU", vec![24.5, 27.4, 23.5, 13.3, 19.0, 24.7, 28.5, 24.7, 19.7, 12.1, 21.4, 25.5]),
+    ("Storage", vec![19.2, 11.8, 19.0, 23.6, 25.3, 25.4, 16.8, 16.2, 20.9, 25.4, 26.6, 21.3]),
+    ("Network", vec![21.8, 28.3, 27.9, 23.3, 15.3, 19.0, 25.7, 27.1, 26.4, 18.4, 13.3, 19.3]),
+    ("Cache", vec![26.3, 20.2, 11.4, 18.3, 27.2, 25.4, 23.9, 16.9, 13.8, 22.9, 28.3, 25.6]),
+    ("Queue", vec![15.9, 21.6, 26.7, 25.9, 20.6, 13.3, 16.3, 25.6, 26.9, 24.4, 21.7, 14.2]),
+];
+== engagement_survey
+// Percent per answer, from strongly disagree to strongly agree
+let engagement_survey = [
+    ("I know what is expected", vec![4.0, 8.0, 12.0, 46.0, 30.0]),
+    ("My manager supports me", vec![8.0, 12.0, 18.0, 38.0, 24.0]),
+    ("I have the tools I need", vec![10.0, 16.0, 20.0, 34.0, 20.0]),
+    ("Workload is sustainable", vec![18.0, 22.0, 20.0, 26.0, 14.0]),
+    ("Pay is fair for my role", vec![14.0, 20.0, 24.0, 28.0, 14.0]),
+];
+== nps_survey
+// Percent per answer, from strongly disagree to strongly agree
+let nps_survey = [
+    ("Performance is fast", vec![3.0, 6.0, 10.0, 42.0, 39.0]),
+    ("Docs are clear", vec![5.0, 10.0, 16.0, 40.0, 29.0]),
+    ("API is ergonomic", vec![6.0, 11.0, 14.0, 38.0, 31.0]),
+    ("Migration was easy", vec![12.0, 18.0, 22.0, 30.0, 18.0]),
+];
+== polarized_poll
+// Percent per answer, from strongly disagree to strongly agree
+let polarized_poll = [
+    ("Strict linting", vec![28.0, 16.0, 6.0, 20.0, 30.0]),
+    ("Dark default", vec![24.0, 14.0, 8.0, 22.0, 32.0]),
+    ("Dense tables", vec![32.0, 18.0, 6.0, 18.0, 26.0]),
+    ("Zero animations", vec![36.0, 18.0, 8.0, 16.0, 22.0]),
+];
+== consensus_poll
+// Percent per answer, from strongly disagree to strongly agree
+let consensus_poll = [
+    ("Would recommend", vec![2.0, 4.0, 8.0, 38.0, 48.0]),
+    ("Reliable builds", vec![1.0, 5.0, 10.0, 40.0, 44.0]),
+    ("Clear error msgs", vec![3.0, 6.0, 12.0, 42.0, 37.0]),
+    ("Great theme tokens", vec![2.0, 5.0, 9.0, 36.0, 48.0]),
+];
+== normal_samples
+// Your raw measurements. The preview uses more of them.
+let normal_samples = [
+    208.7, 250.2, 249.3, 264.5, 225.7, 262.0, 243.2, 286.3, 126.4, 186.9, 239.9, 178.1,
+    177.3, 277.7, 201.0, 278.1, 284.7, 258.4, 270.5, 233.7, 155.5, 238.2, 267.3, 208.2,
+    234.0, 285.0, 187.3, 278.4, 351.8, 206.7,
+];
+== bimodal_samples
+// Your raw measurements. The preview uses more of them.
+let bimodal_samples = [
+    143.8, 136.1, 180.0, 148.2, 163.3, 122.1, 139.6, 139.7, 93.8, 177.5, 163.4, 94.5,
+    159.4, 136.6, 151.7, 301.7, 242.0, 283.2, 337.8, 271.6, 257.3, 246.5, 250.9, 300.7,
+    344.2, 303.7, 297.9, 361.5, 273.4, 268.4,
+];
+== skewed_samples
+// Your raw measurements. The preview uses more of them.
+let skewed_samples = [
+    107.0, 108.2, 45.8, 42.0, 93.9, 91.7, 39.0, 71.6, 59.4, 103.0, 75.0, 76.3, 65.9,
+    142.8, 171.9, 65.4, 127.4, 52.7, 83.2, 120.8, 184.0, 64.8, 76.8, 89.1, 35.1, 80.7,
+    55.2, 98.1, 43.0, 27.0,
+];
+== current_ms
+// Your raw measurements. The preview uses more of them.
+let current_ms = [
+    122.3, 136.7, 91.2, 187.2, 104.7, 88.6, 152.4, 54.8, 85.5, 118.8, 183.4, 110.6,
+    140.0, 86.5, 139.5, 275.7, 85.1, 391.7, 87.0, 121.0, 130.9, 200.3, 64.6, 42.0,
+];
+== baseline_ms
+// Your raw measurements. The preview uses more of them.
+let baseline_ms = [
+    229.4, 247.4, 231.0, 515.5, 195.4, 199.2, 261.0, 208.6, 350.2, 109.7, 154.9, 45.4,
+    249.1, 155.1, 260.5, 426.1, 179.6, 162.6, 147.4, 128.7, 139.9, 232.4, 182.7, 184.8,
+];
+== v1_ms
+// Your raw measurements. The preview uses more of them.
+let v1_ms = [
+    88.9, 134.5, 114.6, 90.0, 122.3, 89.7, 61.3, 165.2, 113.4, 66.0, 143.1, 108.3,
+    52.4, 175.2, 107.8, 133.3, 102.4, 89.8, 52.8, 137.4, 96.1, 85.2, 108.6, 97.9,
+];
+== v2_ms
+// Your raw measurements. The preview uses more of them.
+let v2_ms = [
+    183.0, 114.2, 132.8, 51.6, 111.6, 183.0, 246.4, 114.6, 127.8, 275.3, 116.6, 187.8,
+    287.3, 137.4, 234.5, 98.1, 148.2, 130.4, 142.2, 224.4, 395.7, 100.1, 104.2, 168.9,
+];
+== v3_ms
+// Your raw measurements. The preview uses more of them.
+let v3_ms = [
+    109.8, 246.0, 255.8, 164.5, 250.4, 84.9, 282.1, 85.1, 132.3, 142.3, 154.2, 297.0,
+    198.2, 154.5, 252.1, 432.4, 190.6, 229.8, 362.0, 218.4, 97.5, 693.7, 599.1, 67.7,
+];
+== normal_ms
+// Your raw measurements. The preview uses more of them.
+let normal_ms = [
+    178.7, 194.2, 212.8, 202.7, 170.7, 144.2, 183.5, 215.1, 143.0, 145.1, 179.2, 114.1,
+    171.1, 165.2, 195.3, 156.1, 150.0, 166.6, 178.3, 157.4, 180.4, 205.5, 220.3, 238.0,
+];
+== heavy_tail_ms
+// Your raw measurements. The preview uses more of them.
+let heavy_tail_ms = [
+    90.1, 114.2, 29.9, 515.5, 93.7, 146.8, 210.7, 62.0, 202.8, 147.4, 45.8, 181.4,
+    326.1, 44.5, 253.5, 171.9, 204.2, 199.9, 350.1, 129.7, 264.7, 114.9, 240.8, 88.4,
+];
+== monthly_groups
+// One list of measurements per group. The preview uses longer lists.
+let monthly_groups = [
+    ("Jan", vec![3.7, 8.3, 5.1, 3.6, 1.1, 2.0, 4.5, 6.3, 5.1]),
+    ("Feb", vec![8.5, 6.9, 10.8, 5.9, 5.5, 9.5, 7.2, 6.2, 5.4]),
+    ("Mar", vec![9.2, 11.9, 11.1, 6.3, 11.3, 10.6, 6.9, 12.4, 9.1]),
+    ("Apr", vec![11.9, 15.7, 17.5, 10.7, 14.5, 10.0, 20.9, 11.3, 17.1]),
+    ("May", vec![13.6, 19.0, 24.2, 6.6, 14.4, 17.9, 15.7, 13.5, 24.0]),
+    ("Jun", vec![19.3, 12.4, 22.4, 12.1, 23.6, 16.7, 19.6, 24.0, 19.5]),
+];
+== tier_latencies
+// One list of measurements per group. The preview uses longer lists.
+let tier_latencies = [
+    ("Edge", vec![13.8, 12.9, 21.5, 20.2, 15.6, 20.6, 19.5, 19.9, 11.2]),
+    ("API", vec![32.2, 39.4, 38.4, 39.3, 19.3, 35.0, 37.0, 49.3, 28.3]),
+    ("Search", vec![52.4, 56.4, 65.7, 51.1, 68.6, 47.3, 58.9, 50.2, 57.7]),
+    ("Batch", vec![72.9, 58.4, 101.5, 88.9, 75.1, 87.2, 99.8, 68.4, 82.2]),
+];
+== eight_cohorts
+// One list of measurements per group. The preview uses longer lists.
+let eight_cohorts = [
+    ("Jan", vec![11.5, 11.5, 9.1, 4.1, 13.5, 10.9, 10.0, 9.2, 10.7]),
+    ("Feb", vec![14.9, 13.2, 14.0, 14.4, 14.4, 12.8, 17.8, 12.4, 17.9]),
+    ("Mar", vec![17.5, 21.3, 24.2, 20.9, 18.3, 20.4, 20.7, 15.5, 18.6]),
+    ("Apr", vec![22.2, 20.5, 22.0, 23.8, 23.9, 24.3, 23.4, 21.0, 21.7]),
+    ("May", vec![20.1, 19.9, 20.3, 16.0, 19.9, 20.7, 18.1, 20.7, 22.3]),
+    ("Jun", vec![18.4, 24.7, 11.6, 18.3, 13.8, 21.6, 26.3, 11.9, 19.3]),
+    ("Jul", vec![19.4, 17.1, 19.5, 11.7, 20.4, 19.0, 18.0, 16.3, 19.8]),
+    ("Aug", vec![18.1, 20.1, 18.1, 13.2, 19.4, 20.1, 21.6, 17.1, 19.4]),
+];
+== bimodal_cohorts
+// One list of measurements per group. The preview uses longer lists.
+let bimodal_cohorts = [
+    ("A", vec![22.2, 20.5, 24.3, 27.0, 16.8, 30.3, 41.4, 44.1, 41.7, 41.3]),
+    ("B", vec![21.8, 21.5, 27.1, 20.8, 17.7, 39.0, 53.0, 50.7, 40.3, 40.1]),
+    ("C", vec![28.8, 25.4, 32.6, 27.7, 24.2, 53.2, 45.7, 48.9, 47.9, 46.7]),
+    ("D", vec![33.1, 29.6, 25.5, 24.3, 27.6, 50.0, 52.9, 53.2, 55.2, 53.5]),
+    ("E", vec![33.2, 33.5, 28.6, 35.4, 37.7, 60.1, 57.5, 57.3, 61.7, 58.1]),
+];
+== service_teams
+// One list of measurements per group. The preview uses longer lists.
+let service_teams = [
+    ("Payments", vec![17.0, 16.3, 14.9, 19.2, 11.7, 12.6, 10.8, 10.8, 20.2]),
+    ("Search", vec![32.6, 22.1, 25.4, 29.1, 26.8, 29.2, 14.4, 18.2, 24.7]),
+    ("Mobile", vec![40.0, 30.7, 24.0, 27.5, 25.4, 24.0, 40.5, 25.6, 30.1]),
+    ("Platform", vec![24.5, 21.6, 19.0, 16.2, 19.2, 22.9, 19.9, 21.8, 18.3]),
+];
+== dense_cohorts
+// One list of measurements per group. The preview uses longer lists.
+let dense_cohorts = [
+    ("Core", vec![18.1, 15.2, 17.7, 21.2, 10.3, 15.7, 17.0, 13.7, 14.8]),
+    ("Sync", vec![30.3, 37.0, 29.5, 27.8, 17.5, 36.6, 26.4, 25.8, 19.8]),
+    ("Edge", vec![34.7, 28.4, 35.4, 37.8, 35.2, 36.7, 29.9, 43.6, 31.1]),
+];
+== outlier_groups
+// One list of measurements per group. The preview uses longer lists.
+let outlier_groups = [
+    ("Auth", vec![11.0, 14.6, 13.3, 12.8, 14.2, 15.6, 12.4, 14.7, 33.0, 38.0]),
+    ("Billing", vec![24.6, 22.7, 20.6, 21.3, 20.7, 20.9, 22.8, 20.8, 42.0, 45.0]),
+    ("Search", vec![13.2, 18.0, 16.2, 19.3, 16.8, 18.3, 22.4, 15.9, 36.0]),
+];
+== ab_groups
+// One list of measurements per group. The preview uses longer lists.
+let ab_groups = [
+    ("Control", vec![18.4, 16.9, 12.0, 14.6, 25.8, 20.8, 14.7, 16.6, 27.1]),
+    ("Variant", vec![13.7, 15.5, 18.4, 22.7, 25.2, 21.3, 17.6, 17.8, 24.6]),
+];
+== browser_timings
+// One list of measurements per group. The preview uses longer lists.
+let browser_timings = [
+    ("Chrome", vec![1357.1, 1044.1, 1182.4, 1151.7, 1109.4, 1010.0, 861.2, 1003.9, 822.1]),
+    ("Safari", vec![1569.2, 1418.0, 1034.7, 1607.1, 1496.2, 880.1, 1705.1, 1478.2, 1754.1]),
+    ("Firefox", vec![752.3, 963.7, 950.8, 924.2, 920.5, 1647.5, 1290.8, 1326.1, 1304.8, 1421.9]),
+    ("Edge", vec![1418.4, 1710.2, 1679.9, 1609.4, 1397.0, 1467.4, 1885.7, 1829.1, 1630.3]),
+];
+== variance_groups
+// One list of measurements per group. The preview uses longer lists.
+let variance_groups = [
+    ("Cached", vec![405.5, 489.9, 393.3, 449.2, 471.9, 408.1, 457.1, 369.8, 465.6]),
+    ("Warm", vec![702.0, 505.5, 753.6, 581.8, 821.0, 605.3, 661.9, 711.1, 643.4]),
+    ("Cold", vec![1155.3, 919.5, 1274.8, 1081.6, 1141.2, 281.8, 1416.8, 1089.2, 563.0]),
+    ("Fallback", vec![1372.5, 1498.8, 1704.0, 971.9, 1866.0, 1285.8, 2154.2, 1290.3, 1571.1]),
+];
+== region_tails
+// One list of measurements per group. The preview uses longer lists.
+let region_tails = [
+    ("US", vec![281.5, 216.5, 469.7, 439.5, 548.3, 431.9, 261.8, 178.8, 254.8]),
+    ("EU", vec![308.8, 291.1, 523.6, 470.5, 366.1, 440.8, 385.7, 448.3, 562.3]),
+    ("AP", vec![824.2, 374.1, 252.3, 1031.7, 549.4, 884.1, 236.3, 443.8, 526.8]),
+    ("SA", vec![288.3, 466.5, 889.1, 1068.8, 1397.4, 389.3, 294.3, 799.6, 994.8]),
+];
+== ab_timings
+// One list of measurements per group. The preview uses longer lists.
+let ab_timings = [
+    ("Control", vec![1220.5, 906.7, 1344.2, 1346.4, 1296.2, 1077.7, 1243.9, 1346.0, 1062.7]),
+    ("Treatment", vec![617.2, 856.1, 872.9, 821.5, 917.8, 755.5, 1249.3, 1220.3, 1334.3, 1467.4]),
+];
+== percentile_groups
+// One list of measurements per group. The preview uses longer lists.
+let percentile_groups = [
+    ("p50", vec![115.5, 157.0, 147.5, 134.2, 130.6, 151.9, 116.8, 118.0, 184.8]),
+    ("p75", vec![134.5, 171.3, 192.3, 172.8, 170.2, 155.2, 164.1, 125.8, 246.4]),
+    ("p90", vec![241.5, 197.7, 176.9, 187.5, 185.3, 235.7, 241.7, 169.3, 318.0]),
+    ("p99", vec![331.7, 330.0, 263.9, 223.1, 256.5, 261.5, 305.4, 273.9, 452.0]),
+];
+== clean_quartiles
+// One list of measurements per group. The preview uses longer lists.
+let clean_quartiles = [
+    ("p50", vec![85.7, 112.8, 91.6, 120.9, 95.5, 101.7, 99.7, 103.5, 125.6]),
+    ("p75", vec![158.6, 154.6, 150.1, 120.2, 136.7, 136.2, 129.4, 153.1, 133.1]),
+    ("p90", vec![170.8, 164.1, 143.8, 196.9, 211.6, 188.5, 165.5, 130.9, 188.5]),
+    ("p99", vec![266.6, 242.7, 259.1, 273.4, 264.3, 223.5, 262.4, 255.2, 195.0]),
+];
+== wide_regions
+// One list of measurements per group. The preview uses longer lists.
+let wide_regions = [
+    ("US-E", vec![117.0, 84.4, 126.5, 148.5, 95.8, 64.2, 171.5, 142.1, 245.2]),
+    ("US-W", vec![219.7, 96.8, 201.7, 246.3, 243.3, 145.8, 166.8, 148.2, 313.4]),
+    ("EU", vec![241.9, 244.0, 194.5, 119.3, 228.5, 165.6, 222.7, 203.7, 377.2]),
+    ("AP", vec![343.9, 312.8, 211.1, 262.3, 352.9, 205.6, 267.7, 316.2, 470.4]),
+    ("Edge", vec![122.7, 106.4, 66.0, 67.3, 100.4, 103.5, 151.0, 76.0, 174.2]),
+];
+== six_benchmarks
+// One list of measurements per group. The preview uses longer lists.
+let six_benchmarks = [
+    ("v1", vec![298.7, 286.2, 203.2, 232.2, 265.7, 243.2, 254.7, 276.0, 382.4]),
+    ("v2", vec![197.3, 233.1, 202.2, 204.7, 235.0, 203.9, 228.0, 264.8, 320.8]),
+    ("v3", vec![185.7, 181.5, 202.6, 176.2, 211.0, 154.2, 199.8, 172.7, 271.4]),
+    ("v4", vec![144.0, 195.4, 143.0, 195.1, 173.2, 189.1, 140.5, 184.0, 232.0]),
+    ("v5", vec![155.3, 130.1, 129.9, 171.3, 134.8, 125.2, 121.9, 139.1, 189.6]),
+    ("v6", vec![112.6, 110.5, 132.1, 103.4, 114.6, 128.4, 93.9, 122.5, 158.4]),
+];
+== vortex_vectors
+// One arrow per cell, row by row.
+let vortex_vectors = (0..16 * 9).map(|i| {
+    let x = (i % 16) as f32 / 15.0 - 0.5;
+    let y = (i / 16) as f32 / 8.0 - 0.5;
+    (-y + 0.3, x)
+});
+== dipole_vectors
+// One arrow per cell, row by row.
+let dipole_vectors = (0..16 * 9).map(|i| {
+    let x = (i % 16) as f32 / 15.0 - 0.5;
+    let y = (i / 16) as f32 / 8.0 - 0.5;
+    let (ax, bx) = (x + 0.28, x - 0.28);
+    let (da, db) = ((ax * ax + y * y).max(0.03), (bx * bx + y * y).max(0.03));
+    (ax / da - bx / db, y / da - y / db)
+});
+== wave_vectors
+// One arrow per cell, row by row.
+let wave_vectors = (0..18 * 10).map(|i| {
+    let x = (i % 18) as f32 / 17.0 * std::f32::consts::TAU;
+    let y = (i / 18) as f32 / 9.0 - 0.5;
+    (0.85, (x + y * 2.0).sin() * 0.65)
+});
+== coarse_vectors
+// One arrow per cell, row by row.
+let coarse_vectors = (0..10 * 6).map(|i| {
+    let x = (i % 10) as f32 / 9.0 - 0.5;
+    let y = (i / 10) as f32 / 5.0 - 0.5;
+    (-y + 0.25, x + 0.1)
+});

@@ -34,12 +34,12 @@ pub(super) fn render_flow_viz(
 ) -> NodeId {
     let v = o.variant;
     let custom_pal = [
-        Rgba::hex(0x3B82F6),
+        Rgba::hex(0x8B5CF6),
         Rgba::hex(0x10B981),
         Rgba::hex(0xF59E0B),
         Rgba::hex(0xEC4899),
         Rgba::hex(0x06B6D4),
-        Rgba::hex(0x8B5CF6),
+        Rgba::hex(0x3B82F6),
     ];
     match g {
         G::Sunburst => match v {
@@ -183,10 +183,10 @@ pub(super) fn render_flow_viz(
                 MarimekkoChart::new(
                     ["Enterprise", "SMB", "Consumer"],
                     [
-                        ("NA", vec![40.0, 25.0, 35.0]),
-                        ("EU", vec![30.0, 35.0, 35.0]),
-                        ("APAC", vec![20.0, 30.0, 50.0]),
-                        ("LATAM", vec![15.0, 25.0, 60.0]),
+                        ("NA", vec![72.0, 45.0, 63.0]),
+                        ("EU", vec![42.0, 49.0, 49.0]),
+                        ("APAC", vec![24.0, 36.0, 60.0]),
+                        ("LATAM", vec![9.0, 15.0, 36.0]),
                     ],
                 )
                 .colors(custom_pal)
@@ -198,10 +198,10 @@ pub(super) fn render_flow_viz(
                 MarimekkoChart::new(
                     ["Enterprise", "SMB", "Consumer"],
                     [
-                        ("NA", vec![40.0, 25.0, 35.0]),
-                        ("EU", vec![30.0, 35.0, 35.0]),
-                        ("APAC", vec![20.0, 30.0, 50.0]),
-                        ("LATAM", vec![15.0, 25.0, 60.0]),
+                        ("NA", vec![72.0, 45.0, 63.0]),
+                        ("EU", vec![42.0, 49.0, 49.0]),
+                        ("APAC", vec![24.0, 36.0, 60.0]),
+                        ("LATAM", vec![9.0, 15.0, 36.0]),
                     ],
                 )
             ),

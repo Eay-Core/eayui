@@ -4,7 +4,7 @@
 //! app's frame, so the app's layout, hit-testing, focus and counters never see it.
 
 use super::panel::Panel;
-use super::{InspectNode, InspectSnapshot};
+use super::{EventKind, InspectNode, InspectSnapshot};
 use crate::element::{
     Align, BorderStyle, BoxStyle, FontFamily, FontWeight, NodeId, Rect, UiArena, div, text_mono,
     text_no_wrap,
@@ -20,6 +20,10 @@ use winit::keyboard::NamedKey;
 const PICK: u64 = 1;
 const OUTLINES: u64 = 2;
 const TREE: u64 = 3;
+const EVENTS: u64 = 4;
+
+/// Lines of the event list.
+const EVENT_LINES: usize = 14;
 
 const FONT_SIZE: f32 = 11.0;
 /// Space between the badge or label and what it must not touch.
@@ -31,6 +35,7 @@ pub(crate) struct Overlay {
     open: bool,
     picking: bool,
     outlines: bool,
+    events: bool,
     /// Node under the pointer while picking, or the one last clicked here or in the tree.
     /// shortcut: ids are positions in the tree, so the selection moves to another node when
     /// nodes are added before it; give nodes a stable identity if that gets in the way.
@@ -163,6 +168,7 @@ impl Overlay {
                 self.selected = None;
             }
             Some(OUTLINES) => self.outlines = !self.outlines,
+            Some(EVENTS) => self.events = !self.events,
             _ if self.picking => {
                 // Keep the clicked node highlighted and give the pointer back to the app.
                 self.pointer_moved(frame, x, y);
@@ -247,6 +253,9 @@ impl Overlay {
         {
             self.box_model(node, &theme, &mut layers);
             layers.push(self.label(node, id, frame, free_width, &theme, text));
+        }
+        if self.events {
+            layers.push(self.event_list(frame, &theme));
         }
         layers.push(self.badge(frame, width - free_width, &theme));
         layers.extend(panel.map(|(node, _)| node));
@@ -426,6 +435,7 @@ impl Overlay {
             ("Pick", PICK, self.picking),
             ("Outlines", OUTLINES, self.outlines),
             ("Tree", TREE, self.panel.is_some()),
+            ("Events", EVENTS, self.events),
         ];
         let switches = switches.map(|(name, id, on)| {
             let (bg, fg) = if on {
@@ -454,6 +464,42 @@ impl Overlay {
         );
         panel(theme)
             .inset(None, Some(right + EDGE), Some(EDGE), None)
+            .children(rows)
+            .build(&mut self.arena)
+    }
+
+    /// The latest events, newest at the bottom, in the bottom left corner.
+    fn event_list(&mut self, frame: &InspectSnapshot, theme: &EayTheme) -> NodeId {
+        let c = &theme.colors;
+        let skip = frame.events.len().saturating_sub(EVENT_LINES);
+        let mut rows = Vec::new();
+        for event in &frame.events[skip..] {
+            let mut what = format!("{:7.2}s  {:<9}", event.at_ms / 1000.0, event.kind.name());
+            if event.count > 1 {
+                what.push_str(&format!("x{} ", event.count));
+            }
+            if let Some(tag) = event.tag {
+                what.push_str(tag.name);
+            }
+            if !event.label.is_empty() {
+                what.push_str(&format!(" {:?}", event.label));
+            }
+            if let Some(tag) = event.tag {
+                let file = tag.file.rsplit(['/', '\\']).next().unwrap_or(tag.file);
+                what.push_str(&format!("  {file}:{}", tag.line));
+            }
+            let color = match event.kind {
+                EventKind::Message => c.text,
+                EventKind::Ignored => c.warning,
+                _ => c.text_secondary,
+            };
+            rows.push(self.line(&what, color));
+        }
+        if rows.is_empty() {
+            rows.push(self.line("Click something to see its event", c.text_muted));
+        }
+        panel(theme)
+            .inset(None, None, Some(EDGE), Some(EDGE))
             .children(rows)
             .build(&mut self.arena)
     }

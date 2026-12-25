@@ -54,10 +54,12 @@ pub const ACT_CHARTS_GALLERY_REPLAY: ActionId = 3390;
 pub const ACT_CHARTS_GALLERY_SERIES_BASE: ActionId = 3392;
 /// Click-select a data point in the gallery detail view (`3400..3432`, point index).
 pub const ACT_CHARTS_GALLERY_SELECT_BASE: ActionId = 3400;
-/// Jump to a section in the gallery detail article (`3440..3455`; 15 is the API reference).
-pub const ACT_CHARTS_GALLERY_TOC_BASE: ActionId = 3440;
+/// Bring an example into the playground at the top of the page (`3440..3455`, variant index).
+pub const ACT_CHARTS_GALLERY_TRY_BASE: ActionId = 3440;
 /// Focus the gallery search field.
 pub const ACT_CHARTS_GALLERY_SEARCH_FOCUS: ActionId = 3456;
+/// Copy the code of an example (`3460..3476`, variant index; 15 is the playground).
+pub const ACT_CHARTS_GALLERY_COPY_BASE: ActionId = 3460;
 
 /// Interactive state for the `/charts` gallery and `/docs/components/chart` doc page.
 #[derive(Debug, Clone)]
@@ -82,6 +84,8 @@ pub struct ChartsShowcaseState {
     pub gallery_hidden: u8,
     /// Click-selected data point in the detail view.
     pub gallery_selected: Option<usize>,
+    /// Example whose code was copied last (15 is the playground).
+    pub gallery_copied: Option<usize>,
     /// Active range filter on `Area Chart - Interactive` (`0=Last 3 months, 1=Last 30 days, 2=Last 7 days`).
     pub area_range_idx: usize,
     /// Active KPI series on `Bar Chart - Interactive` (`0=Desktop, 1=Mobile`).
@@ -125,6 +129,7 @@ impl Default for ChartsShowcaseState {
             gallery_replay: 0,
             gallery_hidden: 0,
             gallery_selected: None,
+            gallery_copied: None,
             area_range_idx: 0,
             bar_interactive_kpi: 0,
             line_interactive_kpi: 0,

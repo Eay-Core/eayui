@@ -1,44 +1,37 @@
-//! Gallery detail article: prev/next chart, an on-this-page list, a live
-//! playground, then one section per example with its own chart and code.
+//! Page of one chart: a playground with its code, the other examples, then the API table.
 
-use super::SWITCH_ID;
 use super::about::about;
-use super::entries::{CATEGORIES, ENTRIES};
-use super::gallery_section_anchor;
+use super::entries::{ENTRIES, G, GOALS};
 use super::props::props;
-use super::samples::sample_chart;
 use super::variant_render::variant_chart;
-use super::variants::{Flag, Opts, flags_for, has_legend, is_viz, variant_code, variants};
-use crate::DocsApp;
-use eayui_components::{
-    AnimatedSwitcher, Button, ButtonVariant, CodeBlock, ControlSize, IconKind, Table,
+use super::variants::{
+    Flag, Opts, flags_for, full_code, has_legend, is_viz, snippet_size, variants,
 };
-use eayui_core::{ActionId, NodeId, UiArena, div, text, text_medium, text_no_wrap, text_semibold};
+use super::{PLAYGROUND, SWITCH_ID};
+use crate::DocsApp;
+use crate::Msg;
+use crate::page_msg::ChartsPageMsg;
+use crate::source::Listing;
+use eayui_components::{AnimatedSwitcher, Button, ButtonVariant, ControlSize, IconKind, Table};
+use eayui_core::{NodeId, UiArena, div, text, text_bold, text_medium, text_no_wrap, text_semibold};
 
 const STAGE_H: f32 = 320.0;
-const EXAMPLE_H: f32 = 260.0;
-/// Slot reserved for the API reference in the on-this-page list.
-const API_SLOT: u64 = 15;
+const EXAMPLE_H: f32 = 200.0;
 
-/// Entrance key for the live playground. Example sections keep a fixed key.
+/// Entrance key for the live playground. The other examples keep a fixed key.
 fn anim_id(entry: usize, variant: usize, replay: u64) -> u64 {
     0x6A11_0000_0000_0000 ^ (replay << 24) ^ ((entry as u64) << 12) ^ (variant as u64)
 }
 
-fn hint(g: super::entries::G, variant: usize) -> &'static str {
+fn hint(g: G, variant: usize) -> &'static str {
     match g {
-        super::entries::G::Treemap => "Click any cell to highlight it",
-        _ if has_legend(g, variant)
-            && !matches!(
-                g,
-                super::entries::G::Pie | super::entries::G::Ring | super::entries::G::Radial
-            ) =>
-        {
-            "Hover for values · click legend items to hide a series"
+        G::Treemap => "Click any cell to highlight it",
+        _ if has_legend(g, variant) && !matches!(g, G::Pie | G::Ring | G::Radial) => {
+            "Hover for values, click the legend to hide a series"
         }
-        super::entries::G::LiveLine => "Redrawn every frame from arena.loop_phase",
-        _ if is_viz(g) => "Hover any mark for its values",
-        _ => "Hover for values · click a mark to select it",
+        G::LiveLine => "Redrawn every frame",
+        _ if is_viz(g) => "Hover any mark for its value",
+        _ => "Hover for values, click a mark to select it",
     }
 }
 
@@ -75,228 +68,161 @@ impl DocsApp {
             .build(arena)
     }
 
-    pub(super) fn gallery_detail(&self, arena: &mut UiArena, i: usize, width: f32) -> NodeId {
-        let t = &self.theme;
-        let c = &t.colors;
-        let e = &ENTRIES[i];
-        let prev = self.pager_button(
-            arena,
-            IconKind::ChevronLeft,
-            crate::Msg::Page(crate::PageMsg::Charts(
-                crate::page_msg::ChartsPageMsg::ChartsGalleryOpenBase(i.saturating_sub(1)),
-            )),
-            i > 0,
-        );
-        let next = self.pager_button(
-            arena,
-            IconKind::ChevronRight,
-            crate::Msg::Page(crate::PageMsg::Charts(
-                crate::page_msg::ChartsPageMsg::ChartsGalleryOpenBase(i + 1),
-            )),
-            i + 1 < ENTRIES.len(),
-        );
-        let heading = div()
-            .col()
-            .grow(1.0)
-            .basis_0()
-            .gap(3.0)
-            .children([
-                text(
-                    arena,
-                    format!("CHARTS  /  {}", CATEGORIES[e.cat].to_uppercase()),
-                    c.text_muted,
-                    t.type_scale.caption,
-                ),
-                text_semibold(arena, e.name, c.text, 24.0),
-                text(arena, e.blurb, c.text_muted, t.type_scale.small),
-            ])
-            .build(arena);
-        let back = Button::new("Back to gallery")
-            .variant(ButtonVariant::Outline)
-            .size(ControlSize::Sm)
-            .on_click(crate::Msg::from(
-                crate::page_msg::ChartsPageMsg::ChartsGalleryClose,
-            ))
-            .build(arena, t);
-        let actions = div()
-            .row()
-            .items_center()
-            .shrink_0()
-            .gap(6.0)
-            .children([prev, next, back])
-            .build(arena);
-        let header = div()
-            .row()
-            .wrap()
-            .w_full()
-            .items_start()
-            .justify_between()
-            .gap(t.space.sm)
-            .anchor(gallery_section_anchor(API_SLOT + 1))
-            .children([heading, actions])
-            .build(arena);
-        let chart_w = (width - 74.0).clamp(240.0, 960.0);
-        let mut children = vec![header];
-        if variants(e.kind).is_empty() {
-            let chart = sample_chart(arena, t, e.kind, chart_w, STAGE_H, true);
-            children.push(self.detail_stage(arena, None, chart));
-            children.push(CodeBlock::new(e.code).language("rust").build(arena, t));
-        } else {
-            children.extend(self.variant_article(arena, i, chart_w));
-        }
-        let card = div()
-            .col()
-            .w_full()
-            .gap(t.space.md)
-            .p(18.0)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children(children)
-            .build(arena);
-        AnimatedSwitcher::new(SWITCH_ID + 1, i as u64, card).build(arena)
+    /// Options of the playground, from the switches on the page.
+    fn playground_opts(&self, i: usize, w: f32, h: f32) -> Opts {
+        let cs = &self.preview.charts;
+        let variant = cs.gallery_variant.min(variants(ENTRIES[i].kind).len() - 1);
+        let mut o = Opts::live(w, h, variant, cs.gallery_flags_off);
+        o.id = Some(anim_id(i, variant, cs.gallery_replay));
+        o.hidden = cs.gallery_hidden;
+        o.selected = cs.gallery_selected;
+        o
     }
 
-    /// Compact horizontal jump bar, live playground, example sections, then the API table.
-    fn variant_article(&self, arena: &mut UiArena, i: usize, chart_w: f32) -> Vec<NodeId> {
+    /// Code of the open chart: example `slot`, or what the playground shows for [`PLAYGROUND`].
+    pub(crate) fn gallery_code(&self, slot: usize) -> String {
+        let Some(i) = self.preview.charts.gallery_open else {
+            return String::new();
+        };
+        let g = ENTRIES[i].kind;
+        let (w, h) = snippet_size(g);
+        let o = if slot == PLAYGROUND {
+            self.playground_opts(i, w, h)
+        } else {
+            example_opts(i, slot, w, h)
+        };
+        full_code(g, &o, self.code_syntax)
+    }
+
+    pub(super) fn gallery_detail(&self, arena: &mut UiArena, i: usize, width: f32) -> NodeId {
         let t = &self.theme;
         let g = ENTRIES[i].kind;
-        let vars = variants(g);
-        let mut out = vec![self.on_this_page(arena, g)];
-        out.extend(self.playground(arena, i, chart_w));
-        for (k, v) in vars.iter().enumerate() {
-            out.push(self.example_section(arena, i, k, v.name, about(g, k), chart_w));
+        let mut children = vec![
+            self.detail_header(arena, i, width),
+            self.playground(arena, i, width),
+            self.code_panel(arena),
+        ];
+        if variants(g).len() > 1 {
+            children.push(self.other_examples(arena, i, width));
         }
-        out.push(
+        let api = section_title(arena, t, "API", "The methods this chart uses.");
+        let table = Table::new(["Prop", "Type", "Default", "Description"], props(g));
+        let table = table.build(arena, t);
+        children.push(
             div()
                 .col()
                 .w_full()
-                .anchor(gallery_section_anchor(API_SLOT))
-                .child(section_title(
-                    arena,
-                    t,
-                    "API reference",
-                    "Builder methods used by this chart.",
-                ))
+                .gap(t.space.md)
+                .children([api, table])
                 .build(arena),
         );
-        out.push(Table::new(["Prop", "Type", "Default", "Description"], props(g)).build(arena, t));
-        out
+        let page = div()
+            .col()
+            .w_full()
+            .gap(t.space.lg)
+            .children(children)
+            .build(arena);
+        AnimatedSwitcher::new(SWITCH_ID + 1, i as u64, page).build(arena)
     }
 
-    fn on_this_page(&self, arena: &mut UiArena, g: super::entries::G) -> NodeId {
+    fn detail_header(&self, arena: &mut UiArena, i: usize, width: f32) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let vars = variants(g);
-        let mut links: Vec<NodeId> = vars
-            .iter()
-            .enumerate()
-            .map(|(k, v)| {
-                self.toc_row(
-                    arena,
-                    v.name,
-                    crate::Msg::Page(crate::PageMsg::Charts(
-                        crate::page_msg::ChartsPageMsg::ChartsGalleryTocBase(
-                            (k as ActionId) as usize,
-                        ),
-                    )),
-                )
-            })
-            .collect();
-        links.push(self.toc_row(
-            arena,
-            "API reference",
-            crate::Msg::Page(crate::PageMsg::Charts(
-                crate::page_msg::ChartsPageMsg::ChartsGalleryTocBase(
-                    (API_SLOT as ActionId) as usize,
-                ),
-            )),
-        ));
-        let lbl = text(arena, "ON THIS PAGE", c.text_muted, t.type_scale.caption);
-        let lbl = text_no_wrap(arena, lbl);
-        let count = text_medium(
-            arena,
-            format!("{}", links.len()),
-            c.text,
-            t.type_scale.caption,
-        );
-        let count = text_no_wrap(arena, count);
-        let meta = div()
+        let e = &ENTRIES[i];
+        let back = Button::new("All charts")
+            .leading_icon(IconKind::ArrowLeft)
+            .variant(ButtonVariant::Outline)
+            .size(ControlSize::Sm)
+            .on_click(Msg::from(ChartsPageMsg::ChartsGalleryClose))
+            .build(arena, t);
+        let mut nav = Vec::new();
+        for (to, icon) in [
+            (i.checked_sub(1), IconKind::ChevronLeft),
+            (
+                Some(i + 1).filter(|&n| n < ENTRIES.len()),
+                IconKind::ChevronRight,
+            ),
+        ] {
+            let Some(to) = to else { continue };
+            let open = Msg::from(ChartsPageMsg::ChartsGalleryOpenBase(to));
+            nav.push(if width < 640.0 {
+                self.pager_button(arena, icon, open, true)
+            } else {
+                let button = Button::new(ENTRIES[to].name);
+                let button = if to < i {
+                    button.leading_icon(icon)
+                } else {
+                    button.trailing_icon(icon)
+                };
+                button
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Sm)
+                    .on_click(open)
+                    .build(arena, t)
+            });
+        }
+        let nav = div()
             .row()
             .items_center()
-            .shrink_0()
             .gap(6.0)
-            .pr(4.0)
-            .children([lbl, count, div().w(1.0).h(12.0).bg(c.border).build(arena)])
+            .children(nav)
             .build(arena);
-        let strip = div()
+        let bar = div()
             .row()
-            .wrap()
             .w_full()
             .items_center()
+            .justify_between()
+            .children([back, nav])
+            .build(arena);
+        let words = div()
+            .col()
             .gap(4.0)
-            .children(std::iter::once(meta).chain(links))
+            .children([
+                text(
+                    arena,
+                    GOALS[e.goal].name,
+                    c.text_muted,
+                    t.type_scale.caption,
+                ),
+                text_bold(arena, e.name, c.text, 30.0),
+                text(arena, e.blurb, c.text_muted, t.type_scale.body),
+            ])
             .build(arena);
         div()
             .col()
             .w_full()
-            .gap(10.0)
-            .children([strip, div().w_full().h(1.0).bg(c.border).build(arena)])
+            .gap(t.space.md)
+            .children([bar, words])
             .build(arena)
     }
 
-    fn toc_row(
-        &self,
-        arena: &mut UiArena,
-        label: &str,
-        action: impl Into<eayui_core::Action>,
-    ) -> NodeId {
+    fn playground(&self, arena: &mut UiArena, i: usize, width: f32) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
-        let txt = text(arena, label, c.text_muted, t.type_scale.caption);
-        let txt = text_no_wrap(arena, txt);
-        div()
-            .row()
-            .items_center()
-            .shrink_0()
-            .px(8.0)
-            .py(4.0)
-            .rounded(t.radius.sm)
-            .hover_bg(c.hover)
-            .on_click(action)
-            .child(txt)
-            .build(arena)
-    }
-
-    fn playground(&self, arena: &mut UiArena, i: usize, chart_w: f32) -> Vec<NodeId> {
-        let t = &self.theme;
-        let c = &t.colors;
-        let cs = &self.preview.charts;
         let g = ENTRIES[i].kind;
+        let (w, h) = match g {
+            G::Sparkline => snippet_size(g),
+            _ => (width - 34.0, STAGE_H),
+        };
+        let o = self.playground_opts(i, w, h);
         let vars = variants(g);
-        let variant = cs.gallery_variant.min(vars.len() - 1);
         let chips: Vec<NodeId> = vars
             .iter()
             .enumerate()
             .map(|(k, v)| {
-                self.gallery_chip(
-                    arena,
-                    v.name,
-                    k == variant,
-                    crate::Msg::Page(crate::PageMsg::Charts(
-                        crate::page_msg::ChartsPageMsg::ChartsGalleryVariantBase(
-                            (k as ActionId) as usize,
-                        ),
-                    )),
-                )
+                let pick = Msg::from(ChartsPageMsg::ChartsGalleryVariantBase(k));
+                self.gallery_chip(arena, v.name, k == o.variant, pick)
             })
             .collect();
-        let mut o = Opts::live(chart_w, STAGE_H, variant, cs.gallery_flags_off);
-        o.id = Some(anim_id(i, variant, cs.gallery_replay));
-        o.hidden = cs.gallery_hidden;
-        o.selected = cs.gallery_selected;
-        let chart = variant_chart(arena, t, g, &o);
-        let flags = flags_for(g, variant);
+        let chips = div()
+            .row()
+            .wrap()
+            .w_full()
+            .gap(6.0)
+            .children(chips)
+            .build(arena);
+
+        let flags = flags_for(g, o.variant);
         let has_animate = flags.contains(&Flag::Animate);
         let mut controls: Vec<NodeId> = flags
             .into_iter()
@@ -308,16 +234,8 @@ impl DocsApp {
                     Flag::Legend => o.legend,
                     Flag::Animate => o.animate,
                 };
-                self.gallery_chip(
-                    arena,
-                    f.label(),
-                    on,
-                    crate::Msg::Page(crate::PageMsg::Charts(
-                        crate::page_msg::ChartsPageMsg::ChartsGalleryFlagBase(
-                            (f as ActionId) as usize,
-                        ),
-                    )),
-                )
+                let flip = Msg::from(ChartsPageMsg::ChartsGalleryFlagBase(f as usize));
+                self.gallery_chip(arena, f.label(), on, flip)
             })
             .collect();
         if has_animate {
@@ -325,18 +243,28 @@ impl DocsApp {
                 Button::new("Replay")
                     .variant(ButtonVariant::Outline)
                     .size(ControlSize::Sm)
-                    .on_click(crate::Msg::from(
-                        crate::page_msg::ChartsPageMsg::ChartsGalleryReplay,
-                    ))
+                    .on_click(Msg::from(ChartsPageMsg::ChartsGalleryReplay))
                     .build(arena, t),
             );
         }
+        let controls = div()
+            .row()
+            .wrap()
+            .items_center()
+            .gap(6.0)
+            .children(controls)
+            .build(arena);
         let caption = div()
             .col()
             .gap(2.0)
             .children([
-                text_medium(arena, vars[variant].name, c.text, t.type_scale.small),
-                text(arena, hint(g, variant), c.text_muted, t.type_scale.caption),
+                text_medium(arena, about(g, o.variant), c.text, t.type_scale.small),
+                text(
+                    arena,
+                    hint(g, o.variant),
+                    c.text_muted,
+                    t.type_scale.caption,
+                ),
             ])
             .build(arena);
         let toolbar = div()
@@ -346,90 +274,182 @@ impl DocsApp {
             .items_center()
             .justify_between()
             .gap(t.space.sm)
-            .children([
-                caption,
-                div()
-                    .row()
-                    .wrap()
-                    .items_center()
-                    .gap(6.0)
-                    .children(controls)
-                    .build(arena),
-            ])
+            .children([caption, controls])
             .build(arena);
-        vec![
-            section_title(
-                arena,
-                t,
-                "Try it",
-                "Switch the example, then toggle props. The code below matches the stage.",
-            ),
-            div()
-                .row()
-                .wrap()
-                .w_full()
-                .gap(6.0)
-                .children(chips)
-                .build(arena),
-            self.detail_stage(arena, Some(toolbar), chart),
-            CodeBlock::new(variant_code(g, &o))
-                .language("rust")
-                .build(arena, t),
-        ]
-    }
-
-    fn example_section(
-        &self,
-        arena: &mut UiArena,
-        i: usize,
-        k: usize,
-        name: &str,
-        blurb: &str,
-        chart_w: f32,
-    ) -> NodeId {
-        let t = &self.theme;
-        let g = ENTRIES[i].kind;
-        let mut o = Opts::preview(chart_w, EXAMPLE_H, true);
-        o.variant = k;
-        o.tooltip = true;
-        o.legend = has_legend(g, k);
-        o.id = Some(anim_id(i, k, 0) ^ 0xE0);
         let chart = variant_chart(arena, t, g, &o);
-        div()
-            .col()
-            .w_full()
-            .gap(t.space.sm)
-            .anchor(gallery_section_anchor(k as u64))
-            .children([
-                section_title(arena, t, name, blurb),
-                self.detail_stage(arena, None, chart),
-                CodeBlock::new(variant_code(g, &o))
-                    .language("rust")
-                    .build(arena, t),
-            ])
-            .build(arena)
-    }
-
-    fn detail_stage(&self, arena: &mut UiArena, toolbar: Option<NodeId>, chart: NodeId) -> NodeId {
-        let t = &self.theme;
-        let c = &t.colors;
+        // Every example keeps the same height, so switching does not move the page.
         let chart = div()
             .col()
             .w_full()
+            .min_h(if g == G::Sparkline {
+                h + 60.0
+            } else {
+                STAGE_H + 60.0
+            })
             .items_center()
+            .justify_center()
             .child(chart)
+            .build(arena);
+        let stage = div()
+            .col()
+            .w_full()
+            .gap(t.space.md)
+            .p(16.0)
+            .bg(c.surface)
+            .border(1.0, c.border)
+            .rounded(t.radius.lg)
+            .children([toolbar, chart])
             .build(arena);
         div()
             .col()
             .w_full()
             .gap(t.space.md)
-            .p(16.0)
-            .bg(c.canvas)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children(toolbar.into_iter().chain([chart]))
+            .children([chips, stage])
             .build(arena)
     }
+
+    /// The code of the playground. It changes with every switch above it.
+    fn code_panel(&self, arena: &mut UiArena) -> NodeId {
+        let t = &self.theme;
+        let title = section_title(
+            arena,
+            t,
+            "Code",
+            "Matches the chart above. Paste it into your view, the sample data is included.",
+        );
+        let title = div().grow(1.0).basis_0().min_w(220.0).child(title);
+        let title = title.build(arena);
+        let switcher = self.render_syntax_switcher(arena);
+        let head = div()
+            .row()
+            .wrap()
+            .w_full()
+            .items_center()
+            .justify_between()
+            .gap(t.space.sm)
+            .children([title, switcher])
+            .build(arena);
+        let code = Listing {
+            full: self.gallery_code(PLAYGROUND),
+            ..Listing::default()
+        };
+        let card = self.render_source_card(
+            arena,
+            SWITCH_ID,
+            "chart.rs",
+            &code,
+            Msg::from(ChartsPageMsg::ChartsGalleryCopyBase(PLAYGROUND)),
+            self.preview.charts.gallery_copied == Some(PLAYGROUND),
+        );
+        div()
+            .col()
+            .w_full()
+            .gap(t.space.md)
+            .children([head, card])
+            .build(arena)
+    }
+
+    /// Every example that is not in the playground right now.
+    fn other_examples(&self, arena: &mut UiArena, i: usize, width: f32) -> NodeId {
+        let t = &self.theme;
+        let g = ENTRIES[i].kind;
+        let current = self
+            .preview
+            .charts
+            .gallery_variant
+            .min(variants(g).len() - 1);
+        let cols: usize = if width >= 760.0 { 2 } else { 1 };
+        let cell_w = (width - t.space.md * (cols - 1) as f32) / cols as f32;
+        let cards = (0..variants(g).len())
+            .filter(|&k| k != current)
+            .map(|k| self.example_card(arena, i, k, cell_w))
+            .collect();
+        let title = section_title(
+            arena,
+            t,
+            "More examples",
+            "Open one to change it, or copy its code.",
+        );
+        let grid = self.even_rows(arena, cards, cols, 17.0);
+        div()
+            .col()
+            .w_full()
+            .gap(t.space.md)
+            .children([title, grid])
+            .build(arena)
+    }
+
+    fn example_card(&self, arena: &mut UiArena, i: usize, k: usize, cell_w: f32) -> NodeId {
+        let t = &self.theme;
+        let c = &t.colors;
+        let g = ENTRIES[i].kind;
+        let h = match g {
+            G::Sparkline => snippet_size(g).1,
+            _ => EXAMPLE_H,
+        };
+        let chart = variant_chart(arena, t, g, &example_opts(i, k, cell_w - 34.0, h));
+        let stage = div()
+            .col()
+            .w_full()
+            .grow(1.0)
+            .items_center()
+            .justify_center()
+            .child(chart)
+            .build(arena);
+        let words = div()
+            .col()
+            .grow(1.0)
+            .basis_0()
+            .gap(2.0)
+            .children([
+                text_medium(arena, variants(g)[k].name, c.text, t.type_scale.small),
+                text(arena, about(g, k), c.text_muted, t.type_scale.caption),
+            ])
+            .build(arena);
+        let copied = self.preview.charts.gallery_copied == Some(k);
+        let copy = Button::new(if copied { "Copied" } else { "Copy" })
+            .leading_icon(if copied {
+                IconKind::Check
+            } else {
+                IconKind::Copy
+            })
+            .variant(ButtonVariant::Ghost)
+            .size(ControlSize::Sm)
+            .on_click(Msg::from(ChartsPageMsg::ChartsGalleryCopyBase(k)))
+            .build(arena, t);
+        let open = Button::new("Open")
+            .variant(ButtonVariant::Outline)
+            .size(ControlSize::Sm)
+            .on_click(Msg::from(ChartsPageMsg::ChartsGalleryTryBase(k)))
+            .build(arena, t);
+        let foot = div()
+            .row()
+            .w_full()
+            .items_center()
+            .gap(6.0)
+            .children([words, copy, open])
+            .build(arena);
+        div()
+            .col()
+            .grow(1.0)
+            .basis_0()
+            .gap(t.space.md)
+            .p(16.0)
+            .bg(c.surface)
+            .border(1.0, c.border)
+            .rounded(t.radius.lg)
+            .children([stage, foot])
+            .build(arena)
+    }
+}
+
+fn example_opts(i: usize, k: usize, w: f32, h: f32) -> Opts {
+    let mut o = Opts::preview(w, h, true);
+    o.variant = k;
+    o.tooltip = true;
+    o.legend = has_legend(ENTRIES[i].kind, k);
+    o.id = Some(anim_id(i, k, 0) ^ 0xE0);
+    o
 }
 
 fn section_title(arena: &mut UiArena, t: &eayui_core::EayTheme, title: &str, sub: &str) -> NodeId {

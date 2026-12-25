@@ -266,3 +266,13 @@ fn entrance_should_start_hidden_and_be_skippable() {
     let node = fixed.finish(&mut a, &t, fx, Vec::new(), &[]);
     assert!(a.nodes.get(node).is_some());
 }
+
+#[test]
+fn slope_labels_keep_their_distance() {
+    let mut ys = [50.0, 20.0, 51.0, 98.0, 99.0];
+    super::compare::spread(&mut ys, 12.0, 100.0);
+    let mut sorted = ys;
+    sorted.sort_by(f32::total_cmp);
+    assert!(sorted.windows(2).all(|w| w[1] - w[0] >= 11.99), "{ys:?}");
+    assert!(ys[1] < ys[0] && ys[0] < ys[2] && ys[4] <= 100.0, "{ys:?}");
+}

@@ -2,24 +2,26 @@
 //! `ENTRIES` has a complete interactive detail page, playground, and code snippets.
 
 use super::entries::G;
-use super::variants::{MULTI, PTS, SLICES, Variant, v};
+use super::variants::{MULTI, SLICES, Variant, v};
 
-const MULTI3: &str = "Chart::multi_series(months, [\n    ChartSeries::new(\"Desktop\", blue, desktop)\n        .hidden(hidden[0])\n        .on_toggle(ACT_DESKTOP),\n    ChartSeries::new(\"Mobile\", teal, mobile)\n        .hidden(hidden[1])\n        .on_toggle(ACT_MOBILE),\n    ChartSeries::new(\"Tablet\", amber, tablet),\n])";
+const MULTI3: &str = "Chart::multi_series(months, [\n    ChartSeries::new(\"Desktop\", first, desktop),\n    ChartSeries::new(\"Mobile\", second, mobile),\n    ChartSeries::new(\"Tablet\", third, tablet),\n])";
+const TREND: &str = "Chart::new(trend)";
 
 const SPARKLINE: [Variant; 4] = [
-    v("Area", PTS, &["kind(ChartKind::Area)"]),
-    v("Line", PTS, &["kind(ChartKind::Line)"]),
+    v("Area", TREND, &["kind(ChartKind::Area)"]),
+    v("Line", TREND, &["kind(ChartKind::Line)"]),
     v(
         "Gradient",
-        PTS,
+        TREND,
         &[
             "kind(ChartKind::Area)",
             "pattern(ChartFillPattern::Gradient)",
         ],
     ),
-    v("Bars", PTS, &["kind(ChartKind::Sparkline)"]),
+    v("Bars", TREND, &["kind(ChartKind::Sparkline)"]),
 ];
 
+const STORAGE: &str = "Chart::new([ChartPoint::new(\"Storage\", 72.0)])";
 const RADIAL: [Variant; 6] = [
     v(
         "Rings",
@@ -38,7 +40,7 @@ const RADIAL: [Variant; 6] = [
         ],
     ),
     v(
-        "Polar grid",
+        "Grid",
         SLICES,
         &[
             "kind(ChartKind::Radial)",
@@ -47,20 +49,20 @@ const RADIAL: [Variant; 6] = [
     ),
     v(
         "Text gauge",
-        SLICES,
+        STORAGE,
         &[
             "kind(ChartKind::Radial)",
             "radial_mode(ChartRadialMode::TextGauge)",
-            "center_metric(\"200\", \"Visitors\")",
+            "center_metric(\"72%\", \"Storage used\")",
         ],
     ),
     v(
-        "Shape gauge",
-        SLICES,
+        "Thick gauge",
+        STORAGE,
         &[
             "kind(ChartKind::Radial)",
             "radial_mode(ChartRadialMode::ShapeGauge)",
-            "center_metric(\"1,260\", \"Active\")",
+            "center_metric(\"72%\", \"Storage used\")",
         ],
     ),
     v(
@@ -69,7 +71,7 @@ const RADIAL: [Variant; 6] = [
         &[
             "kind(ChartKind::Radial)",
             "radial_mode(ChartRadialMode::StackedHalf)",
-            "center_metric(\"1,260\", \"Total\")",
+            "center_metric(\"925\", \"Visitors\")",
         ],
     ),
 ];
@@ -91,7 +93,7 @@ const STACKED_AREA: [Variant; 5] = [
     ),
     v("Three series", MULTI3, &["kind(ChartKind::StackedArea)"]),
     v(
-        "Rtl",
+        "Right to left",
         MULTI,
         &[
             "kind(ChartKind::StackedArea)",
@@ -117,7 +119,7 @@ const GROUPED_BAR: [Variant; 5] = [
         ],
     ),
     v(
-        "Rtl",
+        "Right to left",
         MULTI,
         &[
             "kind(ChartKind::GroupedBar)",
@@ -129,9 +131,9 @@ const GROUPED_BAR: [Variant; 5] = [
 const HORIZONTAL_BAR: [Variant; 5] = [
     v("Default", SLICES, &["kind(ChartKind::HorizontalBar)"]),
     v(
-        "Values",
+        "Names inside",
         SLICES,
-        &["kind(ChartKind::HorizontalBar)", "show_values(true)"],
+        &["kind(ChartKind::HorizontalBar)", "custom_labels(true)"],
     ),
     v(
         "Gradient",
@@ -155,6 +157,7 @@ const HORIZONTAL_BAR: [Variant; 5] = [
         &[
             "kind(ChartKind::HorizontalBar)",
             "active_index(Some(selected))",
+            "on_select(Msg::Pick)",
         ],
     ),
 ];
@@ -162,23 +165,23 @@ const HORIZONTAL_BAR: [Variant; 5] = [
 const TREEMAP: [Variant; 4] = [
     v(
         "Default",
-        "TreemapCanvas::new(&org_items, width, height)",
-        &[],
+        "TreemapCanvas::new(&org_items, 640.0, 320.0)",
+        &["pattern(TreemapPattern::Hatched)"],
     ),
     v(
         "Disk usage",
-        "TreemapCanvas::new(&disk_items, width, height)",
-        &[],
+        "TreemapCanvas::new(&disk_items, 640.0, 320.0)",
+        &["pattern(TreemapPattern::CrossHatch)"],
     ),
     v(
         "Status tones",
-        "TreemapCanvas::new(&toned_items, width, height)",
-        &[],
+        "TreemapCanvas::new(&toned_items, 640.0, 320.0)",
+        &["pattern(TreemapPattern::Auto)"],
     ),
     v(
         "Selected",
-        "TreemapCanvas::new(&org_items, width, height)",
-        &["selected(Some(selected))"],
+        "TreemapCanvas::new(&org_items, 640.0, 320.0)",
+        &["pattern(TreemapPattern::Dots)", "selected(Some(selected))"],
     ),
 ];
 
@@ -287,7 +290,7 @@ const UNCERTAINTY: [Variant; 4] = [
     v(
         "Custom color",
         "ErrorBarChart::new(model_scores)",
-        &["colors([Rgba::hex(0x3B82F6)])"],
+        &["colors([Rgba::hex(0xF59E0B)])"],
     ),
 ];
 
@@ -310,7 +313,7 @@ const SLOPE: [Variant; 4] = [
     ),
     v(
         "Revenue mix",
-        "SlopeChart::new((\"Q1\", \"Q4\"), regions)",
+        "SlopeChart::new((\"Q1\", \"Q4\"), revenue_regions)",
         &[],
     ),
     v(
@@ -374,7 +377,7 @@ const MARIMEKKO: [Variant; 4] = [
     v("Default", "MarimekkoChart::new(segments, regions)", &[]),
     v(
         "Two segments",
-        "MarimekkoChart::new([\"New\", \"Expansion\"], quarters)",
+        "MarimekkoChart::new([\"New\", \"Expansion\"], new_and_expansion)",
         &[],
     ),
     v(
@@ -390,16 +393,16 @@ const MARIMEKKO: [Variant; 4] = [
 ];
 
 const STREAM: [Variant; 4] = [
-    v("Default", "StreamChart::new(months, genres)", &[]),
-    v("Three layers", "StreamChart::new(months, traffic_mix)", &[]),
+    v("Default", "StreamChart::new(year, genres)", &[]),
+    v("Three layers", "StreamChart::new(year, traffic_mix)", &[]),
     v(
         "Surging wave",
-        "StreamChart::new(months, seasonal_peaks)",
+        "StreamChart::new(year, seasonal_peaks)",
         &[],
     ),
     v(
         "Custom palette",
-        "StreamChart::new(months, genres)",
+        "StreamChart::new(year, genres)",
         &["colors(custom_palette)"],
     ),
 ];

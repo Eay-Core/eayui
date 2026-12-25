@@ -1,7 +1,19 @@
 use eayui_core::Action;
-use eayui_core::{ActionId, GpuShape, NodeId, Rgba, UiArena, div};
+use eayui_core::theme::contrast::contrast_ratio;
+use eayui_core::{ActionId, EayTheme, GpuShape, NodeId, Rgba, UiArena, div};
 
 use super::types::ChartCurve;
+
+/// White or near-black, whichever reads better on `fill` drawn over the theme's surface.
+pub(crate) fn readable_on(theme: &EayTheme, fill: Rgba) -> Rgba {
+    let behind = theme.colors.surface.lerp(fill.with_alpha(1.0), fill.a);
+    let (light, dark) = (Rgba::hex(0xFFFFFF), Rgba::hex(0x0A0A0A));
+    if contrast_ratio(light, behind) >= contrast_ratio(dark, behind) {
+        light
+    } else {
+        dark
+    }
+}
 
 /// Emits an anti-aliased GPU SDF line segment between `(x0, y0)` and `(x1, y1)`.
 #[allow(clippy::too_many_arguments)]
@@ -93,8 +105,14 @@ pub fn gpu_area_trap(
     top_color: Rgba,
     bottom_color: Rgba,
 ) -> NodeId {
-    let min_x = x0.min(x1);
-    let w = (x1 - x0).abs();
+    // The shape reads its heights from left to right.
+    let (x0, y0, x1, y1) = if x1 < x0 {
+        (x1, y1, x0, y0)
+    } else {
+        (x0, y0, x1, y1)
+    };
+    let min_x = x0;
+    let w = x1 - x0;
     let top_box = y0.min(y1).min(base_y) - 1.5;
     let h = (base_y - top_box).max(2.0);
     let ny0 = ((y0 - top_box) / h).clamp(0.0, 1.0);
@@ -183,7 +201,9 @@ pub fn sample_curve_points(
             out
         }
         ChartCurve::Smooth => {
-            let subs = if pts.len() > 16 { 3usize } else { 7usize };
+            // A step about every 5 px, so a wide chart stays as round as a small one.
+            let gap = (pts[pts.len() - 1].0 - pts[0].0).abs() / (pts.len() - 1) as f32;
+            let subs = ((gap / 5.0).ceil() as usize).clamp(3, 24);
             let mut out = Vec::with_capacity((pts.len() - 1) * subs + 1);
             for i in 0..(pts.len() - 1) {
                 let p0 = if i == 0 { pts[0] } else { pts[i - 1] };

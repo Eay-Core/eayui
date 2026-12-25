@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **DevTools event log**: the new Events switch lists the last clicks, drags and focus changes with their time, message and widget, and marks an action that no handler took. The same list is in `InspectSnapshot::events`.
+
+### Changed
+- **Charts with one series use the first chart colour of the theme**, `theme.colors.chart[0]`, instead of the accent, which is white or black in the default themes. `Chart::color` and `colors` on the other charts still set your own.
+- **Round numbers on the value axis**: a chart that peaks at 314 now shows 400, 200 and 0, and `compute_y_ticks` returns those. Bars, lines, grid lines and the hover point use the same scale.
+- **A bar gets at most 64 px wide**, so a few categories on a wide chart stay bars.
+- **Round charts fill the height they get.** Pie, donut, radar and radial charts stopped growing at about 170 px across. Rows of a horizontal bar chart share the height too, and their names get the room they need.
+- **`ChartKind::Radial`**: the two gauges start at 12 o'clock, and `show_legend` works.
+- **Smooth lines, violins and ridgelines stay round** on wide charts.
+- **Docs, `/charts`**: find a chart by the question it answers, try it in one playground, and copy code that comes with its sample data, as `ui!` or builder.
+
+### Fixed
+- **iOS: animations no longer stop halfway.** A switch, a pressed button or any other spring stood still until the next touch, because UIKit ignores a request for a new frame made while drawing.
+- **Bars stand on the zero line** also when the chart prints their values, and the grid lines of line and area charts match the numbers next to them.
+- **`show_values` on grouped and stacked bars** prints the values, and `active_index` works on horizontal bars.
+- **`ChartFillPattern::Gradient` on bars** is a real gradient instead of five bands, also on horizontal bars. Stripes run the full length of a long bar.
+- **Labels on coloured shapes are readable**: black or white, whichever has more contrast, on pies, bars, funnels, streams, mosaics and surveys.
+- **Labels no longer collide or get cut off** in slope charts, trees, the mosaic legend and charts with long row names, and close axis ticks show enough decimals to differ.
+- **Right-to-left area charts** have a smooth edge, a second pie series is a ring inside a donut, and `GaugeChart::segments(1)` no longer looks full above half.
+
 ## [0.25.0] - 2026-12-25
 
 ### Breaking

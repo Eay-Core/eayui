@@ -4,10 +4,24 @@ use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text, text_mono};
 use super::Chart;
 use super::types::{
     ChartDirection, ChartKind, ChartSeries, ResolvedChartStyle, build_patterned_bar,
-    compute_y_ticks, format_chart_value, normalize_chart_heights,
+    compute_y_ticks, format_chart_value, format_tick,
 };
 
+/// Widest a single bar gets, so a few categories on a wide chart do not turn into blocks.
+pub(super) const MAX_BAR_W: f32 = 64.0;
+
 impl<'a> Chart<'a> {
+    /// Value at the top of the plot: a round tick when the axis is shown, else the highest value.
+    /// Printed values need some room above the highest bar.
+    pub(super) fn axis_top(&self, peak: f32) -> f32 {
+        let peak = if self.show_values { peak * 1.12 } else { peak };
+        if self.show_grid && self.show_y_axis && self.kind != ChartKind::Sparkline {
+            compute_y_ticks(peak)[0]
+        } else {
+            peak
+        }
+    }
+
     pub(super) fn build_single_series_plot(
         &self,
         arena: &mut UiArena,
@@ -20,7 +34,8 @@ impl<'a> Chart<'a> {
         let c = &theme.colors;
         let is_rtl = self.direction == ChartDirection::Rtl;
         let peak = self.points.iter().map(|p| p.value).fold(0.0_f32, f32::max);
-        let heights = normalize_chart_heights(&self.points, self.height);
+        let top = self.axis_top(peak).max(f32::EPSILON);
+        let plot_h = self.height.max(48.0);
         let dense = self.points.len() > 14;
         let stride = if dense {
             (self.points.len() / 6).max(1)
@@ -31,9 +46,8 @@ impl<'a> Chart<'a> {
         let mut pairs: Vec<(usize, &super::types::ChartPoint<'a>, f32)> = self
             .points
             .iter()
-            .zip(heights)
             .enumerate()
-            .map(|(i, (p, h))| (i, p, h))
+            .map(|(i, p)| (i, p, p.value / top * plot_h))
             .collect();
         if is_rtl {
             pairs.reverse();
@@ -91,27 +105,29 @@ impl<'a> Chart<'a> {
                         if is_active {
                             div()
                                 .w_full()
+                                .max_w(MAX_BAR_W)
                                 .p(2.0)
                                 .border(1.5, pt_fill)
                                 .rounded(s.bar_radius + 2.0)
                                 .child(inner)
                                 .build(arena)
                         } else {
-                            inner
+                            div().w_full().max_w(MAX_BAR_W).child(inner).build(arena)
                         }
                     }
                 };
 
-                let mut col_items = Vec::with_capacity(3);
+                let mut bar_items = Vec::with_capacity(2);
                 if (self.show_values || (is_sel && !dense)) && !dense {
-                    col_items.push(text_mono(
+                    bar_items.push(text_mono(
                         arena,
                         format_chart_value(pt.value, suffix),
                         if is_sel { c.text } else { c.text_muted },
                         10.0,
                     ));
                 }
-                col_items.push(visual);
+                bar_items.push(visual);
+                let mut col_items = vec![bar_slot(arena, plot_h, bar_items)];
                 if self.show_x_axis {
                     let show_lbl = !dense || idx % stride == 0;
                     col_items.push(text(
@@ -177,6 +193,7 @@ impl<'a> Chart<'a> {
                 .fold(0.0_f32, f32::max)
         };
         let h_max = self.height.max(48.0);
+        let top = self.axis_top(peak);
 
         let mut indices: Vec<usize> = (0..self.categories.len()).collect();
         if is_rtl {
@@ -195,7 +212,7 @@ impl<'a> Chart<'a> {
                         let raw_h = if peak <= f32::EPSILON {
                             4.0
                         } else {
-                            ((v / peak) * h_max).max(4.0)
+                            ((v / top) * h_max).max(4.0)
                         };
                         let h = (raw_h * spawn_t).max(4.0);
                         let col_fill = if is_sel {
@@ -213,10 +230,22 @@ impl<'a> Chart<'a> {
                             None,
                         );
                         if is_stacked {
-                            inner
-                        } else {
-                            div().col().grow(1.0).child(inner).build(arena)
+                            return inner;
                         }
+                        let mut items = Vec::with_capacity(2);
+                        if self.show_values {
+                            let value = format_chart_value(v, suffix);
+                            items.push(text_mono(arena, value, c.text_muted, 9.5));
+                        }
+                        items.push(inner);
+                        div()
+                            .col()
+                            .grow(1.0)
+                            .basis_0()
+                            .items_center()
+                            .gap(4.0)
+                            .children(items)
+                            .build(arena)
                     })
                     .collect();
 
@@ -226,6 +255,7 @@ impl<'a> Chart<'a> {
                     div()
                         .col()
                         .w_full()
+                        .max_w(MAX_BAR_W)
                         .items_center()
                         .gap(1.5)
                         .children(bars.into_iter().rev())
@@ -234,13 +264,24 @@ impl<'a> Chart<'a> {
                     div()
                         .row()
                         .w_full()
+                        .max_w(MAX_BAR_W * 0.6 * bars.len() as f32)
                         .items_end()
                         .gap(3.0)
                         .children(bars)
                         .build(arena)
                 };
 
-                let mut col_children = vec![bar_group];
+                let mut slot = Vec::with_capacity(2);
+                if is_stacked && self.show_values {
+                    let total: f32 = visible_series
+                        .iter()
+                        .filter_map(|ser| ser.values.get(cat_idx))
+                        .sum();
+                    let total = format_chart_value(total, suffix);
+                    slot.push(text_mono(arena, total, c.text_muted, 10.0));
+                }
+                slot.push(bar_group);
+                let mut col_children = vec![bar_slot(arena, h_max, slot)];
                 if self.show_x_axis {
                     col_children.push(text(
                         arena,
@@ -342,10 +383,10 @@ impl<'a> Chart<'a> {
             return plot_with_grid;
         }
 
-        let ticks = compute_y_ticks(peak);
+        let ticks = compute_y_ticks(self.axis_top(peak));
         let tick_nodes: Vec<NodeId> = ticks
             .iter()
-            .map(|&v| text_mono(arena, format_chart_value(v, suffix), c.text_muted, 10.0))
+            .map(|&v| text_mono(arena, format_tick(v, ticks[1], suffix), c.text_muted, 10.0))
             .collect();
         let y_axis = div()
             .col()
@@ -369,4 +410,18 @@ impl<'a> Chart<'a> {
             .children(pair)
             .build(arena)
     }
+}
+
+/// Fixed-height box that stands its bar on the baseline, whatever the other bars measure.
+fn bar_slot(arena: &mut UiArena, height: f32, items: Vec<NodeId>) -> NodeId {
+    div()
+        .col()
+        .w_full()
+        .h(height)
+        .shrink_0()
+        .items_center()
+        .justify_end()
+        .gap(4.0)
+        .children(items)
+        .build(arena)
 }

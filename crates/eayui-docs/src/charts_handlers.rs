@@ -1,13 +1,14 @@
 use crate::catalog::ComponentId;
+use crate::charts::{LIST_ANCHOR, TOP_ANCHOR};
 use crate::previews::{
     ACT_CHART_DOC_BAR_SEL_BASE, ACT_CHART_DOC_RTL_TOGGLE, ACT_CHART_DOC_SERIES_BASE,
     ACT_CHART_DOC_STEP_BASE, ACT_CHART_DOC_TOOLTIP_HIDE_IND, ACT_CHART_DOC_TOOLTIP_HIDE_LBL,
     ACT_CHART_DOC_TOOLTIP_IND_BASE, ACT_CHARTS_ACTIVE_BAR_BASE, ACT_CHARTS_AREA_RANGE_BASE,
     ACT_CHARTS_BAR_KPI_BASE, ACT_CHARTS_CODE_TOGGLE_BASE, ACT_CHARTS_GALLERY_CLOSE,
-    ACT_CHARTS_GALLERY_FILTER_BASE, ACT_CHARTS_GALLERY_FLAG_BASE, ACT_CHARTS_GALLERY_NEXT,
-    ACT_CHARTS_GALLERY_OPEN_BASE, ACT_CHARTS_GALLERY_PREV, ACT_CHARTS_GALLERY_REPLAY,
-    ACT_CHARTS_GALLERY_SEARCH_FOCUS, ACT_CHARTS_GALLERY_SELECT_BASE,
-    ACT_CHARTS_GALLERY_SERIES_BASE, ACT_CHARTS_GALLERY_TOC_BASE, ACT_CHARTS_GALLERY_VARIANT_BASE,
+    ACT_CHARTS_GALLERY_COPY_BASE, ACT_CHARTS_GALLERY_FILTER_BASE, ACT_CHARTS_GALLERY_FLAG_BASE,
+    ACT_CHARTS_GALLERY_NEXT, ACT_CHARTS_GALLERY_OPEN_BASE, ACT_CHARTS_GALLERY_PREV,
+    ACT_CHARTS_GALLERY_REPLAY, ACT_CHARTS_GALLERY_SEARCH_FOCUS, ACT_CHARTS_GALLERY_SELECT_BASE,
+    ACT_CHARTS_GALLERY_SERIES_BASE, ACT_CHARTS_GALLERY_TRY_BASE, ACT_CHARTS_GALLERY_VARIANT_BASE,
     ACT_CHARTS_LINE_KPI_BASE, ACT_CHARTS_OPEN_DOCS, ACT_CHARTS_OPEN_LIBRARY,
     ACT_CHARTS_PIE_MONTH_BASE, ACT_CHARTS_TAB_BASE, ACT_CHARTS_TOGGLE_TOOLTIPS,
 };
@@ -24,7 +25,20 @@ impl DocsApp {
             };
             return true;
         }
+        let copy = action_id.wrapping_sub(ACT_CHARTS_GALLERY_COPY_BASE) as usize;
+        if copy < 16 {
+            crate::browser_interop::copy_to_clipboard(&self.gallery_code(copy));
+            self.preview.charts.gallery_copied = Some(copy);
+            return true;
+        }
+        // Same scroll id as `render_charts_page`.
+        let jump = |anchor| {
+            self.pending_toc_anchor
+                .set(Some((crate::SCROLL_MAIN + 103, anchor)));
+        };
         let cs = &mut self.preview.charts;
+        // Anything else may change the code that was copied.
+        cs.gallery_copied = None;
         match action_id {
             id if (ACT_CHARTS_TAB_BASE..ACT_CHARTS_TAB_BASE + 8).contains(&id) => {
                 // Section tabs retired; every chart type is in the gallery.
@@ -40,10 +54,12 @@ impl DocsApp {
                 cs.gallery_open = None;
             }
             ACT_CHARTS_GALLERY_PREV => {
+                jump(LIST_ANCHOR);
                 cs.gallery_page = cs.gallery_page.saturating_sub(1);
                 cs.gallery_open = None;
             }
             ACT_CHARTS_GALLERY_NEXT => {
+                jump(LIST_ANCHOR);
                 let last =
                     crate::charts::gallery_page_count(cs.gallery_filter, &cs.gallery_query) - 1;
                 cs.gallery_page = (cs.gallery_page + 1).min(last);
@@ -52,6 +68,7 @@ impl DocsApp {
             id if (ACT_CHARTS_GALLERY_OPEN_BASE..ACT_CHARTS_GALLERY_OPEN_BASE + 64)
                 .contains(&id) =>
             {
+                jump(TOP_ANCHOR);
                 cs.gallery_open = Some((id - ACT_CHARTS_GALLERY_OPEN_BASE) as usize);
                 cs.gallery_variant = 0;
                 cs.gallery_flags_off = 0;
@@ -60,15 +77,16 @@ impl DocsApp {
                 cs.gallery_replay += 1;
             }
             ACT_CHARTS_GALLERY_CLOSE => {
+                jump(LIST_ANCHOR);
                 cs.gallery_open = None;
+                cs.gallery_hidden = 0;
             }
-            id if (ACT_CHARTS_GALLERY_TOC_BASE..ACT_CHARTS_GALLERY_TOC_BASE + 16).contains(&id) => {
-                let slot = id - ACT_CHARTS_GALLERY_TOC_BASE;
-                // Same scroll id as `render_charts_page`.
-                self.pending_toc_anchor.set(Some((
-                    crate::SCROLL_MAIN + 103,
-                    crate::charts::gallery_section_anchor(slot),
-                )));
+            id if (ACT_CHARTS_GALLERY_TRY_BASE..ACT_CHARTS_GALLERY_TRY_BASE + 16).contains(&id) => {
+                jump(TOP_ANCHOR);
+                cs.gallery_variant = (id - ACT_CHARTS_GALLERY_TRY_BASE) as usize;
+                cs.gallery_hidden = 0;
+                cs.gallery_selected = None;
+                cs.gallery_replay += 1;
             }
             id if (ACT_CHARTS_GALLERY_VARIANT_BASE..ACT_CHARTS_GALLERY_VARIANT_BASE + 16)
                 .contains(&id) =>

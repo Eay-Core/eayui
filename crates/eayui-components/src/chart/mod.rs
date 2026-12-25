@@ -15,7 +15,7 @@ mod radar;
 #[cfg(test)]
 mod tests;
 mod tooltip;
-mod types;
+pub(crate) mod types;
 
 pub use config::{
     ChartConfig, ChartConfigEntry, ChartLegend, ChartLegendItem, chart_dark_palette,
@@ -289,7 +289,7 @@ impl<'a> Chart<'a> {
         self
     }
 
-    /// Overrides the single-series accent colour.
+    /// Overrides the single-series colour (the theme's first chart colour).
     #[must_use]
     pub fn color(mut self, color: Rgba) -> Self {
         self.bar_color = Some(color);
@@ -390,7 +390,7 @@ impl<'a> Chart<'a> {
         if let Some(p) = self.pattern {
             s.pattern = p;
         }
-        let fill = self.bar_color.unwrap_or(c.accent);
+        let fill = self.bar_color.unwrap_or(c.chart[0]);
         let suffix = self.value_suffix.as_ref();
         let is_multi = !self.series.is_empty();
 

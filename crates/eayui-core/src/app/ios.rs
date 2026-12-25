@@ -126,6 +126,34 @@ impl KeyboardField {
     }
 }
 
+/// winit's view, which `window` keeps alive.
+fn ui_view(window: &Window) -> Option<&UIView> {
+    MainThreadMarker::new()?;
+    let RawWindowHandle::UiKit(handle) = window.window_handle().ok()?.as_raw() else {
+        return None;
+    };
+    // SAFETY: winit's handle points to its live `UIView`, and this is the main thread.
+    Some(unsafe { handle.ui_view.cast().as_ref() })
+}
+
+/// Asks for a frame once the current callback is over. UIKit forgets a `setNeedsDisplay` sent
+/// while the view draws, which is when an animation asks for its next frame.
+pub(super) fn request_redraw(window: &Window) {
+    let Some(view) = ui_view(window) else {
+        return;
+    };
+    let nothing: Option<&AnyObject> = None;
+    // SAFETY: `setNeedsDisplay` takes no argument, and the run loop retains the view.
+    unsafe {
+        let _: () = msg_send![
+            view,
+            performSelector: sel!(setNeedsDisplay),
+            withObject: nothing,
+            afterDelay: 0.0_f64
+        ];
+    }
+}
+
 /// The hidden text field that owns the soft keyboard while an `eayui` field has focus.
 pub(super) struct SoftKeyboard {
     field: Retained<KeyboardField>,
@@ -137,11 +165,7 @@ impl SoftKeyboard {
     /// Adds the hidden field to the window's view.
     pub(super) fn install(window: &Window, proxy: EventLoopProxy<UserEvent>) -> Option<Self> {
         let mtm = MainThreadMarker::new()?;
-        let RawWindowHandle::UiKit(handle) = window.window_handle().ok()?.as_raw() else {
-            return None;
-        };
-        // SAFETY: winit's handle points to its live `UIView`, and this is the main thread.
-        let view: &UIView = unsafe { handle.ui_view.cast().as_ref() };
+        let view = ui_view(window)?;
         let field = mtm.alloc::<KeyboardField>().set_ivars(proxy);
         // SAFETY: plain UIKit setup on the main thread. The field is its own delegate and event
         // target, and neither UIKit nor the notification center retains those.

@@ -193,11 +193,14 @@ impl WindowState {
     /// Marks the window as needing a full `view()` rebuild and asks the OS to redraw it.
     pub(super) fn request_redraw(&self) {
         self.needs_view_rebuild.set(true);
-        self.window.request_redraw();
+        self.request_animation_redraw();
     }
 
     /// Asks the OS for an animation-only redraw without invalidating the retained view tree.
     pub(super) fn request_animation_redraw(&self) {
+        #[cfg(target_os = "ios")]
+        super::ios::request_redraw(&self.window);
+        #[cfg(not(target_os = "ios"))]
         self.window.request_redraw();
     }
 
