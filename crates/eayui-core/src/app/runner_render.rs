@@ -12,7 +12,6 @@ use crate::error::EayError;
 use crate::layout::{compute_layout, reemit_retained_layout};
 use crate::renderer::collect_instances;
 use crate::theme::EayTheme;
-#[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
 use winit::event_loop::ActiveEventLoop;
 #[cfg(not(target_arch = "wasm32"))]
@@ -24,7 +23,6 @@ use winit::window::WindowId;
 const AMBIENT_FRAME_INTERVAL: Duration = Duration::from_millis(16);
 
 /// Backoff delay after `SurfaceError::Timeout` so retries never busy-loop (#181).
-#[cfg(not(target_arch = "wasm32"))]
 const SURFACE_TIMEOUT_RETRY: Duration = Duration::from_millis(16);
 
 /// Cap on consecutive GPU device rebuilds before surfacing a fatal error (#181).
@@ -37,7 +35,6 @@ const MAX_IMMEDIATE_SURFACE_RETRIES: u8 = 3;
 mod wasm_timer {
     use super::UserEvent;
     use std::cell::RefCell;
-    use wasm_bindgen::prelude::*;
     use winit::event_loop::EventLoopProxy;
 
     thread_local! {
@@ -58,18 +55,6 @@ mod wasm_timer {
             }
         });
     }
-
-    #[wasm_bindgen(inline_js = r#"
-export function eayui_core_schedule_timeout(ms, cb) {
-  try {
-    setTimeout(() => cb(), ms);
-  } catch (_) {}
-}
-"#)]
-    extern "C" {
-        #[wasm_bindgen(js_name = eayui_core_schedule_timeout)]
-        pub(super) fn schedule_timeout(ms: u32, cb: &JsValue);
-    }
 }
 
 impl<A: EayApp> EayWindowRunner<A> {
@@ -77,6 +62,16 @@ impl<A: EayApp> EayWindowRunner<A> {
     /// so every other open window will be redrawn when the event finishes (#180).
     pub(super) fn mark_app_mutated(&mut self) {
         self.other_windows_dirty = true;
+    }
+
+    /// Saves the state, then every part of the view leaves, and the app hears that it ends.
+    pub(super) fn end_app(&mut self) {
+        // First, because an app may close what it shows when the parts leave.
+        self.keep_state();
+        for win in self.windows.values_mut() {
+            super::deliver::parts(&mut self.app, win.arena.close_parts());
+        }
+        self.app.on_exit();
     }
 
     /// Requests a full redraw on every window currently in `self.windows`.
@@ -102,24 +97,6 @@ impl<A: EayApp> EayWindowRunner<A> {
         let proxy = self.proxy.clone()?;
         wasm_timer::set_proxy(proxy);
         Some(Box::new(wasm_timer::notify_device_lost))
-    }
-
-    /// Schedules a backoff redraw after `SurfaceError::Timeout` without busy-looping (#181).
-    fn schedule_timeout_retry(&self, event_loop: &ActiveEventLoop) {
-        #[cfg(not(target_arch = "wasm32"))]
-        event_loop.set_control_flow(winit::event_loop::ControlFlow::WaitUntil(
-            std::time::Instant::now() + SURFACE_TIMEOUT_RETRY,
-        ));
-        #[cfg(target_arch = "wasm32")]
-        {
-            let _ = event_loop;
-            if let Some(proxy) = self.proxy.clone() {
-                let cb = wasm_bindgen::closure::Closure::once_into_js(move || {
-                    let _ = proxy.send_event(UserEvent::Redraw);
-                });
-                wasm_timer::schedule_timeout(32, &cb);
-            }
-        }
     }
 
     /// Rebuilds the window's [`GpuContext`] after device loss so atlases and images are
@@ -186,7 +163,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             let res = super::gpu::GpuContext::new_async(window.clone(), options, notify)
                 .await
                 .map(|gpu| (window, gpu));
-            let _ = proxy.send_event(UserEvent::GpuReady(res));
+            super::runner_wasm::send_gpu(&proxy, res);
         });
     }
 
@@ -209,8 +186,8 @@ impl<A: EayApp> EayWindowRunner<A> {
         if win.context_lost {
             return;
         }
-        #[cfg(target_os = "ios")]
-        if win.in_background {
+        // iOS also ends an app that uses the GPU in the background.
+        if win.hidden {
             return;
         }
         if win.gpu.is_none() {
@@ -221,20 +198,9 @@ impl<A: EayApp> EayWindowRunner<A> {
             return;
         }
 
-        #[cfg(not(target_arch = "wasm32"))]
-        let elapsed = {
-            let now = std::time::Instant::now();
-            let elapsed = now.duration_since(win.last_frame).as_secs_f32();
-            win.last_frame = now;
-            elapsed
-        };
-        #[cfg(target_arch = "wasm32")]
-        let elapsed = web_sys::window()
-            .and_then(|w| w.performance())
-            .map(|p| p.now())
-            .and_then(|now| win.last_frame_ms.replace(now).map(|prev| now - prev))
-            .map_or(f32::NAN, |ms| (ms / 1000.0) as f32);
-
+        let now = super::timer::now();
+        win.arena.now = now;
+        let elapsed = (now - std::mem::replace(&mut win.last_frame, now)).as_secs_f32();
         let dt = win.pacer.step(elapsed);
         let animating = win.arena.step_animations(dt);
         if let Some(repeat_act) = win.arena.step_repeat(dt) {
@@ -289,6 +255,11 @@ impl<A: EayApp> EayWindowRunner<A> {
             win.arena.solid_surface = theme.colors.elevated;
             let root = self.build_view(win, &theme);
             win.arena.adopt_staged_messages();
+            win.arena.end_parts();
+            if super::deliver::parts(&mut self.app, win.arena.take_part_messages()) {
+                self.mark_app_mutated();
+                win.request_redraw();
+            }
             #[cfg(feature = "devtools")]
             win.recorder.view_done();
             #[cfg(feature = "dev-state")]
@@ -372,13 +343,13 @@ impl<A: EayApp> EayWindowRunner<A> {
                     win.surface_retry_count += 1;
                     win.request_redraw();
                 } else {
-                    self.schedule_timeout_retry(event_loop);
+                    win.arena.redraw_at = Some(super::timer::now() + SURFACE_TIMEOUT_RETRY);
                 }
                 return;
             }
             RenderOutcome::RetryLater => {
                 win.needs_view_rebuild.set(true);
-                self.schedule_timeout_retry(event_loop);
+                win.arena.redraw_at = Some(super::timer::now() + SURFACE_TIMEOUT_RETRY);
                 return;
             }
             RenderOutcome::DeviceLost => {
@@ -414,9 +385,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             // rebuilding the UI at 120 Hz for a spinner pins a core.
             // Hovering files are followed at the same rate, see `track_file_hover`.
             #[cfg(not(target_arch = "wasm32"))]
-            event_loop.set_control_flow(winit::event_loop::ControlFlow::WaitUntil(
-                win.last_frame + AMBIENT_FRAME_INTERVAL,
-            ));
+            win.arena.redraw_after(AMBIENT_FRAME_INTERVAL);
             #[cfg(target_arch = "wasm32")]
             win.request_redraw();
         }

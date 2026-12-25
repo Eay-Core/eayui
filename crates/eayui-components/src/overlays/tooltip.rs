@@ -285,7 +285,7 @@ impl<'a> Tooltip<'a> {
         let trigger_bounds_key = state_key ^ 0x201;
         let bubble_bounds_key = state_key ^ 0x202;
 
-        let now = arena.elapsed_secs;
+        let now = arena.now.as_secs_f32();
         let esc_gen = arena.tooltip_escape_generation() as f32;
         let prev_esc_gen = arena.auto_f32(esc_gen_key, esc_gen);
         let was_open = arena.auto_f32(was_open_key, 0.0) > 0.5;
@@ -318,12 +318,12 @@ impl<'a> Tooltip<'a> {
                 hover_start = now;
                 arena.set_auto_f32(start_key, hover_start);
             }
-            if in_skip_window || delay_secs <= 0.0 || (now - hover_start) >= delay_secs {
-                true
-            } else {
-                arena.wants_continuous_frame = true;
-                false
+            let left = hover_start + delay_secs - now;
+            let open = in_skip_window || left <= 0.0;
+            if !open {
+                arena.redraw_after(std::time::Duration::from_secs_f32(left));
             }
+            open
         };
 
         let is_open = !self.disabled && (self.visible || (raw_active && delay_elapsed));

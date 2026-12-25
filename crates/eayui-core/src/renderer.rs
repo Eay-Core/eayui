@@ -327,6 +327,9 @@ pub fn collect_instances(
     }
 }
 
+/// Width of a resting scrollbar with [`UiArena::thin_scrollbars`].
+const THIN_SCROLLBAR: f32 = 2.0;
+
 fn emit_scrollbar(arena: &UiArena, node_id: NodeId, draw_list: &mut FrameDrawList) {
     let node = &arena.nodes[node_id];
     let opacity = node.effective_opacity;
@@ -362,6 +365,16 @@ fn emit_scrollbar(arena: &UiArena, node_id: NodeId, draw_list: &mut FrameDrawLis
     {
         let is_active = arena.active_scrollbar == Some(scroll_id);
         let is_hovered = arena.hovered_scrollbar == Some(scroll_id);
+        let thin = arena.thin_scrollbars && !is_active && !is_hovered;
+        let [track, thumb] = [track, thumb].map(|r| Rect {
+            x: if thin {
+                r.x + r.width - THIN_SCROLLBAR
+            } else {
+                r.x
+            },
+            width: if thin { THIN_SCROLLBAR } else { r.width },
+            ..r
+        });
         let track_alpha = if is_active || is_hovered { 0.16 } else { 0.08 } * opacity;
         let thumb_alpha = if is_active {
             0.78
@@ -386,6 +399,16 @@ fn emit_scrollbar(arena: &UiArena, node_id: NodeId, draw_list: &mut FrameDrawLis
             node.max_scroll_x,
         )
     {
+        let thin = arena.thin_scrollbars;
+        let [track, thumb] = [track, thumb].map(|r| Rect {
+            y: if thin {
+                r.y + r.height - THIN_SCROLLBAR
+            } else {
+                r.y
+            },
+            height: if thin { THIN_SCROLLBAR } else { r.height },
+            ..r
+        });
         let track_alpha = 0.08 * opacity;
         let thumb_alpha = 0.38 * opacity;
         draw_list.push_rect(
@@ -408,6 +431,28 @@ mod tests {
         let globals = GlobalsUniform::new(1920, 1080, 0.0);
         assert_eq!(globals.viewport_size, [1920.0, 1080.0]);
         assert!((globals.scale_factor - 0.1).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn a_thin_scrollbar_should_have_its_full_width_under_the_pointer() {
+        let mut arena = UiArena {
+            thin_scrollbars: true,
+            ..Default::default()
+        };
+        let mut engine = TextEngine::new();
+        let tall = crate::div().w(80.0).h(900.0).shrink_0().build(&mut arena);
+        let root = crate::div().w(100.0).h(100.0).scroll_y(7).child(tall);
+        let root = root.build(&mut arena);
+        crate::layout::compute_layout(&mut arena, root, 100.0, 100.0, &mut engine).unwrap();
+        let mut bar = |arena: &UiArena| {
+            let mut list = FrameDrawList::default();
+            collect_instances(arena, root, 1.0, &mut engine, &mut list);
+            let [x, _, width, _] = list.rects.last().unwrap().rect;
+            (x, width)
+        };
+        assert_eq!(bar(&arena), (95.0, 2.0));
+        arena.hovered_scrollbar = Some(7);
+        assert_eq!(bar(&arena), (92.0, 5.0));
     }
 
     #[test]

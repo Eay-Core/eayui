@@ -5,8 +5,7 @@ use super::drag_pointer::pointer_in_window;
 use super::runner::EayWindowRunner;
 use super::window_config::{ClickThrough, WindowConfig};
 use super::window_state::WindowState;
-use std::time::{Duration, Instant};
-use winit::event_loop::{ActiveEventLoop, ControlFlow};
+use std::time::Duration;
 use winit::window::Window;
 
 /// How often to look for the pointer while it is over a [`ClickThrough::WhereEmpty`] window.
@@ -147,8 +146,8 @@ fn set_ignores_mouse(window: &Window, ignore: bool) {
 
 impl<A: EayApp> EayWindowRunner<A> {
     /// Lets clicks through where windows ask for it. A window that ignores the mouse gets no
-    /// pointer events, so this asks the OS where the pointer is and wakes the loop to ask again.
-    pub(super) fn follow_pointer(&mut self, event_loop: &ActiveEventLoop) {
+    /// pointer events, so this asks the OS where the pointer is and returns when to ask again.
+    pub(super) fn follow_pointer(&mut self) -> Option<Duration> {
         #[cfg(target_os = "linux")]
         let mut delay = self.poll_drag_out();
         #[cfg(not(target_os = "linux"))]
@@ -170,15 +169,7 @@ impl<A: EayApp> EayWindowRunner<A> {
             };
             win.set_click_target(ignore, at);
         }
-        // A frame that is due wakes the loop as well, so leave its deadline alone.
-        let flow = event_loop.control_flow();
-        if flow == ControlFlow::Wait || Some(flow) == self.follow_at.map(ControlFlow::WaitUntil) {
-            self.follow_at = delay.map(|delay| Instant::now() + delay);
-            event_loop.set_control_flow(
-                self.follow_at
-                    .map_or(ControlFlow::Wait, ControlFlow::WaitUntil),
-            );
-        }
+        delay
     }
 }
 

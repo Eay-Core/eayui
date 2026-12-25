@@ -34,7 +34,7 @@ default-members = [
 ]
 
 [workspace.package]
-version = "0.26.0"
+version = "0.27.0"
 edition = "2024"
 authors = ["EAY Corp"]
 license = "MIT"
@@ -46,7 +46,8 @@ categories = ["gui", "graphics", "wasm"]
 
 [workspace.dependencies]
 winit = "0.30"
-wgpu = "27.0"
+# Not 31.0: it crashes in the iOS simulator, and on WebGL it shows only the last clipped area.
+wgpu = "29.0"
 taffy = "0.7"
 bytemuck = { version = "1.21", features = ["derive"] }
 pollster = "0.4"

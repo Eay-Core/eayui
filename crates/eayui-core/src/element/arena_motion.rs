@@ -1,5 +1,6 @@
 use super::{NodeId, UiArena, div};
 use crate::motion::{Easing, Spring, Tween};
+use std::time::Duration;
 
 pub(crate) const SPRING_REST_DELTA: f32 = 0.001;
 pub(crate) const SPRING_REST_SPEED: f32 = 0.01;
@@ -272,6 +273,23 @@ impl UiArena {
     /// Resets any timed stagger animation whose key matches `predicate` so it replays.
     pub fn reset_stagger_animations(&mut self, mut predicate: impl FnMut(u64) -> bool) {
         self.stagger_starts.retain(|&k, _| !predicate(k));
+    }
+
+    /// Asks for a new frame in `delay`, counted from [`Self::now`]. The app sleeps until then if
+    /// nothing else happens. Call it in every view that still waits; the shortest delay counts.
+    ///
+    /// ```
+    /// # use std::time::Duration;
+    /// # let mut arena = eayui_core::UiArena::default();
+    /// // A clock with seconds draws one frame per second.
+    /// let into_second = Duration::from_nanos(arena.now.subsec_nanos().into());
+    /// arena.redraw_after(Duration::from_secs(1) - into_second);
+    /// ```
+    pub fn redraw_after(&mut self, delay: Duration) {
+        let at = self
+            .now
+            .saturating_add(delay.max(crate::app::timer::MIN_WAIT));
+        self.redraw_at = Some(self.redraw_at.map_or(at, |other| other.min(at)));
     }
 
     /// Advances smooth hover, spring scalar, and inertial scroll transitions over `dt` seconds.

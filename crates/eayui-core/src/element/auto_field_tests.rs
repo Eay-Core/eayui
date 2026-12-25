@@ -51,7 +51,7 @@ fn pointer_select_then_type_replaces_and_copy_cut_work() {
     arena.auto_field_insert("hi");
     assert_eq!(arena.auto_field(1, "", None).0, "hi world");
     // Double-click selects the word; Shift+Left shrinks it; cut removes it.
-    arena.elapsed_secs = 10.0;
+    arena.now = std::time::Duration::from_secs(10);
     arena.auto_field_press(1, 4, false);
     arena.auto_field_press(1, 4, false);
     assert_eq!(arena.auto_field_copy(false).as_deref(), Some("world"));

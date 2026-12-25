@@ -43,6 +43,22 @@ pub(crate) struct GpuContext {
     effects: GpuEffects,
 }
 
+/// The defaults ask for a little more than an iPhone simulator has, and than our shaders need.
+#[cfg(not(target_arch = "wasm32"))]
+fn supported_limits(adapter: &wgpu::Adapter) -> wgpu::Limits {
+    wgpu::Limits::default().or_worse_values_from(&adapter.limits())
+}
+
+fn fast_adapter<'a, 'b>(
+    surface: Option<&'a wgpu::Surface<'b>>,
+) -> wgpu::RequestAdapterOptions<'a, 'b> {
+    wgpu::RequestAdapterOptions {
+        power_preference: wgpu::PowerPreference::HighPerformance,
+        compatible_surface: surface,
+        ..Default::default()
+    }
+}
+
 impl GpuContext {
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn new(
@@ -76,21 +92,19 @@ impl GpuContext {
             };
             let mut found = None;
             for &backends in turns {
-                let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
+                // OpenGL on Wayland shows nothing without the display.
+                let display = Box::new(window.clone());
+                let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
                     backends,
                     backend_options: options.backend_options(),
-                    ..Default::default()
+                    ..wgpu::InstanceDescriptor::new_with_display_handle(display)
                 });
                 #[cfg(target_os = "windows")]
                 let surface = create_surface(&instance, &window, backends, &mut composition)?;
                 #[cfg(not(target_os = "windows"))]
                 let surface = instance.create_surface(window.clone())?;
                 let adapter = instance
-                    .request_adapter(&wgpu::RequestAdapterOptions {
-                        power_preference: wgpu::PowerPreference::HighPerformance,
-                        compatible_surface: Some(&surface),
-                        force_fallback_adapter: false,
-                    })
+                    .request_adapter(&fast_adapter(Some(&surface)))
                     .await;
                 if let Ok(adapter) = adapter {
                     found = Some((surface, adapter));
@@ -101,50 +115,32 @@ impl GpuContext {
         };
         #[cfg(target_arch = "wasm32")]
         let (surface, adapter) = {
-            let webgpu = wgpu::Instance::new(&wgpu::InstanceDescriptor {
+            let webgpu = wgpu::Instance::new(wgpu::InstanceDescriptor {
                 backends: wgpu::Backends::BROWSER_WEBGPU,
-                ..Default::default()
+                ..wgpu::InstanceDescriptor::new_without_display_handle()
             });
-            let has_webgpu = webgpu
-                .request_adapter(&wgpu::RequestAdapterOptions {
-                    power_preference: wgpu::PowerPreference::HighPerformance,
-                    compatible_surface: None,
-                    force_fallback_adapter: false,
-                })
-                .await
-                .is_ok();
+            let has_webgpu = webgpu.request_adapter(&fast_adapter(None)).await.is_ok();
             let mut found = None;
             if has_webgpu
                 && let Ok(surface) = webgpu.create_surface(window.clone())
-                && let Ok(adapter) = webgpu
-                    .request_adapter(&wgpu::RequestAdapterOptions {
-                        power_preference: wgpu::PowerPreference::HighPerformance,
-                        compatible_surface: Some(&surface),
-                        force_fallback_adapter: false,
-                    })
-                    .await
+                && let Ok(adapter) = webgpu.request_adapter(&fast_adapter(Some(&surface))).await
             {
                 found = Some((surface, adapter));
             }
             if found.is_none() {
-                let gl = wgpu::Instance::new(&wgpu::InstanceDescriptor {
+                let gl = wgpu::Instance::new(wgpu::InstanceDescriptor {
                     backends: wgpu::Backends::GL,
-                    ..Default::default()
+                    ..wgpu::InstanceDescriptor::new_without_display_handle()
                 });
                 if let Ok(surface) = gl.create_surface(window) {
-                    let mut adapter = gl
-                        .request_adapter(&wgpu::RequestAdapterOptions {
-                            power_preference: wgpu::PowerPreference::HighPerformance,
-                            compatible_surface: Some(&surface),
-                            force_fallback_adapter: false,
-                        })
-                        .await;
+                    let mut adapter = gl.request_adapter(&fast_adapter(Some(&surface))).await;
                     if adapter.is_err() {
                         adapter = gl
                             .request_adapter(&wgpu::RequestAdapterOptions {
                                 power_preference: wgpu::PowerPreference::LowPower,
                                 compatible_surface: Some(&surface),
                                 force_fallback_adapter: true,
+                                ..Default::default()
                             })
                             .await;
                     }
@@ -157,14 +153,14 @@ impl GpuContext {
         };
 
         #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-        let limits = wgpu::Limits::default();
+        let limits = supported_limits(&adapter);
         // Older phones with only OpenGL ES 3.0 offer about as much as WebGL 2.
         #[cfg(any(target_arch = "wasm32", target_os = "android"))]
         let limits = {
             let adapter_limits = adapter.limits();
             let mut l =
                 wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter_limits.clone());
-            l.max_inter_stage_shader_components = adapter_limits.max_inter_stage_shader_components;
+            l.max_inter_stage_shader_variables = adapter_limits.max_inter_stage_shader_variables;
             // Every pass draws to one target; some WebGL devices offer fewer than the default 8.
             l.max_color_attachments = l
                 .max_color_attachments
@@ -195,7 +191,7 @@ impl GpuContext {
         let format = *caps
             .formats
             .iter()
-            .find(|f| !f.is_srgb())
+            .find(|f| f.remove_srgb_suffix() == **f)
             .or(caps.formats.first())
             .ok_or(EayError::UnsupportedSurface)?;
         let backend = adapter.get_info().backend;
@@ -249,16 +245,16 @@ impl GpuContext {
             let mut adapter = instance
                 .request_adapter(&wgpu::RequestAdapterOptions {
                     power_preference: wgpu::PowerPreference::HighPerformance,
-                    compatible_surface: None,
                     force_fallback_adapter: force_fallback,
+                    ..Default::default()
                 })
                 .await;
             if adapter.is_err() && !force_fallback {
                 adapter = instance
                     .request_adapter(&wgpu::RequestAdapterOptions {
                         power_preference: wgpu::PowerPreference::LowPower,
-                        compatible_surface: None,
                         force_fallback_adapter: true,
+                        ..Default::default()
                     })
                     .await;
             }
@@ -267,7 +263,7 @@ impl GpuContext {
                 .request_device(&wgpu::DeviceDescriptor {
                     label: Some("eayui_headless_device"),
                     required_features: wgpu::Features::empty(),
-                    required_limits: wgpu::Limits::default(),
+                    required_limits: supported_limits(&adapter),
                     ..Default::default()
                 })
                 .await?;
@@ -349,8 +345,8 @@ impl GpuContext {
 
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("eayui_pipeline_layout"),
-            bind_group_layouts: &[&bind_group_layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&bind_group_layout)],
+            immediate_size: 0,
         });
 
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -384,7 +380,7 @@ impl GpuContext {
             primitive: wgpu::PrimitiveState::default(),
             depth_stencil: None,
             multisample: wgpu::MultisampleState::default(),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         });
 
@@ -397,8 +393,8 @@ impl GpuContext {
 
         let text_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("eayui_text_pipeline_layout"),
-            bind_group_layouts: &[&bind_group_layout, glyphs.layout()],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&bind_group_layout), Some(glyphs.layout())],
+            immediate_size: 0,
         });
 
         let text_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -431,7 +427,7 @@ impl GpuContext {
             primitive: wgpu::PrimitiveState::default(),
             depth_stencil: None,
             multisample: wgpu::MultisampleState::default(),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         });
 

@@ -3,6 +3,7 @@
 
 use crate::{AnimatePreset, AnimatedSwitcher};
 use eayui_core::{EayTheme, FontWeight, NodeId, Rgba, UiArena, div, text_weighted};
+use std::time::Duration;
 
 /// Position of orbiter `i` of `n` at loop `phase` (`0..1`) on a circle of
 /// `radius` around the origin; `reverse` orbits counter-clockwise.
@@ -285,10 +286,9 @@ impl<'a> WordRotate<'a> {
         let idx = if arena.reduced_motion || self.words.len() < 2 {
             0
         } else {
-            // shortcut: keeps frames flowing to notice the switch; fine for hero text,
-            // swap for a timer wake-up if this ever sits on an otherwise idle screen.
-            arena.wants_continuous_frame = true;
-            (arena.elapsed_secs / self.interval_secs.max(0.2)) as usize % n
+            let (now, interval) = (arena.now.as_secs_f32(), self.interval_secs.max(0.2));
+            arena.redraw_after(Duration::from_secs_f32(interval - now % interval));
+            (now / interval) as usize % n
         };
         let word = self.words.get(idx).copied().unwrap_or("");
         let color = self.color.unwrap_or(theme.colors.accent);

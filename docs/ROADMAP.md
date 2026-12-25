@@ -1,6 +1,6 @@
 # `eayui` — Product Roadmap
 
-Current release: **`v<!-- gen:version -->0.26.0<!-- /gen:version -->`**. Phases 1–4 are shipped. Phases 5–9 are planned; each item is specified in [`FOUNDATION_PLAN.md`](FOUNDATION_PLAN.md).
+Current release: **`v<!-- gen:version -->0.27.0<!-- /gen:version -->`**. Phases 1–4 are shipped. Phases 5–9 are planned; each item is specified in [`FOUNDATION_PLAN.md`](FOUNDATION_PLAN.md).
 
 ## Where the Framework Stands
 
@@ -91,7 +91,7 @@ New components and blocks are paused until Phase 5 is complete.
 
 ### Phase 9: Reach
 - **R1** Tests of the Android and iOS targets on devices.
-- **R2** First real application on `eayui` (`eay-sweep` or `eay-workspace`).
+- **R2** First real application on `eayui`: `eay-notch` and `eay-sweep` ship on it.
 
 ### Suggested Order
 

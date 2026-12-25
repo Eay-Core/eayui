@@ -48,6 +48,7 @@ Copy `examples/minimal/android` next to your crate, and then:
 ## What your app has to do
 
 - **Safe area.** `arena.safe_area` is the space covered by the system bars, a camera cutout and the open keyboard. `AppShell` already stays out of it. Without `AppShell`, add it as padding to your root node.
+- **Saving.** The system may end an app in the background without a word. With an `EayApp::state_id`, eayui saves what `save_state` returns and the parts that call `UiArena::keep_state` in time. Save anything else in `EayApp::on_phase_changed` at `AppPhase::Background`, directly and not on another thread.
 - **Back.** Return `true` from `EayApp::on_back` after using it, for example to go to the previous page. Otherwise the app goes to the background. An open modal closes by itself.
 - **Text fields.** Use built-in fields (`TextInput(.., field_id: ..)`, or fields that keep their own state). Focusing one opens the keyboard. Fields that the app edits itself through `on_text_input` do not open it.
 - **Scrolling.** Put the page in a scroll container (`scroll_y`), so that it can move when the keyboard covers half of the screen. The focused field scrolls into view.

@@ -130,7 +130,7 @@ fn pipeline(
         primitive: wgpu::PrimitiveState::default(),
         depth_stencil: None,
         multisample: wgpu::MultisampleState::default(),
-        multiview: None,
+        multiview_mask: None,
         cache: None,
     })
 }
@@ -157,8 +157,8 @@ impl BackdropPass {
         });
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("eayui_backdrop_layout"),
-            bind_group_layouts: &[globals_bgl, tex_bgl, &uniform_bgl],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(globals_bgl), Some(tex_bgl), Some(&uniform_bgl)],
+            immediate_size: 0,
         });
         let blur = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("eayui_blur_shader"),
@@ -511,6 +511,7 @@ impl BackdropPass {
                         depth_stencil_attachment: None,
                         timestamp_writes: None,
                         occlusion_query_set: None,
+                        multiview_mask: None,
                     });
                     pass.set_pipeline(if gauss {
                         &self.gauss_pipeline

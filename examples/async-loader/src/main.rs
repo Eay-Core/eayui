@@ -1,14 +1,15 @@
-//! Background-task example: loads data off the UI thread with `spawn`, shows a
-//! `Spinner` while waiting, and wakes the idle event loop through `AppHandle`.
+//! Background-task example: loads data off the UI thread with `AppHandle::run` and shows a
+//! `Spinner` while waiting. A reload replaces the one before, and a panic ends the loading state.
 
 use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, Card, Spinner, ui};
-use eayui_core::{AppHandle, EayApp, EayTheme, Message, NodeId, Result, UiArena, run_app, spawn};
+use eayui_core::{AppHandle, EayApp, EayTheme, Message, NodeId, Result, UiArena, run_app};
 use std::time::Duration;
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Msg {
     Reload,
     Loaded(Vec<String>),
+    Failed(String),
 }
 
 impl Message for Msg {}
@@ -16,6 +17,7 @@ impl Message for Msg {}
 enum LoadState {
     Loading,
     Ready(Vec<String>),
+    Failed(String),
 }
 
 struct AsyncLoaderApp {
@@ -36,22 +38,32 @@ impl AsyncLoaderApp {
     }
 
     fn start_load(&mut self) {
-        let Some(handle) = self.handle.clone() else {
+        let Some(handle) = &self.handle else {
             return;
         };
         self.state = LoadState::Loading;
         self.loads += 1;
         let round = self.loads;
-        spawn(move || {
-            // Simulates a network request or file scan off the UI thread.
-            std::thread::sleep(Duration::from_millis(1200));
-            let items = vec![
-                format!("Batch #{round} — Event-loop wake via AppHandle"),
-                format!("Batch #{round} — Zero polling on the UI thread"),
-                format!("Batch #{round} — Typed Msg delivered to EayApp::update"),
-            ];
-            handle.dispatch(Msg::Loaded(items));
-        });
+        let work = handle.run(
+            move |_| {
+                // Simulates a network request or file scan off the UI thread.
+                std::thread::sleep(Duration::from_millis(1200));
+                assert!(
+                    !round.is_multiple_of(4),
+                    "Batch #{round} was lost on the way"
+                );
+                vec![
+                    format!("Batch #{round} — Event-loop wake via AppHandle"),
+                    format!("Batch #{round} — Zero polling on the UI thread"),
+                    format!("Batch #{round} — Typed Msg delivered to EayApp::update"),
+                ]
+            },
+            |result| match result {
+                Ok(items) => Msg::Loaded(items),
+                Err(panicked) => Msg::Failed(panicked.message),
+            },
+        );
+        handle.replace("load", work);
     }
 }
 
@@ -75,11 +87,16 @@ impl EayApp for AsyncLoaderApp {
         match msg {
             Msg::Reload => self.start_load(),
             Msg::Loaded(items) => self.state = LoadState::Ready(items),
+            Msg::Failed(why) => self.state = LoadState::Failed(why),
         }
     }
 
     fn view(&self, arena: &mut UiArena, theme: &EayTheme) -> NodeId {
-        let is_loading = matches!(self.state, LoadState::Loading);
+        let (badge, tone) = match self.state {
+            LoadState::Loading => ("Loading", BadgeTone::Warning),
+            LoadState::Ready(_) => ("Ready", BadgeTone::Success),
+            LoadState::Failed(_) => ("Failed", BadgeTone::Danger),
+        };
         ui!(arena, theme =>
             Column(
                 w_full,
@@ -99,15 +116,10 @@ impl EayApp for AsyncLoaderApp {
                                     justify_between,
                                     items_center,
                                     children: [
-                                        if is_loading {
-                                            Badge("Loading", tone: BadgeTone::Warning)
-                                        } else {
-                                            Badge("Ready", tone: BadgeTone::Success)
-                                        },
+                                        Badge(badge, tone: tone),
                                         Button(
                                             "Reload",
                                             variant: ButtonVariant::Primary,
-                                            disabled: is_loading,
                                             on_click: Msg::Reload,
                                         ),
                                     ],
@@ -125,6 +137,11 @@ impl EayApp for AsyncLoaderApp {
                                                 size: theme.type_scale.small,
                                             ),
                                         ],
+                                    ),
+                                    LoadState::Failed(why) => Text(
+                                        why.as_str(),
+                                        color: theme.colors.danger,
+                                        size: theme.type_scale.small,
                                     ),
                                     LoadState::Ready(items) => Column(
                                         gap: theme.space.xs,

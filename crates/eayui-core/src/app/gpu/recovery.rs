@@ -28,19 +28,22 @@ pub(crate) enum RenderOutcome {
     Skipped,
 }
 
-/// Maps a [`wgpu::SurfaceError`] plus the current device-lost flag to a [`RenderOutcome`].
+/// What to do when `surface` gave no texture to draw on.
+///
+/// wgpu reports a surface that ran out of memory to the callback of [`attach_device_callbacks`], and
+/// here as `Validation`. The next frame finds the flag.
 #[must_use]
 pub(crate) const fn classify_surface_error(
-    err: wgpu::SurfaceError,
+    surface: &wgpu::CurrentSurfaceTexture,
     device_lost: bool,
 ) -> RenderOutcome {
+    use wgpu::CurrentSurfaceTexture::{Lost, Outdated};
     if device_lost {
-        return RenderOutcome::DeviceLost;
-    }
-    match err {
-        wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated => RenderOutcome::RetryNow,
-        wgpu::SurfaceError::Timeout | wgpu::SurfaceError::Other => RenderOutcome::RetryLater,
-        wgpu::SurfaceError::OutOfMemory => RenderOutcome::OutOfMemory,
+        RenderOutcome::DeviceLost
+    } else if matches!(surface, Lost | Outdated) {
+        RenderOutcome::RetryNow
+    } else {
+        RenderOutcome::RetryLater
     }
 }
 
@@ -96,6 +99,12 @@ impl GpuContext {
             .write_buffer(&self.globals_buffer, 0, bytes_of(&globals));
     }
 
+    /// Frees the image textures. The next frame uploads the images again.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(in crate::app) fn drop_images(&mut self) {
+        self.effects.images.clear();
+    }
+
     pub(in crate::app) fn set_scale_factor(&mut self, scale_factor: f32) {
         self.scale_factor = scale_factor.max(0.1);
         self.write_globals();
@@ -136,9 +145,10 @@ impl GpuContext {
             return RenderOutcome::Skipped;
         };
         let frame = match surface.get_current_texture() {
-            Ok(frame) => frame,
-            Err(err) => {
-                let outcome = classify_surface_error(err, self.is_device_lost());
+            wgpu::CurrentSurfaceTexture::Success(frame)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => frame,
+            none => {
+                let outcome = classify_surface_error(&none, self.is_device_lost());
                 if outcome == RenderOutcome::RetryNow {
                     surface.configure(&self.device, &self.config);
                 }
@@ -181,33 +191,17 @@ mod tests {
 
     #[test]
     fn classify_surface_error_handles_every_variant_and_device_loss() {
-        assert_eq!(
-            classify_surface_error(wgpu::SurfaceError::Lost, false),
-            RenderOutcome::RetryNow
-        );
-        assert_eq!(
-            classify_surface_error(wgpu::SurfaceError::Outdated, false),
-            RenderOutcome::RetryNow
-        );
-        assert_eq!(
-            classify_surface_error(wgpu::SurfaceError::Timeout, false),
-            RenderOutcome::RetryLater
-        );
-        assert_eq!(
-            classify_surface_error(wgpu::SurfaceError::Other, false),
-            RenderOutcome::RetryLater
-        );
-        assert_eq!(
-            classify_surface_error(wgpu::SurfaceError::OutOfMemory, false),
-            RenderOutcome::OutOfMemory
-        );
-        assert_eq!(
-            classify_surface_error(wgpu::SurfaceError::Lost, true),
-            RenderOutcome::DeviceLost
-        );
-        assert_eq!(
-            classify_surface_error(wgpu::SurfaceError::Timeout, true),
-            RenderOutcome::DeviceLost
-        );
+        use wgpu::CurrentSurfaceTexture::{Lost, Occluded, Outdated, Timeout, Validation};
+        for (surface, outcome) in [
+            (Lost, RenderOutcome::RetryNow),
+            (Outdated, RenderOutcome::RetryNow),
+            (Timeout, RenderOutcome::RetryLater),
+            (Occluded, RenderOutcome::RetryLater),
+            (Validation, RenderOutcome::RetryLater),
+        ] {
+            assert_eq!(classify_surface_error(&surface, false), outcome);
+            let lost = classify_surface_error(&surface, true);
+            assert_eq!(lost, RenderOutcome::DeviceLost);
+        }
     }
 }

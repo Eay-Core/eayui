@@ -3,11 +3,12 @@ use super::runner::EayWindowRunner;
 use super::window_state::{WindowKey, WindowState};
 use super::{EayApp, UserEvent};
 use crate::error::EayError;
+use std::cell::RefCell;
 use std::sync::Arc;
 use wasm_bindgen::JsCast;
 use winit::application::ApplicationHandler;
 use winit::event::WindowEvent;
-use winit::event_loop::ActiveEventLoop;
+use winit::event_loop::{ActiveEventLoop, EventLoopProxy};
 use winit::platform::web::{WindowAttributesExtWebSys, WindowExtWebSys};
 use winit::window::{Window, WindowId};
 
@@ -23,6 +24,65 @@ impl<A: EayApp> EayWindowRunner<A> {
             ime.describe(access.focused());
         }
     }
+
+    fn gpu_ready(&mut self, event_loop: &ActiveEventLoop, result: GpuResult) {
+        match result {
+            Ok((window, mut gpu)) => {
+                let id = window.id();
+                self.text_engine
+                    .set_max_atlas_size(gpu.max_texture_dimension_2d());
+                if let Some(web_win) = web_sys::window() {
+                    let (vw, vh) = read_web_viewport(&web_win);
+                    let _ = window.request_inner_size(winit::dpi::LogicalSize::new(vw, vh));
+                }
+                let scale = (window.scale_factor() as f32).max(0.1);
+                gpu.set_scale_factor(scale);
+                let size = window.inner_size();
+                if size.width > 0 && size.height > 0 {
+                    gpu.resize(size.width, size.height);
+                }
+                self.with_window(id, |_, win| {
+                    win.scale_factor = scale;
+                    win.gpu = Some(gpu);
+                    win.gpu_rebuilding = false;
+                    win.context_lost = false;
+                    win.device_recovery_attempts = 0;
+                    win.request_redraw();
+                });
+            }
+            Err(err) => {
+                self.with_primary(|_, win| {
+                    win.gpu_rebuilding = false;
+                });
+                let msg = format!("eayui GPU init failed: {err}");
+                web_sys::console::error_1(&msg.clone().into());
+                if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
+                    if let Some(overlay) = doc.get_element_by_id("boot-overlay") {
+                        let _ = overlay.set_attribute("class", "");
+                    }
+                    if let Some(err_el) = doc.get_element_by_id("boot-error") {
+                        let _ = err_el.set_attribute("style", "display: block");
+                        err_el.set_text_content(Some(&msg));
+                    }
+                }
+                self.startup_error = Some(err);
+                event_loop.exit();
+            }
+        }
+    }
+}
+
+type GpuResult = crate::error::Result<(Arc<Window>, GpuContext)>;
+
+thread_local! {
+    /// GPU contexts on their way to the event loop. They belong to this thread, but an
+    /// [`AppHandle`](super::AppHandle), which can send any [`UserEvent`], may go to others.
+    static READY: RefCell<Vec<GpuResult>> = const { RefCell::new(Vec::new()) };
+}
+
+pub(super) fn send_gpu(proxy: &EventLoopProxy<UserEvent>, result: GpuResult) {
+    READY.with_borrow_mut(|ready| ready.push(result));
+    let _ = proxy.send_event(UserEvent::GpuReady);
 }
 
 fn read_web_viewport(win: &web_sys::Window) -> (f64, f64) {
@@ -43,6 +103,7 @@ fn read_web_viewport(win: &web_sys::Window) -> (f64, f64) {
 
 impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        self.set_running(true);
         if !self.windows.is_empty() {
             return;
         }
@@ -76,13 +137,9 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
         if let Some(t) = window.theme() {
             self.app.on_system_theme(t == winit::window::Theme::Dark);
         }
-        let mut state = WindowState::new(
-            WindowKey::MAIN,
-            window.clone(),
-            None,
-            1.0,
-            super::arena_for::<A>(),
-        );
+        let mut arena = super::arena_for::<A>();
+        self.restore_arena(&mut arena);
+        let mut state = WindowState::new(WindowKey::MAIN, window.clone(), None, 1.0, arena);
         let options = self.app.window().gpu_options();
         state.gpu_options = options;
         state.arena.prefers_reduced_motion = web_win
@@ -98,6 +155,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             .is_some_and(|m| m.matches());
         state.arena.reduced_transparency = state.arena.prefers_reduced_transparency;
         self.windows.insert(window.id(), state);
+        self.app
+            .on_window_change(WindowKey::MAIN, super::WindowChange::Opened);
 
         let Some(proxy) = self.proxy.clone() else {
             return;
@@ -111,6 +170,15 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             if let Some(w) = web_win.as_ref() {
                 let _ = w
                     .add_event_listener_with_callback("resize", on_resize.as_ref().unchecked_ref());
+                let focus_proxy = proxy.clone();
+                let on_focus = wasm_bindgen::closure::Closure::<dyn FnMut()>::new(move || {
+                    let _ = focus_proxy.send_event(UserEvent::PageFocus);
+                });
+                for name in ["focus", "blur"] {
+                    let _ =
+                        w.add_event_listener_with_callback(name, on_focus.as_ref().unchecked_ref());
+                }
+                on_focus.forget();
                 let paste_proxy = proxy.clone();
                 let on_paste =
                     wasm_bindgen::closure::Closure::<dyn FnMut(wasm_bindgen::JsValue)>::new(
@@ -163,7 +231,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             let res = GpuContext::new_async(window.clone(), options, notify)
                 .await
                 .map(|gpu| (window, gpu));
-            let _ = proxy.send_event(UserEvent::GpuReady(res));
+            send_gpu(&proxy, res);
         });
     }
 
@@ -174,6 +242,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                     win.request_redraw();
                 }
             }
+            UserEvent::Timer(alarm) => self.alarms.add(alarm),
             UserEvent::LoadFont(family, data) => self.load_font(family, data),
             UserEvent::Message(boxed) => {
                 if self.deliver_dispatched_message(boxed) {
@@ -182,46 +251,10 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                     }
                 }
             }
-            UserEvent::GpuReady(Ok((window, mut gpu))) => {
-                let id = window.id();
-                self.text_engine
-                    .set_max_atlas_size(gpu.max_texture_dimension_2d());
-                if let Some(web_win) = web_sys::window() {
-                    let (vw, vh) = read_web_viewport(&web_win);
-                    let _ = window.request_inner_size(winit::dpi::LogicalSize::new(vw, vh));
+            UserEvent::GpuReady => {
+                for result in READY.take() {
+                    self.gpu_ready(event_loop, result);
                 }
-                let scale = (window.scale_factor() as f32).max(0.1);
-                gpu.set_scale_factor(scale);
-                let size = window.inner_size();
-                if size.width > 0 && size.height > 0 {
-                    gpu.resize(size.width, size.height);
-                }
-                self.with_window(id, |_, win| {
-                    win.scale_factor = scale;
-                    win.gpu = Some(gpu);
-                    win.gpu_rebuilding = false;
-                    win.context_lost = false;
-                    win.device_recovery_attempts = 0;
-                    win.request_redraw();
-                });
-            }
-            UserEvent::GpuReady(Err(err)) => {
-                self.with_primary(|_, win| {
-                    win.gpu_rebuilding = false;
-                });
-                let msg = format!("eayui GPU init failed: {err}");
-                web_sys::console::error_1(&msg.clone().into());
-                if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
-                    if let Some(overlay) = doc.get_element_by_id("boot-overlay") {
-                        let _ = overlay.set_attribute("class", "");
-                    }
-                    if let Some(err_el) = doc.get_element_by_id("boot-error") {
-                        let _ = err_el.set_attribute("style", "display: block");
-                        err_el.set_text_content(Some(&msg));
-                    }
-                }
-                self.startup_error = Some(err);
-                event_loop.exit();
             }
             UserEvent::WebContextLost => {
                 self.with_primary(|_, win| {
@@ -244,6 +277,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                     }
                 });
             }
+            UserEvent::PageFocus => self.sync_focus(),
             UserEvent::ViewportResized(vw, vh) => {
                 self.with_primary(|_, win| {
                     let logical = winit::dpi::LogicalSize::new(vw.max(320.0), vh.max(240.0));
@@ -339,6 +373,23 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 });
             }
         }
+    }
+
+    fn new_events(&mut self, _event_loop: &ActiveEventLoop, _cause: winit::event::StartCause) {
+        self.fire_due();
+    }
+
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        self.sleep(event_loop, None);
+    }
+
+    /// The browser keeps the page for its back button.
+    fn suspended(&mut self, _event_loop: &ActiveEventLoop) {
+        self.set_running(false);
+    }
+
+    fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        self.end_app();
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
