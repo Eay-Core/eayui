@@ -136,9 +136,9 @@ pub struct WindowConfig {
     /// Whether GPU memory is reserved in small blocks instead of large ones (default `false`).
     ///
     /// Saves memory with Vulkan and Direct3D 12: a small app went from 225 to 105 MB on Windows.
-    /// Frames with around ten thousand shapes or twenty thousand characters can take longer, so
-    /// measure an app that draws that much. Set it for every window. Metal, OpenGL and browsers
-    /// ignore it.
+    /// Frames with more than around ten thousand shapes or twenty thousand characters can take
+    /// longer, about twice as long with 50,000 shapes. Measure an app that
+    /// draws that much. Set it for every window. Metal, OpenGL and browsers ignore it.
     pub low_memory: bool,
     /// Whether the window stays above others (default [`WindowLevel::Normal`]).
     pub level: WindowLevel,
