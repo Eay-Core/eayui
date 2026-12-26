@@ -18,8 +18,7 @@ use crate::blocks::Tune;
 use crate::{DocsApp, SCROLL_HOME};
 use eayui_components::{
     Animate, AnimatePreset, BorderRadius, BorderSides, BoxDecoration, BoxShadow, Button,
-    ButtonSize, ButtonVariant, Gradient, IconKind, LiquidGlass, MasonryGrid, MasonryItem,
-    Separator, decorate_node,
+    ButtonSize, ButtonVariant, Gradient, IconKind, LiquidGlass, Separator, decorate_node,
 };
 use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text};
 
@@ -191,6 +190,7 @@ impl DocsApp {
             .gap(20.0)
             .px(page_px)
             .py(18.0)
+            .track_bounds(wall::PAGE_KEY)
             .children([hero, bento, footer])
             .build(arena);
 
@@ -206,13 +206,14 @@ impl DocsApp {
             .child(foreground)
             .build(arena);
 
+        let fade = self.home_scroll_fade(arena, body_h);
         div()
             .col()
             .w_full()
             .h(body_h)
             .min_h(0.0)
             .clip()
-            .children([backdrop, scroll_view])
+            .children([backdrop, scroll_view].into_iter().chain(fade))
             .build(arena)
     }
 
@@ -253,28 +254,19 @@ impl DocsApp {
         let tuner = tune.map(|tune| {
             let body = crate::blocks::tuning_card_body(arena, &self.theme, tune, col_w - 44.0);
             let card = self.studio_card(arena, tint, true, body);
-            let key = 0xEA_0A4F;
-            let h = arena.tracked_bounds(key).map_or(400.0, |r| r.height);
-            let card = anim(arena, 0x7E, 80, card);
-            let card = div().w_full().track_bounds(key).child(card).build(arena);
-            MasonryItem::new(card, h)
+            (0xEA_0A4F, anim(arena, 0x7E, 80, card))
         });
-        let items: Vec<MasonryItem> = tuner
-            .into_iter()
-            .chain(cards.into_iter().enumerate().map(|(i, (slot, node))| {
-                // Pack by last frame's measured height; the first frame packs evenly.
-                let key = 0xEA_0A50 + slot as u64;
-                let h = arena.tracked_bounds(key).map_or(380.0, |r| r.height);
-                let node = anim(arena, 2 + i as u64, 100 + 30 * i as u32, node);
-                // A width in pixels: a percentage makes rows that wrap count as taller than they are.
-                let node = div().w(col_w).track_bounds(key).child(node).build(arena);
-                MasonryItem::new(node, h)
-            }))
-            .collect();
-        let masonry = MasonryGrid::new(cols, items)
-            .spacing(GAP)
-            .width(content_w)
-            .build(arena, &self.theme);
+        let mut keys = Vec::new();
+        let mut nodes = Vec::new();
+        if let Some((key, node)) = tuner {
+            keys.push(key);
+            nodes.push(node);
+        }
+        for (i, (slot, node)) in cards.into_iter().enumerate() {
+            keys.push(0xEA_0A50 + slot as u64);
+            nodes.push(anim(arena, 2 + i as u64, 100 + 30 * i as u32, node));
+        }
+        let wall = self.render_home_columns(arena, &keys, &nodes, cols, col_w, GAP);
 
         let wide = cols >= 3;
         let charts = self.render_home_chart_section(arena, content_w, wide, tint);
@@ -283,7 +275,7 @@ impl DocsApp {
             .col()
             .w_full()
             .gap(GAP)
-            .children([masonry, hero, charts])
+            .children([wall, hero, charts])
             .build(arena)
     }
 

@@ -224,18 +224,7 @@ impl DocsApp {
             .justify_between()
             .gap(8.0)
             .children([
-                div()
-                    .row()
-                    .wrap()
-                    .items_center()
-                    .gap(8.0)
-                    .children([
-                        text_bold(arena, "Interactive Starter App Generator", c.text, 19.0),
-                        Badge::new("v0.18 Ready")
-                            .tone(BadgeTone::Accent)
-                            .build(arena, t),
-                    ])
-                    .build(arena),
+                text_bold(arena, "Interactive Starter App Generator", c.text, 19.0),
                 Button::new(if sg.copied_kind == Some(1) {
                     "Scaffold Script Copied!"
                 } else {

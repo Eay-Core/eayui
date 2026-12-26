@@ -77,8 +77,7 @@ mod workspace_more;
 
 use crate::DocsApp;
 use crate::catalog::ComponentId;
-use eayui_components::Separator;
-use eayui_components::ui;
+use eayui_components::{Separator, clean_inline_markdown, ui};
 use eayui_core::{NodeId, UiArena};
 
 impl DocsApp {
@@ -316,7 +315,7 @@ impl DocsApp {
                 gap: t.space.xs,
                 children: [
                     Text(title, color: c.text, size: t.type_scale.small, weight: Medium),
-                    Text(desc, color: c.text_muted, size: t.type_scale.caption),
+                    Text(clean_inline_markdown(desc), color: c.text_muted, size: t.type_scale.caption),
                     Row(
                         w_full,
                         items_center,

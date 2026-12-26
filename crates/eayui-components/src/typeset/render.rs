@@ -430,12 +430,23 @@ impl Typeset {
                 TypesetBlock::Table { headers, rows } => {
                     let cell_size = (base_size * 0.9).clamp(11.0, 18.0);
                     let cell_py = (6.0 + lead_pad * 0.5).round();
+                    // Each row is its own flex row, so all must share these widths to line up.
+                    let widths: Vec<f32> = (0..headers.len())
+                        .map(|i| {
+                            let cells = rows.iter().filter_map(|r| r.get(i)).chain(headers.get(i));
+                            let longest = cells.map(|c| c.chars().count()).max().unwrap_or(0);
+                            longest.clamp(8, 40) as f32 + 4.0
+                        })
+                        .collect();
                     let header_cells: Vec<NodeId> = headers
                         .into_iter()
-                        .map(|h| {
+                        .enumerate()
+                        .map(|(col_idx, h)| {
                             div()
                                 .col()
-                                .grow(1.0)
+                                .grow(widths[col_idx])
+                                .basis_0()
+                                .min_w(0.0)
                                 .px(theme.space.sm)
                                 .py(cell_py)
                                 .child(text_with_family(
@@ -488,7 +499,8 @@ impl Typeset {
                                 let _ = weight;
                                 div()
                                     .col()
-                                    .grow(1.0)
+                                    .grow(widths.get(col_idx).copied().unwrap_or(12.0))
+                                    .basis_0()
                                     .min_w(0.0)
                                     .px(theme.space.sm)
                                     .py(cell_py)

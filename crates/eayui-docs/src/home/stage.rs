@@ -346,6 +346,13 @@ impl DocsApp {
                 .dark(is_dark)
                 .tinted(c.accent.with_alpha(if is_dark { 0.07 } else { 0.04 }));
             col.px(14.0).py(10.0).rounded(16.0).liquid_glass(glass)
+        } else if wide {
+            // It stands on the logo, whose letters would run through the labels.
+            col.px(14.0)
+                .py(10.0)
+                .rounded(16.0)
+                .bg(c.surface)
+                .border(1.0, c.border)
         } else {
             col
         };

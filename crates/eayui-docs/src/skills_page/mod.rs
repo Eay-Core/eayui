@@ -347,20 +347,10 @@ impl DocsApp {
                 .min_w(0.0)
                 .children([icon, lbl])
                 .build(arena);
-            let tag = Badge::new(f.badge)
-                .tone(if active {
-                    BadgeTone::Accent
-                } else {
-                    BadgeTone::Neutral
-                })
-                .variant(BadgeVariant::Soft)
-                .build(arena, t);
             let mut row = div()
                 .row()
                 .w_full()
                 .items_center()
-                .justify_between()
-                .gap(6.0)
                 .px(10.0)
                 .py(7.0)
                 .rounded(t.radius.md)
@@ -368,7 +358,7 @@ impl DocsApp {
                 .on_click(crate::Msg::from(
                     crate::page_msg::SkillsPageMsg::SkillsSelectFileBase((i as ActionId) as usize),
                 ))
-                .children([left, tag]);
+                .child(left);
             if active {
                 row = row
                     .bg(c.accent.with_alpha(0.12))

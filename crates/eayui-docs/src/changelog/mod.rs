@@ -9,7 +9,7 @@ use crate::{ANCHOR_CL_LATEST, DocsApp, copy_to_clipboard};
 use eayui_components::{
     Badge, BadgeTone, BadgeVariant, BorderRadius, BorderSides, BoxDecoration, BoxShadow,
     Breadcrumb, BreadcrumbItem, Button, ButtonSize, ButtonVariant, ControlSize, Gradient, Icon,
-    IconKind, Separator, decorate_node,
+    IconKind, Separator, clean_inline_markdown, decorate_node,
 };
 use eayui_core::{
     ActionId, EayTheme, NodeId, Rgba, UiArena, div, text, text_bold, text_medium, text_mono,
@@ -300,18 +300,15 @@ impl DocsApp {
                     .size(13.0)
                     .color(c.accent)
                     .build(arena, t);
-                let title_txt = item.lead.as_deref().unwrap_or("");
-                let short_body = truncate_summary(&item.body, 118);
-                let copy = div()
-                    .col()
-                    .grow(1.0)
-                    .min_w(0.0)
-                    .gap(2.0)
-                    .children([
-                        text_semibold(arena, title_txt, c.text, t.type_scale.small),
-                        text(arena, short_body, c.text_muted, t.type_scale.caption),
-                    ])
-                    .build(arena);
+                // The bold start and the rest are one sentence in CHANGELOG.md.
+                let line = format!(
+                    "{} {}",
+                    item.lead.as_deref().unwrap_or(""),
+                    item.body.trim()
+                );
+                let line = truncate_summary(&clean_inline_markdown(&line), 170);
+                let copy = text(arena, line, c.text_secondary, t.type_scale.small);
+                let copy = div().grow(1.0).min_w(0.0).child(copy).build(arena);
                 highlight_rows.push(
                     div()
                         .row()

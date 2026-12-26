@@ -418,3 +418,35 @@ fn the_best_evening_follows_your_answer() {
     tap(&mut h, "Fix Friday, 8 May");
     assert!(shows(&h, "Dinner on Friday, 8 May") && shows(&h, "Cannot come: Ben."));
 }
+
+#[test]
+fn the_fan_turns_by_itself_until_somebody_chooses() {
+    let mut h = open(344);
+    let front = |arena: &eayui_core::UiArena| {
+        let mut about = arena.nodes.iter().filter_map(|n| n.accessible.as_ref());
+        let front = about.find(|a| a.selected == Some(true)).unwrap();
+        front.label.to_string()
+    };
+    let mut seen = vec![front(h.arena())];
+    for _ in 0..160 {
+        h.advance(0.1);
+        let now = front(h.arena());
+        if seen.last() != Some(&now) {
+            seen.push(now);
+        }
+    }
+    let there_and_back = [
+        "Salt flats at dusk",
+        "Lagoon by kayak",
+        "Dune camp",
+        "Lagoon by kayak",
+        "Salt flats at dusk",
+        "Tea hills by train",
+    ];
+    assert_eq!(seen, there_and_back);
+    tap(&mut h, "Fjord cabins");
+    for _ in 0..80 {
+        h.advance(0.1);
+    }
+    assert_eq!(front(h.arena()), "Fjord cabins", "a choice stays");
+}

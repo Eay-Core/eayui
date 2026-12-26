@@ -2,8 +2,8 @@
 //! windows too narrow for it.
 
 use crate::chrome_sidebar::PANEL_INSET;
-use crate::{DocsApp, Msg, Nav};
-use eayui_components::{Button, ButtonVariant, ControlSize, Icon, IconKind};
+use crate::{DocsApp, Msg};
+use eayui_components::{Icon, IconKind};
 use eayui_core::{
     AccessRole, Accessible, Action, CursorStyle, NodeId, UiArena, auto_toggle_action, div, text,
     text_medium, text_mono, text_semibold,
@@ -19,30 +19,6 @@ impl DocsApp {
         let hdr = text_semibold(arena, "On This Page", c.text, t.type_scale.caption);
         let mut links = vec![div().row().w_full().py(4.0).px(6.0).child(hdr).build(arena)];
         links.extend(self.toc_links(arena));
-
-        // Feature highlight card in right rail
-        let promo_title = text_semibold(arena, "Pure Rust GPU UI", c.text, t.type_scale.small);
-        let promo_desc = text(
-            arena,
-            "Zero WebView. 120 FPS instanced SDF rendering across macOS, Windows, Linux & WASM.",
-            c.text_muted,
-            t.type_scale.caption,
-        );
-        let promo_cta = Button::new("Explore Themes")
-            .variant(ButtonVariant::Secondary)
-            .size(ControlSize::Sm)
-            .on_click(Msg::Nav(Nav::Themes))
-            .build(arena, t);
-        let promo_card = div()
-            .col()
-            .w_full()
-            .gap(t.space.sm)
-            .p(t.space.md)
-            .bg(c.surface)
-            .border(1.0, c.border)
-            .rounded(t.radius.lg)
-            .children([promo_title, promo_desc, promo_cta])
-            .build(arena);
 
         let toc_col = crate::chrome_sidebar::floating_panel(arena, t, self.nav.glass)
             .p(t.space.sm)
@@ -63,8 +39,7 @@ impl DocsApp {
             .pl(t.space.sm)
             .py(PANEL_INSET)
             .pt(PANEL_INSET + self.glass_top())
-            .gap(PANEL_INSET)
-            .children([toc_col, promo_card])
+            .child(toc_col)
             .build(arena)
     }
 

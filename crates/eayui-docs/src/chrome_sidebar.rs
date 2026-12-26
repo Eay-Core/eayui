@@ -260,7 +260,7 @@ impl DocsApp {
                 "AI Components",
                 IconKind::BrainCircuit,
                 ai_open,
-                6,
+                crate::ai::PATTERNS.len(),
                 Msg::SidebarSection(ai_sec_idx),
             );
             nodes.push(tracked_header(arena, t, spec));
