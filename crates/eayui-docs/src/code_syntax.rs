@@ -524,6 +524,7 @@ impl DocsApp {
                     .pl(if show_line_numbers { 10.0 } else { 0.0 })
                     .items_center()
                     .clip()
+                    .accessible(eayui_components::code_line_accessible(&spans))
                     .children(tokens)
                     .build(arena);
                 if show_line_numbers {

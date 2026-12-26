@@ -11,7 +11,7 @@ use eayui_components::shadcn_complete::Toggle;
 use eayui_components::switch::Switch;
 use eayui_components::text_input::TextInput;
 use eayui_components::workspace_primitives::{CodeEditor, Rating};
-use eayui_components::{AlertBanner, Toast};
+use eayui_components::{AlertBanner, CodeBlock, Countdown, RollingNumber, TextReveal, Toast};
 use eayui_core::{AccessRole, Accessible, Action, EayTheme, NodeId, UiArena};
 
 fn find_accessible(arena: &UiArena, root: NodeId, role: AccessRole) -> Option<&Accessible> {
@@ -108,6 +108,31 @@ fn a_read_only_code_editor_is_not_unavailable() {
         .build(&mut arena, &theme);
     let info = find_accessible(&arena, editor, AccessRole::MultilineTextInput).expect("editor");
     assert!(info.read_only && !info.disabled);
+}
+
+#[test]
+fn text_drawn_in_pieces_has_one_label() {
+    let mut arena = UiArena::default();
+    let theme = EayTheme::dark();
+    let a = &mut arena;
+    for (node, whole) in [
+        (
+            TextReveal::new(1, "Two words").build(a, &theme),
+            "Two words",
+        ),
+        (
+            RollingNumber::new(2, 1234.0).prefix("$").build(a, &theme),
+            "$1,234",
+        ),
+        (
+            Countdown::new(3, 3_725).build(a, &theme),
+            "0 Days 1 Hours 2 Minutes 5 Seconds",
+        ),
+        (CodeBlock::new("let x = 1;").build(a, &theme), "let x = 1;"),
+    ] {
+        let label = find_accessible(a, node, AccessRole::Label).expect(whole);
+        assert_eq!(label.label, whole);
+    }
 }
 
 #[test]

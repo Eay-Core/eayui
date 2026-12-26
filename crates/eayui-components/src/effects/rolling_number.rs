@@ -1,7 +1,9 @@
 //! [`RollingNumber`]: an odometer whose digits roll to each new value.
 
 use crate::format_number;
-use eayui_core::{EayTheme, FontWeight, NodeId, Rgba, Spring, UiArena, div, text_weighted};
+use eayui_core::{
+    AccessRole, Accessible, EayTheme, FontWeight, NodeId, Rgba, Spring, UiArena, div, text_weighted,
+};
 
 const ROLL_KEY: u64 = 0x524F_4C4C_0000_0000;
 
@@ -187,6 +189,7 @@ impl RollingNumber {
             }
         }
 
+        let whole = format!("{}{shown}{}", self.prefix, self.suffix);
         let label = |arena: &mut UiArena, s: String| text_weighted(arena, s, color, size, weight);
         let mut kids = Vec::with_capacity(shown.len() + 2);
         if !self.prefix.is_empty() {
@@ -261,6 +264,7 @@ impl RollingNumber {
             .row()
             .items_center()
             .shrink_0()
+            .accessible(Accessible::new(AccessRole::Label, whole))
             .children(kids)
             .build(arena)
     }

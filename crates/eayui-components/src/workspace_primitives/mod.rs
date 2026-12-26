@@ -30,8 +30,8 @@ pub use code_editor::{
 };
 pub use code_editor_buffer::CodeEditorBuffer;
 pub use code_highlight::{
-    CodeSpan, CodeTokenKind, highlight_code, highlight_single_line, render_code_line_nodes,
-    syntax_token_color,
+    CodeSpan, CodeTokenKind, code_line_accessible, highlight_code, highlight_single_line,
+    render_code_line_nodes, syntax_token_color,
 };
 pub use code_surface::syntax_runs;
 pub use color_picker::{

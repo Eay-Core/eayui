@@ -402,12 +402,12 @@ pub use workspace_primitives::{
     ResolvedTreeViewStyle, SHEET_DEFAULT_HEIGHT, SHEET_DEFAULT_WIDTH, SHEET_Z_INDEX, Sheet,
     SheetSide, SheetStyle, StepItem, StepStatus, Steps, StepsOrientation, StepsStyle, Timeline,
     TimelineItem, TimelineMarker, TimelineOrientation, TimelineRailStyle, TimelineStatus,
-    TimelineStyle, TreeCheckState, TreeNode, TreeView, TreeViewStyle, compute_line_diff,
-    format_rgba_hex, format_unified_patch, highlight_code, highlight_single_line,
-    render_code_line_nodes, resolve_code_block_style, resolve_code_editor_style,
-    resolve_color_picker_style, resolve_meter_style, resolve_meter_tone, resolve_rating_style,
-    resolve_sheet_style, resolve_steps_style, resolve_timeline_style, resolve_tree_view_style,
-    syntax_runs, syntax_token_color,
+    TimelineStyle, TreeCheckState, TreeNode, TreeView, TreeViewStyle, code_line_accessible,
+    compute_line_diff, format_rgba_hex, format_unified_patch, highlight_code,
+    highlight_single_line, render_code_line_nodes, resolve_code_block_style,
+    resolve_code_editor_style, resolve_color_picker_style, resolve_meter_style, resolve_meter_tone,
+    resolve_rating_style, resolve_sheet_style, resolve_steps_style, resolve_timeline_style,
+    resolve_tree_view_style, syntax_runs, syntax_token_color,
 };
 
 /// Height of the progress bar track and fill.
