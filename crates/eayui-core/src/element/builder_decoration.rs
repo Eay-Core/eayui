@@ -221,7 +221,7 @@ impl DivBuilder {
 
     /// Sets a GPU linear, radial, or conic [`Gradient`] background fill.
     pub fn bg_gradient(mut self, gradient: Gradient) -> Self {
-        self.style.gradient = Some(gradient);
+        self.style.gradient = Some(Box::new(gradient));
         self
     }
 

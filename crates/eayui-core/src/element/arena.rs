@@ -258,6 +258,7 @@ impl UiArena {
     }
 
     /// Allocates `node` in the arena and returns its [`NodeId`].
+    #[inline]
     pub fn alloc(&mut self, node: UiNode) -> NodeId {
         let id = self.nodes.len();
         self.nodes.push(node);

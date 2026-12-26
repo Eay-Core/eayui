@@ -250,7 +250,7 @@ impl LiquidGlass {
 /// dropped and its hover fill becomes a faint white sheen, so a themed
 /// component (button, card) turns into glass instead of covering it.
 pub(crate) fn apply_glass(style: &mut BoxStyle, glass: LiquidGlass, keep_fill: bool) {
-    style.liquid_glass = Some(glass);
+    style.liquid_glass = Some(Box::new(glass));
     if !keep_fill {
         style.bg = None;
         style.gradient = None;
@@ -315,7 +315,7 @@ impl DivBuilder {
     /// Renders this container as refracting [`LiquidGlass`] over whatever was
     /// painted behind it. Keep the container's own `bg` empty or translucent.
     pub fn liquid_glass(mut self, glass: LiquidGlass) -> Self {
-        self.style.liquid_glass = Some(glass);
+        self.style.liquid_glass = Some(Box::new(glass));
         self
     }
 
@@ -323,7 +323,7 @@ impl DivBuilder {
     /// drops closer than about `fuse` logical pixels run together like liquid. Animate the
     /// drops apart to let one split off another. The first 8 drops take part.
     pub fn glass_group(mut self, glass: LiquidGlass, fuse: f32) -> Self {
-        self.style.liquid_glass = Some(glass);
+        self.style.liquid_glass = Some(Box::new(glass));
         self.style.glass_fuse = Some(fuse.max(0.0));
         self
     }
@@ -358,7 +358,10 @@ mod tests {
             .decoration(BoxDecoration::new().liquid_glass(LiquidGlass::CLEAR))
             .build(&mut arena);
         assert!(arena.nodes[id].style.bg.is_none());
-        assert_eq!(arena.nodes[id].style.liquid_glass, Some(LiquidGlass::CLEAR));
+        assert_eq!(
+            arena.nodes[id].style.liquid_glass.as_deref(),
+            Some(&LiquidGlass::CLEAR)
+        );
 
         let tint = red.with_alpha(0.2);
         let id = div().bg(red).build(&mut arena);

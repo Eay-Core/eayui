@@ -340,7 +340,8 @@ fn a_dragged_tab_selection_lifts_and_lands_on_the_tab_below_it() {
         h.arena().nodes[id].accessible.as_ref().unwrap().selected
     };
     let lens = |h: &TestHarness<App>| {
-        let blob = |n: &&eayui_core::UiNode| n.style.liquid_glass.is_some_and(|g| g.blur == 0.0);
+        let blob =
+            |n: &&eayui_core::UiNode| n.style.liquid_glass.as_ref().is_some_and(|g| g.blur == 0.0);
         h.arena().nodes.iter().find(blob).map(|n| n.computed_bounds)
     };
     assert_eq!(selected(&h, "Home"), Some(true));

@@ -281,13 +281,13 @@ impl UiArena {
     /// Attaches accessibility metadata to `node`, replacing any previous value.
     pub fn set_accessible(&mut self, node: NodeId, info: Accessible) {
         if let Some(n) = self.nodes.get_mut(node) {
-            n.accessible = Some(info);
+            n.accessible = Some(Box::new(info));
         }
     }
 
     /// Returns the accessibility metadata attached to `node`, if any.
     #[must_use]
     pub fn accessible(&self, node: NodeId) -> Option<&Accessible> {
-        self.nodes.get(node).and_then(|n| n.accessible.as_ref())
+        self.nodes.get(node).and_then(|n| n.accessible.as_deref())
     }
 }

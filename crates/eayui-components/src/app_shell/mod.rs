@@ -381,8 +381,9 @@ impl AppShell {
                 .bg(c.canvas.with_alpha(0.52))
                 .on_click(Action::from_id(on_dismiss))
                 .build(arena);
+            // A row stretches the sidebar to the full height, which its scrolling list needs.
             let panel = div()
-                .col()
+                .row()
                 .absolute()
                 .inset(Some(0.0), None, Some(0.0), Some(0.0))
                 .z_index(DRAWER_Z_INDEX + 1)
@@ -464,6 +465,24 @@ mod tests {
             .compact_drawer(true, Action::from_id(9))
             .build(&mut arena, &t);
         assert_eq!(arena.nodes[open].children.len(), 3);
+    }
+
+    #[test]
+    fn phone_drawer_shows_the_sidebar_items() {
+        use crate::{Sidebar, SidebarGroup, SidebarItem};
+        let t = EayTheme::dark();
+        let mut arena = UiArena::default();
+        arena.viewport_width = 390.0;
+        let item = SidebarItem::new("Account", false, Action::from_id(3));
+        let side = Sidebar::new([SidebarGroup::new("App", [item])]).build(&mut arena, &t);
+        let (nav, body) = (div().build(&mut arena), div().build(&mut arena));
+        let shell = AppShell::new(side, nav, body)
+            .compact_drawer(true, Action::from_id(9))
+            .build(&mut arena, &t);
+        let mut text = eayui_core::text::TextEngine::new();
+        eayui_core::layout::compute_layout(&mut arena, shell, 390.0, 800.0, &mut text).unwrap();
+        let list = arena.nodes.iter().find(|n| n.style.scroll_id.is_some());
+        assert!(list.unwrap().computed_bounds.height > 600.0);
     }
 
     #[test]

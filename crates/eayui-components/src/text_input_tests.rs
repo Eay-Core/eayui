@@ -113,6 +113,10 @@ fn focused_auto_input_paints_caret_and_selection_on_its_text() {
     let id = TextInput::new("hello").build(&mut arena, &t);
     let kids = &arena.nodes[id].children;
     assert_eq!(kids.len(), 1, "no separate caret div");
-    let edit = arena.nodes[kids[0]].style.text_edit.expect("caret on text");
+    let edit = arena.nodes[kids[0]]
+        .style
+        .text_edit
+        .as_deref()
+        .expect("caret on text");
     assert_eq!((edit.anchor, edit.caret), (1, 4));
 }

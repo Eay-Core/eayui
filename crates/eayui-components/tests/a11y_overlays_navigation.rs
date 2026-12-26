@@ -88,7 +88,7 @@ fn dropdown_menu_exposes_items_with_disabled_state() {
     let paste = arena
         .nodes
         .iter()
-        .filter_map(|n| n.accessible.as_ref())
+        .filter_map(|n| n.accessible.as_deref())
         .find(|info| info.role == AccessRole::MenuItem && info.label == "Paste")
         .expect("disabled menu item");
     assert!(paste.disabled);
@@ -109,7 +109,7 @@ fn breadcrumb_is_a_navigation_landmark_with_current_last_crumb() {
     let links: Vec<&Accessible> = arena
         .nodes
         .iter()
-        .filter_map(|n| n.accessible.as_ref())
+        .filter_map(|n| n.accessible.as_deref())
         .filter(|info| info.role == AccessRole::Link)
         .collect();
     assert_eq!(links.len(), 2);
@@ -160,7 +160,7 @@ fn accordion_headers_expose_expanded_state() {
     let closed = arena
         .nodes
         .iter()
-        .filter_map(|n| n.accessible.as_ref())
+        .filter_map(|n| n.accessible.as_deref())
         .find(|info| info.label == "Returns")
         .expect("closed header");
     assert_eq!(closed.expanded, Some(false));
@@ -186,7 +186,7 @@ fn nav_links_mark_the_active_link_as_current() {
     let sent = arena
         .nodes
         .iter()
-        .filter_map(|n| n.accessible.as_ref())
+        .filter_map(|n| n.accessible.as_deref())
         .find(|info| info.label == "Sent")
         .expect("sent link");
     assert_eq!(sent.role, AccessRole::Link);
@@ -194,7 +194,7 @@ fn nav_links_mark_the_active_link_as_current() {
     let inbox = arena
         .nodes
         .iter()
-        .filter_map(|n| n.accessible.as_ref())
+        .filter_map(|n| n.accessible.as_deref())
         .find(|info| info.label == "Inbox")
         .expect("inbox link");
     assert!(!inbox.current);

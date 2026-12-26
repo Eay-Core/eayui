@@ -62,8 +62,8 @@ pub(crate) fn glassify_overlay_surfaces(
     let c = &theme.colors;
     let thick = tune.tuned(LiquidGlass::THICK.dark(theme.is_dark()), false);
     for node in &mut arena.nodes[range] {
-        if node.style.liquid_glass.is_some() {
-            node.style.liquid_glass = Some(tune.tuned(node.style.liquid_glass.unwrap(), false));
+        if let Some(glass) = node.style.liquid_glass.as_deref_mut() {
+            *glass = tune.tuned(*glass, false);
             continue;
         }
         let Some(bg) = node.style.bg else {
@@ -77,7 +77,7 @@ pub(crate) fn glassify_overlay_surfaces(
                 || node.style.shadow_blur > 0.0
                 || !node.style.shadows.is_empty();
             if has_frame {
-                node.style.liquid_glass = Some(thick);
+                node.style.liquid_glass = Some(Box::new(thick));
                 node.style.bg = Some(bg.with_alpha(if theme.is_dark() { 0.32 } else { 0.48 }));
             }
         }

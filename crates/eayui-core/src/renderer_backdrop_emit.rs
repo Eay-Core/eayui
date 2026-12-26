@@ -87,7 +87,7 @@ pub(in crate::renderer) fn emit_backdrop(
         let luma = luma::backdrop_luma(draw_list, &arena.images, [c.r, c.g, c.b], bounds);
         arena.see_backdrop(key, luma);
     }
-    let glass = node.style.liquid_glass;
+    let glass = node.style.liquid_glass.as_deref().copied();
     if (node.style.backdrop_blur <= 0.0 && glass.is_none())
         || bounds.width <= 0.5
         || bounds.height <= 0.5

@@ -287,7 +287,11 @@ fn control_node(info: &Accessible, clickable: bool) -> Node {
         AccessRole::Figure => Role::Figure,
     };
     let mut node = Node::new(role);
-    if !info.label.is_empty() {
+    if role == Role::Label {
+        // AccessKit takes the content of a text from its value. On Windows and Android a label is
+        // ignored.
+        node.set_value(info.label.as_str());
+    } else if !info.label.is_empty() {
         node.set_label(info.label.as_str());
     }
     if let Some(description) = &info.description {

@@ -106,3 +106,10 @@ fn arena_scroll_by_should_clamp_within_max_scroll_y() {
 
     assert!(!arena.scroll_by(250.0, 50.0, -20.0));
 }
+
+/// Every node is built and copied each frame, so a large field that few nodes use belongs in a `Box`.
+#[test]
+fn nodes_stay_small() {
+    let size = size_of::<UiNode>();
+    assert!(size <= 1200, "a node takes {size} bytes");
+}
