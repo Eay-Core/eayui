@@ -222,7 +222,7 @@ impl GlyphAtlas {
         }))
     }
 
-    /// Marks an already-cached glyph as used in the current frame (called on `shape_cache` hits).
+    /// Marks an already-cached glyph as used in the current frame (before an eviction).
     pub(crate) fn touch(&mut self, key: CacheKey) {
         if let Some(slot) = self.entries.get_mut(&key) {
             slot.last_used = self.frame_index;

@@ -33,6 +33,26 @@ cargo bench -p eayui-core --bench vector_paths
 Run benchmarks on a quiet machine. Background load (indexers, other IDEs) can
 move medians by 2x or more, so re-run before trusting a surprising number.
 
+### Real pages
+
+```bash
+cargo bench -p eayui-docs --bench pages          # or one page: -- home
+```
+
+It builds whole docs pages without a GPU and times the first 1.5 seconds of each: view, layout and draw list. `cargo xtask bench` leaves it out, because it compiles the docs.
+
+Before and after words kept their shaping between texts (macOS, Apple Silicon, ms per frame, median / 95th percentile):
+
+| Page | Before | After |
+| --- | ---: | ---: |
+| Overview, with its animated ASCII mark | 19.27 / 39.10 | 3.25 / 3.90 |
+| Docs | 1.32 / 1.44 | 1.26 / 1.32 |
+| Icons | 3.40 / 4.27 | 3.31 / 3.60 |
+
+On Overview the word cache alone gave 4.82 / 10.30. The rest comes from the rows of the mark, which now take turns to change.
+
+In the browser at 1440 × 900, the 1.9 seconds after Shuffle went from 73 to 114 frames, and the 95th percentile from 54 to 10 ms.
+
 ## CI Regression Policy
 
 The `Benchmarks` job in `.github/workflows/ci.yml` runs `cargo xtask bench --check` on `ubuntu-latest` and posts a summary table to `$GITHUB_STEP_SUMMARY`:

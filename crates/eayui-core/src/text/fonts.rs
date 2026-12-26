@@ -61,6 +61,8 @@ impl TextEngine {
         }
         self.measure_cache.clear();
         self.shape_cache.clear();
+        // A word may have fallen back to another face, or to none, without this one.
+        self.font_system.shape_run_cache = cosmic_text::ShapeRunCache::default();
         self.clear_caret_caches();
         self.layout_epoch = self.layout_epoch.wrapping_add(1);
         Ok(())
@@ -124,6 +126,33 @@ mod tests {
         );
         assert!((width(&mut engine, sample, late) - width_before).abs() > 1.0);
         assert!((shape(&mut engine) - last_before).abs() > 1.0);
+    }
+
+    #[test]
+    fn a_font_registered_late_draws_the_characters_that_were_missing() {
+        let mut engine = TextEngine::new();
+        let db = engine.font_system.db_mut();
+        let others: Vec<ID> = db
+            .faces()
+            .filter(|face| face.families[0].0 != "Geist")
+            .map(|face| face.id)
+            .collect();
+        for id in others {
+            db.remove_face(id);
+        }
+        let drawn = |engine: &mut TextEngine| {
+            let mut out = Vec::new();
+            let (weight, sans) = (FontWeight::Regular, FontFamily::Sans);
+            engine.shape_text_styled_into(
+                "\u{2560}", 0.0, 0.0, None, 16.0, weight, sans, 1.0, [1.0; 4], &mut out,
+            );
+            out.len()
+        };
+        assert_eq!(drawn(&mut engine), 0);
+        engine
+            .register_font("JetBrains Mono", JETBRAINS_MONO.to_vec())
+            .expect("bundled font data should register");
+        assert_eq!(drawn(&mut engine), 1);
     }
 
     #[test]

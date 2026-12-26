@@ -69,6 +69,8 @@ fn italic_attrs(font_system: &FontSystem, attrs: Attrs<'static>) -> Attrs<'stati
 const MAX_MEASURE_CACHE_ENTRIES: usize = 4096;
 /// Maximum number of cached shaped glyph runs before clearing.
 const MAX_SHAPE_CACHE_ENTRIES: usize = 2048;
+/// Shaped words that no text asked for during this many frames are forgotten.
+const WORD_CACHE_FRAMES: u64 = 240;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 struct MeasureCacheKey {
@@ -131,10 +133,12 @@ pub struct TextEngine {
     pub atlas_overflowed: bool,
     consecutive_overflows: u8,
     scratch_alpha: Vec<u8>,
+    frame: u64,
     measure_cache: HashMap<MeasureCacheKey, (f32, f32)>,
     /// Bumped whenever a change alters measurements of existing strings (see `layout_epoch`).
     layout_epoch: u64,
-    shape_cache: HashMap<ShapeCacheKey, Vec<CachedGlyph>>,
+    /// Shaped text with the last [`Self::frame`] that drew it.
+    shape_cache: HashMap<ShapeCacheKey, (u64, Vec<CachedGlyph>)>,
     /// Caret stops per hard line, so editing one line reshapes only that line (#183).
     caret_line_cache: HashMap<caret::CaretLineKey, caret::LineStops>,
     /// Whole-text caret stops, so an idle focused field does no shaping work (#183).
@@ -210,6 +214,7 @@ impl TextEngine {
             atlas_overflowed: false,
             consecutive_overflows: 0,
             scratch_alpha: Vec::new(),
+            frame: 0,
             measure_cache: HashMap::new(),
             layout_epoch: 0,
             shape_cache: HashMap::new(),
@@ -252,6 +257,7 @@ impl TextEngine {
         self.caret_line_cache = HashMap::new();
         self.caret_text_cache = HashMap::new();
         self.swash_cache = SwashCache::new();
+        self.font_system.shape_run_cache = cosmic_text::ShapeRunCache::default();
     }
 
     /// Changes whenever measurements of existing text may differ, so retained layout trees
@@ -297,6 +303,14 @@ impl TextEngine {
             self.shape_lookups = (0, 0);
         }
         if self.atlas_overflowed {
+            let drawn = self.shape_cache.values().filter(|run| run.0 == self.frame);
+            for glyph in drawn.flat_map(|run| &run.1) {
+                if glyph.color_glyph {
+                    self.colour_atlas.touch(glyph.key);
+                } else {
+                    self.atlas.touch(glyph.key);
+                }
+            }
             let evicted = self.atlas.evict_unused() + self.colour_atlas.evict_unused();
             if evicted == 0 {
                 self.atlas.clear();
@@ -307,6 +321,10 @@ impl TextEngine {
             self.consecutive_overflows = self.consecutive_overflows.saturating_add(1);
         } else {
             self.consecutive_overflows = 0;
+        }
+        self.frame += 1;
+        if self.frame.is_multiple_of(WORD_CACHE_FRAMES) {
+            self.font_system.shape_run_cache.trim(0);
         }
         self.atlas.advance_frame();
         self.colour_atlas.advance_frame();

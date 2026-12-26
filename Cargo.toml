@@ -52,7 +52,7 @@ taffy = "0.7"
 bytemuck = { version = "1.21", features = ["derive"] }
 pollster = "0.4"
 thiserror = "2.0"
-cosmic-text = "0.12"
+cosmic-text = { version = "0.12", features = ["shape-run-cache"] }
 serde = { version = "1.0", features = ["derive"] }
 toml = "0.8"
 wasm-bindgen = "0.2"

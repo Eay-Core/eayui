@@ -25,3 +25,7 @@ arboard = { workspace = true, features = ["wayland-data-control"] }
 
 [lints]
 workspace = true
+
+[[bench]]
+name = "pages"
+harness = false
