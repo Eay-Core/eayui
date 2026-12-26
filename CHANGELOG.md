@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A read-only `TextInput`** was announced as unavailable, and a password field as a normal one. The hint below a `TextInput` is now its description (#106).
 - **A read-only `CodeEditor`** was announced as unavailable too (#106).
 - **`AlertBanner`, `Toast` and `Sonner`** are announced with their text, not only their title (#106).
+- **Memory grew without a limit while the GPU stood still.** A window now waits when three of its frames are unfinished, and draws its latest state afterwards (#321).
 
 ### Documentation
 - **Frame times with `WindowConfig::low_memory`** are measured, see `docs/BENCHMARKS.md`. Small apps draw as fast with it, frames with tens of thousands of shapes take longer, so it stays off by default (#287).
