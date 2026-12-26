@@ -329,6 +329,23 @@ fn atlas_evicts_unused_glyphs_before_full_clear() {
 }
 
 #[test]
+fn a_full_atlas_keeps_the_glyphs_of_text_drawn_from_the_cache() {
+    let mut engine = TextEngine::new();
+    let frame = |engine: &mut TextEngine, texts: &[&str]| {
+        engine.prepare_frame();
+        for text in texts {
+            engine.shape_line_into(text, 0.0, 0.0, 16.0, 1.0, [1.0; 4], &mut Vec::new());
+        }
+    };
+    frame(&mut engine, &["A", "B"]);
+    assert_eq!(engine.atlas.entry_count(), 2);
+    frame(&mut engine, &["A"]);
+    engine.atlas_overflowed = true;
+    frame(&mut engine, &[]);
+    assert_eq!(engine.atlas.entry_count(), 1, "only the B was unused");
+}
+
+#[test]
 fn text_engine_grows_atlas_for_many_large_sizes_without_overflow_loop() {
     // Reproduces the #182 audit case: printable ASCII at 9 sizes from 40..=128 px at 2x scale.
     let mut engine = TextEngine::new();

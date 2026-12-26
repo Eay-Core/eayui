@@ -137,7 +137,7 @@ const IDLE_SECS: f32 = 7.0;
 const RIPPLE_SECS: f32 = 1.8;
 /// Lead time a cell spends as a flickering glyph before it settles.
 const FLICKER_SECS: f32 = 0.45;
-/// Flicker glyph changes per second (also bounds text-shaping churn).
+/// How often per second a row changes. Every change is a new text to shape.
 const FLICKER_HZ: f32 = 14.0;
 
 const RING_NOISE: &[u8] = b".:-=+*";
@@ -152,6 +152,19 @@ enum Play {
     Ripple(f32),
     /// Fully settled.
     Still,
+}
+
+/// The animation as `row` shows it at `secs`, and its flicker frame. Rows change
+/// [`FLICKER_HZ`] times per second and take turns, so no frame has to shape them all.
+fn row_beat(play: Play, row: usize, secs: f32) -> (Play, u32) {
+    let beat = secs * FLICKER_HZ + row as f32 * 0.618;
+    let late = beat.fract() / FLICKER_HZ;
+    let play = match play {
+        Play::Assemble(tau) => Play::Assemble(tau - late),
+        Play::Ripple(tau) => Play::Ripple(tau - late),
+        Play::Still => Play::Still,
+    };
+    (play, beat as u32)
 }
 
 /// Cheap integer hash for per-cell randomness.
@@ -273,7 +286,7 @@ pub(super) fn ascii_logo_field(
     };
     let top = if wide { 40.0 } else { 120.0 } - shift;
     let play = current_play(arena, generation, shift);
-    let tick = (arena.elapsed_secs * FLICKER_HZ) as u32;
+    let secs = arena.elapsed_secs;
     let mut layers = Vec::with_capacity(2);
     for (layer, noise, ink) in [
         (&RINGS[..], RING_NOISE, ring_ink),
@@ -281,6 +294,7 @@ pub(super) fn ascii_logo_field(
     ] {
         let lines: Vec<NodeId> = (0..layer.len())
             .map(|r| {
+                let (play, tick) = row_beat(play, r, secs);
                 let raw = text_mono(arena, animated_row(layer, noise, r, play, tick), ink, font);
                 text_no_wrap(arena, raw)
             })
@@ -327,6 +341,23 @@ mod tests {
             animated_row(&RINGS, RING_NOISE, mid, Play::Still, 3),
             RINGS[mid]
         );
+    }
+
+    #[test]
+    fn a_frame_should_change_only_some_of_the_rows() {
+        let rows = |secs: f32| -> Vec<String> {
+            (0..RINGS.len())
+                .map(|r| {
+                    let (play, tick) = row_beat(Play::Assemble(secs), r, secs);
+                    animated_row(&RINGS, RING_NOISE, r, play, tick)
+                })
+                .collect()
+        };
+        for frame in 1..110 {
+            let (before, after) = (rows((frame - 1) as f32 / 60.0), rows(frame as f32 / 60.0));
+            let changed = before.iter().zip(&after).filter(|(a, b)| a != b).count();
+            assert!(changed <= 20, "{changed} rows in frame {frame}");
+        }
     }
 
     #[test]

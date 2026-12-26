@@ -200,18 +200,14 @@ impl TextEngine {
             one_line,
         };
 
-        if let Some(cached) = self.shape_cache.get(&cache_key) {
+        if let Some((last_used, cached)) = self.shape_cache.get_mut(&cache_key) {
+            *last_used = self.frame;
             #[cfg(feature = "devtools")]
             {
                 self.shape_lookups.0 += 1;
             }
             out.reserve(cached.len());
             for g in cached {
-                if g.color_glyph {
-                    self.colour_atlas.touch(g.key);
-                } else {
-                    self.atlas.touch(g.key);
-                }
                 self.last_glyph_bytes.push(g.byte);
                 out.push(GlyphInstance {
                     rect: [origin_x + g.rel_x, origin_y + g.rel_y, g.width, g.height],
@@ -344,7 +340,8 @@ impl TextEngine {
             if self.shape_cache.len() >= MAX_SHAPE_CACHE_ENTRIES {
                 self.shape_cache.clear();
             }
-            self.shape_cache.insert(cache_key, cached_glyphs);
+            self.shape_cache
+                .insert(cache_key, (self.frame, cached_glyphs));
         }
     }
 }

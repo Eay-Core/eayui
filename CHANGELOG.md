@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Text that changes every frame** costs much less. A word is shaped once and used again at every size and width, so a count-up, typed text or a card that changes its width no longer shapes everything again. Words that nothing draws are forgotten after 240 to 480 frames.
+- **Drawing text that did not change** costs about 30 % less.
+
 ### Fixed
 - **Tables in `Typeset`** line up. Each row had its own column widths before.
 - **A button inside a node with `on_drag`**, such as a `Draggable` card, can be clicked. The press only started a drag before.
