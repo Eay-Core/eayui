@@ -1,5 +1,6 @@
 use super::*;
-use crate::element::{Action, div};
+use crate::element::{Action, div, text};
+use crate::theme::Rgba;
 
 fn sample_arena() -> UiArena {
     let mut arena = UiArena::default();
@@ -438,4 +439,56 @@ fn a_read_only_field_can_be_read_but_not_changed() {
     assert!(!field.is_disabled());
     assert_eq!(field.value(), Some("org_1"));
     assert!(!field.supports_action(AkAction::SetValue));
+}
+
+fn texts(update: &TreeUpdate) -> Vec<(NodeId, &str)> {
+    let labels = update.nodes.iter().filter(|(_, n)| n.role() == Role::Label);
+    labels
+        .map(|(id, n)| (*id, n.label().expect("a text")))
+        .collect()
+}
+
+#[test]
+fn text_is_published_unless_a_label_around_it_has_it() {
+    let mut arena = UiArena::default();
+    let line = |arena: &mut UiArena, s: &str| text(arena, s, Rgba::rgba8(0, 0, 0, 255), 14.0);
+    let hint = line(&mut arena, "Read this first");
+    let space = line(&mut arena, "  ");
+    let caption = line(&mut arena, "Save now");
+    let button = div()
+        .on_click(Action::from_id(7))
+        .accessible(Accessible::new(AccessRole::Button, "Save"))
+        .child(caption)
+        .build(&mut arena);
+    let cells = ["Row 1", "Ada", "1"].map(|s| line(&mut arena, s));
+    let row = div()
+        .accessible(Accessible::new(AccessRole::Row, "Row 1"))
+        .children(cells)
+        .build(&mut arena);
+    let root = div().children([hint, space, button, row]).build(&mut arena);
+    arena.root_node = Some(root);
+    let update = build_tree(&arena, "Demo");
+    let said: Vec<_> = texts(&update).into_iter().map(|(_, s)| s).collect();
+    assert_eq!(said, ["Read this first", "Ada", "1"]);
+}
+
+#[test]
+fn a_new_text_changes_no_other_id() {
+    let build = |lines: &[&str]| {
+        let mut arena = UiArena::default();
+        let mut kids: Vec<_> = lines
+            .iter()
+            .map(|s| text(&mut arena, *s, Rgba::rgba8(0, 0, 0, 255), 14.0))
+            .collect();
+        let saved = Accessible::new(AccessRole::Status, "Saved").live(true);
+        kids.push(div().accessible(saved).build(&mut arena));
+        arena.root_node = Some(div().children(kids).build(&mut arena));
+        let update = build_tree(&arena, "Demo");
+        let ids: Vec<_> = update.nodes.iter().map(|(id, _)| *id).collect();
+        assert_eq!(ids.iter().collect::<HashSet<_>>().len(), lines.len() + 2);
+        ids
+    };
+    let before = build(&["Same", "Same"]);
+    let after = build(&["New", "Same", "Same"]);
+    assert!(before.iter().all(|id| after.contains(id)));
 }

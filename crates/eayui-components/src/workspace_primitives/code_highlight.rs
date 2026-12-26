@@ -1,7 +1,9 @@
 //! Language-aware syntax tokenizer and GPU span renderer for [`super::CodeBlock`]
 //! and [`super::CodeEditor`].
 
-use eayui_core::{EayTheme, NodeId, Rgba, UiArena, div, text_mono, text_no_wrap};
+use eayui_core::{
+    AccessRole, Accessible, EayTheme, NodeId, Rgba, UiArena, div, text_mono, text_no_wrap,
+};
 
 /// Semantic role of one highlighted source token.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -182,6 +184,14 @@ pub fn render_code_line_nodes(
         out.push(div().w(char_w).h(line_h).shrink_0().build(arena));
     }
     out
+}
+
+/// Lets a screen reader read a line as a whole. Put it on the row of the nodes that
+/// [`render_code_line_nodes`] returns, or each token is read on its own.
+#[must_use]
+pub fn code_line_accessible(spans: &[CodeSpan]) -> Accessible {
+    let line: String = spans.iter().map(|span| span.text.as_str()).collect();
+    Accessible::new(AccessRole::Label, line)
 }
 
 fn byte_offset_for_char(s: &str, char_idx: usize) -> usize {

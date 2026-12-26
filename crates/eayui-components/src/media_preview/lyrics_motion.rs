@@ -4,7 +4,9 @@
 
 use super::ResolvedLyricsViewStyle;
 use crate::effects::{RevealUnit, reveal_units};
-use eayui_core::{FontWeight, NodeId, Rgba, UiArena, div, text_no_wrap, text_weighted};
+use eayui_core::{
+    AccessRole, Accessible, FontWeight, NodeId, Rgba, UiArena, div, text_no_wrap, text_weighted,
+};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 /// How the words of a [`LyricsView`](super::LyricsView) come alive as they are sung.
@@ -146,7 +148,9 @@ impl Words<'_> {
             row = row.track_bounds(self.slot(usize::MAX));
             kids.extend(self.ball(arena, &starts, at, long));
         }
-        row.children(kids).build(arena)
+        row.accessible(Accessible::new(AccessRole::Label, self.text))
+            .children(kids)
+            .build(arena)
     }
 
     fn slot(&self, word: usize) -> u64 {

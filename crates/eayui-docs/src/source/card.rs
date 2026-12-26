@@ -5,8 +5,8 @@ use super::Listing;
 use crate::DocsApp;
 use crate::catalog::COMPONENTS;
 use eayui_components::{
-    Button, ButtonVariant, CodeSpan, ControlSize, IconKind, VirtualList, highlight_single_line,
-    render_code_line_nodes,
+    Button, ButtonVariant, CodeSpan, ControlSize, IconKind, VirtualList, code_line_accessible,
+    highlight_single_line, render_code_line_nodes,
 };
 use eayui_core::{
     Action, CursorStyle, NodeId, UiArena, auto_toggle_action, div, text_medium, text_mono,
@@ -104,6 +104,7 @@ impl DocsApp {
                 .row()
                 .items_center()
                 .pl(indent as f32 * col_w)
+                .accessible(code_line_accessible(&spans))
                 .children(code)
                 .build(arena);
             div()

@@ -7,7 +7,9 @@ use eayui_core::{
     Action, ActionId, EayTheme, NodeId, Rgba, UiArena, div, text_medium, text_mono, text_no_wrap,
 };
 
-use super::code_highlight::{CodeSpan, CodeTokenKind, highlight_code, render_code_line_nodes};
+use super::code_highlight::{
+    CodeSpan, CodeTokenKind, code_line_accessible, highlight_code, render_code_line_nodes,
+};
 use crate::{BORDER_W, Badge, BadgeTone, Icon, IconKind};
 
 /// Per-instance style overrides for [`CodeBlock`].
@@ -415,6 +417,7 @@ fn code_line(
             .pr(theme.space.md)
             .items_center()
             .clip()
+            .accessible(code_line_accessible(spans))
             .children(tokens)
             .build(arena),
     );

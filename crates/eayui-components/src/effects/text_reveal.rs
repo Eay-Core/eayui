@@ -2,7 +2,8 @@
 
 use crate::{Animate, AnimatePreset};
 use eayui_core::{
-    Easing, EayTheme, FontWeight, NodeId, Rgba, UiArena, div, text_no_wrap, text_weighted,
+    AccessRole, Accessible, Easing, EayTheme, FontWeight, NodeId, Rgba, UiArena, div, text_no_wrap,
+    text_weighted,
 };
 
 const REVEAL_KEY: u64 = 0x5245_5645_0000_0000;
@@ -185,7 +186,12 @@ impl TextReveal {
         }
 
         // The gap stands in for the space character between words.
-        let mut row = div().row().wrap().gap(size * 0.27).children(words);
+        let mut row = div()
+            .row()
+            .wrap()
+            .gap(size * 0.27)
+            .accessible(Accessible::new(AccessRole::Label, self.text))
+            .children(words);
         if self.centered {
             row = row.w_full().justify_center();
         }

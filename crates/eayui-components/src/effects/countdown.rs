@@ -1,7 +1,9 @@
 //! `Countdown`: days / hours / minutes / seconds tiles that roll on change.
 
 use crate::{AnimatePreset, AnimatedSwitcher};
-use eayui_core::{EayTheme, NodeId, UiArena, div, text, text_mono, text_semibold};
+use eayui_core::{
+    AccessRole, Accessible, EayTheme, NodeId, UiArena, div, text, text_mono, text_semibold,
+};
 
 /// Splits `secs` into `[days, hours, minutes, seconds]`.
 #[must_use]
@@ -61,6 +63,9 @@ impl Countdown {
         let parts = split_duration(self.remaining_secs);
         let names = ["Days", "Hours", "Minutes", "Seconds"];
         let first = usize::from(!self.show_days);
+        let whole: Vec<_> = (first..4)
+            .map(|i| format!("{} {}", parts[i], names[i]))
+            .collect();
         let mut kids = Vec::with_capacity(7);
         for i in first..4 {
             if i > first {
@@ -107,6 +112,7 @@ impl Countdown {
             .row()
             .items_start()
             .gap(theme.space.sm)
+            .accessible(Accessible::new(AccessRole::Label, whole.join(" ")))
             .children(kids)
             .build(arena)
     }

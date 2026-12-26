@@ -1,15 +1,16 @@
 //! Builds the AccessKit tree for a window from its arena (shared by the native adapter and the web mirror).
 
 use crate::element::{
-    AUTO_ACTION, AccessRole, AccessSort, Accessible, ActionId, NodeId as ArenaNode, UiArena, UiNode,
+    AUTO_ACTION, AccessRole, AccessSort, Accessible, ActionId, NodeId as ArenaNode, NodeKind,
+    UiArena, UiNode,
 };
 use crate::renderer::backdrop::transformed_aabb;
 use accesskit::{
     Action as AkAction, Affine, AriaCurrent, Invalid, Live, Node, NodeId, Point, Rect, Role,
     SortDirection, Toggled, TreeId, TreeInfo, TreeUpdate,
 };
-use std::collections::HashSet;
 use std::collections::hash_map::DefaultHasher;
+use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 
 pub(crate) const ROOT: NodeId = NodeId(u64::MAX);
@@ -34,7 +35,8 @@ pub(crate) fn action_of(id: NodeId) -> Option<ActionId> {
 ///
 /// Walks the tree from [`UiArena::root_node`] in paint order. Accessible nodes keep
 /// their nesting (children are the nearest accessible descendants) and nodes without
-/// metadata are transparent. While a modal is attached only the topmost one is published.
+/// metadata are transparent, except for text that no control around it already names.
+/// While a modal is attached only the topmost one is published.
 pub(crate) fn build_tree(arena: &UiArena, title: &str) -> TreeUpdate {
     let mut builder = TreeBuilder {
         arena,
@@ -42,12 +44,13 @@ pub(crate) fn build_tree(arena: &UiArena, title: &str) -> TreeUpdate {
         nodes: Vec::new(),
         places: Vec::new(),
         ordinal: 0,
+        texts: HashMap::new(),
     };
     let top_level = match topmost_modal(arena) {
-        Some(modal) => builder.walk(modal),
+        Some(modal) => builder.walk(modal, Some("")),
         None => arena
             .root_node
-            .map(|root| builder.walk(root))
+            .map(|root| builder.walk(root, Some("")))
             .unwrap_or_default(),
     };
 
@@ -83,6 +86,9 @@ struct TreeBuilder<'a> {
     /// Where each entry of `nodes` is on screen.
     places: Vec<Place>,
     ordinal: usize,
+    /// How often each text was published. Texts have their own count, or a new one would change the
+    /// id of every group and message after it.
+    texts: HashMap<&'a str, usize>,
 }
 
 struct Place {
@@ -92,17 +98,22 @@ struct Place {
     clickable: bool,
 }
 
-impl TreeBuilder<'_> {
+impl<'a> TreeBuilder<'a> {
     /// Publishes the accessible nodes under `index` and returns the ids that should
     /// become children of the nearest accessible ancestor.
-    fn walk(&mut self, index: ArenaNode) -> Vec<NodeId> {
+    ///
+    /// `around` is the label of that ancestor, or `None` if it already says all the text in it.
+    fn walk(&mut self, index: ArenaNode, around: Option<&str>) -> Vec<NodeId> {
         let arena = self.arena;
         let node = &arena.nodes[index];
         let Some(info) = &node.accessible else {
+            if let NodeKind::Text { content, .. } = &node.kind {
+                return self.text(node, content, around).into_iter().collect();
+            }
             return node
                 .children
                 .iter()
-                .flat_map(|&child| self.walk(child))
+                .flat_map(|&child| self.walk(child, around))
                 .collect();
         };
         let action = node
@@ -119,10 +130,11 @@ impl TreeBuilder<'_> {
             return Vec::new();
         }
         let clickable = node.on_click.is_some_and(|a| a != AUTO_ACTION);
+        let around = holds_text(info.role).then_some(info.label.as_str());
         let children: Vec<NodeId> = node
             .children
             .iter()
-            .flat_map(|&child| self.walk(child))
+            .flat_map(|&child| self.walk(child, around))
             .collect();
         let mut published = control_node(info, clickable);
         published.set_children(children);
@@ -135,20 +147,40 @@ impl TreeBuilder<'_> {
         vec![id]
     }
 
+    /// Publishes a text, unless the label `around` it has it already.
+    fn text(&mut self, node: &UiNode, content: &'a str, around: Option<&str>) -> Option<NodeId> {
+        if content.trim().is_empty() || around?.split(", ").any(|part| part == content) {
+            return None;
+        }
+        let nth = self.texts.entry(content).or_default();
+        *nth += 1;
+        let info = Accessible::new(AccessRole::Label, content);
+        let id = synthetic_id(&info, *nth);
+        if !self.seen.insert(id) {
+            return None;
+        }
+        self.nodes.push((id, control_node(&info, false)));
+        self.places.push(Place {
+            rect: visible_rect(self.arena, node),
+            layer: node.effective_z,
+            clickable: false,
+        });
+        Some(id)
+    }
+
     /// Gives every visible node its place. AccessKit looks up a touched control in tree order and
     /// knows no layers, so a control under an open menu gets none, or it would be found instead.
     fn set_bounds(&mut self) {
+        let tops: Vec<&Place> = self.places.iter().filter(|p| p.clickable).collect();
         for ((_, node), place) in self.nodes.iter_mut().zip(&self.places) {
             let Some(rect) = place.rect else { continue };
             let center = Point::new(
                 f64::midpoint(rect.x0, rect.x1),
                 f64::midpoint(rect.y0, rect.y1),
             );
-            let covered = self.places.iter().any(|top| {
-                top.clickable
-                    && top.layer > place.layer
-                    && top.rect.is_some_and(|r| r.contains(center))
-            });
+            let covered = tops
+                .iter()
+                .any(|top| top.layer > place.layer && top.rect.is_some_and(|r| r.contains(center)));
             if !covered {
                 node.set_bounds(rect);
             }
@@ -335,6 +367,31 @@ fn control_node(info: &Accessible, clickable: bool) -> Node {
         node.add_action(AkAction::Click);
     }
     node
+}
+
+/// Roles whose label is only a name for the content. Any other label says the text inside as well.
+const fn holds_text(role: AccessRole) -> bool {
+    matches!(
+        role,
+        AccessRole::Group
+            | AccessRole::Region
+            | AccessRole::Dialog
+            | AccessRole::AlertDialog
+            | AccessRole::Menu
+            | AccessRole::MenuBar
+            | AccessRole::TabList
+            | AccessRole::TabPanel
+            | AccessRole::Tree
+            | AccessRole::Navigation
+            | AccessRole::Toolbar
+            | AccessRole::Table
+            | AccessRole::Row
+            | AccessRole::Cell
+            | AccessRole::List
+            | AccessRole::ListItem
+            | AccessRole::Article
+            | AccessRole::Figure
+    )
 }
 
 /// Roles that group or announce content but never take keyboard focus.
