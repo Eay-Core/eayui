@@ -6,7 +6,7 @@ use crate::renderer::{FrameDrawList, GlobalsUniform};
 use crate::text::GlyphAtlas;
 use bytemuck::bytes_of;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 /// Callback invoked when the active GPU device is unexpectedly lost.
 pub(crate) type DeviceLostNotify = Box<dyn Fn() + Send + 'static>;
@@ -18,7 +18,8 @@ pub(crate) enum RenderOutcome {
     Presented,
     /// Swapchain was `Lost` or `Outdated` and has been reconfigured; retry immediately.
     RetryNow,
-    /// Swapchain acquisition timed out; retry after a short backoff without busy-looping.
+    /// Swapchain acquisition timed out or the GPU is behind; retry after a short backoff
+    /// without busy-looping.
     RetryLater,
     /// GPU device was lost; rebuild [`super::GpuContext`] and re-upload all GPU state.
     DeviceLost,
@@ -26,6 +27,35 @@ pub(crate) enum RenderOutcome {
     OutOfMemory,
     /// No surface or zero-sized framebuffer (for example while minimized).
     Skipped,
+}
+
+/// The frames that the GPU has not finished yet.
+///
+/// Each one keeps its memory, and on macOS `get_current_texture` goes on handing out textures while
+/// the GPU stands still (#321).
+#[derive(Default)]
+pub(super) struct UnfinishedFrames(Arc<AtomicUsize>);
+
+impl UnfinishedFrames {
+    const MAX: usize = 3;
+
+    /// Counts a frame until the returned callback runs.
+    fn add(&self) -> impl FnOnce() + Send + 'static {
+        self.0.fetch_add(1, Ordering::AcqRel);
+        let count = self.0.clone();
+        move || {
+            count.fetch_sub(1, Ordering::AcqRel);
+        }
+    }
+
+    /// Whether the next frame has to wait. `poll` runs the callbacks of finished frames.
+    fn is_full(&self, poll: impl FnOnce()) -> bool {
+        let full = || self.0.load(Ordering::Acquire) >= Self::MAX;
+        full() && {
+            poll();
+            full()
+        }
+    }
 }
 
 /// What to do when `surface` gave no texture to draw on.
@@ -144,6 +174,14 @@ impl GpuContext {
         let Some(surface) = &self.surface else {
             return RenderOutcome::Skipped;
         };
+        // Vulkan waits for earlier frames in `get_current_texture`, and there `poll` panics when the
+        // device is lost.
+        let poll = || drop(self.device.poll(wgpu::PollType::Poll));
+        if self.device.adapter_info().backend != wgpu::Backend::Vulkan
+            && self.unfinished.is_full(poll)
+        {
+            return RenderOutcome::RetryLater;
+        }
         let frame = match surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(frame)
             | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => frame,
@@ -175,6 +213,7 @@ impl GpuContext {
             image_registry,
         );
         frame.present();
+        self.queue.on_submitted_work_done(self.unfinished.add());
         if self.out_of_memory.load(Ordering::Acquire) {
             return RenderOutcome::OutOfMemory;
         }
@@ -188,6 +227,19 @@ impl GpuContext {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_fourth_frame_waits_until_the_gpu_finished_one() {
+        let frames = UnfinishedFrames::default();
+        let mut done: Vec<_> = (0..3)
+            .map(|_| {
+                assert!(!frames.is_full(|| panic!("no need to poll")));
+                frames.add()
+            })
+            .collect();
+        assert!(frames.is_full(|| {}));
+        assert!(!frames.is_full(|| done.pop().expect("a frame")()));
+    }
 
     #[test]
     fn classify_surface_error_handles_every_variant_and_device_loss() {
