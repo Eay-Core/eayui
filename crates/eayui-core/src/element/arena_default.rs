@@ -90,6 +90,8 @@ impl Default for UiArena {
             turns: std::collections::HashMap::new(),
             turning: None,
             drag_still: false,
+            drag_lifted: false,
+            touch_hold: None,
             spins: std::collections::HashMap::new(),
             repeat_actions: std::collections::HashSet::new(),
             repeat_hold: (None, 0.0, 0),

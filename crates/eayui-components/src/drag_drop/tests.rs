@@ -61,3 +61,23 @@ fn drag_target_state_should_follow_session() {
         DropState::Armed
     );
 }
+
+#[test]
+fn a_lifted_card_keeps_the_width_of_its_slot() {
+    let theme = EayTheme::dark();
+    let mut arena = UiArena::default();
+    arena.drag = Some(DragSession {
+        source: 1,
+        ..drop_at(30.0)
+    });
+    let card = Draggable::new(Action::from_id(1), |arena: &mut UiArena, _: &EayTheme| {
+        eayui_core::div().w_full().h(20.0).build(arena)
+    })
+    .build(&mut arena, &theme);
+    let column = eayui_core::div().col().w(300.0).child(card);
+    let column = column.build(&mut arena);
+    let mut text = eayui_core::text::TextEngine::new();
+    eayui_core::layout::compute_layout(&mut arena, column, 400.0, 400.0, &mut text).unwrap();
+    let lifted = *arena.nodes[card].children.last().unwrap();
+    assert_eq!(arena.nodes[lifted].computed_bounds.width, 300.0);
+}

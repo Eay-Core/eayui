@@ -259,6 +259,8 @@ pub struct BoxStyle {
     pub press_scale: f32,
     /// Drag ratios span the parent; see [`crate::DivBuilder::drag_along_parent`].
     pub drag_along_parent: bool,
+    /// A finger must rest before it drags; see [`crate::DivBuilder::drag_after_hold`].
+    pub drag_after_hold: bool,
     /// Action whose press deforms this surface; see [`crate::DivBuilder::press_effect`].
     pub press_effect: Option<ActionId>,
     /// Upward offset in logical pixels while hovered; see [`crate::DivBuilder::hover_lift`].
@@ -374,6 +376,7 @@ impl Default for BoxStyle {
             layout_key: None,
             press_scale: 1.0,
             drag_along_parent: false,
+            drag_after_hold: false,
             press_effect: None,
             hover_lift: 0.0,
             text_edit: None,

@@ -206,6 +206,15 @@ impl<A: EayApp> EayWindowRunner<A> {
         if let Some(repeat_act) = win.arena.step_repeat(dt) {
             self.dispatch_action(win, repeat_act);
         }
+        let (arena, target) = (&mut win.arena, &mut win.drag_target);
+        if let Some(heard) =
+            super::runner_touch::start_held_drag(&mut self.app, arena, &mut win.touch, target)
+        {
+            win.needs_view_rebuild.set(true);
+            if heard {
+                self.mark_app_mutated();
+            }
+        }
         let target_theme = *self.app.theme();
         let theme_changing =
             win.theme_target != Some(target_theme) || win.theme_visual != Some(target_theme);

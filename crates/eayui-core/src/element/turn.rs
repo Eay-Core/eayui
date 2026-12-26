@@ -134,6 +134,7 @@ impl UiArena {
             target_bounds: None,
         });
         self.drag_still = true;
+        self.drag_lifted = false;
         self.turning = self.turns.get(&action).map(|(spec, _)| Turning {
             action,
             last: pos,

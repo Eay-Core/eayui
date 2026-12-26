@@ -325,6 +325,7 @@ impl<'a> DataTable<'a> {
                 .min_w(0.0)
                 .items_center()
                 .on_drag(Action::from_id(cd.action_id))
+                .drag_after_hold()
                 .accessible(eayui_core::Accessible::new(
                     eayui_core::AccessRole::Group,
                     "Reorder table columns",

@@ -161,6 +161,10 @@ pub struct UiArena {
     pub(crate) turning: Option<super::turn::Turning>,
     /// The pointer has not left the place where the current drag began.
     pub(crate) drag_still: bool,
+    /// The current drag began with a resting finger, so it shows before it moves.
+    pub(crate) drag_lifted: bool,
+    /// The drag that starts at this time if the finger still rests by then.
+    pub(crate) touch_hold: Option<(ActionId, Duration)>,
     /// This frame's spin buttons: published action -> `(decrement, increment)` actions.
     pub(crate) spins: std::collections::HashMap<ActionId, super::adjust::SpinBinding>,
     pub(crate) repeat_actions: std::collections::HashSet<ActionId>,
@@ -248,7 +252,7 @@ impl UiArena {
         self.auto_field_wraps.clear();
         self.wants_continuous_frame = false;
         self.wants_smooth_frame = false;
-        self.redraw_at = None;
+        self.redraw_at = self.touch_hold.map(|(_, at)| at);
         self.retained_anim.clear();
         self.pointer.begin_frame();
         self.press.begin_frame();

@@ -4,7 +4,7 @@ use super::EayApp;
 use super::input_state::{
     InputOutcome, TouchPhaseKind, WindowInput, auto_field_index_at, dispatch_action,
 };
-use super::runner_touch::{TOUCH_SLOP, TouchState};
+use super::runner_touch::{TOUCH_SLOP, TouchState, start_drag};
 use crate::element::is_primary_modifier;
 use crate::text::TextEngine;
 use winit::keyboard::{ModifiersState, NamedKey};
@@ -27,22 +27,18 @@ pub(super) fn handle_touch<A: EayApp>(
             if win.touch.is_some() {
                 return;
             }
-            if let Some((node_id, action_id, bounds)) = win.arena.hit_test_drag(lx, ly) {
-                win.arena.active_node = Some(node_id);
-                win.arena.active_action = Some(action_id);
-                win.drag_target = Some((action_id, bounds));
-                let (rx, ry) = win.arena.begin_drag(action_id, bounds, (lx, ly));
-                if !win.arena.auto_state_drag(action_id, rx)
-                    && super::deliver::drag(app, &win.arena, action_id, rx, ry)
-                {
-                    out.app_mutated = true;
-                }
+            win.arena.touch_hold = None;
+            if let Some(hit) = win.arena.hit_test_drag(lx, ly)
+                && !win.arena.hold_before_drag(hit.0, hit.1)
+            {
+                let (arena, target) = (&mut win.arena, &mut win.drag_target);
+                out.app_mutated |= start_drag(app, arena, target, hit, (lx, ly));
                 win.touch = Some(TouchState {
                     id,
                     start: (lx, ly),
                     last: (lx, ly),
                     scrolling: false,
-                    pressed_action: Some(action_id),
+                    pressed_action: Some(hit.1),
                 });
                 out.dirty = true;
                 return;

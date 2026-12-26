@@ -428,6 +428,7 @@ impl<'a> GanttBoard<'a> {
                 if let Some(base) = self.on_drag_base {
                     m = m
                         .on_drag(Action::from_id(base + idx as ActionId))
+                        .drag_after_hold()
                         .cursor(CursorStyle::Grab);
                 } else if let Some(base) = self.on_select_base {
                     m = m.on_click(Action::from_id(base + idx as ActionId));
@@ -475,6 +476,7 @@ impl<'a> GanttBoard<'a> {
                         resize_grip(arena, theme, base + GANTT_RESIZE_OFFSET + idx as ActionId);
                     bar = bar
                         .on_drag(Action::from_id(base + idx as ActionId))
+                        .drag_after_hold()
                         .cursor(CursorStyle::Grab)
                         .child(grip);
                 } else if let Some(base) = self.on_select_base {
