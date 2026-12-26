@@ -72,21 +72,30 @@ impl DivBuilder {
         self.style.drag_along_parent = true;
         self
     }
+
+    /// Lets a finger scroll the page from this node: only a finger that rests for a moment
+    /// starts its [`Self::on_drag`]. For cards and rows that are moved by dragging; a mouse
+    /// drags at once.
+    pub fn drag_after_hold(mut self) -> Self {
+        self.style.drag_after_hold = true;
+        self
+    }
 }
 
 impl UiArena {
     /// Returns the live drag when the node carrying `source` (a message or a
-    /// plain id) is being dragged past [`DRAG_SLOP`].
+    /// plain id) is being dragged past [`DRAG_SLOP`], or was lifted by a resting finger
+    /// ([`DivBuilder::drag_after_hold`]).
     #[must_use]
     pub fn dragging(&self, source: impl Into<super::Action>) -> Option<DragSession> {
         let source = source.into().id();
-        self.drag.filter(|d| d.source == source && d.is_dragging())
+        self.active_drag().filter(|d| d.source == source)
     }
 
-    /// Returns the live drag (past [`DRAG_SLOP`]) whatever its source.
+    /// Returns the live drag (past [`DRAG_SLOP`] or lifted) whatever its source.
     #[must_use]
     pub fn active_drag(&self) -> Option<DragSession> {
-        self.drag.filter(DragSession::is_dragging)
+        self.drag.filter(|d| self.drag_lifted || d.is_dragging())
     }
 
     /// Returns the topmost drop target `(ActionId, Rect)` under logical `(x, y)`.

@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Tables in `Typeset`** line up. Each row had its own column widths before.
 - **A button inside a node with `on_drag`**, such as a `Draggable` card, can be clicked. The press only started a drag before.
+- **A finger scrolls the page from a card** that can be dragged. `Draggable`, `ReorderableListView`, the bars of `GanttBoard` and the header of a `DataTable` with movable columns are lifted when the finger rests on them for a moment; before, every swipe on them dragged. A mouse still drags at once. `DivBuilder::drag_after_hold` does the same for your own nodes.
+- **A lifted `Draggable`** keeps its width. A card that fills its column shrank to its text before.
 
 ## [0.28.0] - 2026-12-26
 

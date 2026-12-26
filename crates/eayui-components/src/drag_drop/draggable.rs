@@ -103,6 +103,7 @@ impl<'a> Draggable<'a> {
             let child = (self.child)(arena, theme);
             return div()
                 .on_drag(Action::from_id(self.action))
+                .drag_after_hold()
                 .cursor(CursorStyle::Grab)
                 .layout_key(key)
                 .accessible(Accessible::new(AccessRole::ListItem, "Draggable item"))
@@ -140,6 +141,12 @@ impl<'a> Draggable<'a> {
             .escape_clip()
             .rounded(s.radius)
             .child(content);
+        // The same widget keeps the width of its slot.
+        let lifted = if self.feedback.is_none() {
+            lifted.w_full()
+        } else {
+            lifted
+        };
         let lifted = match self.feedback_variant {
             DragFeedback::Lift => lifted.box_shadow(theme.shadow.lg).scale(1.03),
             DragFeedback::Tilt => lifted.box_shadow(theme.shadow.lg).scale(1.04).rotate(3.0),
@@ -149,6 +156,7 @@ impl<'a> Draggable<'a> {
         .build(arena);
         div()
             .on_drag(Action::from_id(self.action))
+            .drag_after_hold()
             .cursor(CursorStyle::Grabbing)
             .layout_key(key)
             .accessible(Accessible::new(AccessRole::ListItem, "Draggable item"))

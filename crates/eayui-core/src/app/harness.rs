@@ -212,11 +212,13 @@ impl<A: EayApp> TestHarness<A> {
     }
 
     fn draw(&mut self, idx: usize) {
-        let theme = *self.app.theme();
         let win = &mut self.windows[idx];
         let key = win.key;
-        win.arena.clear();
         win.arena.now = self.host.now();
+        let (arena, target) = (&mut win.arena, &mut win.drag_target);
+        super::runner_touch::start_held_drag(&mut self.app, arena, &mut win.touch, target);
+        let theme = *self.app.theme();
+        win.arena.clear();
         let (width, height) = (win.arena.viewport_width, win.arena.viewport_height);
         win.arena.motion = theme.motion;
         win.arena.solid_surface = theme.colors.elevated;

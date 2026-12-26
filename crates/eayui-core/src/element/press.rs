@@ -6,6 +6,10 @@
 use super::{Action, ActionId, DRAG_SLOP, DivBuilder, NodeId, Rect, UiArena};
 use crate::motion::Spring;
 use std::collections::HashMap;
+use std::time::Duration;
+
+/// How long a finger rests before it drags a [`crate::DivBuilder::drag_after_hold`] node.
+const DRAG_HOLD: Duration = Duration::from_millis(350);
 
 /// How far an elastic edge gives when pulled by `distance`: it follows at first and never
 /// goes past `limit`.
@@ -130,6 +134,24 @@ impl UiArena {
         let (dx, dy) = (pos.0 - self.press.start.0, pos.1 - self.press.start.1);
         self.press.captured |= dx.abs() >= DRAG_SLOP && dx.abs() > dy.abs();
         self.press.captured
+    }
+
+    /// A finger went down on a draggable node: `true` when the drag has to wait until the
+    /// finger has rested ([`DivBuilder::drag_after_hold`]).
+    pub(crate) fn hold_before_drag(&mut self, node: NodeId, action: ActionId) -> bool {
+        let waits = self.nodes[node].style.drag_after_hold;
+        self.touch_hold = waits.then_some((action, self.now + DRAG_HOLD));
+        if waits {
+            self.redraw_after(DRAG_HOLD);
+        }
+        waits
+    }
+
+    /// The draggable node under `pos` once the finger has rested on it long enough.
+    pub(crate) fn take_held_drag(&mut self, pos: (f32, f32)) -> Option<(NodeId, ActionId, Rect)> {
+        let (action, _) = self.touch_hold.take_if(|(_, at)| *at <= self.now)?;
+        self.hit_test_drag(pos.0, pos.1)
+            .filter(|(_, a, _)| *a == action && !self.press.captured)
     }
 
     /// The action a release over `hit` runs after a press on `pressed`.

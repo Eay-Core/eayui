@@ -254,7 +254,8 @@ impl ReorderableListView {
         if let Some(drag_act) = self.on_drag {
             list_inner = list_inner
                 .accessible(Accessible::new(AccessRole::List, "Reorderable list"))
-                .on_drag(Action::from_id(drag_act));
+                .on_drag(Action::from_id(drag_act))
+                .drag_after_hold();
         }
         let inner_node = list_inner.children(row_nodes).build(arena);
 
