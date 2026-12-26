@@ -14,12 +14,13 @@ pub struct DivBuilder {
     on_click: Option<ActionId>,
     on_context_menu: Option<ActionId>,
     on_drag: Option<ActionId>,
-    accessible: Option<Accessible>,
+    accessible: Option<Box<Accessible>>,
     #[cfg(feature = "devtools")]
     pub(super) debug: Option<crate::devtools::DebugTag>,
 }
 
 /// Starts building a new Flexbox container [`DivBuilder`].
+#[inline]
 pub fn div() -> DivBuilder {
     DivBuilder {
         style: BoxStyle::default(),
@@ -424,11 +425,12 @@ impl DivBuilder {
 
     /// Attaches accessibility metadata to this container node.
     pub fn accessible(mut self, info: Accessible) -> Self {
-        self.accessible = Some(info);
+        self.accessible = Some(Box::new(info));
         self
     }
 
     /// Allocates the configured container node inside `arena` and returns its [`NodeId`].
+    #[inline]
     pub fn build(self, arena: &mut UiArena) -> NodeId {
         arena.alloc(UiNode {
             kind: NodeKind::Container,

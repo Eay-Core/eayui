@@ -206,7 +206,7 @@ pub struct BoxStyle {
     /// Optional background fill colour applied while hovered.
     pub hover_bg: Option<Rgba>,
     /// Optional GPU linear, radial, or conic gradient background fill.
-    pub gradient: Option<Gradient>,
+    pub gradient: Option<Box<Gradient>>,
     /// Optional GPU background image decoration.
     pub bg_image: Option<DecorationImage>,
     /// Optional border stroke colour.
@@ -234,7 +234,7 @@ pub struct BoxStyle {
     /// Optional frosted-glass backdrop blur radius in logical pixels (`0.0` = disabled).
     pub backdrop_blur: f32,
     /// Optional refracting [`LiquidGlass`] material.
-    pub liquid_glass: Option<LiquidGlass>,
+    pub liquid_glass: Option<Box<LiquidGlass>>,
     /// Fuse distance of a [`crate::DivBuilder::glass_group`].
     pub glass_fuse: Option<f32>,
     /// Tint of a [`crate::DivBuilder::glass_drop`].
@@ -264,7 +264,7 @@ pub struct BoxStyle {
     /// Upward offset in logical pixels while hovered; see [`crate::DivBuilder::hover_lift`].
     pub hover_lift: f32,
     /// Caret / selection drawn over a text node (editable fields).
-    pub text_edit: Option<TextEdit>,
+    pub text_edit: Option<Box<TextEdit>>,
     /// Per-range colours of a text node as `(end byte, colour)`, sorted by end: a glyph
     /// takes the first run ending after its byte offset, else the node colour. Used
     /// for syntax highlighting in one shaped (and caret-mappable) node.
@@ -464,7 +464,7 @@ pub struct UiNode {
     /// Optional drag action dispatched on pointer press and move with normalized `(x, y)` ratios.
     pub on_drag: Option<ActionId>,
     /// Accessibility metadata published to assistive technology (see [`Accessible`]).
-    pub accessible: Option<Accessible>,
+    pub accessible: Option<Box<Accessible>>,
     /// Widget name and source position for developer tools.
     #[cfg(feature = "devtools")]
     pub debug: Option<crate::devtools::DebugTag>,

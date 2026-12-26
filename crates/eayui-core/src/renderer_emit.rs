@@ -279,8 +279,8 @@ pub(super) fn emit_single_node(
 
     // 3. Main shape / fill / image / inset shadows / borders / outline
     if let Some(shape) = node.style.gpu_shape {
-        let shape_paint = if let Some(grad) = node.style.gradient {
-            Some(encode_gradient(grad, node_opacity))
+        let shape_paint = if let Some(grad) = node.style.gradient.as_deref() {
+            Some(encode_gradient(*grad, node_opacity))
         } else {
             effective_bg.map(|col| EncGrad {
                 c: [
@@ -383,8 +383,8 @@ pub(super) fn emit_single_node(
             })
             .unwrap_or([0.0; 4]);
 
-        let mut gp = if let Some(grad) = node.style.gradient {
-            encode_gradient(grad, node_opacity)
+        let mut gp = if let Some(grad) = node.style.gradient.as_deref() {
+            encode_gradient(*grad, node_opacity)
         } else {
             let fill = effective_bg
                 .map(|c| c.with_alpha(c.a * node_opacity).to_array())

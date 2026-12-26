@@ -444,7 +444,7 @@ fn a_read_only_field_can_be_read_but_not_changed() {
 fn texts(update: &TreeUpdate) -> Vec<(NodeId, &str)> {
     let labels = update.nodes.iter().filter(|(_, n)| n.role() == Role::Label);
     labels
-        .map(|(id, n)| (*id, n.label().expect("a text")))
+        .map(|(id, n)| (*id, n.value().expect("a text")))
         .collect()
 }
 

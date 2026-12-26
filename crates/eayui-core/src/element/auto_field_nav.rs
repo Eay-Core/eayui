@@ -384,14 +384,14 @@ impl UiArena {
             }
             if focused && caret != anchor {
                 let clear = selection_color.with_alpha(0.0);
-                n.style.text_edit = Some(crate::element::TextEdit {
+                n.style.text_edit = Some(Box::new(crate::element::TextEdit {
                     caret,
                     anchor,
                     caret_color: clear,
                     selection_color,
                     compose: None,
                     compose_color: clear,
-                });
+                }));
             }
         }
     }

@@ -141,14 +141,14 @@ pub(super) fn emit_text_glyphs(
         let glyphs = &mut draw_list.glyphs[start..];
         recolor_runs(glyphs, text_engine.last_glyph_bytes(), runs, node_opacity);
     }
-    if let Some(edit) = node.style.text_edit {
+    if let Some(edit) = node.style.text_edit.as_deref() {
         let stops = text_engine.node_caret_stops(node);
         emit_text_edit(
             draw_list,
             node.clip_rect,
             bounds,
             &stops,
-            edit,
+            *edit,
             node_opacity,
         );
     }

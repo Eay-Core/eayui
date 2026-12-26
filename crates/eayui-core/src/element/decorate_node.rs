@@ -10,7 +10,7 @@ pub(crate) fn apply_decoration_to_style(style: &mut BoxStyle, deco: BoxDecoratio
         style.bg = Some(color);
     }
     if let Some(grad) = deco.gradient {
-        style.gradient = Some(grad);
+        style.gradient = Some(Box::new(grad));
     }
     if let Some(img) = deco.image {
         style.bg_image = Some(img);
@@ -123,7 +123,7 @@ impl DecorateNode for NodeId {
 
     fn with_gradient(self, arena: &mut UiArena, gradient: Gradient) -> NodeId {
         if let Some(n) = arena.nodes.get_mut(self) {
-            n.style.gradient = Some(gradient);
+            n.style.gradient = Some(Box::new(gradient));
         }
         self
     }

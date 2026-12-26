@@ -354,14 +354,14 @@ impl UiArena {
             let half = 0.53;
             let since = now - self.auto_field_blink.3;
             let on = ((since / half) as u32).is_multiple_of(2);
-            n.style.text_edit = Some(TextEdit {
+            n.style.text_edit = Some(Box::new(TextEdit {
                 caret: c,
                 anchor: a,
                 caret_color: if on { caret } else { caret.with_alpha(0.0) },
                 selection_color: selection,
                 compose,
                 compose_color: caret,
-            });
+            }));
             self.redraw_after(Duration::from_secs_f32(half - since % half));
         }
     }

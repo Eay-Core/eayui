@@ -92,8 +92,8 @@ impl Tune {
     /// Overview follows the theme).
     pub(crate) fn apply(self, arena: &mut UiArena, nodes: std::ops::Range<usize>, set_dark: bool) {
         for n in &mut arena.nodes[nodes] {
-            if let Some(g) = n.style.liquid_glass {
-                n.style.liquid_glass = Some(self.tuned(g, set_dark));
+            if let Some(g) = n.style.liquid_glass.as_deref_mut() {
+                *g = self.tuned(*g, set_dark);
             }
         }
     }
@@ -268,7 +268,11 @@ mod tests {
         mk().liquid_glass(LiquidGlass::REGULAR).build(&mut arena);
         let end = arena.nodes.len();
         t.apply(&mut arena, start..end, true);
-        let g = arena.nodes[start].style.liquid_glass.expect("glass");
+        let g = arena.nodes[start]
+            .style
+            .liquid_glass
+            .as_deref()
+            .expect("glass");
         assert!((g.refraction - LiquidGlass::REGULAR.refraction * 2.5).abs() < 1e-3);
         assert!(arena.auto_state_action(auto_toggle_action(RESET)));
         assert!((Tune::from_panel(&mut arena, Tune::default()).k[0] - KNOBS[0].3).abs() < 1e-4);

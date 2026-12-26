@@ -72,11 +72,11 @@ fn soft_gradient(node: &UiNode, theme: &EayTheme) -> bool {
     let c = &theme.colors;
     let Some(Gradient::Linear {
         stops, stop_count, ..
-    }) = node.style.gradient
+    }) = node.style.gradient.as_deref()
     else {
         return false;
     };
-    stops.iter().take(stop_count as usize).all(|stop| {
+    stops.iter().take(*stop_count as usize).all(|stop| {
         let col = stop.color;
         col.a >= 0.6
             && [c.surface, c.elevated, c.canvas].iter().any(|t| {
@@ -180,10 +180,12 @@ pub(crate) fn glassify_page_surfaces(
         match role {
             Role::Keep => {}
             Role::Tuned => {
-                style.liquid_glass = style.liquid_glass.map(|g| tune.tuned(g, false));
+                if let Some(glass) = style.liquid_glass.as_deref_mut() {
+                    *glass = tune.tuned(*glass, false);
+                }
             }
             Role::Sheet { thick: is_thick } => {
-                style.liquid_glass = Some(if is_thick { thick } else { regular });
+                style.liquid_glass = Some(Box::new(if is_thick { thick } else { regular }));
                 fade(style, if dark { 0.22 } else { 0.34 });
             }
             Role::Tint => fade(style, if dark { 0.30 } else { 0.42 }),

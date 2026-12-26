@@ -15,14 +15,14 @@ Built on `winit`, `wgpu`, `taffy`, `cosmic-text`, and `bytemuck` with zero webvi
 
 ```toml
 [dependencies]
-eayui = "<!-- gen:version_pin -->0.27<!-- /gen:version_pin -->"
+eayui = "<!-- gen:version_pin -->0.28<!-- /gen:version_pin -->"
 ```
 
 ```rust
 use eayui::prelude::*;
 ```
 
-> **Status:** `v<!-- gen:version -->0.27.0<!-- /gen:version -->`, pre-1.0. The renderer, layout, component catalog, IME input, async tasks, multiple windows, custom fonts, and the accessibility tree are in place. iOS and Android run in the simulator and emulator but are new and not tested on a device yet, and screen readers still need a manual test pass; see the [Roadmap](docs/ROADMAP.md) before building a production app.
+> **Status:** `v<!-- gen:version -->0.28.0<!-- /gen:version -->`, pre-1.0. The renderer, layout, component catalog, IME input, async tasks, multiple windows, custom fonts, and the accessibility tree are in place. iOS and Android run in the simulator and emulator but are new and not tested on a device yet, and screen readers still need a manual test pass; see the [Roadmap](docs/ROADMAP.md) before building a production app.
 
 ---
 

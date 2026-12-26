@@ -79,9 +79,13 @@ mod tests {
         let mut arena = UiArena::default();
         let child = div().build(&mut arena);
         let id = GlassPanel::new(child).build(&mut arena, &EayTheme::dark());
-        let glass = arena.nodes[id].style.liquid_glass.expect("glass set");
+        let glass = arena.nodes[id]
+            .style
+            .liquid_glass
+            .as_deref()
+            .expect("glass set");
         assert!(glass.dark);
         let id = GlassPanel::new(child).build(&mut arena, &EayTheme::light());
-        assert!(!arena.nodes[id].style.liquid_glass.unwrap().dark);
+        assert!(!arena.nodes[id].style.liquid_glass.as_deref().unwrap().dark);
     }
 }

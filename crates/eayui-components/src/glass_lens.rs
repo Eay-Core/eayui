@@ -100,7 +100,7 @@ mod tests {
         let held = lens_thumb(&arena, div(), white, 1.0, 35.0).build(&mut arena);
         assert_eq!(
             arena.nodes[held].style.liquid_glass,
-            Some(LiquidGlass::LENS)
+            Some(Box::new(LiquidGlass::LENS))
         );
         assert_eq!(arena.nodes[held].style.bg.map(|c| c.a), Some(0.0));
 

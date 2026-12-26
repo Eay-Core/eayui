@@ -125,7 +125,12 @@ pub(super) fn node_is_visible(arena: &UiArena, node_id: NodeId) -> bool {
     }
 
     if node.style.backdrop_blur > 0.0 || node.style.liquid_glass.is_some() {
-        let pad = 2.0 + node.style.liquid_glass.map_or(0.0, |g| g.shadow_reach());
+        let pad = 2.0
+            + node
+                .style
+                .liquid_glass
+                .as_ref()
+                .map_or(0.0, |g| g.shadow_reach());
         vx0 = vx0.min(b.x - pad);
         vy0 = vy0.min(b.y - pad);
         vx1 = vx1.max(b.x + b.width + pad);

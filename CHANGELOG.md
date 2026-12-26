@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-26
+
 ### Breaking
 - **`Accessible`** is `#[non_exhaustive]`, because it has two new fields. Create it with `Accessible::new` and the builder methods (#106).
+- **`UiNode::accessible`** and the `BoxStyle` fields `gradient`, `liquid_glass` and `text_edit` hold a `Box`. Code that sets them on a built node wraps the value in `Box::new`; the builder methods are unchanged.
+
+### Performance
+- **Building the UI each frame is about 20% faster.** A node takes 1,096 bytes, 1,512 before, because large values that few nodes have are kept outside it.
 
 ### Added
 - **`Accessible::password`** and **`read_only`** tell a screen reader about both. `TextInput` sets them, and `PasswordInput` sets `password` while the text is hidden (#106).
@@ -21,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`AlertBanner`, `Toast` and `Sonner`** are announced with their text, not only their title (#106).
 - **Memory grew without a limit while the GPU stood still.** A window now waits when three of its frames are unfinished, and draws its latest state afterwards (#321).
 - **Screen readers can read plain text**: paragraphs, headings, badges, table cells and code. Only controls were published before. Text that the label of a control already has is not repeated (#106).
+- **The phone drawer of `AppShell`** showed only the header of a `Sidebar`; its items had no height (#124).
 
 ### Documentation
 - **Frame times with `WindowConfig::low_memory`** are measured, see `docs/BENCHMARKS.md`. Small apps draw as fast with it, frames with tens of thousands of shapes take longer, so it stays off by default (#287).
@@ -722,7 +729,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial `eayui` Cargo workspace (`eayui-core`, `eayui-components`, `eayui-docs`, `eayui-showcase`), flat `UiArena`, `taffy` Flexbox solver, WGSL SDF renderer, and first 15 components.
 
-[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.27.0...HEAD
+[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.28.0...HEAD
+[0.28.0]: https://github.com/Eay-Core/eayui/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/Eay-Core/eayui/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/Eay-Core/eayui/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/Eay-Core/eayui/compare/v0.24.0...v0.25.0

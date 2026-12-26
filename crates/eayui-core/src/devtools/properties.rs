@@ -185,7 +185,7 @@ fn style(node: &InspectNode, out: &mut Vec<Property>) {
     };
     add("fill", s.bg.map(hex), s.bg);
     add("hover fill", s.hover_bg.map(hex), s.hover_bg);
-    add("gradient", s.gradient.as_ref().map(gradient), None);
+    add("gradient", s.gradient.as_deref().map(gradient), None);
     add(
         "image",
         s.bg_image
@@ -251,7 +251,7 @@ fn style(node: &InspectNode, out: &mut Vec<Property>) {
         (s.backdrop_blur > 0.0).then(|| num(s.backdrop_blur)),
         None,
     );
-    add("glass", s.liquid_glass.map(|_| "yes".into()), None);
+    add("glass", s.liquid_glass.as_ref().map(|_| "yes".into()), None);
     add("system glass", s.system_glass.map(|_| "yes".into()), None);
     let opacity = format!("{} (own {})", num(node.opacity), num(s.opacity));
     add("opacity", (node.opacity < 1.0).then_some(opacity), None);
