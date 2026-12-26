@@ -3,7 +3,7 @@
 //! A drag normally tells how far across the node the pointer is. A control that called
 //! [`UiArena::bind_turn`] gets the angle it was turned to instead, through the same messages.
 
-use super::{ActionId, DragSession, Rect, UiArena};
+use super::{ActionId, DragSession, NodeId, Rect, UiArena};
 use std::f32::consts::{PI, TAU};
 
 /// Pointer travel in logical pixels from one end to the other with [`TurnSpec::slide`].
@@ -158,13 +158,26 @@ impl UiArena {
 
     /// The click of the node that was dragged by `action`, if the drag never went anywhere:
     /// a node with both [`crate::DivBuilder::on_drag`] and [`crate::DivBuilder::on_click`]
-    /// can be dragged and tapped.
+    /// can be dragged and tapped. A button inside it is tapped before the node itself.
     pub(crate) fn drag_tap(&self, action: ActionId) -> Option<ActionId> {
         if !self.drag_still {
             return None;
         }
-        let node = self.nodes.iter().find(|n| n.on_drag == Some(action))?;
-        node.on_click
+        let id = self.nodes.iter().position(|n| n.on_drag == Some(action))?;
+        let inside = self.last_drop.and_then(|d| self.click_within(id, d.start));
+        inside.or(self.nodes[id].on_click)
+    }
+
+    /// The click of the topmost node under `pos` in the tree of `id`.
+    fn click_within(&self, id: NodeId, pos: (f32, f32)) -> Option<ActionId> {
+        let node = self.nodes.get(id)?;
+        if !node.contains_point(pos.0, pos.1) {
+            return None;
+        }
+        let mut children = node.children.iter().rev();
+        children
+            .find_map(|child| self.click_within(*child, pos))
+            .or(node.on_click)
     }
 
     /// The action that arrow keys move while `action` has the focus: a node that can be both
@@ -281,5 +294,21 @@ mod tests {
         arena.follow_drag(8, at, (60.0, 10.0));
         arena.follow_drag(8, at, (10.0, 10.0));
         assert_eq!(arena.drag_tap(8), None, "back again is no tap");
+    }
+
+    #[test]
+    fn a_button_inside_a_draggable_node_is_tapped_first() {
+        let mut arena = UiArena::default();
+        let id = crate::Action::from_id;
+        let button = crate::div().on_click(id(1)).build(&mut arena);
+        let card = crate::div().on_click(id(2)).on_drag(id(3)).child(button);
+        let card = card.build(&mut arena);
+        arena.nodes[card].computed_bounds = BOX;
+        arena.nodes[button].computed_bounds = Rect { width: 20.0, ..BOX };
+        for (x, tapped) in [(10.0, 1), (60.0, 2)] {
+            arena.begin_drag(3, BOX, (x, 10.0));
+            arena.last_drop = arena.drag.take();
+            assert_eq!(arena.drag_tap(3), Some(tapped));
+        }
     }
 }
