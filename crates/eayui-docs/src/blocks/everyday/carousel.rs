@@ -1,5 +1,6 @@
 //! Carousels: a fan of cards, and a story player that moves on by itself.
 
+use super::super::navbar::{ask, put};
 use super::chat::round;
 use super::*;
 use eayui_components::ui;
@@ -15,7 +16,7 @@ pub(super) const FAMILY: Family = &[
             ),
             (BlockCategory::Carousel, "Cards"),
             "The chosen card stands in front, its neighbours wait half hidden.",
-            "Tap a card, a dot or an arrow. The fan turns on one spring, so quick taps never jump.",
+            "It turns by itself, waits under the pointer, and stops once you tap a card, a dot or an arrow.",
             &["icon"],
         ),
         fan,
@@ -45,9 +46,44 @@ const TRIPS: [(&str, &str, &str, usize); 5] = [
     ("Dune camp", "Morocco", "2 nights", 4),
 ];
 
+/// Seconds a trip stays in front.
+const TURN: f32 = 3.0;
+
+/// The trip in front. The fan goes to the last one and back by itself until somebody chooses.
+fn trip(arena: &mut UiArena, cx: &Cx) -> usize {
+    let last = TRIPS.len() - 1;
+    let now = pick(arena, cx.i, 0, TRIPS.len(), 2);
+    if let Some(chosen) = asked(arena, cx.i, 1, TRIPS.len()) {
+        put(arena, cx.i, 0, chosen);
+        put(arena, cx.i, 2, 1);
+        return chosen;
+    }
+    let seen = arena
+        .tracked_bounds(key(cx.i, 5))
+        .is_none_or(|r| r.y < arena.viewport_height && r.y + r.height > 0.0);
+    if pick(arena, cx.i, 2, 2, 0) == 1 || arena.reduced_motion || !seen {
+        return now;
+    }
+    let (due_key, secs) = (key(cx.i, 3), arena.elapsed_secs);
+    let mut due = arena.auto_f32(due_key, secs + TURN);
+    let mut next = now;
+    if arena.pointer_in(key(cx.i, 5)).is_some() {
+        due = secs + TURN;
+    } else if secs >= due {
+        let back = now == last || (now > 0 && pick(arena, cx.i, 4, 2, 0) == 1);
+        next = if back { now - 1 } else { now + 1 };
+        put(arena, cx.i, 0, next);
+        put(arena, cx.i, 4, usize::from(back));
+        due = secs + TURN;
+    }
+    arena.set_auto_f32(due_key, due);
+    arena.redraw_after(std::time::Duration::from_secs_f32(due - secs));
+    next
+}
+
 fn fan(arena: &mut UiArena, cx: &Cx) -> NodeId {
     let (t, c) = (cx.t, &cx.t.colors);
-    let now = pick(arena, cx.i, 0, TRIPS.len(), 2);
+    let now = trip(arena, cx);
     let at = arena.animate_spring(key(cx.i, 8), now as f32);
     let (stage_w, tall) = (cx.w.min(760.0) - 34.0, 300.0);
     let front = (stage_w * 0.52).clamp(190.0, 270.0);
@@ -58,6 +94,7 @@ fn fan(arena: &mut UiArena, cx: &Cx) -> NodeId {
         Container(
             w: stage_w,
             h: tall + 16.0,
+            track_bounds: key(cx.i, 5),
             if cx.narrow() { clip },
             children: [
                 for k in order.into_iter() {
@@ -81,7 +118,7 @@ fn fan(arena: &mut UiArena, cx: &Cx) -> NodeId {
                         clip,
                         box_shadow: t.shadow.md,
                         cursor: CursorStyle::Pointer,
-                        on_click: set(cx.i, 0, k),
+                        on_click: ask(cx.i, 1, k),
                         accessible: Accessible::new(AccessRole::Button, title).selected(k == now),
                         children: [
                             scenery(arena, seed, h, t.radius.lg),
@@ -127,7 +164,7 @@ fn fan(arena: &mut UiArena, cx: &Cx) -> NodeId {
         } else {
             (c.text_muted.with_alpha(0.4), c.surface)
         };
-        round(arena, t, (icon, label), look, set(cx.i, 0, to))
+        round(arena, t, (icon, label), look, ask(cx.i, 1, to))
     };
     let bar = ui!(arena, t =>
         Row(
@@ -147,7 +184,7 @@ fn fan(arena: &mut UiArena, cx: &Cx) -> NodeId {
                                 h: 24.0,
                                 items_center,
                                 cursor: CursorStyle::Pointer,
-                                on_click: set(cx.i, 0, k),
+                                on_click: ask(cx.i, 1, k),
                                 tab_stop: (false,),
                                 child: Container(
                                     w: 7.0 + 15.0 * near,

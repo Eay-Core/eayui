@@ -39,6 +39,9 @@ pub(crate) const ACT_HOME_BILLING_BASE: ActionId = 4105; // 4105..4107
 /// Quick prompts for the interactive Studio Guide card.
 pub(crate) const QUICK_CHAT_PROMPTS: [&str; 3] = ["ui! macro", "BoxDecoration", "Rich DataTable"];
 
+/// Cards on the wall, number of columns, and their width in whole pixels.
+pub(crate) type WallKey = (Vec<u64>, usize, i32);
+
 /// Persistent interactive state for the showcase cards on the Home page.
 #[derive(Debug, Clone)]
 pub(crate) struct HomeState {
@@ -50,6 +53,9 @@ pub(crate) struct HomeState {
     pub(crate) chart_paused: bool,
     /// Slide index on screen last frame (autoplay included), written during `view()`.
     pub(crate) chart_shown: std::cell::Cell<usize>,
+    /// The columns of the wall and what they were made for, written during `view()`. They stay
+    /// until that changes, so a card that grows does not move the others to other columns.
+    pub(crate) wall: std::cell::RefCell<Option<(WallKey, Vec<Vec<usize>>)>>,
     pub(crate) bar_selected: usize,
     pub(crate) tasks: Vec<(String, &'static str, bool)>,
     pub(crate) team_pinged: Option<usize>,
@@ -70,6 +76,7 @@ impl Default for HomeState {
             chart_slide: 0,
             chart_paused: false,
             chart_shown: std::cell::Cell::new(0),
+            wall: std::cell::RefCell::default(),
             bar_selected: 4,
             tasks: vec![
                 ("Ship rich TableCell::node rows".into(), "UI", true),

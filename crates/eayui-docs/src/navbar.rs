@@ -3,6 +3,7 @@
 //! theme toggle, CTA). Narrow viewports have the brand in the middle and a menu sheet.
 
 use crate::blocks::Tune;
+use crate::changelog::parser::WORKSPACE_VERSION;
 use crate::live_stats::{current_live_stats, format_compact_count};
 use crate::{DocsApp, Msg, Nav};
 use eayui_components::{
@@ -128,7 +129,7 @@ impl DocsApp {
         let mut words = vec![Badge::new("New").tone(BadgeTone::Accent).build(arena, t)];
         // A phone only has room for the link.
         if !arena.is_compact() {
-            let msg = "Responsive breakpoints, dock layouts, named themes & GPU effect components";
+            let msg = format!("eayui {WORKSPACE_VERSION} is out");
             let msg = text(arena, msg, c.text_secondary, t.type_scale.small);
             words.push(text_no_wrap(arena, msg));
         }

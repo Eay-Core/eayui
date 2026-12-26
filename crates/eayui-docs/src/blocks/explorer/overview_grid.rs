@@ -383,7 +383,7 @@ impl DocsApp {
                             min_w: 0.0,
                             child: Text(b.title, color: c.text, size: 14.0, weight: SemiBold),
                         ),
-                        text_no_wrap(arena, subgroup),
+                        Container(shrink_0, child: text_no_wrap(arena, subgroup)),
                     ],
                 )
             );

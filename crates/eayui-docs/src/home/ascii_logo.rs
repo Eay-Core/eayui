@@ -258,8 +258,12 @@ pub(super) fn ascii_logo_field(
     let dark = theme.is_dark();
     let wide = vw >= 920.0;
     let font = if wide { 9.5 } else { 7.0 };
-    let ring_ink = tint.with_alpha(if dark { 0.30 } else { 0.34 });
-    let letter_ink = c.text_muted.with_alpha(if dark { 0.30 } else { 0.36 });
+    // On a narrow screen it stands behind the headline, which must stay readable.
+    let faint = if wide { 1.0 } else { 0.4 };
+    let ring_ink = tint.with_alpha(faint * if dark { 0.30 } else { 0.34 });
+    let letter_ink = c
+        .text_muted
+        .with_alpha(faint * if dark { 0.30 } else { 0.36 });
     // Mono advance is ~0.6em.
     let art_w = ART_W as f32 * font * 0.6;
     let left = if wide {

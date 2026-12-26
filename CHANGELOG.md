@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Tables in `Typeset`** line up. Each row had its own column widths before.
+
 ## [0.28.0] - 2026-12-26
 
 ### Breaking

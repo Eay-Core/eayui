@@ -29,6 +29,7 @@ pub(super) fn button_matrix(arena: &mut UiArena, theme: &EayTheme, state: &Previ
             };
         ui!(arena, theme =>
             Column(
+                w_full,
                 items_center,
                 gap: theme.space.md,
                 children: [
@@ -59,7 +60,10 @@ pub(super) fn button_matrix(arena: &mut UiArena, theme: &EayTheme, state: &Previ
                         ],
                     ),
                     Row(
+                        w_full,
+                        wrap,
                         items_center,
+                        justify_center,
                         gap: theme.space.sm,
                         children: [
                             make_btn(
