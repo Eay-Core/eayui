@@ -1,10 +1,12 @@
-//! Blocks for everyday screens, one file per category (`indices 71..=73` and `300..=419`): from
+//! Blocks for everyday screens, one file per category (`indices 71..=73` and `300..=427`): from
 //! articles and authentication to teams and todo lists.
 //!
 //! Each file owns its entries and renderers. State lives in the arena (see the
 //! [`crate::blocks::navbar`] kit: `key`, `pick`, `flag`, `set`, `toggle`).
 
 mod account;
+mod ai_agent;
+mod ai_answers;
 mod amplifier;
 mod articles;
 mod auth;
@@ -28,6 +30,7 @@ mod departures;
 mod device_screens;
 mod devices;
 mod dialogs;
+mod diff_review;
 mod discussion;
 mod error_pages;
 mod events;
@@ -39,6 +42,7 @@ mod forms_live;
 mod gallery;
 mod gauges;
 mod gift;
+mod grouped_table;
 mod habits;
 mod integration;
 mod invoices;
@@ -62,6 +66,8 @@ mod settings;
 mod settings_roles;
 mod shifts;
 mod skeletons;
+mod sleep_app;
+mod slow_requests;
 mod stepper;
 mod storage;
 mod store;
@@ -74,6 +80,7 @@ mod video;
 mod vote;
 mod wearables;
 mod web3;
+mod wip_board;
 
 use super::navbar::{asked, flag, key, pick, set, toggle};
 use crate::DocsApp;
@@ -106,8 +113,10 @@ type Render = fn(&mut UiArena, &Cx) -> NodeId;
 /// The blocks of one category.
 type Family = &'static [(BlockEntry, Render)];
 
-const FAMILIES: [Family; 64] = [
+const FAMILIES: [Family; 71] = [
     account::FAMILY,
+    ai_agent::FAMILY,
+    ai_answers::FAMILY,
     amplifier::FAMILY,
     articles::FAMILY,
     auth::FAMILY,
@@ -128,6 +137,7 @@ const FAMILIES: [Family; 64] = [
     departures::FAMILY,
     devices::FAMILY,
     dialogs::FAMILY,
+    diff_review::FAMILY,
     discussion::FAMILY,
     error_pages::FAMILY,
     events::FAMILY,
@@ -138,6 +148,7 @@ const FAMILIES: [Family; 64] = [
     gallery::FAMILY,
     gauges::FAMILY,
     gift::FAMILY,
+    grouped_table::FAMILY,
     habits::FAMILY,
     integration::FAMILY,
     invoices::FAMILY,
@@ -159,11 +170,13 @@ const FAMILIES: [Family; 64] = [
     settings::FAMILY,
     shifts::FAMILY,
     skeletons::FAMILY,
+    sleep_app::FAMILY,
+    slow_requests::FAMILY,
     stepper::FAMILY,
     storage::FAMILY,
+    store::FAMILY,
     stream::FAMILY,
     studio::FAMILY,
-    store::FAMILY,
     success::FAMILY,
     team::FAMILY,
     todo::FAMILY,
@@ -171,6 +184,7 @@ const FAMILIES: [Family; 64] = [
     vote::FAMILY,
     wearables::FAMILY,
     web3::FAMILY,
+    wip_board::FAMILY,
 ];
 
 /// Appends every everyday entry.
@@ -518,6 +532,8 @@ fn scenery(arena: &mut UiArena, seed: usize, height: f32, radius: f32) -> NodeId
 mod tests;
 #[cfg(test)]
 mod tests_more;
+#[cfg(test)]
+mod tests_tools;
 
 #[cfg(test)]
 mod render_tests {

@@ -4,6 +4,9 @@
 # Cargo build output
 /target
 /public/assets/aistudio
+# Copied by scripts/build-wasm.sh
+/landing/fonts/
+/landing/pkg/eayui_docs_bg.size
 
 # Claude Code agent worktrees
 .claude/worktrees/
