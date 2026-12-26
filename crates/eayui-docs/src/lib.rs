@@ -400,6 +400,10 @@ impl EayApp for DocsApp {
     fn register_fonts(&self, fonts: &mut FontRegistry<'_>) -> Result<()> {
         themes::advanced::register_docs_font(fonts)
     }
+    #[cfg(target_arch = "wasm32")]
+    fn on_start(&mut self, handle: eayui_core::AppHandle) {
+        handle.load_font_from_url("Noto Color Emoji", "./fonts/NotoColorEmoji.ttf");
+    }
     // The runner animates from the current theme towards this target.
     #[allow(clippy::misnamed_getters)]
     fn theme(&self) -> &EayTheme {
@@ -554,10 +558,9 @@ pub fn wasm_start() {
         web_sys::console::error_1(&msg.clone().into());
         if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
             if let Some(overlay) = doc.get_element_by_id("boot-overlay") {
-                let _ = overlay.set_attribute("class", "");
+                let _ = overlay.set_attribute("class", "failed");
             }
             if let Some(err_el) = doc.get_element_by_id("boot-error") {
-                let _ = err_el.set_attribute("style", "display: block");
                 err_el.set_text_content(Some(&msg));
             }
         }

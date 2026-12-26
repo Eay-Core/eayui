@@ -29,240 +29,272 @@
       overscroll-behavior: none;
     }
     #boot-overlay {
+      --page: #09090b;
+      --ink: #fafafa;
+      --quiet: #a1a1aa;
+      --ring: 124, 155, 255;
+      --letter: 250, 250, 250;
       position: fixed;
       inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 20px;
-      background: radial-gradient(circle at 50% 45%, rgba(62, 99, 221, 0.10) 0%, #09090b 55%);
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: clamp(20px, 4vh, 36px);
+      background: var(--page);
+      color: var(--ink);
       z-index: 10;
-      opacity: 1;
-      transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 320ms ease-out;
     }
-    #boot-overlay.fade-out {
-      opacity: 0;
-      transform: scale(1.02);
-      pointer-events: none;
+    #boot-overlay.light {
+      --page: #ffffff;
+      --ink: #18181b;
+      --quiet: #63636e;
+      --ring: 62, 99, 221;
+      --letter: 24, 24, 27;
     }
-    #boot-overlay.hidden {
-      display: none;
-    }
+    #boot-overlay.fade-out { opacity: 0; pointer-events: none; }
+    #boot-overlay.hidden { display: none; }
 
-    /* Animated Brand Mark */
-    .brand-stage {
-      position: relative;
-      width: 96px;
-      height: 96px;
+    /* The brand mark in characters. It comes together as the download arrives. */
+    #boot-mark {
+      width: min(72vw, 54vh, 460px);
+      aspect-ratio: 1;
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .fade-out #boot-mark { transform: scale(1.06); }
+    .boot-source { position: absolute; width: 0; height: 0; }
+    .boot-line {
       display: flex;
-      align-items: center;
-      justify-content: center;
+      align-items: baseline;
+      justify-content: space-between;
+      width: min(72vw, 300px);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
     }
-    .brand-glow {
-      position: absolute;
-      inset: -14px;
-      border-radius: 999px;
-      background: radial-gradient(circle, rgba(62, 99, 221, 0.34) 0%, rgba(62, 99, 221, 0.0) 68%);
-      filter: blur(12px);
-      animation: glowBreath 2.6s ease-in-out infinite;
-    }
-    .brand-svg {
-      position: relative;
-      width: 84px;
-      height: 84px;
-      filter: drop-shadow(0 10px 28px rgba(0, 0, 0, 0.55));
-      animation: brandFloat 3.2s ease-in-out infinite;
-    }
-    .brand-ring {
-      transform-box: fill-box;
-      transform-origin: center;
-    }
-    .ring-inner {
-      animation: ringPulse 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite 0s;
-    }
-    .ring-mid {
-      animation: ringPulse 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.22s;
-    }
-    .ring-outer {
-      animation: ringPulse 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.44s;
-    }
-    .brand-glyph {
-      transform-box: fill-box;
-      transform-origin: center;
-    }
-    .glyph-e { animation: glyphShimmer 2.2s ease-in-out infinite 0.08s; }
-    .glyph-a { animation: glyphShimmer 2.2s ease-in-out infinite 0.26s; }
-    .glyph-y { animation: glyphShimmer 2.2s ease-in-out infinite 0.44s; }
+    .boot-line b { font-weight: 600; letter-spacing: -0.01em; }
+    .boot-line small { margin-left: 4px; font-size: 12px; color: var(--quiet); }
 
-    /* Brand Wordmark + Progress */
-    .brand-meta {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-    }
-    .brand-title-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .brand-wordmark {
-      font-size: 18px;
-      font-weight: 600;
-      letter-spacing: -0.025em;
-      color: #fafafa;
-    }
-    .brand-version {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 10.5px;
-      color: #a1a1aa;
-      background: #18181b;
-      border: 1px solid #27272a;
-      padding: 2px 7px;
-      border-radius: 999px;
-    }
-    .boot-track {
-      width: 176px;
-      height: 2.5px;
-      border-radius: 999px;
-      background: #1f1f24;
-      overflow: hidden;
-      position: relative;
-    }
-    .boot-bar {
-      position: absolute;
-      inset-block: 0;
-      width: 45%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, rgba(62, 99, 221, 0.1), #3E63DD 50%, #7C9BFF 85%, rgba(62, 99, 221, 0.1));
-      animation: trackSlide 1.35s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-    }
-    #boot-status {
-      font-size: 12px;
-      letter-spacing: 0.01em;
-      color: #71717a;
-      min-height: 16px;
-    }
     #boot-error {
-      max-width: 560px;
-      padding: 12px 16px;
-      border: 1px solid #3f3f46;
-      border-radius: 8px;
-      background: #18181b;
-      color: #f87171;
       display: none;
-      white-space: pre-wrap;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
+      justify-self: center;
+      box-sizing: border-box;
+      width: min(88vw, 480px);
+      font-size: 14px;
       line-height: 1.5;
+      text-align: center;
     }
-
-    @keyframes glowBreath {
-      0%, 100% { opacity: 0.55; transform: scale(0.94); }
-      50%      { opacity: 1.0;  transform: scale(1.08); }
+    #boot-error p { margin: 0 0 16px; }
+    #boot-error button {
+      font: inherit;
+      font-weight: 500;
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--ink);
+      color: var(--page);
+      cursor: pointer;
     }
-    @keyframes brandFloat {
-      0%, 100% { transform: translateY(0px); }
-      50%      { transform: translateY(-4px); }
+    #boot-error button:focus-visible { outline: 2px solid rgb(var(--ring)); outline-offset: 3px; }
+    #boot-error details { margin-top: 20px; color: var(--quiet); text-align: left; }
+    #boot-error pre {
+      max-height: 30vh;
+      overflow: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
     }
-    @keyframes ringPulse {
-      0%, 100% { opacity: 0.35; transform: scale(0.985); }
-      45%      { opacity: 1.0;  transform: scale(1.02); }
-    }
-    @keyframes glyphShimmer {
-      0%, 100% { opacity: 0.84; }
-      50%      { opacity: 1.0; }
-    }
-    @keyframes trackSlide {
-      0%   { left: -45%; }
-      100% { left: 100%; }
-    }
+    #boot-overlay.failed #boot-error { display: block; }
+    #boot-overlay.failed .boot-line { display: none; }
+    #boot-overlay.failed #boot-mark { opacity: 0.35; width: min(50vw, 30vh); }
     @media (prefers-reduced-motion: reduce) {
-      .brand-glow, .brand-svg, .brand-ring, .brand-glyph, .boot-bar {
-        animation: none !important;
-      }
-      .boot-bar { left: 0; width: 100%; opacity: 0.55; }
+      #boot-overlay, #boot-mark { transition: none; }
+      .fade-out #boot-mark { transform: none; }
     }
   </style>
 </head>
 <body>
-  <div id="boot-overlay" role="status" aria-live="polite">
-    <div class="brand-stage" aria-hidden="true">
-      <div class="brand-glow"></div>
-      <svg class="brand-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
-        <rect width="100" height="100" rx="22.5" fill="#111115" stroke="#27272a" stroke-width="1.5"/>
-        <g transform="translate(11 11) scale(0.78)">
-          <path class="brand-ring ring-outer" fill="#3E63DD" fill-opacity="0.38" fill-rule="evenodd" d="M36.52 13.10L36.61 18.62L36.47 19.14L19.47 29.57L18.38 30.67L17.79 31.61L17.20 33.55L17.21 41.75L17.74 43.42L18.71 44.87L20.63 46.34L35.02 55.09L33.87 57.57L33.23 58.25L32.22 58.66L31.15 58.65L30.62 58.41L15.48 49.30L14.59 48.65L13.28 47.22L12.62 46.01L12.04 43.74L12.04 31.46L12.58 29.26L13.17 28.10L14.43 26.61L16.79 25.02ZM63.45 13.21L64.44 13.61L85.02 26.17L86.07 27.10L86.87 28.17L87.48 29.41L87.95 31.26L87.96 43.85L87.48 45.79L86.72 47.22L85.41 48.65L84.52 49.30L69.82 58.19L69.27 58.52L68.65 58.67L67.68 58.65L66.83 58.30L66.24 57.68L64.99 55.10L79.91 46.01L81.40 44.76L82.40 43.12L82.80 41.65L82.92 40.56L82.92 34.86L82.79 33.45L82.11 31.39L81.57 30.61L80.09 29.24L63.53 19.14L63.39 18.73ZM12.08 49.43L13.66 50.79L16.93 52.78L17.17 53.09L17.20 66.23L17.60 67.70L18.71 69.55L19.36 70.21L20.53 71.03L43.55 84.98L44.58 86.14L45.04 87.33L45.17 88.08L45.17 91.69L45.11 91.95L44.93 91.94L15.48 74.10L14.48 73.34L13.55 72.30L12.62 70.70L12.04 68.43ZM87.88 49.42L87.96 68.54L87.45 70.55L86.83 71.79L86.12 72.74L84.92 73.83L83.64 74.65L55.13 91.89L54.99 91.94L54.94 91.69L54.96 87.33L55.31 86.36L56.34 85.09L79.47 71.03L80.91 69.94L81.73 69.01L82.29 68.03L82.66 66.97L82.91 65.25L82.94 52.99L86.01 51.01Z"/>
-          <path class="brand-ring ring-mid" fill="#3E63DD" fill-opacity="0.68" fill-rule="evenodd" d="M36.43 21.86L36.61 22.13L36.52 27.74L26.56 33.80L25.62 34.73L25.09 35.52L24.70 36.44L24.44 37.72L24.43 45.71L24.28 45.86L23.59 45.46L21.11 43.88L20.20 42.83L19.62 41.53L19.50 40.89L19.50 34.21L20.05 32.55L20.95 31.38L22.17 30.51ZM63.44 21.89L77.83 30.51L79.05 31.38L79.84 32.44L80.35 33.58L80.61 34.86L80.61 40.23L80.38 41.64L79.58 43.16L78.72 44.05L76.22 45.61L75.66 45.87L75.57 45.71L75.56 37.61L75.33 36.52L74.80 35.30L73.44 33.80L63.48 27.74ZM19.54 54.48L24.39 57.40L24.44 62.40L24.56 63.26L24.92 64.22L25.78 65.44L26.45 65.98L41.07 74.84L42.12 75.54L43.28 76.69L44.07 77.87L44.80 79.56L45.17 81.61L45.15 83.11L45.06 83.20L44.77 83.10L23.05 69.93L21.34 68.79L20.62 68.08L20.01 67.15L19.50 65.58ZM80.43 54.44L80.61 54.72L80.61 64.81L80.13 66.86L79.49 67.97L78.55 68.90L77.50 69.60L55.16 83.13L54.99 83.16L54.94 82.92L54.94 80.83L55.07 80.08L55.60 78.53L56.72 76.69L57.71 75.70L58.60 75.06L74.00 65.66L74.91 64.59L75.30 63.78L75.55 62.71L75.61 57.40Z"/>
-          <path class="brand-ring ring-inner" fill="#3E63DD" fill-opacity="1.0" fill-rule="evenodd" d="M63.43 30.45L71.42 35.27L72.41 36.26L73.00 37.42L73.26 38.70L73.24 47.24L72.67 47.76L69.12 49.91L68.50 50.27L68.33 50.10L68.32 41.78L68.09 40.69L67.56 39.47L66.31 38.08L60.94 34.73L62.10 33.79L62.80 32.84L63.24 31.63ZM36.43 30.52L36.67 30.63L36.87 31.96L37.42 33.17L38.07 33.95L39.09 34.75L34.02 37.86L32.86 38.89L32.44 39.47L31.94 40.60L31.68 41.89L31.66 50.19L31.46 50.22L30.71 49.76L27.22 47.65L26.76 47.24L26.74 38.70L26.89 37.86L27.44 36.55L28.47 35.38ZM49.60 31.72L50.97 31.80L52.30 32.23L63.78 39.18L64.95 40.10L65.73 41.41L66.01 42.65L66.02 51.43L65.82 51.89L64.04 52.96L63.72 52.95L61.12 48.09L60.95 44.86L60.49 43.68L59.46 42.52L57.50 41.18L53.26 33.57L52.70 33.03L51.79 32.52L50.11 32.11L48.29 32.49L46.91 33.41L46.27 34.31L42.56 41.13L40.43 42.63L39.62 43.57L39.05 45.08L38.98 47.87L36.28 52.95L36.04 52.98L34.07 51.77L33.99 42.87L34.32 41.34L34.84 40.43L35.71 39.55L36.44 39.07L47.08 32.59L48.26 32.02ZM43.48 59.50L43.70 59.49L44.40 59.88L48.54 62.32L49.47 62.60L50.22 62.62L51.06 62.47L52.12 62.00L56.45 59.47L58.10 62.20L59.34 63.25L59.34 63.41L58.96 63.67L51.87 67.99L50.97 68.31L50.09 68.41L49.03 68.31L47.85 67.84L40.66 63.41L40.70 63.20L41.90 62.20Z"/>
-          <path class="brand-glyph glyph-e" fill="#fafafa" fill-rule="evenodd" d="M43.86 17.53L43.86 14.45L50.00 10.74L60.63 17.16L60.79 17.21L60.92 17.19L61.10 17.05L61.16 16.86L61.16 12.02L61.05 11.77L50.71 5.51L50.44 5.43L49.97 5.39L49.56 5.43L49.16 5.54L48.71 5.75L40.10 10.95L39.68 11.27L39.38 11.63L39.14 12.04L38.97 12.55L38.92 13.07L38.92 29.69L38.97 30.18L39.10 30.63L39.32 31.05L39.64 31.45L39.98 31.73L40.36 31.95L40.84 32.11L41.31 32.17L41.75 32.15L42.24 32.02L42.68 31.81L50.00 27.39L59.23 32.96L59.40 33.00L59.57 32.94L60.47 32.21L60.81 31.72L61.05 31.06L61.16 30.42L61.16 28.56L61.07 28.33L51.26 22.38L50.84 22.19L50.44 22.08L50.03 22.04L49.56 22.08L49.13 22.20L48.71 22.40L43.86 25.33L43.86 23.31L50.00 19.59L60.63 26.01L60.86 26.06L61.06 25.96L61.16 25.71L61.16 20.76L61.05 20.50L51.29 14.60L50.87 14.40L50.44 14.28L50.00 14.24L49.56 14.28L49.13 14.40L48.74 14.58Z"/>
-          <path class="brand-glyph glyph-a" fill="#fafafa" fill-rule="evenodd" d="M35.22 59.66L35.17 59.91L35.30 60.14L38.37 62.03L38.64 62.08L38.79 61.99L39.10 61.62L40.17 60.70L41.54 58.36L42.04 57.75L43.72 55.02L44.87 54.43L45.63 54.28L54.49 54.28L56.03 54.83L56.30 55.06L58.04 57.87L58.38 58.31L59.83 60.70L60.80 61.54L61.27 62.03L61.43 62.08L61.63 62.03L64.67 60.16L64.79 60.04L64.84 59.88L64.78 59.67L53.71 39.00L51.85 35.68L51.40 35.11L50.78 34.76L50.56 34.71L49.59 34.69L49.44 34.72L48.64 35.11L47.70 36.40L36.40 57.47L35.80 58.72L35.53 59.08Z M46.56 49.08L46.56 49.07L50.00 42.59L50.55 43.44L53.48 49.21L53.16 49.34L46.95 49.34L46.56 49.28Z"/>
-          <path class="brand-glyph glyph-y" fill="#fafafa" fill-rule="evenodd" d="M31.77 66.11L31.74 66.38L31.93 66.60L42.23 72.91L43.54 73.79L45.19 75.43L46.01 76.59L46.56 77.71L47.02 78.97L47.36 80.74L47.42 81.65L47.36 83.55L47.42 91.46L47.53 91.95L47.54 93.39L47.70 93.62L49.82 94.90L49.98 94.95L50.18 94.90L52.30 93.62L52.46 93.39L52.47 91.98L52.63 91.38L52.64 80.84L52.89 79.34L53.64 77.30L54.92 75.32L56.35 73.90L57.43 73.14L68.07 66.60L68.22 66.47L68.28 66.28L68.23 66.11L66.17 62.28L65.99 62.14L65.76 62.14L54.85 68.82L53.56 69.76L51.39 71.82L50.02 73.63L48.11 71.21L45.79 69.24L34.26 62.15L34.02 62.13L33.83 62.28Z"/>
-        </g>
-      </svg>
+  <div id="boot-overlay">
+    <canvas id="boot-mark" aria-hidden="true"></canvas>
+    <svg class="boot-source" aria-hidden="true">
+      <path data-ink="0.38" d="M36.52 13.10L36.61 18.62L36.47 19.14L19.47 29.57L18.38 30.67L17.79 31.61L17.20 33.55L17.21 41.75L17.74 43.42L18.71 44.87L20.63 46.34L35.02 55.09L33.87 57.57L33.23 58.25L32.22 58.66L31.15 58.65L30.62 58.41L15.48 49.30L14.59 48.65L13.28 47.22L12.62 46.01L12.04 43.74L12.04 31.46L12.58 29.26L13.17 28.10L14.43 26.61L16.79 25.02ZM63.45 13.21L64.44 13.61L85.02 26.17L86.07 27.10L86.87 28.17L87.48 29.41L87.95 31.26L87.96 43.85L87.48 45.79L86.72 47.22L85.41 48.65L84.52 49.30L69.82 58.19L69.27 58.52L68.65 58.67L67.68 58.65L66.83 58.30L66.24 57.68L64.99 55.10L79.91 46.01L81.40 44.76L82.40 43.12L82.80 41.65L82.92 40.56L82.92 34.86L82.79 33.45L82.11 31.39L81.57 30.61L80.09 29.24L63.53 19.14L63.39 18.73ZM12.08 49.43L13.66 50.79L16.93 52.78L17.17 53.09L17.20 66.23L17.60 67.70L18.71 69.55L19.36 70.21L20.53 71.03L43.55 84.98L44.58 86.14L45.04 87.33L45.17 88.08L45.17 91.69L45.11 91.95L44.93 91.94L15.48 74.10L14.48 73.34L13.55 72.30L12.62 70.70L12.04 68.43ZM87.88 49.42L87.96 68.54L87.45 70.55L86.83 71.79L86.12 72.74L84.92 73.83L83.64 74.65L55.13 91.89L54.99 91.94L54.94 91.69L54.96 87.33L55.31 86.36L56.34 85.09L79.47 71.03L80.91 69.94L81.73 69.01L82.29 68.03L82.66 66.97L82.91 65.25L82.94 52.99L86.01 51.01Z"/>
+      <path data-ink="0.68" d="M36.43 21.86L36.61 22.13L36.52 27.74L26.56 33.80L25.62 34.73L25.09 35.52L24.70 36.44L24.44 37.72L24.43 45.71L24.28 45.86L23.59 45.46L21.11 43.88L20.20 42.83L19.62 41.53L19.50 40.89L19.50 34.21L20.05 32.55L20.95 31.38L22.17 30.51ZM63.44 21.89L77.83 30.51L79.05 31.38L79.84 32.44L80.35 33.58L80.61 34.86L80.61 40.23L80.38 41.64L79.58 43.16L78.72 44.05L76.22 45.61L75.66 45.87L75.57 45.71L75.56 37.61L75.33 36.52L74.80 35.30L73.44 33.80L63.48 27.74ZM19.54 54.48L24.39 57.40L24.44 62.40L24.56 63.26L24.92 64.22L25.78 65.44L26.45 65.98L41.07 74.84L42.12 75.54L43.28 76.69L44.07 77.87L44.80 79.56L45.17 81.61L45.15 83.11L45.06 83.20L44.77 83.10L23.05 69.93L21.34 68.79L20.62 68.08L20.01 67.15L19.50 65.58ZM80.43 54.44L80.61 54.72L80.61 64.81L80.13 66.86L79.49 67.97L78.55 68.90L77.50 69.60L55.16 83.13L54.99 83.16L54.94 82.92L54.94 80.83L55.07 80.08L55.60 78.53L56.72 76.69L57.71 75.70L58.60 75.06L74.00 65.66L74.91 64.59L75.30 63.78L75.55 62.71L75.61 57.40Z"/>
+      <path data-ink="1.0" d="M63.43 30.45L71.42 35.27L72.41 36.26L73.00 37.42L73.26 38.70L73.24 47.24L72.67 47.76L69.12 49.91L68.50 50.27L68.33 50.10L68.32 41.78L68.09 40.69L67.56 39.47L66.31 38.08L60.94 34.73L62.10 33.79L62.80 32.84L63.24 31.63ZM36.43 30.52L36.67 30.63L36.87 31.96L37.42 33.17L38.07 33.95L39.09 34.75L34.02 37.86L32.86 38.89L32.44 39.47L31.94 40.60L31.68 41.89L31.66 50.19L31.46 50.22L30.71 49.76L27.22 47.65L26.76 47.24L26.74 38.70L26.89 37.86L27.44 36.55L28.47 35.38ZM49.60 31.72L50.97 31.80L52.30 32.23L63.78 39.18L64.95 40.10L65.73 41.41L66.01 42.65L66.02 51.43L65.82 51.89L64.04 52.96L63.72 52.95L61.12 48.09L60.95 44.86L60.49 43.68L59.46 42.52L57.50 41.18L53.26 33.57L52.70 33.03L51.79 32.52L50.11 32.11L48.29 32.49L46.91 33.41L46.27 34.31L42.56 41.13L40.43 42.63L39.62 43.57L39.05 45.08L38.98 47.87L36.28 52.95L36.04 52.98L34.07 51.77L33.99 42.87L34.32 41.34L34.84 40.43L35.71 39.55L36.44 39.07L47.08 32.59L48.26 32.02ZM43.48 59.50L43.70 59.49L44.40 59.88L48.54 62.32L49.47 62.60L50.22 62.62L51.06 62.47L52.12 62.00L56.45 59.47L58.10 62.20L59.34 63.25L59.34 63.41L58.96 63.67L51.87 67.99L50.97 68.31L50.09 68.41L49.03 68.31L47.85 67.84L40.66 63.41L40.70 63.20L41.90 62.20Z"/>
+      <path data-ink="letter" d="M43.86 17.53L43.86 14.45L50.00 10.74L60.63 17.16L60.79 17.21L60.92 17.19L61.10 17.05L61.16 16.86L61.16 12.02L61.05 11.77L50.71 5.51L50.44 5.43L49.97 5.39L49.56 5.43L49.16 5.54L48.71 5.75L40.10 10.95L39.68 11.27L39.38 11.63L39.14 12.04L38.97 12.55L38.92 13.07L38.92 29.69L38.97 30.18L39.10 30.63L39.32 31.05L39.64 31.45L39.98 31.73L40.36 31.95L40.84 32.11L41.31 32.17L41.75 32.15L42.24 32.02L42.68 31.81L50.00 27.39L59.23 32.96L59.40 33.00L59.57 32.94L60.47 32.21L60.81 31.72L61.05 31.06L61.16 30.42L61.16 28.56L61.07 28.33L51.26 22.38L50.84 22.19L50.44 22.08L50.03 22.04L49.56 22.08L49.13 22.20L48.71 22.40L43.86 25.33L43.86 23.31L50.00 19.59L60.63 26.01L60.86 26.06L61.06 25.96L61.16 25.71L61.16 20.76L61.05 20.50L51.29 14.60L50.87 14.40L50.44 14.28L50.00 14.24L49.56 14.28L49.13 14.40L48.74 14.58Z"/>
+      <path data-ink="letter" d="M35.22 59.66L35.17 59.91L35.30 60.14L38.37 62.03L38.64 62.08L38.79 61.99L39.10 61.62L40.17 60.70L41.54 58.36L42.04 57.75L43.72 55.02L44.87 54.43L45.63 54.28L54.49 54.28L56.03 54.83L56.30 55.06L58.04 57.87L58.38 58.31L59.83 60.70L60.80 61.54L61.27 62.03L61.43 62.08L61.63 62.03L64.67 60.16L64.79 60.04L64.84 59.88L64.78 59.67L53.71 39.00L51.85 35.68L51.40 35.11L50.78 34.76L50.56 34.71L49.59 34.69L49.44 34.72L48.64 35.11L47.70 36.40L36.40 57.47L35.80 58.72L35.53 59.08Z M46.56 49.08L46.56 49.07L50.00 42.59L50.55 43.44L53.48 49.21L53.16 49.34L46.95 49.34L46.56 49.28Z"/>
+      <path data-ink="letter" d="M31.77 66.11L31.74 66.38L31.93 66.60L42.23 72.91L43.54 73.79L45.19 75.43L46.01 76.59L46.56 77.71L47.02 78.97L47.36 80.74L47.42 81.65L47.36 83.55L47.42 91.46L47.53 91.95L47.54 93.39L47.70 93.62L49.82 94.90L49.98 94.95L50.18 94.90L52.30 93.62L52.46 93.39L52.47 91.98L52.63 91.38L52.64 80.84L52.89 79.34L53.64 77.30L54.92 75.32L56.35 73.90L57.43 73.14L68.07 66.60L68.22 66.47L68.28 66.28L68.23 66.11L66.17 62.28L65.99 62.14L65.76 62.14L54.85 68.82L53.56 69.76L51.39 71.82L50.02 73.63L48.11 71.21L45.79 69.24L34.26 62.15L34.02 62.13L33.83 62.28Z"/>
+    </svg>
+    <div class="boot-line">
+      <span><b>eayui</b> <small id="boot-version">v0.28.0</small></span>
+      <span id="boot-amount" role="progressbar" aria-label="Loading eayui" aria-valuemin="0" aria-valuemax="100"></span>
     </div>
-
-    <div class="brand-meta">
-      <div class="brand-title-row">
-        <span class="brand-wordmark">eayui</span>
-        <span class="brand-version" id="boot-version">v0.28.0</span>
-      </div>
-      <div class="boot-track"><div class="boot-bar"></div></div>
-      <div id="boot-status">Loading Rust WASM runtime...</div>
-    </div>
-
-    <div id="boot-error"></div>
+    <div id="boot-error" role="alert"></div>
   </div>
   <canvas id="eayui-canvas" tabindex="0"></canvas>
 
   <script type="module">
     const VERSION = "0.28.0";
-    const BUILD = "45";
+    const BUILD = "46";
     const CACHE_KEY = `${VERSION}-${BUILD}`;
     const overlay = document.getElementById("boot-overlay");
-    const statusEl = document.getElementById("boot-status");
-    const versionEl = document.getElementById("boot-version");
+    const amountEl = document.getElementById("boot-amount");
     const errBox = document.getElementById("boot-error");
     const canvas = document.getElementById("eayui-canvas");
-    if (versionEl) versionEl.textContent = "v" + VERSION;
+    const stillness = matchMedia("(prefers-reduced-motion: reduce)").matches;
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+    try {
+      // Written by the theme page of the docs: "light:0:1:3".
+      const light = (localStorage.getItem("eayui.theme.v1") || "").startsWith("light");
+      overlay.classList.toggle("light", light);
+      if (light) document.body.style.background = "#ffffff";
+    } catch { /* storage is off: stay dark */ }
+
+    // The mark, sampled from its paths into a grid of characters. Cells settle from the centre
+    // outwards; `goal` is the share of them that may be settled by now.
+    const mark = (() => {
+      const N = 58, FLICKER = "/\\#[]_=+*-:.";
+      const el = document.getElementById("boot-mark");
+      const ctx = el.getContext("2d");
+      const look = getComputedStyle(overlay);
+      const ink = { ring: look.getPropertyValue("--ring"), letter: look.getPropertyValue("--letter") };
+      const cells = [];
+      const probe = Object.assign(document.createElement("canvas"), { width: N * 4, height: N * 4 });
+      const pen = probe.getContext("2d", { willReadFrequently: true });
+      pen.scale(N * 4 / 100, N * 4 / 100);
+      for (const path of document.querySelectorAll(".boot-source path")) {
+        pen.clearRect(0, 0, 100, 100);
+        pen.fill(new Path2D(path.getAttribute("d")), "evenodd");
+        const px = pen.getImageData(0, 0, N * 4, N * 4).data;
+        const letter = path.dataset.ink === "letter";
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+          let sum = 0;
+          for (let i = 0; i < 16; i++) sum += px[((y * 4 + (i >> 2)) * N * 4 + x * 4 + (i & 3)) * 4 + 3];
+          const cover = sum / (16 * 255);
+          if (cover < 0.3) continue;
+          const tone = letter ? 1 : Number(path.dataset.ink);
+          const char = letter ? (cover > 0.75 ? "#" : "+") : tone > 0.9 ? "*" : tone > 0.5 ? "=" : ":";
+          const far = Math.hypot(x - N / 2, y - N / 2) / (N * 0.56);
+          cells.push({ x, y, char, letter, tone, at: Math.min(0.97, far * 0.88 + Math.random() * 0.1), seen: "" });
+        }
+      }
+      let size = 0, shown = 0, goal = 0, last = 0, tick = 0, running = true;
+      const fit = () => {
+        const px = Math.round(el.clientWidth * Math.min(devicePixelRatio || 1, 2));
+        if (px === size || px === 0) return;
+        size = el.width = el.height = px;
+        ctx.font = `600 ${px / N * 1.28}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (const c of cells) c.seen = "";
+      };
+      const draw = (now) => {
+        if (!running) return;
+        requestAnimationFrame(draw);
+        fit();
+        shown += (goal - shown) * (stillness ? 1 : 1 - Math.exp(-Math.min(now - last, 100) / 160));
+        last = now;
+        // Characters change 14 times a second; more is only noise.
+        const beat = Math.floor(now / 70);
+        if (beat === tick) return;
+        tick = beat;
+        const step = size / N;
+        for (const c of cells) {
+          const ahead = c.at - shown;
+          let char = c.char, alpha = c.letter ? 1 : 0.3 + 0.7 * c.tone;
+          if (ahead > 0) {
+            const near = stillness ? 0 : Math.max(0, 1 - ahead / 0.16);
+            if (near > 0 && Math.random() < 0.5) char = FLICKER[Math.random() * FLICKER.length | 0];
+            alpha = 0.1 + 0.45 * near * near;
+          }
+          const key = char + alpha.toFixed(2);
+          if (key === c.seen) continue;
+          c.seen = key;
+          ctx.clearRect(c.x * step, c.y * step, step, step);
+          ctx.fillStyle = `rgba(${c.letter ? ink.letter : ink.ring}, ${alpha})`;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(c.x * step, c.y * step, step, step);
+          ctx.clip();
+          ctx.fillText(char, (c.x + 0.5) * step, (c.y + 0.54) * step);
+          ctx.restore();
+        }
+      };
+      requestAnimationFrame(draw);
+      return { set: (v) => { goal = Math.max(goal, v); }, stop: () => { running = false; } };
+    })();
+
+    function progress(share) {
+      const percent = Math.round(share * 100);
+      mark.set(share);
+      amountEl.textContent = `${percent}%`;
+      amountEl.setAttribute("aria-valuenow", percent);
+    }
+
+    // The file, counted while it arrives. The server tells only its compressed size, so the
+    // build leaves the real one in a file next to it.
+    async function download(url) {
+      const size = fetch(`${url.replace(".wasm", ".size")}?v=${CACHE_KEY}`)
+        .then((r) => (r.ok ? r.text() : "0")).then(Number).catch(() => 0);
+      const res = await fetch(`${url}?v=${CACHE_KEY}`);
+      if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+      let total = 0, got = 0;
+      size.then((n) => { total = n; });
+      const count = new TransformStream({
+        transform(chunk, out) {
+          got += chunk.byteLength;
+          // The rest is for the start of the app.
+          if (total > 0) progress(Math.min(got / total, 1) * 0.96);
+          out.enqueue(chunk);
+        },
+      });
+      return new Response(res.body.pipeThrough(count), { headers: { "Content-Type": "application/wasm" } });
+    }
 
     function dismissOverlay() {
+      progress(1);
       overlay.classList.add("fade-out");
-      window.setTimeout(() => overlay.classList.add("hidden"), 290);
+      window.setTimeout(() => {
+        mark.stop();
+        overlay.classList.add("hidden");
+      }, stillness ? 0 : 330);
       canvas.focus();
     }
 
-    function showError(msg) {
+    function showError(reason) {
+      mark.stop();
       overlay.classList.remove("hidden", "fade-out");
-      errBox.style.display = "block";
-      errBox.textContent = msg;
+      overlay.classList.add("failed");
+      const words = document.createElement("p");
+      words.textContent = "The docs could not start. Check your connection, then try again.";
+      const again = document.createElement("button");
+      again.textContent = "Try again";
+      again.onclick = () => location.reload();
+      const more = document.createElement("details");
+      more.innerHTML = "<summary>What went wrong</summary><pre></pre>";
+      more.lastChild.textContent = String(reason);
+      errBox.replaceChildren(words, again, more);
     }
 
     window.addEventListener("unhandledrejection", (ev) => {
       const reason = String(ev.reason || "");
       if (reason.includes("Using exceptions for control flow")) return;
-      if (!overlay.classList.contains("hidden")) {
-        showError("Unhandled boot error:\n" + reason);
-      }
+      if (!overlay.classList.contains("hidden")) showError(reason);
     });
 
+    progress(0);
     try {
-      statusEl.textContent = "Fetching Rust WASM bundle...";
-      const mod = await import(`./pkg/eayui_docs.js?v=${CACHE_KEY}`);
-      statusEl.textContent = "Initializing WebGPU / WebGL2 renderer...";
-      await mod.default({ module_or_path: `./pkg/eayui_docs_bg.wasm?v=${CACHE_KEY}` });
+      // Both at once: the file is by far the longer wait.
+      const [mod, wasm] = await Promise.all([
+        import(`./pkg/eayui_docs.js?v=${CACHE_KEY}`),
+        download("./pkg/eayui_docs_bg.wasm"),
+      ]);
+      await mod.default({ module_or_path: wasm });
       dismissOverlay();
     } catch (err) {
       // winit's spawn_app throws a control-flow exception intentionally in wasm; ignore it
       if (String(err).includes("Using exceptions for control flow")) {
         dismissOverlay();
       } else {
-        showError(
-          "Failed to start eayui-docs WASM.\nRun npm run build first.\n\n" +
-          String(err)
-        );
+        showError(err);
       }
     }
   </script>
