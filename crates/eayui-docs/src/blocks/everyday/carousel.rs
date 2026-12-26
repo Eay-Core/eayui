@@ -136,7 +136,8 @@ fn fan(arena: &mut UiArena, cx: &Cx) -> NodeId {
                                     180.0,
                                     &[Rgba::hex(0).with_alpha(0.0), Rgba::hex(0).with_alpha(0.62)],
                                 ),
-                                opacity: (1.0 - far).max(0.0),
+                                // Text lies over all cards of a layer: only one title may show at a time.
+                                opacity: (1.0 - 2.0 * far).max(0.0),
                                 children: [
                                     Text(
                                         title,
