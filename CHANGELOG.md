@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`EayApp::on_paste_files`**: Cmd/Ctrl+V can paste files and pictures, such as a screenshot into a chat message, also while a text field is focused. They arrive as `DroppedFile`, like dropped and picked files. Return `true` to take them; otherwise text is pasted as before. For macOS, Windows, Linux and the web.
+
 ### Changed
 - **Text that changes every frame** costs much less. A word is shaped once and used again at every size and width, so a count-up, typed text or a card that changes its width no longer shapes everything again. Words that nothing draws are forgotten after 240 to 480 frames.
 - **Drawing text that did not change** costs about 30 % less.

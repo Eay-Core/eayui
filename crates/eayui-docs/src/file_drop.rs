@@ -1,4 +1,4 @@
-//! Records files dropped onto the docs portal so the `Dropzone` preview can list them.
+//! Records files dropped onto or pasted into the docs portal so the `Dropzone` preview can list them.
 
 use crate::DocsApp;
 use eayui_core::DroppedFile;
@@ -7,7 +7,7 @@ use eayui_core::DroppedFile;
 const MAX_LISTED: usize = 5;
 
 impl DocsApp {
-    /// Adds a dropped file's name to the `Dropzone` preview, dropping the oldest past [`MAX_LISTED`].
+    /// Adds a file's name to the `Dropzone` preview, dropping the oldest past [`MAX_LISTED`].
     pub(crate) fn record_dropped_file(&mut self, file: &DroppedFile) {
         let names = &mut self.preview.dropped_files;
         names.push(file.name().to_owned());

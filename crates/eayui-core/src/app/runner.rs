@@ -165,9 +165,7 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                 self.open_secondary_window(event_loop, key, config);
             }
             UserEvent::OpenFileDialog { req, done } => self.open_file_dialog(req, done),
-            UserEvent::CloseWindow(key) => {
-                self.close_window_by_key(event_loop, key);
-            }
+            UserEvent::CloseWindow(key) => self.close_window_by_key(event_loop, key),
             UserEvent::SetClickThrough(key, mode) => {
                 // `follow_pointer` applies it before the loop waits again.
                 if let Some(win) = self.windows.values_mut().find(|win| win.key == key) {
@@ -176,6 +174,8 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
             }
             #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
             UserEvent::DragOutEnded(outcome) => self.finish_drag_out(outcome),
+            #[cfg(not(any(target_os = "ios", target_os = "android")))]
+            UserEvent::Pasted(window, files, text) => self.apply_paste(window, files, text),
             UserEvent::RefreshMonitors => self.tell_monitors(event_loop),
             UserEvent::Access(event) => self.handle_access_event(event),
             #[cfg(any(target_os = "ios", target_os = "android"))]

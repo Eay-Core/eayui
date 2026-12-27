@@ -25,6 +25,8 @@ struct App {
     got: Vec<Msg>,
     typed: Vec<String>,
     field: String,
+    takes_files: bool,
+    files: Vec<DroppedFile>,
 }
 
 impl EayApp for App {
@@ -59,6 +61,11 @@ impl EayApp for App {
         self.typed.push(text.into());
     }
 
+    fn on_paste_files(&mut self, files: Vec<DroppedFile>) -> bool {
+        self.files.extend(files);
+        self.takes_files
+    }
+
     fn on_file_drop(&mut self, _file: DroppedFile, _pos: (f32, f32)) {
         let handle = self.handle.as_ref().unwrap();
         handle.write_clipboard(ClipboardData::Text("dropped".into()), Msg::Copied);
@@ -87,6 +94,8 @@ fn harness() -> TestHarness<App> {
         got: vec![],
         typed: vec![],
         field: String::new(),
+        takes_files: false,
+        files: vec![],
     });
     let handle = harness.handle();
     harness.app_mut().on_start(handle);
@@ -272,4 +281,45 @@ fn a_view_picks_and_copies_without_app_code() {
     assert!(harness.click("Copy"));
     assert_eq!(harness.clipboard(), "3");
     assert!(harness.click("Copied"), "the action itself runs as well");
+}
+
+#[test]
+fn files_and_pictures_are_pasted_with_and_without_a_focused_field() {
+    let mut harness = harness();
+    harness.app_mut().takes_files = true;
+    let paths = ["/tmp/a.txt", "/tmp/b.pdf"];
+    let files = ClipboardData::Files(paths.iter().map(Into::into).collect());
+    let image = ClipboardData::Image {
+        width: 2,
+        height: 1,
+        rgba: vec![255, 0, 0, 255, 0, 0, 255, 128],
+    };
+    for focused in [false, true] {
+        if focused {
+            harness.arena_mut().focus_auto_field(1);
+            harness.render();
+            harness.type_text("kept");
+        }
+        harness.set_clipboard(Some(content(files.clone())));
+        primary(&mut harness, "v");
+        let got = std::mem::take(&mut harness.app_mut().files);
+        let got: Vec<_> = got.iter().map(|f| f.path().unwrap().to_owned()).collect();
+        assert_eq!(got, paths.map(std::path::PathBuf::from));
+
+        harness.set_clipboard(Some(content(image.clone())));
+        primary(&mut harness, "v");
+        let got = std::mem::take(&mut harness.app_mut().files);
+        assert_eq!((got.len(), got[0].name()), (1, "image.png"));
+        let pixels = image::load_from_memory(&got[0].read_bytes().unwrap()).unwrap();
+        assert_eq!(
+            pixels.into_rgba8().into_raw(),
+            [255, 0, 0, 255, 0, 0, 255, 128]
+        );
+    }
+    assert_eq!(harness.app().field, "kept");
+
+    harness.set_clipboard(Some(text_content("!")));
+    primary(&mut harness, "v");
+    assert_eq!(harness.app().field, "kept!", "text goes to the field");
+    assert!(harness.app().files.is_empty());
 }

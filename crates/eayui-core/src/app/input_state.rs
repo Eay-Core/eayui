@@ -6,6 +6,7 @@
 //! uncontrolled text-field editing as the live window runner.
 
 use super::EayApp;
+use super::clipboard::ClipboardData;
 use super::input_state_keys::{handle_named_key, handle_shortcut, handle_touch};
 use super::runner_touch::{TouchState, should_activate_release};
 use super::window_state::WindowKey;
@@ -118,6 +119,8 @@ pub(crate) struct WindowInput {
     pub(crate) right_press_action: Option<ActionId>,
     pub(crate) dirty: bool,
     pub(crate) clipboard: String,
+    /// Files or a picture on the clipboard.
+    pub(crate) clipboard_files: Option<ClipboardData>,
     /// Whether this event copied text to `clipboard`.
     pub(crate) copied: bool,
 }
@@ -137,6 +140,7 @@ impl WindowInput {
             right_press_action: None,
             dirty: true,
             clipboard: String::new(),
+            clipboard_files: None,
             copied: false,
         }
     }

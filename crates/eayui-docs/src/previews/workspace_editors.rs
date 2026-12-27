@@ -206,7 +206,7 @@ pub(super) fn build_workspace_editors_preview(
                     ),
                     if state.dropped_files.is_empty() {
                         Text(
-                            "Drop a file on the window to see its name here.",
+                            "Drop a file on the window, or paste one, to see its name here.",
                             color: theme.colors.text_muted,
                             size: theme.type_scale.caption,
                         )

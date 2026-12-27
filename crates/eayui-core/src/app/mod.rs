@@ -42,6 +42,7 @@ mod late_font;
 mod monitor;
 #[cfg(not(target_arch = "wasm32"))]
 mod overlay;
+mod paste;
 mod phase;
 #[cfg(target_os = "macos")]
 mod quit;
@@ -161,8 +162,9 @@ enum UserEvent {
     /// The page got or lost the focus.
     #[cfg(target_arch = "wasm32")]
     PageFocus,
-    #[cfg(target_arch = "wasm32")]
-    ClipboardPaste(String),
+    /// Files or a picture arrived from the clipboard, with the text beside them.
+    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    Pasted(winit::window::WindowId, Vec<DroppedFile>, String),
     /// Result of an explicit `navigator.clipboard.readText()` on Cmd/Ctrl+V (`None` on failure).
     #[cfg(target_arch = "wasm32")]
     ClipboardRead(Option<String>),
@@ -324,6 +326,17 @@ pub trait EayApp {
 
     /// Dispatched on `Cmd/Ctrl + V` or browser `paste` event with the pasted text.
     fn on_paste(&mut self, _text: &str) {}
+
+    /// Dispatched on `Cmd/Ctrl + V` when the clipboard holds files or a picture, also while a
+    /// text field is focused. Return `true` when the app took them, for example as attachments
+    /// of a message. After `false` the text beside them is pasted, such as the names of the files.
+    ///
+    /// A copied picture, such as a screenshot, arrives as `image.png` without a path, and only
+    /// when there is no text beside it. Works on macOS, Windows, Linux and the web, not on phones.
+    /// While no text field is focused, browsers give only pictures and ask the user first.
+    fn on_paste_files(&mut self, _files: Vec<DroppedFile>) -> bool {
+        false
+    }
 
     /// Dispatched on `Cmd/Ctrl + Z` (`redo = false`) and `Cmd/Ctrl + Shift + Z` /
     /// `Ctrl + Y` (`redo = true`) when no uncontrolled text field is focused.

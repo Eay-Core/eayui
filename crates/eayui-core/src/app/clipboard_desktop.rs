@@ -125,6 +125,14 @@ pub(super) fn read_text() -> Option<String> {
     }
 }
 
+/// The files to paste, none while a text field's copy still waits to be written.
+pub(super) fn read_files() -> Vec<std::path::PathBuf> {
+    if copied().waiting.is_some() {
+        return Vec::new();
+    }
+    on(&mut lock(), |handle| handle.get().file_list()).unwrap_or_default()
+}
+
 pub(super) fn read(formats: &[ClipboardFormat]) -> Reply<ClipboardContent> {
     // Looked at twice, because the mark can arrive after the content.
     let before = is_secret();
@@ -444,6 +452,7 @@ mod tests {
             match (content.data, &data) {
                 // The system may write the same path in another way.
                 (ClipboardData::Files(paths), ClipboardData::Files(_)) => {
+                    assert_eq!(read_files(), paths);
                     assert_eq!(paths.len(), 1);
                     let same = paths[0].canonicalize().unwrap() == file.canonicalize().unwrap();
                     assert!(same, "{paths:?}");
@@ -467,6 +476,7 @@ mod tests {
         assert_eq!(content.data, ClipboardData::Text("hunter2".into()));
         assert!(content.secret);
         assert_eq!(read_text().as_deref(), Some("hunter2"));
+        assert!(read_files().is_empty());
         // A field copies while a request waits, and pastes at once.
         let older = write(ClipboardData::Text("older".into()));
         write_text("over");
