@@ -488,6 +488,14 @@ impl EayApp for DocsApp {
         self.record_dropped_file(&file);
     }
 
+    fn on_paste_files(&mut self, files: Vec<eayui_core::DroppedFile>) -> bool {
+        let shown = self.route == Route::ComponentDetail(ComponentId::Dropzone);
+        if shown {
+            files.iter().for_each(|file| self.record_dropped_file(file));
+        }
+        shown
+    }
+
     fn on_paste(&mut self, text: &str) {
         if !self.theme_text_input(text) {
             self.handle_paste(text);

@@ -164,17 +164,15 @@ impl<A: EayApp> TestHarness<A> {
         any
     }
 
-    /// Gives text fields the text on the clipboard.
+    /// Gives the windows what a paste needs.
     fn sync_clipboard(&mut self) {
-        let text = match self.host.content() {
-            Some(ClipboardContent {
-                data: ClipboardData::Text(text),
-                ..
-            }) => text,
-            _ => String::new(),
+        let (text, files) = match self.host.content().map(|content| content.data) {
+            Some(ClipboardData::Text(text)) => (text, None),
+            files => (String::new(), files),
         };
         for win in &mut self.windows {
             win.clipboard.clone_from(&text);
+            win.clipboard_files.clone_from(&files);
         }
     }
 

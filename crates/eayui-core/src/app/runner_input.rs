@@ -34,16 +34,6 @@ pub(super) fn write_system_clipboard(text: &str) {
     super::clipboard_desktop::write_text(text);
 }
 
-/// Reads plain text from the OS clipboard (native only; the web reads asynchronously). Empty when
-/// it holds something else, `None` when there is no clipboard.
-#[cfg(not(target_arch = "wasm32"))]
-pub(super) fn read_system_clipboard() -> Option<String> {
-    #[cfg(any(target_os = "ios", target_os = "android"))]
-    return super::mobile::read_clipboard();
-    #[cfg(not(any(target_os = "ios", target_os = "android")))]
-    super::clipboard_desktop::read_text()
-}
-
 #[cfg(target_arch = "wasm32")]
 mod wasm_clip {
     use wasm_bindgen::prelude::*;
@@ -65,28 +55,19 @@ export function eayui_core_read_clipboard(cb) {
   } catch (_) {}
   cb();
 }
-export function eayui_core_paste_text(ev) {
-  try {
-    if (ev && ev.clipboardData && typeof ev.clipboardData.getData === 'function') {
-      return ev.clipboardData.getData('text/plain') || '';
-    }
-  } catch (_) {}
-  return '';
-}
 "#)]
     extern "C" {
         #[wasm_bindgen(js_name = eayui_core_write_clipboard)]
         pub(super) fn write_clipboard(text: &str);
         #[wasm_bindgen(js_name = eayui_core_read_clipboard)]
         pub(super) fn read_clipboard(cb: &JsValue);
-        #[wasm_bindgen(js_name = eayui_core_paste_text)]
-        pub(super) fn extract_paste_text(ev: &JsValue) -> String;
     }
 }
 
+/// Reads the text on the clipboard and calls `cb` with it, or with nothing when refused.
 #[cfg(target_arch = "wasm32")]
-pub(super) fn extract_wasm_paste_text(ev: &wasm_bindgen::JsValue) -> String {
-    wasm_clip::extract_paste_text(ev)
+pub(super) fn read_web_clipboard(cb: &wasm_bindgen::JsValue) {
+    wasm_clip::read_clipboard(cb);
 }
 
 impl<A: EayApp> EayWindowRunner<A> {
@@ -514,43 +495,5 @@ impl<A: EayApp> EayWindowRunner<A> {
         let eff = key.map_or(ch, |k| k.encode_utf8(&mut buf));
         self.app.on_key_char(eff, self.modifiers);
         self.mark_app_mutated();
-    }
-
-    /// Pastes the OS/browser clipboard into the focused field, falling back to
-    /// the in-app clipboard when the system one is unavailable.
-    fn paste_system_clipboard(&mut self, win: &mut WindowState) {
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            let text = read_system_clipboard();
-            self.paste_text(win, text.unwrap_or_else(|| self.clipboard_text.clone()));
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            // winit prevents the keydown default, so the browser `paste` event never
-            // fires for Cmd/Ctrl+V; read the clipboard explicitly instead.
-            let Some(proxy) = self.proxy.clone() else {
-                let cached = self.clipboard_text.clone();
-                self.paste_text(win, cached);
-                return;
-            };
-            let cb = wasm_bindgen::closure::Closure::once_into_js(move |text: Option<String>| {
-                let _ = proxy.send_event(super::UserEvent::ClipboardRead(text));
-            });
-            wasm_clip::read_clipboard(&cb);
-        }
-    }
-
-    /// Inserts `text` into the focused uncontrolled field, or hands it to [`EayApp::on_paste`].
-    pub(super) fn paste_text(&mut self, win: &mut WindowState, text: String) {
-        if text.is_empty() {
-            return;
-        }
-        if win.arena.auto_field_insert(&text) {
-            self.flush_auto_field_events(win);
-            self.reveal_auto_field_caret(win);
-        } else {
-            self.app.on_paste(&text);
-            self.mark_app_mutated();
-        }
     }
 }

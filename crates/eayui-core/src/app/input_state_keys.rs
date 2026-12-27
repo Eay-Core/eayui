@@ -242,6 +242,9 @@ pub(super) fn handle_shortcut<A: EayApp>(
             return;
         }
         if k == 'v' && win.arena.focused_auto_field().is_some() {
+            if paste_files(app, win, out) {
+                return;
+            }
             let clip = win.clipboard.clone();
             if !clip.is_empty() {
                 win.arena.auto_field_insert(&clip);
@@ -280,7 +283,7 @@ pub(super) fn handle_shortcut<A: EayApp>(
                 return;
             }
             'v' => {
-                if !win.clipboard.is_empty() {
+                if !paste_files(app, win, out) && !win.clipboard.is_empty() {
                     app.on_paste(&win.clipboard);
                     out.app_mutated = true;
                 }
@@ -296,4 +299,13 @@ pub(super) fn handle_shortcut<A: EayApp>(
     }
     app.on_key_char(ch, m);
     out.app_mutated = true;
+}
+
+/// Offers the files on the clipboard to the app. Returns whether it took them.
+fn paste_files<A: EayApp>(app: &mut A, win: &WindowInput, out: &mut InputOutcome) -> bool {
+    let Some(data) = win.clipboard_files.clone() else {
+        return false;
+    };
+    out.app_mutated = true;
+    app.on_paste_files(super::paste::clipboard_files(data))
 }

@@ -179,24 +179,12 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                         w.add_event_listener_with_callback(name, on_focus.as_ref().unchecked_ref());
                 }
                 on_focus.forget();
-                let paste_proxy = proxy.clone();
-                let on_paste =
-                    wasm_bindgen::closure::Closure::<dyn FnMut(wasm_bindgen::JsValue)>::new(
-                        move |ev: wasm_bindgen::JsValue| {
-                            let txt = super::runner_input::extract_wasm_paste_text(&ev);
-                            if !txt.is_empty() {
-                                let _ = paste_proxy.send_event(UserEvent::ClipboardPaste(txt));
-                            }
-                        },
-                    );
-                let _ =
-                    w.add_event_listener_with_callback("paste", on_paste.as_ref().unchecked_ref());
-                on_paste.forget();
             }
             on_resize.forget();
         }
         let file_proxy = proxy.clone();
         super::file_drop::install_web_listeners(file_proxy);
+        super::paste::install_web_listener(proxy.clone(), window.id());
         self.web_ime = super::web_ime::WebImeHelper::install(proxy.clone());
         if let Some(canvas_el) = window.canvas() {
             self.web_access =
@@ -293,18 +281,10 @@ impl<A: EayApp> ApplicationHandler<UserEvent> for EayWindowRunner<A> {
                     win.request_redraw();
                 });
             }
-            UserEvent::ClipboardPaste(text) => {
-                self.with_primary(|s, win| {
-                    s.clipboard_text = text.clone();
-                    s.paste_text(win, text);
-                    win.request_redraw();
-                });
-            }
+            UserEvent::Pasted(window, files, text) => self.apply_paste(window, files, text),
             UserEvent::ClipboardRead(text) => {
                 self.with_primary(|s, win| {
-                    // The browser refused or failed the read: use the in-app clipboard.
-                    let text = text.unwrap_or_else(|| s.clipboard_text.clone());
-                    s.paste_text(win, text);
+                    s.apply_clipboard_read(win, text);
                     win.request_redraw();
                 });
             }

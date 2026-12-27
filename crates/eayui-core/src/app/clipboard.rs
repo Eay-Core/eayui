@@ -215,6 +215,16 @@ impl ClipboardData {
     }
 }
 
+/// Compresses RGBA8 pixels.
+pub(super) fn png(width: u32, height: u32, rgba: &[u8]) -> Reply<Vec<u8>> {
+    use image::ImageEncoder;
+    let mut bytes = Vec::new();
+    image::codecs::png::PngEncoder::new(&mut bytes)
+        .write_image(rgba, width, height, image::ExtendedColorType::Rgba8)
+        .map_err(|err| ClipboardError::Failed(err.to_string()))?;
+    Ok(bytes)
+}
+
 /// The first format that `read` can give, or the most useful of the errors.
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn first_of(

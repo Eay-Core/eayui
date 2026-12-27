@@ -1,6 +1,8 @@
 //! The browser clipboard for apps (#274): text and PNG images.
 
-use super::clipboard::{ClipboardContent, ClipboardData, ClipboardError, ClipboardFormat, Reply};
+use super::clipboard::{
+    ClipboardContent, ClipboardData, ClipboardError, ClipboardFormat, Reply, png,
+};
 use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::JsFuture;
 
@@ -91,13 +93,16 @@ pub(super) fn write(data: ClipboardData, done: impl FnOnce(Reply<()>) + 'static)
     });
 }
 
-fn png(width: u32, height: u32, rgba: &[u8]) -> Reply<Vec<u8>> {
-    use image::ImageEncoder;
-    let mut bytes = Vec::new();
-    image::codecs::png::PngEncoder::new(&mut bytes)
-        .write_image(rgba, width, height, image::ExtendedColorType::Rgba8)
-        .map_err(failed)?;
-    Ok(bytes)
+/// Hands the picture on the clipboard to `done`, as PNG. Nothing happens when there is none.
+pub(super) fn read_png(done: impl FnOnce(Vec<u8>) + 'static) {
+    let answer = js::eayui_core_clipboard_get([JsValue::from(PNG)].into_iter().collect());
+    wasm_bindgen_futures::spawn_local(async move {
+        if let Ok(found) = JsFuture::from(answer).await
+            && !found.is_null()
+        {
+            done(js_sys::Uint8Array::new(&js_sys::Array::from(&found).get(1)).to_vec());
+        }
+    });
 }
 
 mod js {

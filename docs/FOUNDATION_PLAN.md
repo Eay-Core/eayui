@@ -77,7 +77,7 @@ These block real applications. Without them an app cannot accept Japanese text, 
 
 ### F5. Clipboard through a crate
 
-- **Status: Done.** Text fields copy and paste through `arboard`, with the Wayland data-control feature on Linux. No child process. Apps read, write and watch text, images and files through `AppHandle` (#274). Paste is still open for `Image` and `Attachment`.
+- **Status: Done.** Text fields copy and paste through `arboard`, with the Wayland data-control feature on Linux. No child process. Apps read, write and watch text, images and files through `AppHandle` (#274). Pasted files and pictures arrive in `EayApp::on_paste_files`, except on phones.
 
 ---
 
