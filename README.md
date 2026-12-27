@@ -75,6 +75,12 @@ use eayui::prelude::*;
 ## Quick Start
 
 ```bash
+# New app
+cargo install cargo-eayui
+cargo eayui new my-app
+cd my-app
+cargo run
+
 # Complete starter (AppShell + forms + theme) — copy examples/minimal
 cargo run -p eayui-minimal
 

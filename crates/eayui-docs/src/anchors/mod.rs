@@ -53,7 +53,6 @@ pub(crate) const ACT_TOGGLE_SIDEBAR_SWITCHER: ActionId = 60;
 pub(crate) const ACT_COMP_INSTALL_TAB_BASE: ActionId = 61;
 pub(crate) const ACT_COMP_INSTALL_COPY: ActionId = 64;
 pub(crate) const ACT_COMP_FAQ_BASE: ActionId = 65;
-pub(crate) const ACT_OPEN_CLI_ISSUE: ActionId = 69;
 
 pub(crate) const ACT_SELECT_COMPONENT_BASE: ActionId = 100;
 

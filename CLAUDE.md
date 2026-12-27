@@ -15,6 +15,7 @@
 - `crates/eayui-components`: **<!-- gen:components -->184<!-- /gen:components --> documented Builder & `ui!` components** (form controls, authoring inputs, data display, attachments, media preview, spatial tools, code editor, AI, layout, navigation, overlays) (`#![deny(missing_docs)]`). Direct `.decoration(BoxDecoration)` support on key components (`Button`, `Card`, `Badge`, `StatTile`, `AlertBanner`, `Toast`, `Modal`, `TextInput`) plus universal `.decorate(arena, dec)` via `DecorateNode` on any `NodeId`.
 - `crates/eayui-docs`: Interactive docs portal (`Home`, `Docs`, `Components`, `Blocks` [69 categories], `Charts`, `Icons`, `Typeset`, `Motion`, `Themes`, `AI`, `Skills`, `Changelog`, `Benchmarks`) whose Code tabs show the real source of each preview, listed by `crates/eayui-docs/build.rs`, deployed to GitHub Pages (`https://eay-core.github.io/eayui/`).
 - `crates/eayui-showcase`: Native desktop component kitchen sink (`cargo run -p eayui-showcase`).
+- `crates/cargo-eayui`: Project CLI (`cargo eayui new <name>`). `--wasm` also writes the web host files.
 - `examples/minimal`: Canonical starter app (`cargo run -p eayui-minimal`) — copy for new products. Five more runnable apps live beside it (`counter`, `styling`, `dashboard`, `financial-dashboard`, `chat`).
 - `xtask`: `cargo xtask check` pipeline (fmt, clippy, tests, 600 LOC, token lint).
 

@@ -1,0 +1,19 @@
+[package]
+name = "cargo-eayui"
+description = "Project CLI for eayui. cargo eayui new scaffolds a starter app."
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords = ["eayui", "gui", "cli", "scaffold"]
+categories = ["command-line-utilities", "gui"]
+
+[[bin]]
+name = "cargo-eayui"
+path = "src/main.rs"
+
+[lints]
+workspace = true

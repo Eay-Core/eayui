@@ -79,11 +79,6 @@ impl DocsApp {
                 copy_to_clipboard("npx skills add eay-core/eayui --skill eayui");
             }
             ACT_OPEN_GITHUB => self.apply(Msg::OpenGithub),
-            ACT_OPEN_CLI_ISSUE => {
-                crate::browser_interop::open_external_url(
-                    "https://github.com/Eay-Core/eayui/issues/331",
-                );
-            }
             ACT_OPEN_CRATES_IO => {
                 crate::browser_interop::open_external_url(
                     crate::changelog::parser::CRATES_IO_ROOT_URL,

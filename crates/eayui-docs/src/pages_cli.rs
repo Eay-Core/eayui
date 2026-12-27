@@ -1,11 +1,11 @@
-//! Project CLI card on `/docs`. The command is not shipped yet.
+//! Project CLI card on `/docs`.
 
 use crate::{ANCHOR_DOCS_CLI, DocsApp};
-use eayui_components::{Badge, BadgeTone, Button, ButtonVariant, Card, ControlSize, IconKind};
+use eayui_components::{Badge, BadgeTone, Card};
 use eayui_core::{NodeId, UiArena, div, text, text_mono};
 
 impl DocsApp {
-    /// Renders the coming-soon project CLI card on `/docs`.
+    /// Renders the project CLI card on `/docs`.
     pub(crate) fn render_docs_cli_card(&self, arena: &mut UiArena) -> NodeId {
         let t = &self.theme;
         let c = &t.colors;
@@ -16,8 +16,10 @@ impl DocsApp {
             .items_center()
             .gap(t.space.xs)
             .children([
-                Badge::new("Soon").tone(BadgeTone::Accent).build(arena, t),
-                Badge::new("Issue #331")
+                Badge::new("cargo-eayui")
+                    .tone(BadgeTone::Accent)
+                    .build(arena, t),
+                Badge::new("Desktop starter")
                     .tone(BadgeTone::Neutral)
                     .build(arena, t),
             ])
@@ -25,12 +27,12 @@ impl DocsApp {
 
         let desc = text(
             arena,
-            "A Flutter-style project CLI is planned: cargo eayui new my-app. Until it ships, start with cargo add eayui, the starter generator above, or copy examples/minimal.",
+            "Install the CLI, create a starter app, and run it. Pass --wasm to also write index.html and the wasm host files.",
             c.text_muted,
             t.type_scale.body,
         );
 
-        let planned = div()
+        let commands = div()
             .col()
             .w_full()
             .gap(t.space.xs)
@@ -51,20 +53,13 @@ impl DocsApp {
             ])
             .build(arena);
 
-        let issue_btn = Button::new("Track issue #331")
-            .leading_icon(IconKind::GitHub)
-            .variant(ButtonVariant::Outline)
-            .size(ControlSize::Sm)
-            .on_click(crate::Msg::from(crate::page_msg::MiscPageMsg::OpenCliIssue))
-            .build(arena, t);
-
         div()
             .col()
             .w_full()
             .anchor(ANCHOR_DOCS_CLI)
             .child(
                 Card::new("Project CLI")
-                    .children([badges, desc, planned, issue_btn])
+                    .children([badges, desc, commands])
                     .build(arena, t),
             )
             .build(arena)

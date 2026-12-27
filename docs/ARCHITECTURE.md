@@ -31,6 +31,7 @@
 | `crates/eayui-components` | <!-- gen:components -->184<!-- /gen:components --> documented Builder + `ui!` components, the `viz` chart gallery, and motion helpers, with `#![deny(missing_docs)]`. |
 | `crates/eayui-emoji-font` | The colour emoji font as data, for web builds and tests. Its own crate, because crates.io limits the size of one. |
 | `crates/eayui-docs` | Interactive documentation portal (`Home`, `Docs`, `Components`, `Blocks`, `Charts`, `Icons`, `Typeset`, `Motion`, `Themes`, `AI`, `Skills`, `Changelog`, `Benchmarks`) compiled natively and to WASM for GitHub Pages (`landing/`). |
+| `crates/cargo-eayui` | Project CLI. `cargo eayui new <name>` scaffolds a starter app; `--wasm` adds the web host files. |
 | `crates/eayui-showcase` | Native desktop component kitchen-sink binary. |
 | `examples/*` | Six runnable apps: `minimal` (canonical starter), `counter`, `styling`, `dashboard`, `financial-dashboard`, `chat`. |
 | `xtask` | `cargo xtask check` pipeline: fmt, clippy, tests, 600-line guardrail, token lint, and optionally rustdoc + wasm32. |
