@@ -485,6 +485,7 @@ impl DocsApp {
             Route::Docs => vec![
                 ("Overview", ANCHOR_DOCS_OVERVIEW),
                 ("Starter Generator", ANCHOR_DOCS_STARTER),
+                ("Project CLI", ANCHOR_DOCS_CLI),
                 ("Native Rust Engine", ANCHOR_DOCS_ENGINE),
                 ("AI Agent Skill", ANCHOR_DOCS_AGENT_SKILL),
             ],

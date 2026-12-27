@@ -218,6 +218,7 @@ impl DocsApp {
 
         let release_card = self.render_docs_release_card(arena);
         let starter_card = self.render_starter_generator_card(arena);
+        let cli_card = self.render_docs_cli_card(arena);
         let kbd_card = self.render_keyboard_focus_card(arena);
 
         div()
@@ -229,6 +230,7 @@ impl DocsApp {
                 lead,
                 release_card,
                 starter_card,
+                cli_card,
                 engine_card,
                 kbd_card,
                 skill_card,

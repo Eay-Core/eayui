@@ -57,6 +57,7 @@ mod navbar;
 mod navbar_parts;
 mod page_msg;
 mod pages;
+mod pages_cli;
 mod pages_components;
 mod play;
 pub(crate) mod playground;

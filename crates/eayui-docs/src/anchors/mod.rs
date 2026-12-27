@@ -53,6 +53,7 @@ pub(crate) const ACT_TOGGLE_SIDEBAR_SWITCHER: ActionId = 60;
 pub(crate) const ACT_COMP_INSTALL_TAB_BASE: ActionId = 61;
 pub(crate) const ACT_COMP_INSTALL_COPY: ActionId = 64;
 pub(crate) const ACT_COMP_FAQ_BASE: ActionId = 65;
+pub(crate) const ACT_OPEN_CLI_ISSUE: ActionId = 69;
 
 pub(crate) const ACT_SELECT_COMPONENT_BASE: ActionId = 100;
 
@@ -370,6 +371,7 @@ pub(crate) const ANCHOR_DOCS_OVERVIEW: u64 = 0xA500_0001;
 pub(crate) const ANCHOR_DOCS_STARTER: u64 = 0xA500_0004;
 pub(crate) const ANCHOR_DOCS_ENGINE: u64 = 0xA500_0002;
 pub(crate) const ANCHOR_DOCS_AGENT_SKILL: u64 = 0xA500_0003;
+pub(crate) const ANCHOR_DOCS_CLI: u64 = 0xA500_0005;
 
 pub(crate) const ANCHOR_MOTION_OVERVIEW: u64 = 0xA600_0001;
 pub(crate) const ANCHOR_MOTION_EASING: u64 = 0xA600_0002;
