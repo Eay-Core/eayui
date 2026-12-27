@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-27
+
 ### Added
 - **`cargo eayui new`**: `cargo install cargo-eayui`, then `cargo eayui new my-app` writes a desktop starter that depends on this `eayui` version. `--wasm` also writes `index.html` and the wasm host files (#331).
 - **`EayApp::on_paste_files`**: Cmd/Ctrl+V can paste files and pictures, such as a screenshot into a chat message, also while a text field is focused. They arrive as `DroppedFile`, like dropped and picked files. Return `true` to take them; otherwise text is pasted as before. For macOS, Windows, Linux and the web.
@@ -743,7 +745,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial `eayui` Cargo workspace (`eayui-core`, `eayui-components`, `eayui-docs`, `eayui-showcase`), flat `UiArena`, `taffy` Flexbox solver, WGSL SDF renderer, and first 15 components.
 
-[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.28.0...HEAD
+[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.29.0...HEAD
+[0.29.0]: https://github.com/Eay-Core/eayui/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/Eay-Core/eayui/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/Eay-Core/eayui/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/Eay-Core/eayui/compare/v0.25.0...v0.26.0
