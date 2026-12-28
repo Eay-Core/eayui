@@ -93,6 +93,11 @@ impl DocsApp {
                 copy_to_clipboard("cargo add eayui");
                 self.changelog.copied_key = Some(0);
             }
+            ACT_COPY_CLI_INSTALL => {
+                copy_to_clipboard(
+                    "cargo install cargo-eayui && cargo eayui new my-app && cd my-app && cargo run",
+                );
+            }
             ACT_CYCLE_THEME => self.apply(Msg::CycleTheme),
             ACT_OPEN_PALETTE => self.apply(Msg::OpenPalette),
             ACT_PREVIEW_OPEN_PALETTE => {

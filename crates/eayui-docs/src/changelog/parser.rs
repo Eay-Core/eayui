@@ -33,8 +33,8 @@ pub(crate) struct PublishedCrate {
     pub(crate) cargo_add: &'static str,
 }
 
-/// All five published crates in the `eayui` Cargo workspace.
-pub(crate) const PUBLISHED_CRATES: [PublishedCrate; 5] = [
+/// All six published crates in the `eayui` Cargo workspace.
+pub(crate) const PUBLISHED_CRATES: [PublishedCrate; 6] = [
     PublishedCrate {
         name: "eayui",
         role: "Umbrella",
@@ -42,6 +42,14 @@ pub(crate) const PUBLISHED_CRATES: [PublishedCrate; 5] = [
         crates_io_url: "https://crates.io/crates/eayui",
         docs_rs_url: "https://docs.rs/eayui",
         cargo_add: "cargo add eayui",
+    },
+    PublishedCrate {
+        name: "cargo-eayui",
+        role: "Project CLI",
+        summary: "Scaffold desktop and WebAssembly starter apps via `cargo eayui new <name>`.",
+        crates_io_url: "https://crates.io/crates/cargo-eayui",
+        docs_rs_url: "https://docs.rs/crate/cargo-eayui",
+        cargo_add: "cargo install cargo-eayui",
     },
     PublishedCrate {
         name: "eayui-core",

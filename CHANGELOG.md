@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **`eayui::ui!` umbrella macro**: apps that depend only on `eayui` (without adding `eayui-core` directly) can now use `ui!` from `eayui::prelude::*`. `NamedTheme`, `ThemeMode`, and `Density` are also re-exported from `eayui::prelude`.
+- **`cargo eayui new --wasm`**: generated `Cargo.toml` now opts into slim web features (`default-features = false, features = ["components", "macros", "system-fonts"]`) to avoid bundling the ~11 MB colour emoji font by default.
+
+### Fixed
+- **Interactive Starter Generator (`/docs`)**: generated `ui!` templates now emit current `children: [...]` and `weight: Bold` syntax, import through `eayui`, and compile cleanly on both desktop and `wasm32`.
+- **`/changelog` & `/docs` CLI card**: added `cargo-eayui` to the published crates grid on `/changelog` and a Copy button to the Project CLI card on `/docs`.
+
 ## [0.29.0] - 2026-12-27
 
 ### Added

@@ -64,13 +64,14 @@ pub(crate) fn cargo_toml(names: &Names, wasm: bool) -> String {
             names.package
         ));
     }
-    out.push_str(&format!(
-        "[dependencies]\neayui = \"{EAYUI_VERSION}\"\n# The ui! macro expands to ::eayui_core, so the app depends on it directly.\neayui-core = \"{EAYUI_VERSION}\"\n"
-    ));
     if wasm {
-        out.push_str(
-            "\n[target.'cfg(target_arch = \"wasm32\")'.dependencies]\nwasm-bindgen = \"0.2\"\n",
-        );
+        out.push_str(&format!(
+            "[dependencies]\n# Smaller web build: skips the ~11 MB bundled colour emoji font and Arabic font.\n# Add \"color-emoji\" / \"arabic-font\" to features when your app needs them.\neayui = {{ version = \"{EAYUI_VERSION}\", default-features = false, features = [\"components\", \"macros\", \"system-fonts\"] }}\n# The ui! macro expands to ::eayui_core on 0.29, so the app depends on it directly.\neayui-core = {{ version = \"{EAYUI_VERSION}\", default-features = false, features = [\"system-fonts\"] }}\n\n[target.'cfg(target_arch = \"wasm32\")'.dependencies]\nwasm-bindgen = \"0.2\"\n"
+        ));
+    } else {
+        out.push_str(&format!(
+            "[dependencies]\neayui = \"{EAYUI_VERSION}\"\n# The ui! macro expands to ::eayui_core on 0.29, so the app depends on it directly.\neayui-core = \"{EAYUI_VERSION}\"\n"
+        ));
     }
     out
 }

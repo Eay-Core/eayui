@@ -67,11 +67,25 @@ use proc_macro::TokenStream;
 ///   `FontFamily::Sans`; `weight: SemiBold` / `family: Mono` are short for
 ///   `FontWeight::SemiBold` / `FontFamily::Mono`. `Rich(spans, ..)` takes an iterator of
 ///   `TextSpan`s for mixed per-span styles and clickable links.
-/// - Expansion refers to `::eayui_core`, so the calling crate must depend on `eayui-core`.
+/// - When imported through `eayui::prelude::*` (`eayui::ui!`), no direct `eayui-core`
+///   dependency is needed. When imported directly from `eayui_components::ui`, expansion
+///   refers to `::eayui_core`, so the calling crate must depend on `eayui-core`.
 #[proc_macro]
 pub fn ui(input: TokenStream) -> TokenStream {
     let input = syn::parse_macro_input!(input as parse::UiInput);
-    codegen::expand(&input)
+    let core: syn::Path = syn::parse_quote!(::eayui_core);
+    codegen::expand(&input, &core)
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
+/// Internal entry point used by umbrella re-exports (such as `eayui::ui!`) to supply the
+/// path to `eayui-core` (for example `$crate::core`).
+#[doc(hidden)]
+#[proc_macro]
+pub fn __ui_in(input: TokenStream) -> TokenStream {
+    let input = syn::parse_macro_input!(input as parse::ScopedUiInput);
+    codegen::expand(&input.inner, &input.core)
         .unwrap_or_else(syn::Error::into_compile_error)
         .into()
 }

@@ -176,6 +176,9 @@ pub use eayui_core::{
     LiquidGlass, Outline, PathBuilder, Spring, StrokeStyle, SystemGlass, VectorPath, decorate_node,
 };
 #[cfg(feature = "macros")]
+#[doc(hidden)]
+pub use eayui_macros::__ui_in;
+#[cfg(feature = "macros")]
 pub use eayui_macros::ui;
 pub use effects::{
     AnimatedIcon, BentoGrid, BentoItem, BorderBeam, Confetti, ConfettiParticle, Countdown,

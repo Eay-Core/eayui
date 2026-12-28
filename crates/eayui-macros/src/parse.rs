@@ -5,6 +5,21 @@ use syn::{
     Expr, Ident, Local, Pat, Path, Result, Stmt, Token, braced, bracketed, parenthesized, token,
 };
 
+/// `core_path; arena, theme => Item`, used by umbrella crate wrappers (`eayui::ui!`).
+pub struct ScopedUiInput {
+    pub core: Path,
+    pub inner: UiInput,
+}
+
+impl Parse for ScopedUiInput {
+    fn parse(input: ParseStream) -> Result<Self> {
+        let core = input.parse()?;
+        let _: Token![;] = input.parse()?;
+        let inner = input.parse()?;
+        Ok(Self { core, inner })
+    }
+}
+
 /// `arena, theme => Item`, or `arena => Item` for a tree without themed widgets (a root `if` / `match` must yield exactly one widget per branch).
 pub struct UiInput {
     pub arena: Expr,

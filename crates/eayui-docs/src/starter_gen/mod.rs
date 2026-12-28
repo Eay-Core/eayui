@@ -129,7 +129,15 @@ impl StarterGenState {
         match self.file_tab {
             0 => ("Cargo.toml", "toml", templates::generate_cargo_toml(self)),
             2 => ("index.html", "html", templates::generate_index_html(self)),
-            _ => ("src/main.rs", "rust", templates::generate_main_rs(self)),
+            _ => (
+                if self.feat_wasm {
+                    "src/lib.rs"
+                } else {
+                    "src/main.rs"
+                },
+                "rust",
+                templates::generate_main_rs(self),
+            ),
         }
     }
 }
@@ -407,7 +415,12 @@ impl DocsApp {
             ])
             .build(arena);
 
-        let file_tabs: Vec<NodeId> = ["Cargo.toml", "src/main.rs", "index.html"]
+        let entry_tab = if sg.feat_wasm {
+            "src/lib.rs"
+        } else {
+            "src/main.rs"
+        };
+        let file_tabs: Vec<NodeId> = ["Cargo.toml", entry_tab, "index.html"]
             .into_iter()
             .enumerate()
             .map(|(i, lbl)| {

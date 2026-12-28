@@ -40,9 +40,10 @@ impl Ctx<'_> {
             }
         };
 
+        let core = self.core;
         let base = match (name, w.positional.as_slice()) {
             ("Padding", [Arg::Expr(insets)]) => quote! {
-                ::eayui_core::div().padding(::eayui_core::EdgeInsets::from(#insets))
+                #core::div().padding(#core::EdgeInsets::from(#insets))
             },
             ("Padding", _) => {
                 return Err(Error::new(
@@ -54,14 +55,14 @@ impl Ctx<'_> {
                 // Grows along the parent and shrinks to zero, so long `no_wrap` text cannot
                 // push its siblings out.
                 "Expanded" => quote! {
-                    ::eayui_core::div().col().items_stretch()
+                    #core::div().col().items_stretch()
                         .grow(#flex).basis_0().min_w(0.0).min_h(0.0)
                 },
                 "Spacer" => quote! {
-                    ::eayui_core::div().grow(#flex).basis_0().min_w(0.0).min_h(0.0)
+                    #core::div().grow(#flex).basis_0().min_w(0.0).min_h(0.0)
                 },
                 _ => quote!(
-                    ::eayui_core::div()
+                    #core::div()
                         .w_full()
                         .h_full()
                         .items_center()
@@ -93,7 +94,7 @@ impl Ctx<'_> {
                 // The fill node grows down the `Expanded` column and stretches across it, so
                 // `child:` covers both axes of the box.
                 let fill = self.mount_div(quote! {
-                    ::eayui_core::div().col().items_stretch()
+                    #core::div().col().items_stretch()
                         .grow(1.0).basis_0().min_w(0.0).min_h(0.0).child(#id)
                 });
                 pre.extend(quote!(let #id = #fill;));

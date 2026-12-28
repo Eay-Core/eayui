@@ -1,7 +1,8 @@
 //! Project CLI card on `/docs`.
 
-use crate::{ANCHOR_DOCS_CLI, DocsApp};
-use eayui_components::{Badge, BadgeTone, Card};
+use crate::page_msg::MiscPageMsg;
+use crate::{ANCHOR_DOCS_CLI, DocsApp, Msg};
+use eayui_components::{Badge, BadgeTone, Button, ButtonSize, ButtonVariant, Card, IconKind};
 use eayui_core::{NodeId, UiArena, div, text, text_mono};
 
 impl DocsApp {
@@ -13,14 +14,30 @@ impl DocsApp {
         let badges = div()
             .row()
             .wrap()
+            .w_full()
             .items_center()
+            .justify_between()
             .gap(t.space.xs)
             .children([
-                Badge::new("cargo-eayui")
-                    .tone(BadgeTone::Accent)
-                    .build(arena, t),
-                Badge::new("Desktop starter")
-                    .tone(BadgeTone::Neutral)
+                div()
+                    .row()
+                    .wrap()
+                    .items_center()
+                    .gap(t.space.xs)
+                    .children([
+                        Badge::new("cargo-eayui")
+                            .tone(BadgeTone::Accent)
+                            .build(arena, t),
+                        Badge::new("Desktop + WASM")
+                            .tone(BadgeTone::Neutral)
+                            .build(arena, t),
+                    ])
+                    .build(arena),
+                Button::new("Copy")
+                    .variant(ButtonVariant::Outline)
+                    .size(ButtonSize::Sm)
+                    .leading_icon(IconKind::Copy)
+                    .on_click(Msg::from(MiscPageMsg::CopyCliInstall))
                     .build(arena, t),
             ])
             .build(arena);

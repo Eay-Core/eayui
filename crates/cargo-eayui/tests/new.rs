@@ -54,6 +54,7 @@ fn wasm_writes_the_host_page_and_lib() {
     let root = dir.join("web-app");
     let cargo = fs::read_to_string(root.join("Cargo.toml")).expect("Cargo.toml");
     assert!(cargo.contains("crate-type = [\"cdylib\", \"rlib\"]"));
+    assert!(cargo.contains("default-features = false"));
     assert!(cargo.contains("wasm-bindgen"));
     let html = fs::read_to_string(root.join("index.html")).expect("index.html");
     assert!(html.contains("eayui-canvas"));

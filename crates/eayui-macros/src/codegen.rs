@@ -3,20 +3,22 @@
 use proc_macro2::{Span, TokenStream};
 use quote::{quote, quote_spanned};
 use syn::spanned::Spanned;
-use syn::{Error, Expr, ExprLit, Ident, Lit, Result};
+use syn::{Error, Expr, ExprLit, Ident, Lit, Path, Result};
 
 use crate::parse::{Arg, DIV_SHORTHANDS, Entry, Item, MatchArm, Node, Prop, UiInput, Widget};
 
 mod layout;
 
-/// Context shared by every node: the user's `arena` / `theme` expressions.
+/// Context shared by every node: the user's `arena` / `theme` expressions and `eayui-core` path.
 struct Ctx<'a> {
+    core: &'a Path,
     arena: &'a Expr,
     theme: Option<&'a Expr>,
 }
 
-pub fn expand(input: &UiInput) -> Result<TokenStream> {
+pub fn expand(input: &UiInput, core: &Path) -> Result<TokenStream> {
     let ctx = Ctx {
+        core,
         arena: &input.arena,
         theme: input.theme.as_ref(),
     };
@@ -36,15 +38,16 @@ fn children_ident() -> Ident {
 impl Ctx<'_> {
     /// Expression evaluating to the node's `NodeId`.
     fn node(&self, node: &Node) -> Result<TokenStream> {
+        let core = self.core;
         match node {
             Node::Expr(e) => {
                 let arena = self.arena;
                 Ok(match self.theme {
                     Some(theme) => quote_spanned! {e.span()=>
-                        ::eayui_core::UiMount::mount(#e, #arena, #theme)
+                        #core::UiMount::mount(#e, #arena, #theme)
                     },
                     None => quote_spanned! {e.span()=>
-                        ::core::convert::identity::<::eayui_core::NodeId>(#e)
+                        ::core::convert::identity::<#core::NodeId>(#e)
                     },
                 })
             }
@@ -134,7 +137,7 @@ impl Ctx<'_> {
     /// Names the node after its widget. `line!()` would give the line of the whole `ui!` call,
     /// so the widget's own line comes from its span.
     fn tagged(&self, w: &Widget, node: TokenStream) -> TokenStream {
-        let arena = self.arena;
+        let (core, arena) = (self.core, self.arena);
         let name = w
             .path
             .segments
@@ -143,7 +146,7 @@ impl Ctx<'_> {
         let line = w.path.span().unwrap().line() as u32;
         quote! {{
             let __eay_tagged = #node;
-            ::eayui_core::debug_tag(#arena, __eay_tagged, #name, ::core::file!(), #line);
+            #core::debug_tag(#arena, __eay_tagged, #name, ::core::file!(), #line);
             __eay_tagged
         }}
     }
@@ -161,6 +164,7 @@ impl Ctx<'_> {
         if builtin && layout::LAYOUT_SHORTHANDS.contains(&name) {
             return self.layout_shorthand(w, name);
         }
+        let core = self.core;
         let is_div = builtin && DIV_SHORTHANDS.contains(&name);
         let mut pre = TokenStream::new();
         let base = if is_div {
@@ -171,9 +175,9 @@ impl Ctx<'_> {
                 ));
             }
             match name {
-                "Column" => quote!(::eayui_core::div().col()),
-                "Row" => quote!(::eayui_core::div().row()),
-                _ => quote!(::eayui_core::div()),
+                "Column" => quote!(#core::div().col()),
+                "Row" => quote!(#core::div().row()),
+                _ => quote!(#core::div()),
             }
         } else {
             let path = &w.path;
@@ -199,7 +203,7 @@ impl Ctx<'_> {
             let pushes = self.items(items)?;
             pre.extend(quote! {
                 #[allow(unused_mut)]
-                let mut #list = ::std::vec::Vec::<::eayui_core::NodeId>::new();
+                let mut #list = ::std::vec::Vec::<#core::NodeId>::new();
                 #pushes
             });
             built.extend(quote!(.children(#list)));
@@ -209,7 +213,7 @@ impl Ctx<'_> {
         } else {
             let arena = self.arena;
             let theme = self.need_theme(w.path.span(), &format!("`{name}`"))?;
-            quote!(::eayui_core::UiMount::mount(#built, #arena, #theme))
+            quote!(#core::UiMount::mount(#built, #arena, #theme))
         };
         Ok(quote! {{ #pre #node }})
     }
@@ -300,10 +304,11 @@ impl Ctx<'_> {
         if w.child.is_some() || w.children.is_some() {
             return Err(Error::new(span, format!("`{label}` cannot have children")));
         }
+        let core = self.core;
         let mut color = None;
         let mut size = None;
-        let mut weight = quote!(::eayui_core::FontWeight::Regular);
-        let mut family = quote!(::eayui_core::FontFamily::Sans);
+        let mut weight = quote!(#core::FontWeight::Regular);
+        let mut family = quote!(#core::FontFamily::Sans);
         let mut no_wrap = false;
         let mut align = None;
         let mut max_lines = None;
@@ -356,11 +361,11 @@ impl Ctx<'_> {
                 ));
             };
             if key == "align" {
-                align = Some(enum_or_expr(value, "TextAlign"));
+                align = Some(enum_or_expr(core, value, "TextAlign"));
                 continue;
             }
             if key == "cut" && !is_rich {
-                cut = Some(enum_or_expr(value, "TextCut"));
+                cut = Some(enum_or_expr(core, value, "TextCut"));
                 continue;
             }
             if key == "max_lines" {
@@ -404,7 +409,7 @@ impl Ctx<'_> {
             };
             *slot = match (value, enum_ty) {
                 (Expr::Path(p), Some(ty)) if p.path.get_ident().is_some_and(is_upper) => {
-                    quote!(::eayui_core::#ty::#p)
+                    quote!(#core::#ty::#p)
                 }
                 _ => quote!(#value),
             };
@@ -425,9 +430,9 @@ impl Ctx<'_> {
         };
         let arena = self.arena;
         let text = if is_rich {
-            quote!(::eayui_core::rich_text(#arena, #content, #color, #size))
+            quote!(#core::rich_text(#arena, #content, #color, #size))
         } else {
-            quote!(::eayui_core::text_with_family(
+            quote!(#core::text_with_family(
                 #arena, #content, #color, #size, #weight, #family
             ))
         };
@@ -435,7 +440,7 @@ impl Ctx<'_> {
         // twice in one call would borrow it mutably twice.
         let mut stmts = quote!(let __eay_text = #text;);
         if no_wrap {
-            stmts.extend(quote!(let __eay_text = ::eayui_core::text_no_wrap(#arena, __eay_text);));
+            stmts.extend(quote!(let __eay_text = #core::text_no_wrap(#arena, __eay_text);));
         }
         if align.is_some()
             || max_lines.is_some()
@@ -445,21 +450,21 @@ impl Ctx<'_> {
             || strikethrough.is_some()
             || letter_spacing.is_some()
         {
-            let align = align.unwrap_or_else(|| quote!(::eayui_core::TextAlign::Start));
+            let align = align.unwrap_or_else(|| quote!(#core::TextAlign::Start));
             // `cut` alone means one line.
             let max_lines = max_lines.unwrap_or_else(|| match cut {
                 Some(_) => quote!(::core::option::Option::Some(1)),
                 None => quote!(::core::option::Option::None),
             });
-            let cut = cut.unwrap_or_else(|| quote!(::eayui_core::TextCut::End));
+            let cut = cut.unwrap_or_else(|| quote!(#core::TextCut::End));
             let italic = italic.unwrap_or_else(|| quote!(false));
             let underline = underline.unwrap_or_else(|| quote!(false));
             let strikethrough = strikethrough.unwrap_or_else(|| quote!(false));
             let letter_spacing = letter_spacing.unwrap_or_else(|| quote!(0.0));
-            stmts.extend(quote!(let __eay_text = ::eayui_core::text_style(
+            stmts.extend(quote!(let __eay_text = #core::text_style(
                 #arena,
                 __eay_text,
-                ::eayui_core::TextLayout {
+                #core::TextLayout {
                     align: #align,
                     max_lines: #max_lines,
                     cut: #cut,
@@ -474,7 +479,7 @@ impl Ctx<'_> {
             let theme = self.need_theme(span, "`selectable`")?;
             stmts.extend(quote!(
                 let __eay_text = if #sel {
-                    ::eayui_core::text_selectable(
+                    #core::text_selectable(
                         #arena,
                         __eay_text,
                         (#theme).colors.accent.with_alpha(0.28),
@@ -540,13 +545,15 @@ impl Ctx<'_> {
                         _ => Ident::new("__eay_scope_arena", Span::mixed_site()),
                     };
                     let scoped_arena: Expr = syn::parse_quote!(#param);
+                    let core = self.core;
                     let inner = Ctx {
+                        core,
                         arena: &scoped_arena,
                         theme: self.theme,
                     };
                     let body = inner.items(body)?;
                     quote!(for #pat in #iter {
-                        (#arena).scope(#key, |#param: &mut ::eayui_core::UiArena| {
+                        (#arena).scope(#key, |#param: &mut #core::UiArena| {
                             #body
                         });
                     })
@@ -570,12 +577,12 @@ fn is_upper(ident: &Ident) -> bool {
         .starts_with(|c: char| c.is_ascii_uppercase())
 }
 
-/// `Center` → `::eayui_core::TextAlign::Center`; other expressions pass through unchanged.
-fn enum_or_expr(value: &Expr, ty: &str) -> TokenStream {
+/// `Center` → `<core>::TextAlign::Center`; other expressions pass through unchanged.
+fn enum_or_expr(core: &Path, value: &Expr, ty: &str) -> TokenStream {
     let ty = Ident::new(ty, Span::mixed_site());
     match value {
         Expr::Path(p) if p.path.get_ident().is_some_and(is_upper) => {
-            quote!(::eayui_core::#ty::#p)
+            quote!(#core::#ty::#p)
         }
         _ => quote!(#value),
     }
