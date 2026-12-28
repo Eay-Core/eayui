@@ -7,15 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-28
+
 ### Added
-- **GPU pixel regression suite**: expanded from 21 to 31 deterministic headless scenes covering `DataTable`, `Chart` (`Bar`, `Line`, `Donut`), `Sparkline`, `CodeEditor`, `Calendar`, `Modal`, `Select` + `Tooltip`, `AppShell` + `Sidebar` (dark & light), and RTL / BiDi Arabic + Latin text (#335).
 - **`cargo eayui dev`**: watches `src/` and `Cargo.toml`, rebuilds, and restarts standalone desktop apps while keeping `dev-state` (#332).
 - **`cargo eayui build --wasm` & `cargo eayui serve`**: one-command WebAssembly bundling (`cargo build` + `wasm-bindgen` + optional `wasm-opt`) and local HTTP dev server with watch-rebuild (#333).
 - **`cargo eayui doctor` & `--template <minimal|dashboard|chat>`**: offline toolchain readiness check and curated `dashboard` and `chat` starter templates (#334).
+- **GPU pixel regression suite**: expanded from 21 to 31 deterministic headless scenes covering `DataTable`, `Chart` (`Bar`, `Line`, `Donut`), `Sparkline`, `CodeEditor`, `Calendar`, `Modal`, `Select` + `Tooltip`, `AppShell` + `Sidebar` (dark & light), and RTL / BiDi Arabic + Latin text (#335).
+- **`TextEngine::new_bundled`**: builds a text engine from only the fonts compiled into the crate, so headless pixel tests stay identical across macOS, Linux, and Windows.
 
 ### Changed
 - **`eayui::ui!` umbrella macro**: apps that depend only on `eayui` (without adding `eayui-core` directly) can now use `ui!` from `eayui::prelude::*`. `NamedTheme`, `ThemeMode`, and `Density` are also re-exported from `eayui::prelude`.
-- **`cargo eayui new --wasm`**: generated `Cargo.toml` now opts into slim web features (`default-features = false, features = ["components", "macros", "system-fonts"]`) to avoid bundling the ~11 MB colour emoji font by default.
+- **`cargo eayui new` and the Interactive Starter Generator**: generated apps now depend only on `eayui`. `--wasm` still opts into slim web features (`default-features = false, features = ["components", "macros", "system-fonts"]`) so the ~11 MB colour emoji font is not bundled by default.
 
 ### Fixed
 - **Interactive Starter Generator (`/docs`)**: generated `ui!` templates now emit current `children: [...]` and `weight: Bold` syntax, import through `eayui`, and compile cleanly on both desktop and `wasm32`.
@@ -759,7 +762,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial `eayui` Cargo workspace (`eayui-core`, `eayui-components`, `eayui-docs`, `eayui-showcase`), flat `UiArena`, `taffy` Flexbox solver, WGSL SDF renderer, and first 15 components.
 
-[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.29.0...HEAD
+[Unreleased]: https://github.com/Eay-Core/eayui/compare/v0.30.0...HEAD
+[0.30.0]: https://github.com/Eay-Core/eayui/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/Eay-Core/eayui/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/Eay-Core/eayui/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/Eay-Core/eayui/compare/v0.26.0...v0.27.0

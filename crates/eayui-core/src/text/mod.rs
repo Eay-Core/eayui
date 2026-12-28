@@ -187,6 +187,11 @@ impl TextEngine {
     /// that takes about 15 ms, or 250 ms when the font files are not in the disk cache yet.
     /// WASM builds only have the bundled fonts; apps supply CJK fonts with `FontRegistry`.
     pub fn new() -> Self {
+        // `mut` is unused when this target never loads system fonts.
+        #[cfg_attr(
+            not(all(not(target_arch = "wasm32"), feature = "system-fonts")),
+            allow(unused_mut)
+        )]
         let mut db = bundled_font_db();
         #[cfg(all(not(target_arch = "wasm32"), feature = "system-fonts"))]
         db.load_system_fonts();

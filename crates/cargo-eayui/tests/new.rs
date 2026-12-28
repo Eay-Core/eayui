@@ -32,7 +32,7 @@ fn new_writes_a_desktop_starter_pinned_to_this_version() {
     let root = dir.join("my-app");
     let cargo = fs::read_to_string(root.join("Cargo.toml")).expect("Cargo.toml");
     assert!(cargo.contains(&format!("eayui = \"{}\"", env!("CARGO_PKG_VERSION"))));
-    assert!(cargo.contains(&format!("eayui-core = \"{}\"", env!("CARGO_PKG_VERSION"))));
+    assert!(!cargo.contains("eayui-core"));
     let main = fs::read_to_string(root.join("src/main.rs")).expect("main.rs");
     assert!(main.contains("use eayui::prelude::*;"));
     assert!(main.contains("ui!(arena, theme =>"));
@@ -55,6 +55,7 @@ fn wasm_writes_the_host_page_and_lib() {
     let cargo = fs::read_to_string(root.join("Cargo.toml")).expect("Cargo.toml");
     assert!(cargo.contains("crate-type = [\"cdylib\", \"rlib\"]"));
     assert!(cargo.contains("default-features = false"));
+    assert!(!cargo.contains("eayui-core"));
     assert!(cargo.contains("wasm-bindgen"));
     let html = fs::read_to_string(root.join("index.html")).expect("index.html");
     assert!(html.contains("eayui-canvas"));

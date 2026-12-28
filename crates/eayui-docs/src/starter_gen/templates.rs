@@ -13,11 +13,11 @@ pub(super) fn generate_cargo_toml(st: &StarterGenState) -> String {
     if st.feat_wasm {
         out.push_str("[lib]\ncrate-type = [\"cdylib\", \"rlib\"]\n\n");
         out.push_str(&format!(
-            "[dependencies]\n# Smaller web build: skips the ~11 MB bundled colour emoji font and Arabic font.\n# Add \"color-emoji\" / \"arabic-font\" to features when your app needs them.\neayui = {{ version = \"{WORKSPACE_VERSION}\", default-features = false, features = [\"components\", \"macros\", \"system-fonts\"] }}\neayui-core = {{ version = \"{WORKSPACE_VERSION}\", default-features = false, features = [\"system-fonts\"] }}\n\n[target.'cfg(target_arch = \"wasm32\")'.dependencies]\nwasm-bindgen = \"0.2\"\n"
+            "[dependencies]\n# Smaller web build: skips the ~11 MB bundled colour emoji font and Arabic font.\n# Add \"color-emoji\" / \"arabic-font\" to features when your app needs them.\neayui = {{ version = \"{WORKSPACE_VERSION}\", default-features = false, features = [\"components\", \"macros\", \"system-fonts\"] }}\n\n[target.'cfg(target_arch = \"wasm32\")'.dependencies]\nwasm-bindgen = \"0.2\"\n"
         ));
     } else {
         out.push_str(&format!(
-            "[dependencies]\neayui = \"{WORKSPACE_VERSION}\"\neayui-core = \"{WORKSPACE_VERSION}\"\n"
+            "[dependencies]\neayui = \"{WORKSPACE_VERSION}\"\n"
         ));
     }
     out.push_str("\n[profile.release]\nopt-level = \"s\"\nlto = true\ncodegen-units = 1\n");
@@ -209,6 +209,7 @@ mod tests {
             let cargo = generate_cargo_toml(&st);
             assert!(cargo.contains("default-features = false"));
             assert!(cargo.contains("crate-type = [\"cdylib\", \"rlib\"]"));
+            assert!(!cargo.contains("eayui-core"));
             let script = generate_scaffold_script(&st);
             assert!(script.contains("> src/lib.rs"));
             assert!(script.contains("::run()"));
