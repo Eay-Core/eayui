@@ -1,6 +1,6 @@
-//! Headless GPU pixel regression test suite (#121).
+//! Headless GPU pixel regression test suite (#121, #335).
 //!
-//! Renders 21 scenes through `HeadlessRenderer` and compares them against committed
+//! Renders 31 scenes through `HeadlessRenderer` and compares them against committed
 //! reference PNGs in `tests/pixel_refs/`.
 //!
 //! - Regenerate references: `cargo xtask pixel-refs` (sets `EAYUI_UPDATE_PIXEL_REFS=1`)
@@ -8,12 +8,14 @@
 
 #![cfg(not(target_arch = "wasm32"))]
 
+mod pixel_extra;
 mod pixel_scenes;
 
 use eayui_core::element::UiArena;
 use eayui_core::headless::{HeadlessRenderer, compare_rgba, load_png, save_png};
 use eayui_core::text::TextEngine;
 use eayui_core::theme::EayTheme;
+use pixel_extra::extra_scenes;
 use pixel_scenes::{SCENE_H, SCENE_W, all_scenes};
 use std::path::PathBuf;
 
@@ -46,7 +48,7 @@ fn gpu_pixel_regression_scenes() {
     let light = EayTheme::light();
 
     let mut failures = Vec::new();
-    for spec in all_scenes() {
+    for spec in all_scenes().into_iter().chain(extra_scenes()) {
         let theme = if spec.dark { &dark } else { &light };
         let mut arena = UiArena::default();
         let root = (spec.build)(&mut arena, theme);

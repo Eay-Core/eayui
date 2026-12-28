@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **GPU pixel regression suite**: expanded from 21 to 31 deterministic headless scenes covering `DataTable`, `Chart` (`Bar`, `Line`, `Donut`), `Sparkline`, `CodeEditor`, `Calendar`, `Modal`, `Select` + `Tooltip`, `AppShell` + `Sidebar` (dark & light), and RTL / BiDi Arabic + Latin text (#335).
 - **`cargo eayui dev`**: watches `src/` and `Cargo.toml`, rebuilds, and restarts standalone desktop apps while keeping `dev-state` (#332).
 - **`cargo eayui build --wasm` & `cargo eayui serve`**: one-command WebAssembly bundling (`cargo build` + `wasm-bindgen` + optional `wasm-opt`) and local HTTP dev server with watch-rebuild (#333).
 - **`cargo eayui doctor` & `--template <minimal|dashboard|chat>`**: offline toolchain readiness check and curated `dashboard` and `chat` starter templates (#334).
