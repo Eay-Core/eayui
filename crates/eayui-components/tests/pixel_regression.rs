@@ -43,7 +43,7 @@ fn gpu_pixel_regression_scenes() {
 
     let mut renderer =
         HeadlessRenderer::new(SCENE_W, SCENE_H, 1.0).expect("headless GPU adapter available");
-    let mut text_engine = TextEngine::new();
+    let mut text_engine = TextEngine::new_bundled();
     let dark = EayTheme::dark();
     let light = EayTheme::light();
 

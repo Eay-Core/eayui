@@ -203,6 +203,20 @@ impl TextEngine {
         }
         #[cfg(all(target_os = "android", feature = "system-fonts"))]
         db.load_fonts_dir("/system/fonts");
+        Self::from_db(db)
+    }
+
+    /// Initializes a [`TextEngine`] using only the bundled fonts (Geist, JetBrains Mono,
+    /// and optional Noto Sans Arabic / Noto Color Emoji), skipping OS system font scanning.
+    ///
+    /// Useful for deterministic cross-platform rendering tests where installed OS fonts
+    /// must not alter fallback glyph selection.
+    #[must_use]
+    pub fn new_bundled() -> Self {
+        Self::from_db(bundled_font_db())
+    }
+
+    fn from_db(mut db: cosmic_text::fontdb::Database) -> Self {
         db.set_sans_serif_family("Geist");
         db.set_monospace_family("JetBrains Mono");
         let font_system = FontSystem::new_with_locale_and_db("en-US".to_string(), db);
