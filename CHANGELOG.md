@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`cargo eayui dev`**: watches `src/` and `Cargo.toml`, rebuilds, and restarts standalone desktop apps while keeping `dev-state` (#332).
+- **`cargo eayui build --wasm` & `cargo eayui serve`**: one-command WebAssembly bundling (`cargo build` + `wasm-bindgen` + optional `wasm-opt`) and local HTTP dev server with watch-rebuild (#333).
+- **`cargo eayui doctor` & `--template <minimal|dashboard|chat>`**: offline toolchain readiness check and curated `dashboard` and `chat` starter templates (#334).
+
 ### Changed
 - **`eayui::ui!` umbrella macro**: apps that depend only on `eayui` (without adding `eayui-core` directly) can now use `ui!` from `eayui::prelude::*`. `NamedTheme`, `ThemeMode`, and `Density` are also re-exported from `eayui::prelude`.
 - **`cargo eayui new --wasm`**: generated `Cargo.toml` now opts into slim web features (`default-features = false, features = ["components", "macros", "system-fonts"]`) to avoid bundling the ~11 MB colour emoji font by default.

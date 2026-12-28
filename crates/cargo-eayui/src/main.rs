@@ -1,10 +1,15 @@
-//! `cargo eayui` — scaffold a starter app.
+//! `cargo eayui` — scaffold, watch, build, serve, and check `eayui` projects.
 
 #![deny(missing_docs)]
 
 mod args;
+mod dev;
+mod doctor;
 mod new;
+mod project;
 mod template;
+mod templates_extra;
+mod wasm;
 
 use std::env;
 use std::process::ExitCode;
@@ -15,25 +20,37 @@ fn main() -> ExitCode {
             print!("{}", args::HELP);
             ExitCode::SUCCESS
         }
-        Ok(args::Command::New { name, wasm }) => match new::create(&name, wasm) {
+        Ok(args::Command::New {
+            name,
+            wasm,
+            template,
+        }) => match new::create(&name, wasm, template) {
             Ok(path) => {
                 println!("Created {}", path.display());
                 println!("  cd {name}");
-                println!("  cargo run");
+                println!("  cargo run          # or: cargo eayui dev");
                 if wasm {
-                    let krate = name.replace('-', "_");
-                    println!("  # web:");
-                    println!("  cargo build --lib --target wasm32-unknown-unknown --release");
-                    println!(
-                        "  wasm-bindgen --target web --out-dir pkg --out-name {krate} target/wasm32-unknown-unknown/release/{krate}.wasm"
-                    );
+                    println!("  cargo eayui serve  # or: cargo eayui build --wasm");
                 }
                 ExitCode::SUCCESS
             }
-            Err(err) => {
-                eprintln!("error: {err}");
-                ExitCode::FAILURE
-            }
+            Err(err) => fail(&err),
+        },
+        Ok(args::Command::Dev(opts)) => match dev::run(&opts) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(err) => fail(&err),
+        },
+        Ok(args::Command::Build(opts)) => match wasm::run_build(&opts) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(err) => fail(&err),
+        },
+        Ok(args::Command::Serve(opts)) => match wasm::run_serve(&opts) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(err) => fail(&err),
+        },
+        Ok(args::Command::Doctor) => match doctor::run() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(err) => fail(&err),
         },
         Err(err) => {
             eprintln!("error: {err}");
@@ -41,4 +58,9 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn fail(err: &str) -> ExitCode {
+    eprintln!("error: {err}");
+    ExitCode::FAILURE
 }

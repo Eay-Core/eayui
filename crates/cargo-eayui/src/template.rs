@@ -1,5 +1,8 @@
 //! Starter file contents for `cargo eayui new`.
 
+use crate::args::Template;
+use crate::templates_extra::{CHAT_BODY, DASHBOARD_BODY};
+
 /// `eayui` version pinned in generated `Cargo.toml` files.
 pub(crate) const EAYUI_VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -77,8 +80,8 @@ pub(crate) fn cargo_toml(names: &Names, wasm: bool) -> String {
 }
 
 /// Desktop `src/main.rs`.
-pub(crate) fn main_rs(names: &Names) -> String {
-    let mut out = app_source(names);
+pub(crate) fn main_rs(names: &Names, template: Template) -> String {
+    let mut out = app_source(names, template);
     out.push_str("\nfn main() -> Result<()> {\n    run_app(");
     out.push_str(&names.app);
     out.push_str("::new())\n}\n");
@@ -86,16 +89,21 @@ pub(crate) fn main_rs(names: &Names) -> String {
 }
 
 /// Wasm `src/lib.rs` with the shared app and the browser start function.
-pub(crate) fn lib_rs(names: &Names) -> String {
-    let mut out = app_source(names);
+pub(crate) fn lib_rs(names: &Names, template: Template) -> String {
+    let mut out = app_source(names, template);
     out.push_str("\n/// Starts the app in a desktop window or a browser.\npub fn run() -> Result<()> {\n    run_app(");
     out.push_str(&names.app);
     out.push_str("::new())\n}\n\n/// Browser entry point.\n#[cfg(target_arch = \"wasm32\")]\n#[wasm_bindgen::prelude::wasm_bindgen(start)]\npub fn wasm_start() {\n    let _ = run();\n}\n");
     out
 }
 
-fn app_source(names: &Names) -> String {
-    APP_BODY.replace("{app}", &names.app)
+fn app_source(names: &Names, template: Template) -> String {
+    let body = match template {
+        Template::Minimal => APP_BODY,
+        Template::Dashboard => DASHBOARD_BODY,
+        Template::Chat => CHAT_BODY,
+    };
+    body.replace("{app}", &names.app)
 }
 
 /// Thin desktop binary used by a `--wasm` project.

@@ -1,4 +1,4 @@
-//! `cargo eayui new` writes a starter that pins this CLI's `eayui` version.
+//! Integration tests for `cargo-eayui` CLI subcommands.
 
 use std::fs;
 use std::path::PathBuf;
@@ -65,6 +65,25 @@ fn wasm_writes_the_host_page_and_lib() {
 }
 
 #[test]
+fn new_supports_dashboard_and_chat_templates() {
+    let dir = temp_dir("templates");
+    for (name, template, marker) in [
+        ("dash-app", "dashboard", "ChartKind::Bar"),
+        ("chat-app", "chat", "InputPrompt::new"),
+    ] {
+        let status = cargo_eayui()
+            .current_dir(&dir)
+            .args(["new", name, "--template", template, "--wasm"])
+            .status()
+            .expect("run cargo-eayui");
+        assert!(status.success(), "template {template} failed");
+        let lib = fs::read_to_string(dir.join(name).join("src/lib.rs")).expect("lib.rs");
+        assert!(lib.contains(marker), "missing {marker} in {template}");
+    }
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn new_refuses_an_existing_directory() {
     let dir = temp_dir("exists");
     fs::create_dir(dir.join("taken")).unwrap();
@@ -76,5 +95,38 @@ fn new_refuses_an_existing_directory() {
     assert!(!output.status.success());
     let err = String::from_utf8_lossy(&output.stderr);
     assert!(err.contains("already exists"));
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn doctor_runs_offline_and_reports_rustc_and_cargo() {
+    let output = cargo_eayui()
+        .args(["eayui", "doctor"])
+        .output()
+        .expect("run doctor");
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("rustc:"));
+    assert!(stdout.contains("cargo:"));
+    assert!(stdout.contains("wasm-bindgen:"));
+}
+
+#[test]
+fn build_wasm_rejects_desktop_only_project_cleanly() {
+    let dir = temp_dir("build-no-lib");
+    let status = cargo_eayui()
+        .current_dir(&dir)
+        .args(["new", "desktop-only"])
+        .status()
+        .expect("run new");
+    assert!(status.success());
+    let output = cargo_eayui()
+        .current_dir(dir.join("desktop-only"))
+        .args(["build", "--wasm"])
+        .output()
+        .expect("run build --wasm");
+    assert!(!output.status.success());
+    let err = String::from_utf8_lossy(&output.stderr);
+    assert!(err.contains("[lib]"));
     let _ = fs::remove_dir_all(&dir);
 }
