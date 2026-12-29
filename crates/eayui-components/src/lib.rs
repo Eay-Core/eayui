@@ -182,11 +182,17 @@ pub use eayui_macros::__ui_in;
 pub use eayui_macros::ui;
 pub use effects::{
     AnimatedIcon, BentoGrid, BentoItem, BorderBeam, Confetti, ConfettiParticle, Countdown,
-    DockItem, DotsMotion, GlassPanel, GlowCard, IconDock, IconMotion, IconTrigger, LoadingDots,
-    Magnetic, OrbitingCircles, PatternBackground, PatternKind, PulseRings, RevealUnit,
-    RollingNumber, Swap, SwapMotion, TextReveal, WordRotate, confetti_particle, digit_slot_ratio,
-    dock_magnification, dot_level, icon_motion_at, magnetic_offset, orbit_position, pattern_lens,
-    pattern_mask, reveal_units, rolling_digit, rolling_step, split_duration, swap_pose,
+    DockItem, DotsMotion, GlassPanel, GlowCard, IconDock, IconMotion, IconTrigger, KineticMotion,
+    KineticPose, KineticText, KineticTextStyle, LoadingDots, Magnetic, OrbitingCircles,
+    PatternBackground, PatternKind, PulseRings, ResolvedKineticTextStyle,
+    ResolvedScrambleTextStyle, ResolvedSpinTextStyle, ResolvedSwipeDeckStyle, RevealUnit,
+    RollingNumber, ScrambleOrder, ScrambleText, ScrambleTextStyle, SpinText, SpinTextStyle, Swap,
+    SwapMotion, SwipeDeck, SwipeDeckStyle, SwipeSide, TextReveal, WordRotate, confetti_particle,
+    digit_slot_ratio, dock_magnification, dot_level, icon_motion_at, kinetic_pose, magnetic_offset,
+    orbit_position, pattern_lens, pattern_mask, resolve_kinetic_text_style,
+    resolve_scramble_text_style, resolve_spin_text_style, resolve_swipe_deck_style, reveal_units,
+    rolling_digit, rolling_step, scramble_settled, spin_angles, split_duration, swap_pose,
+    swipe_side,
 };
 pub use form_controls::{
     Checkbox, CheckboxDirection, CheckboxState, CheckboxStyle, RadioGroup, RadioGroupStyle,

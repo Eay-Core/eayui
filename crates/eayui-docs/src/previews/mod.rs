@@ -27,6 +27,7 @@ mod hardware_view;
 pub(crate) mod image_state;
 pub(crate) mod image_textures;
 mod input_group_item_state;
+mod kinetic_view;
 mod layout_views_preview;
 mod layout_views_state;
 mod media_preview_crop_qr;
@@ -124,5 +125,6 @@ pub fn build_preview(
         .or_else(|| hardware_view::build_hardware_preview(arena, theme, id))
         .or_else(|| studio_view::build_studio_preview(arena, theme, id))
         .or_else(|| motion_fx_view::build_motion_fx_preview(arena, theme, id))
+        .or_else(|| kinetic_view::build_kinetic_preview(arena, theme, id))
         .expect("every ComponentId has a preview builder")
 }

@@ -1,6 +1,6 @@
-# `eayui` — Component Catalog (<!-- gen:components -->184<!-- /gen:components --> Documented Components)
+# `eayui` — Component Catalog (<!-- gen:components -->188<!-- /gen:components --> Documented Components)
 
-This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->184<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
+This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->188<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
 
 **Generated file.** Everything between the `gen:catalog` markers below is written by `cargo xtask docs` from the catalog in code. Do not edit it by hand. To add a component, add its `ComponentDoc` entry in `crates/eayui-docs/src/catalog/`, then run `cargo xtask docs`. `cargo xtask check` fails until the catalog is regenerated.
 
@@ -21,9 +21,9 @@ Related references:
 | Navigation | 20 |
 | Overlays & Feedback | 21 |
 | Data & Display | 45 |
-| Effects & Motion | 19 |
+| Effects & Motion | 23 |
 | Tactile | 10 |
-| **Total** | **184** |
+| **Total** | **188** |
 
 ---
 
@@ -207,7 +207,7 @@ Related references:
 | `CodeDiff` | Structured LCS source-code diff viewer with Unified and Side-by-Side Split modes, line-number gutters, added/removed stats, and unified patch export. |
 | `JsonTree` | Collapsible typed JSON inspector with semantic value highlighting, u64 bitmask node folding, Expand/Collapse All toolbar controls, and pretty JSON export. |
 
-## Effects & Motion (19)
+## Effects & Motion (23)
 
 | Component | Description |
 | :--- | :--- |
@@ -230,6 +230,10 @@ Related references:
 | `Swap` | Two states of one control trade places with a spring: sun and moon, play and pause, menu and close, copy and copied. |
 | `Magnetic` | Wrapper whose content leans a few pixels toward the pointer and springs back on leave. The hover area stays put, so the content never runs away. |
 | `Confetti` | Wraps any element and throws a burst of paper from its centre whenever a counter changes. Takes no layout space and no pointer events; silent under reduced motion. |
+| `KineticText` | Headline whose letters keep moving in a loop: a wave, a hop, a swing, a swell or a jitter. The layout around it stays still. |
+| `ScrambleText` | Text that decodes itself out of flickering random characters. Plays on appearance, when the text changes, on a counter, or on hover. |
+| `SpinText` | Text set around a slowly turning circle, like a rotating badge. An optional child stays upright in the middle. |
+| `SwipeDeck` | Stack of cards. Drag the top card and it tilts with the pointer, then flies off or springs back. Buttons underneath do the same from the keyboard. |
 
 ## Tactile (10)
 

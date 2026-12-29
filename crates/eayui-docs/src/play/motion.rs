@@ -182,6 +182,77 @@ pub(super) fn draw(k: &mut Knobs, id: Id) -> Option<NodeId> {
                 particle_size: num(8.0, 3.0, 20.0),
                 duration_ms: int(1600, 400, 4000))
         }
+        Id::KineticText => {
+            let text = k.text("text", "Keep it moving");
+            play!(k, KineticText::new(text);
+                motion: pick(&[
+                    KineticMotion::Wave,
+                    KineticMotion::Bounce,
+                    KineticMotion::Swing,
+                    KineticMotion::Pulse,
+                    KineticMotion::Shake,
+                ]),
+                amplitude: num(1.0, 0.2, 3.0),
+                period_secs: num(1.6, 0.4, 5.0),
+                lag: num(0.08, 0.0, 0.3),
+                size: num(40.0, 14.0, 72.0),
+                highlight: color(),
+                paused: flag(false))
+        }
+        Id::ScrambleText => {
+            let key = replay(k, "key");
+            let text = k.text("text", "ACCESS GRANTED");
+            k.note("key changes when the effect should play again");
+            play!(k, ScrambleText::new(key, text);
+                order: pick(&[
+                    ScrambleOrder::Forward,
+                    ScrambleOrder::Backward,
+                    ScrambleOrder::Center,
+                    ScrambleOrder::Random,
+                ]),
+                glyphs: text("01#%&*+=?"),
+                duration_ms: int(1400, 300, 4000),
+                size: num(28.0, 12.0, 48.0),
+                noise: color(),
+                mono: flag(true),
+                on_hover: flag(true))
+        }
+        Id::SpinText => {
+            let text = k.text("text", "BUILT WITH RUST • ");
+            let child = Icon::new(IconKind::ArrowUpRight)
+                .size(28.0)
+                .color(k.theme.colors.text)
+                .build(k.arena, k.theme);
+            k.note("child: any node");
+            play!(k, SpinText::new(text).child(child);
+                repeat: int(3, 1, 6),
+                diameter: num(190.0, 100.0, 300.0),
+                period_secs: num(14.0, 2.0, 40.0),
+                arc: num(360.0, 90.0, 360.0),
+                color: color(),
+                reverse: flag(false),
+                paused: flag(false))
+        }
+        Id::SwipeDeck => {
+            let width = k.num("width", 240.0, 160.0, 340.0);
+            let height = k.num("height", 220.0, 120.0, 300.0);
+            let cards = ["One", "Two", "Three", "Four"].map(|name| {
+                let label = text_semibold(k.arena, name, k.theme.colors.text, 28.0);
+                div()
+                    .w_full()
+                    .h_full()
+                    .items_center()
+                    .justify_center()
+                    .child(label)
+                    .build(k.arena)
+            });
+            k.note("cards: any nodes, top card first");
+            play!(k, SwipeDeck::new(1).children(cards).size(width, height);
+                threshold: num(0.35, 0.1, 0.8),
+                tilt: num(14.0, 0.0, 30.0),
+                depth: int(2, 0, 3),
+                controls: flag(true))
+        }
         Id::GlowCard => {
             let child = k.words("Move the pointer over this card.");
             k.note("child: any node");
