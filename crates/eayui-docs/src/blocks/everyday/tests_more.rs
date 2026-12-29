@@ -450,3 +450,34 @@ fn the_fan_turns_by_itself_until_somebody_chooses() {
     }
     assert_eq!(front(h.arena()), "Fjord cabins", "a choice stays");
 }
+
+#[test]
+fn a_warung_ticket_adds_up_in_rupiah() {
+    let mut h = open(428);
+    assert!(shows(&h, "Warung Pagi") && shows(&h, "Nothing on the ticket yet"));
+    tap(&mut h, "Increment");
+    assert!(shows(&h, "1 × Nasi uduk") && shows(&h, "Rp18.000"));
+    tap(&mut h, "Pay the ticket");
+    assert!(begins(&h, "Paid Rp18.000"));
+}
+
+#[test]
+fn a_late_mudik_bus_keeps_its_stops() {
+    let mut h = open(429);
+    assert!(shows(&h, "Buses from Gambir"));
+    tap(&mut h, "YOGYAKARTA, 25 min late");
+    assert!(shows(&h, "Purwokerto") && shows(&h, "25 minutes late"));
+    tap(&mut h, "Late");
+    assert!(h.find_by_label("YOGYAKARTA, 25 min late").is_some());
+    assert!(h.find_by_label("BANDUNG, On time").is_none());
+}
+
+#[test]
+fn the_loket_calls_the_next_number() {
+    let mut h = open(430);
+    assert!(shows(&h, "Now serving A-12") && shows(&h, "8 waiting"));
+    tap(&mut h, "Call next");
+    assert!(shows(&h, "Now serving A-13") && shows(&h, "7 waiting"));
+    tap(&mut h, "Take a number");
+    assert!(shows(&h, "8 waiting") && shows(&h, "A-17"));
+}
