@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Built with eayui**: a Home section in the docs that shows `eay-notch` and `eay-sweep`, with links to their downloads and source.
 - **Kinetic components**: `KineticText` (looping per-letter motion), `ScrambleText` (text decoded from random characters), `SpinText` (rotating ring of text) and `SwipeDeck` (cards dragged off to either side), each with a docs page and playground.
 - **Docs, 3 blocks**: a warung counter with a rupiah ticket, a mudik bus board and a loket queue.
 

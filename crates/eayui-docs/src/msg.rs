@@ -38,6 +38,13 @@ pub enum Msg {
     CycleTheme,
     /// Open the repository on GitHub.
     OpenGithub,
+    /// Open the repository of an app built with eayui, or its latest release.
+    OpenApp {
+        /// Index of the app in the Home section.
+        index: usize,
+        /// Whether to open the download page.
+        download: bool,
+    },
     /// Open the command palette.
     OpenPalette,
     /// Close the command palette.
@@ -200,6 +207,11 @@ impl DocsApp {
                 crate::browser_interop::open_external_url(
                     crate::changelog::parser::GITHUB_REPO_URL,
                 );
+            }
+            Msg::OpenApp { index, download } => {
+                if let Some(url) = crate::home::app_url(index, download) {
+                    crate::browser_interop::open_external_url(url);
+                }
             }
             Msg::OpenPalette => {
                 self.palette_open = true;
