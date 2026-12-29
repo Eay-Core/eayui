@@ -1,6 +1,7 @@
 //! Interactive, GPU-lit Home Landing Page (`/`) with atmospheric studio backdrop
 //! and asymmetric 3-row architectural bento showcase.
 
+mod apps;
 mod ascii_logo;
 mod col_charts;
 mod col_live;
@@ -12,6 +13,7 @@ mod stage;
 pub(crate) mod state;
 mod wall;
 
+pub(crate) use apps::app_url;
 pub(crate) use state::{ACT_HOME_GOAL_CREATE, HomeState};
 
 use crate::blocks::Tune;
@@ -218,7 +220,8 @@ impl DocsApp {
     }
 
     /// A balanced masonry of showcase cards (shadcn-style: columns pack tightly,
-    /// no row gaps), then the full-width "Write it. See it." card and the Charts carousel.
+    /// no row gaps), the apps built with eayui, then the full-width "Write it. See it."
+    /// card and the Charts carousel.
     fn render_home_bento_rows(
         &self,
         arena: &mut UiArena,
@@ -268,6 +271,7 @@ impl DocsApp {
         }
         let wall = self.render_home_columns(arena, &keys, &nodes, cols, col_w, GAP);
 
+        let apps = self.render_home_apps(arena, content_w, tint);
         let wide = cols >= 3;
         let charts = self.render_home_chart_section(arena, content_w, wide, tint);
 
@@ -275,7 +279,7 @@ impl DocsApp {
             .col()
             .w_full()
             .gap(GAP)
-            .children([wall, hero, charts])
+            .children([wall, apps, hero, charts])
             .build(arena)
     }
 

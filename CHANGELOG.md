@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Built with eayui**: a Home section in the docs that shows `eay-notch` and `eay-sweep`, with links to their downloads and source.
+
 ## [0.30.0] - 2026-12-28
 
 ### Added
