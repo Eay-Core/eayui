@@ -193,6 +193,10 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
         ComponentId::Swap => IconKind::RotateCcw,
         ComponentId::Magnetic => IconKind::Magnet,
         ComponentId::Confetti => IconKind::PartyPopper,
+        ComponentId::KineticText => IconKind::Waves,
+        ComponentId::ScrambleText => IconKind::Binary,
+        ComponentId::SpinText => IconKind::Aperture,
+        ComponentId::SwipeDeck => IconKind::Hand,
 
         // ---- Data & Display (38) ----
         ComponentId::Attachment => IconKind::Paperclip,

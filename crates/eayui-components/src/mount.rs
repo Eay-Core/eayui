@@ -30,6 +30,8 @@ impl_ui_mount!(themed: FloatingTabBar);
 
 impl_ui_mount!(themed: Confetti, LoadingDots, RollingNumber, TextReveal);
 
+impl_ui_mount!(themed: KineticText, ScrambleText, SpinText, SwipeDeck);
+
 impl_ui_mount!(themed:
     Accordion<'_>, AlertBanner<'_>, AlertDialog<'_>, AppShell, AspectRatio, Attachment<'_>,
     AttachmentAction<'_>, AttachmentActions, AttachmentContent, AttachmentDescription<'_>,
