@@ -17,6 +17,8 @@ const UNSEEN: &[(&str, &str)] = &[
     ("magnetic", "max_offset"),
     ("pattern-background", "accent"),
     ("pattern-background", "lens_radius"),
+    ("swipe-deck", "threshold"),
+    ("swipe-deck", "tilt"),
     // Shows after another setting changes.
     ("data-table", "empty_message"),
     ("virtual-list", "empty_text"),

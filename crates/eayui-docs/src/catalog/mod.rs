@@ -431,6 +431,14 @@ pub enum ComponentId {
     Magnetic,
     /// Particle-burst `Confetti` celebration.
     Confetti,
+    /// Looping per-letter `KineticText`.
+    KineticText,
+    /// Decoding `ScrambleText`.
+    ScrambleText,
+    /// Rotating ring of `SpinText`.
+    SpinText,
+    /// Draggable `SwipeDeck` of cards.
+    SwipeDeck,
 }
 
 /// Static specification for a component documentation page.
@@ -462,6 +470,7 @@ mod effects;
 mod extended;
 mod form;
 mod hardware;
+mod kinetic;
 mod layout_views;
 mod media_preview;
 mod menus_layout;
@@ -475,8 +484,8 @@ mod shell_surfaces;
 mod spatial_authoring;
 mod workspace_widgets;
 
-const fn build_components() -> [ComponentDoc; 184] {
-    let groups: [&[ComponentDoc]; 18] = [
+const fn build_components() -> [ComponentDoc; 188] {
+    let groups: [&[ComponentDoc]; 19] = [
         form::DOCS,
         nav_overlays::DOCS,
         data_display::DOCS,
@@ -494,9 +503,10 @@ const fn build_components() -> [ComponentDoc; 184] {
         rich_widgets::DOCS,
         effects::DOCS,
         motion_fx::DOCS,
+        kinetic::DOCS,
         hardware::DOCS,
     ];
-    let mut out = [form::DOCS[0]; 184];
+    let mut out = [form::DOCS[0]; 188];
     let mut dst = 0;
     let mut g = 0;
     while g < groups.len() {
@@ -508,14 +518,14 @@ const fn build_components() -> [ComponentDoc; 184] {
         }
         g += 1;
     }
-    assert!(dst == 184, "COMPONENTS count mismatch");
+    assert!(dst == 188, "COMPONENTS count mismatch");
     out
 }
 
-/// Complete ordered catalog of all 184 documented `eayui` builders.
+/// Complete ordered catalog of all 188 documented `eayui` builders.
 // Const keeps `COMPONENTS.len()` usable in const contexts; it is built once at compile time.
 #[allow(clippy::large_const_arrays)]
-pub const COMPONENTS: [ComponentDoc; 184] = build_components();
+pub const COMPONENTS: [ComponentDoc; 188] = build_components();
 
 /// Looks up a component spec by its [`ComponentId`].
 #[must_use]
@@ -543,11 +553,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn catalog_should_cover_all_184_components_with_unique_slugs() {
-        assert_eq!(COMPONENTS.len(), 184);
+    fn catalog_should_cover_all_188_components_with_unique_slugs() {
+        assert_eq!(COMPONENTS.len(), 188);
         let mut slugs: Vec<&str> = COMPONENTS.iter().map(|c| c.slug).collect();
         slugs.sort_unstable();
         slugs.dedup();
-        assert_eq!(slugs.len(), 184);
+        assert_eq!(slugs.len(), 188);
     }
 }

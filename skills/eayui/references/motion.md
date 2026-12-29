@@ -38,6 +38,10 @@ opacity are applied after layout and never re-flow siblings. Live docs: `#/motio
 | Two-state icon or label toggle (sun / moon, play / pause) | `Swap::new(key, active, on, off).motion(SwapMotion::Rotate)` |
 | Content that leans toward the pointer | `Magnetic::new(key, child).strength(0.3)` |
 | Celebration burst when a counter changes | `Confetti::new(key, burst_count, child)` |
+| Letters that wave, hop or jitter in a loop | `KineticText::new(text).motion(KineticMotion::Wave)` |
+| Text decoded from random characters | `ScrambleText::new(key, text).on_hover(true)` |
+| Rotating circular text badge | `SpinText::new(text).repeat(3).child(icon)` |
+| Cards swiped left or right | `SwipeDeck::new(key).children(cards)` |
 | Progress fill that eases to each new value | `ProgressBar::new(ratio).animated(key)` |
 
 `Easing`: `Linear`, `EaseIn`, `EaseOut` (default), `EaseInOut`, `EaseOutQuart`, `EaseOutQuint`,

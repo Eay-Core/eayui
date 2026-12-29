@@ -46,6 +46,7 @@ mod input_group_extra;
 pub(crate) mod island;
 pub(crate) mod item;
 mod item_extra;
+mod kinetic;
 pub(crate) mod label;
 mod layout_views;
 mod media_preview;
@@ -279,6 +280,10 @@ impl DocsApp {
             | ComponentId::Swap
             | ComponentId::Magnetic
             | ComponentId::Confetti => self.examples_motion_fx(arena, id),
+            ComponentId::KineticText
+            | ComponentId::ScrambleText
+            | ComponentId::SpinText
+            | ComponentId::SwipeDeck => self.examples_kinetic(arena, id),
         };
 
         ui!(arena, t =>
