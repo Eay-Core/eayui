@@ -251,6 +251,7 @@ impl DocsApp {
             | ComponentId::NavLinks
             | ComponentId::RotaryKnob
             | ComponentId::Sparkline
+            | ComponentId::DotMatrix
             | ComponentId::ShortcutInput
             | ComponentId::SpotlightTour => self.examples_rich_widgets(arena, id),
             ComponentId::BentoGrid

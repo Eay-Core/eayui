@@ -242,6 +242,7 @@ pub(crate) fn component_icon(id: ComponentId) -> IconKind {
         ComponentId::Typeset => IconKind::Type,
         ComponentId::UserTile => IconKind::IdCard,
         ComponentId::VideoPlayer => IconKind::Video,
+        ComponentId::DotMatrix => IconKind::ChartScatter,
         ComponentId::Sparkline => IconKind::LineChart,
         ComponentId::CodeDiff => IconKind::GitPullRequest,
         ComponentId::Canvas => IconKind::Brush,

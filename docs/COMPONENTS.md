@@ -1,6 +1,6 @@
-# `eayui` — Component Catalog (<!-- gen:components -->188<!-- /gen:components --> Documented Components)
+# `eayui` — Component Catalog (<!-- gen:components -->189<!-- /gen:components --> Documented Components)
 
-This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->188<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
+This table mirrors the docs portal catalog in `crates/eayui-docs/src/catalog/` (`COMPONENTS`, currently <!-- gen:components -->189<!-- /gen:components --> entries), grouped by the same six categories as the `/components` sidebar.
 
 **Generated file.** Everything between the `gen:catalog` markers below is written by `cargo xtask docs` from the catalog in code. Do not edit it by hand. To add a component, add its `ComponentDoc` entry in `crates/eayui-docs/src/catalog/`, then run `cargo xtask docs`. `cargo xtask check` fails until the catalog is regenerated.
 
@@ -20,10 +20,10 @@ Related references:
 | Layout & Views | 21 |
 | Navigation | 20 |
 | Overlays & Feedback | 21 |
-| Data & Display | 45 |
+| Data & Display | 46 |
 | Effects & Motion | 23 |
 | Tactile | 10 |
-| **Total** | **188** |
+| **Total** | **189** |
 
 ---
 
@@ -157,7 +157,7 @@ Related references:
 | `EmojiPicker` | Categorized, searchable GPU symbol & reaction picker with recent strip, colour tone swatches, and shortcode preview. |
 | `SpotlightTour` | Multi-step interactive onboarding walkthrough and coachmark card with linear progress bar, target anchor tag, clickable dots, and completion summary. |
 
-## Data & Display (45)
+## Data & Display (46)
 
 | Component | Description |
 | :--- | :--- |
@@ -204,6 +204,7 @@ Related references:
 | `GanttBoard` | Interactive GPU project timeline & resource schedule planner with horizontal scroll, progress bars, milestones, and Today marker. |
 | `Spreadsheet` | Editable GPU spreadsheet grid with formula bar (fx), live typing, and pure-Rust formula evaluation (=SUM, =AVG, =MIN, =MAX, =COUNT). |
 | `Sparkline` | Ultra-compact inline GPU trend chart (`Area`, `Line`, and `Bars`) with gradient trapezoids, dashed average baseline, peak/trough dots, and delta badge. |
+| `DotMatrix` | A series drawn as columns of small square lamps that flicker softly: progress strips, levels, and floating bands. |
 | `CodeDiff` | Structured LCS source-code diff viewer with Unified and Side-by-Side Split modes, line-number gutters, added/removed stats, and unified patch export. |
 | `JsonTree` | Collapsible typed JSON inspector with semantic value highlighting, u64 bitmask node folding, Expand/Collapse All toolbar controls, and pretty JSON export. |
 

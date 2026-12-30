@@ -341,14 +341,15 @@ pub use questionnaire::{
     ResolvedQuestionnaireStyle, resolve_questionnaire_style,
 };
 pub use rich_widgets::{
-    FilterBar, FilterBarStyle, FilterChip, FilterPreset, JsonNode, JsonTree, ParameterizedQuery,
-    QueryBuilder, QueryCombinator, QueryOperator, QueryRule, ResolvedFilterBarStyle,
-    ResolvedRotaryKnobStyle, ResolvedShortcutInputStyle, ResolvedSparklineStyle,
-    ResolvedSpotlightTourStyle, ResolvedTransferListStyle, RotaryKnob, RotaryKnobSize,
-    RotaryKnobStyle, RotaryKnobTone, ShortcutInput, ShortcutInputStyle, Sparkline, SparklineStyle,
-    SparklineTone, SparklineVariant, SpotlightTour, SpotlightTourStyle, TourStep, TransferItem,
-    TransferList, TransferListStyle, format_query_parameterized, format_query_sql,
-    format_shortcut_keys, resolve_filter_bar_style, resolve_rotary_knob_style,
+    DotMatrix, DotMatrixStyle, FilterBar, FilterBarStyle, FilterChip, FilterPreset, JsonNode,
+    JsonTree, ParameterizedQuery, QueryBuilder, QueryCombinator, QueryOperator, QueryRule,
+    ResolvedDotMatrixStyle, ResolvedFilterBarStyle, ResolvedRotaryKnobStyle,
+    ResolvedShortcutInputStyle, ResolvedSparklineStyle, ResolvedSpotlightTourStyle,
+    ResolvedTransferListStyle, RotaryKnob, RotaryKnobSize, RotaryKnobStyle, RotaryKnobTone,
+    ShortcutInput, ShortcutInputStyle, Sparkline, SparklineStyle, SparklineTone, SparklineVariant,
+    SpotlightTour, SpotlightTourStyle, TourStep, TransferItem, TransferList, TransferListStyle,
+    dot_band, format_query_parameterized, format_query_sql, format_shortcut_keys,
+    resolve_dot_matrix_style, resolve_filter_bar_style, resolve_rotary_knob_style,
     resolve_shortcut_input_style, resolve_sparkline_style, resolve_spotlight_tour_style,
     resolve_transfer_list_style, rotary_value_from_drag, sparkline_delta,
 };
