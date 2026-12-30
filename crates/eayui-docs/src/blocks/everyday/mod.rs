@@ -1,10 +1,13 @@
-//! Blocks for everyday screens, one file per category (`indices 71..=73` and `300..=430`): from
+//! Blocks for everyday screens, one file per category (`indices 71..=73` and `300..=436`): from
 //! articles and authentication to teams and todo lists.
 //!
 //! Each file owns its entries and renderers. State lives in the arena (see the
 //! [`crate::blocks::navbar`] kit: `key`, `pick`, `flag`, `set`, `toggle`).
 
 mod account;
+mod agent_desk;
+mod agent_dots;
+mod agent_voice;
 mod ai_agent;
 mod ai_answers;
 mod amplifier;
@@ -114,8 +117,11 @@ type Render = fn(&mut UiArena, &Cx) -> NodeId;
 /// The blocks of one category.
 type Family = &'static [(BlockEntry, Render)];
 
-const FAMILIES: [Family; 72] = [
+const FAMILIES: [Family; 75] = [
     account::FAMILY,
+    agent_desk::FAMILY,
+    agent_dots::FAMILY,
+    agent_voice::FAMILY,
     ai_agent::FAMILY,
     ai_answers::FAMILY,
     amplifier::FAMILY,

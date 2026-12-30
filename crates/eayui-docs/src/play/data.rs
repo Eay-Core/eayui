@@ -228,6 +228,18 @@ pub(super) fn draw(k: &mut Knobs, id: Id) -> Option<NodeId> {
         }
         Id::Skeleton => skeleton(k),
         Id::Spinner => play!(k, Spinner::new(); size: num(32.0, 12.0, 96.0), color: color()),
+        Id::DotMatrix => {
+            k.note("levels: [0.2, 0.35, 0.3, 0.55, 0.5, 0.8, 0.7, 1.0]");
+            let levels = [0.2, 0.35, 0.3, 0.55, 0.5, 0.8, 0.7, 1.0];
+            let width = k.num("width", 320.0, 80.0, 520.0);
+            let height = k.num("height", 72.0, 8.0, 160.0);
+            play!(k, DotMatrix::new(&levels).size(width, height);
+                dot: num(2.0, 1.0, 6.0),
+                alert_from: num(0.85, 0.0, 1.0),
+                color: color(),
+                track: flag(true),
+                paused: flag(false))
+        }
         Id::Sparkline => {
             k.note("week: [12.0, 18.0, 15.0, 24.0, 21.0, 30.0, 27.0]");
             let week = WEEK;

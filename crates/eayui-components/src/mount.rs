@@ -71,7 +71,7 @@ impl_ui_mount!(themed:
 
 impl_ui_mount!(themed:
     CodeDiff<'_>, FilterBar<'_>, JsonTree<'_>, QueryBuilder<'_>, RotaryKnob<'_>, ShortcutInput<'_>,
-    Sparkline<'_>, SpotlightTour<'_>, TransferList<'_>,
+    DotMatrix<'_>, Sparkline<'_>, SpotlightTour<'_>, TransferList<'_>,
 );
 
 impl_ui_mount!(themed:

@@ -5,10 +5,10 @@ use super::rich_widgets_state::*;
 use super::state::PreviewState;
 use crate::catalog::ComponentId;
 use eayui_components::{
-    Button, ButtonSize, ButtonVariant, CodeDiff, FilterBar, FilterChip, FilterPreset, IconKind,
-    QueryBuilder, QueryRule, RotaryKnob, RotaryKnobSize, RotaryKnobTone, ShortcutInput, Sparkline,
-    SparklineTone, SparklineVariant, SpotlightTour, TourStep, TransferItem, TransferList,
-    sparkline_delta, ui,
+    Button, ButtonSize, ButtonVariant, CodeDiff, DotMatrix, FilterBar, FilterChip, FilterPreset,
+    IconKind, QueryBuilder, QueryRule, RotaryKnob, RotaryKnobSize, RotaryKnobTone, ShortcutInput,
+    Sparkline, SparklineTone, SparklineVariant, SpotlightTour, TourStep, TransferItem,
+    TransferList, sparkline_delta, ui,
 };
 use eayui_core::{EayTheme, NodeId, UiArena};
 
@@ -252,6 +252,21 @@ pub(crate) fn build_rich_widgets_preview(
                 ],
             )
         ),
+
+        ComponentId::DotMatrix => {
+            let levels: [f32; 48] = std::array::from_fn(|k| {
+                let x = k as f32;
+                0.4 + 0.25 * (x * 0.21).sin() + 0.2 * (x * 0.53).cos() + x * 0.004
+            });
+            ui!(arena, theme =>
+                DotMatrix(
+                    &levels,
+                    size: (360.0, 96.0),
+                    alert_from: 0.86,
+                    label: "Load over the day, high at the end",
+                )
+            )
+        }
 
         ComponentId::Sparkline => {
             let delta = sparkline_delta(&SPARK_SERIES).unwrap_or(0.0);

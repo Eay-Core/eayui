@@ -1,6 +1,7 @@
 //! Rich interactive workspace & data widgets: [`TransferList`], [`FilterBar`],
-//! [`QueryBuilder`], [`RotaryKnob`], [`Sparkline`], [`ShortcutInput`], and [`SpotlightTour`].
+//! [`QueryBuilder`], [`RotaryKnob`], [`Sparkline`], [`DotMatrix`], [`ShortcutInput`], and [`SpotlightTour`].
 
+mod dot_matrix;
 mod filter_bar;
 mod json_tree;
 mod query_builder;
@@ -11,6 +12,9 @@ mod sparkline;
 mod spotlight_tour;
 mod transfer_list;
 
+pub use dot_matrix::{
+    DotMatrix, DotMatrixStyle, ResolvedDotMatrixStyle, dot_band, resolve_dot_matrix_style,
+};
 pub use filter_bar::{
     FilterBar, FilterBarStyle, FilterChip, FilterPreset, ResolvedFilterBarStyle,
     resolve_filter_bar_style,

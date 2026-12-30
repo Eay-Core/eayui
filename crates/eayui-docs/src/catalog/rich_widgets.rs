@@ -199,6 +199,57 @@ pub(super) const DOCS: &[ComponentDoc] = &[
         ],
     },
     ComponentDoc {
+        id: ComponentId::DotMatrix,
+        slug: "dot-matrix",
+        name: "DotMatrix",
+        category: Category::DataDisplay,
+        summary: "A series drawn as columns of small square lamps that flicker softly: progress strips, levels, and floating bands.",
+        supports_control_matrix: false,
+        import_path: "use eayui_components::DotMatrix;",
+        code_example: r#"DotMatrix::new(&levels)
+    .size(320.0, 72.0)
+    .alert_from(0.85)
+    .label("Load, high in the last hour")
+    .build(arena, theme)"#,
+        props: &[
+            (
+                "new",
+                "&[f32]",
+                "Column heights from `0.0` to `1.0`, resampled to the width.",
+            ),
+            (
+                "floors",
+                "&[f32]",
+                "Where each column starts, for bands that float.",
+            ),
+            (
+                "size / dot",
+                "f32",
+                "Size of the chart (default `240 × 64`) and side of one dot (`2.0`).",
+            ),
+            (
+                "alert_from",
+                "f32",
+                "Share of the width from which dots take the alert colour.",
+            ),
+            (
+                "track / paused",
+                "bool",
+                "Shows the unlit dots, or holds the flicker still.",
+            ),
+            (
+                "label",
+                "impl Into<Cow<str>>",
+                "What the chart says, for screen readers.",
+            ),
+            (
+                "color / style",
+                "Rgba / DotMatrixStyle",
+                "Colour of the lit dots, or every colour at once.",
+            ),
+        ],
+    },
+    ComponentDoc {
         id: ComponentId::ShortcutInput,
         slug: "shortcut-input",
         name: "ShortcutInput",

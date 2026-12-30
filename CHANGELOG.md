@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Built with eayui**: a Home section in the docs that shows `eay-notch` and `eay-sweep`, with links to their downloads and source.
 - **Kinetic components**: `KineticText` (looping per-letter motion), `ScrambleText` (text decoded from random characters), `SpinText` (rotating ring of text) and `SwipeDeck` (cards dragged off to either side), each with a docs page and playground.
+- **`DotMatrix`**: a series drawn as columns of small square lamps, for progress strips, levels and floating bands.
+- **Docs, 6 AI blocks**: a team of agents where one needs an answer, a model router with a price slider, an agent run you can replay, a voice agent, tool access, and agent memory.
 - **Docs, 3 blocks**: a warung counter with a rupiah ticket, a mudik bus board and a loket queue.
 
 ## [0.30.0] - 2026-12-28

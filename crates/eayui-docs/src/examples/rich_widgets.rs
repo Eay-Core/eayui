@@ -4,9 +4,9 @@
 use crate::DocsApp;
 use crate::catalog::ComponentId;
 use eayui_components::{
-    CodeDiff, CodeDiffMode, FilterBar, FilterChip, FilterPreset, IconKind, JsonNode, JsonTree,
-    NavIndicator, NavLink, NavLinks, QueryBuilder, QueryCombinator, QueryOperator, QueryRule,
-    RotaryKnob, RotaryKnobSize, RotaryKnobTone, ShortcutInput, Sparkline, SparklineTone,
+    CodeDiff, CodeDiffMode, DotMatrix, FilterBar, FilterChip, FilterPreset, IconKind, JsonNode,
+    JsonTree, NavIndicator, NavLink, NavLinks, QueryBuilder, QueryCombinator, QueryOperator,
+    QueryRule, RotaryKnob, RotaryKnobSize, RotaryKnobTone, ShortcutInput, Sparkline, SparklineTone,
     SparklineVariant, SpotlightTour, TourStep, TransferItem, TransferList, ui,
 };
 use eayui_core::{NodeId, UiArena};
@@ -185,6 +185,29 @@ impl DocsApp {
                         tones,
                     ),
                 ]
+            }
+            ComponentId::DotMatrix => {
+                let floors = [0.1, 0.2, 0.25, 0.4, 0.5, 0.55];
+                let tops = [0.4, 0.45, 0.6, 0.7, 0.85, 0.95];
+                let ex = ui!(arena, t =>
+                    Row(
+                        wrap,
+                        items_center,
+                        justify_center,
+                        gap: t.space.lg,
+                        children: [
+                            DotMatrix(&[1.0], size: (160.0, 10.0), color: t.colors.success),
+                            DotMatrix(&tops, floors: &floors, size: (160.0, 46.0), color: t.colors.info),
+                            DotMatrix(&tops, size: (160.0, 46.0), dot: 4.0, alert_from: 0.7),
+                        ],
+                    )
+                );
+                vec![self.example_frame(
+                    arena,
+                    "Strip, floating band & large dots",
+                    "`.size(160.0, 10.0)` makes a progress strip, `.floors(..)` lifts the columns, and `.dot(4.0)` makes the lamps larger.",
+                    ex,
+                )]
             }
             ComponentId::Sparkline => {
                 let up = [12.0, 14.0, 13.0, 18.0, 22.0, 21.0, 29.0, 34.0];
